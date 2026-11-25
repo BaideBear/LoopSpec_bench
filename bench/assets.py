@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.request import urlopen
 
-from .common import MODELS, ROOT, digest, project_path, read_json, write_json
+from .common import MODEL_REPOS, MODELS, ROOT, digest, project_path, read_json, write_json
 
 
 def hub_info(repo, kind="models"):
@@ -19,7 +19,7 @@ def record_model_sources(names, output):
     pins = read_json(ROOT / "configs/assets.json")["models"]
     models = []
     for name in names:
-        repo = "ByteDance/" + MODELS[name]
+        repo = MODEL_REPOS[name]
         info = HfApi().model_info(repo, revision=pins[repo], files_metadata=True)
         files = [{"path": entry.rfilename, "size": entry.size,
                   "sha256": entry.lfs.sha256 if entry.lfs else None}
@@ -33,7 +33,7 @@ def download_models(model_root, names):
     from huggingface_hub import snapshot_download
 
     for name in names:
-        repo = "ByteDance/" + MODELS[name]
+        repo = MODEL_REPOS[name]
         target = model_root / MODELS[name]
         index = target / "model.safetensors.index.json"
         if index.exists():
@@ -51,7 +51,7 @@ def verify_models(model_root, names, sources):
     expected_models = {entry["repo"]: entry for entry in read_json(sources)["models"]}
     revisions = read_json(ROOT / "configs/assets.json")["models"]
     for name in names:
-        repo = "ByteDance/" + MODELS[name]
+        repo = MODEL_REPOS[name]
         expected = expected_models[repo]
         if expected["revision"] != revisions[repo]:
             raise ValueError(f"Source revision differs from pinned configuration: {repo}")

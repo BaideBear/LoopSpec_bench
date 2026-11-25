@@ -59,7 +59,7 @@ def summarize(directory, reference=None, methods=None):
                 invalid.append("Sample count differs from configured dataset size")
             if set(actual) != expected or any(count != 1 for count in actual.values()):
                 invalid.append("Speculative sample/repeat coverage is incomplete or duplicated")
-            if job["method"] not in ("loopcache", "reference") and (
+            if job.get("measure_ar", True) and job["method"] not in ("loopcache", "reference") and (
                     set(baseline_counts) != expected or any(count != 1 for count in baseline_counts.values())):
                 invalid.append("AR sample/repeat coverage is incomplete or duplicated")
             if any(len(record["token_ids"]) != job["batch_size"] or
@@ -67,6 +67,12 @@ def summarize(directory, reference=None, methods=None):
                    record["output_tokens"] != job["batch_size"] * job["max_new_tokens"]
                    for record in selected):
                 invalid.append("Output batch or token budget differs from configuration")
+            if job.get("measure_latency") and any(
+                    r.get("ttft_seconds") is None or not 0 <= r["ttft_seconds"] <= r["request_seconds"] or
+                    (job["max_new_tokens"] > 1 and (r.get("tpot_seconds") is None or
+                     abs(r["tpot_seconds"] - (r["request_seconds"] - r["ttft_seconds"]) / (job["max_new_tokens"] - 1)) > 1e-10))
+                    for r in selected):
+                invalid.append("First-token or per-output-token timing is missing or inconsistent")
             mismatches = []
             reference_mismatches = []
             reference_checked = 0
@@ -126,6 +132,11 @@ def summarize(directory, reference=None, methods=None):
                                                    for key, values in timings.items()):
                     baseline_decode_seconds = sum(statistics.median(values) for values in baseline_decode_timings.values())
                     item["paired_decode_speedup"] = baseline_decode_seconds / decode_seconds
+            for source, destination in (("ttft_seconds", "ttft_milliseconds"), ("tpot_seconds", "tpot_milliseconds")):
+                if speculative and all(r.get(source) is not None for r in speculative):
+                    item[destination] = 1000 * statistics.mean(statistics.median(
+                        r[source] for r in speculative if r["sample_id"] == sample) for sample in timings)
+            item["latency_scope"] = sorted({r["latency_scope"] for r in speculative if r.get("latency_scope")})
             summaries.append(item)
     return summaries, Counter(status["status"] for status in statuses)
 
@@ -163,7 +174,9 @@ def write_comparison(directory, summaries, counts):
     header = "| 模型 | 数据集 | 草稿深度 | Batch | 模式 | " + " | ".join(methods) + " |"
     separator = "| " + " | ".join(["---"] * (5 + len(methods))) + " |"
     for metric, title in (("request_tokens_per_second", "请求吞吐 token/s（括号内为同方法 AR 倍率）"),
-                          ("decode_tokens_per_second", "纯解码吞吐 token/s（排除第一个输出 token）")):
+                          ("decode_tokens_per_second", "纯解码吞吐 token/s（排除第一个输出 token）"),
+                          ("ttft_milliseconds", "TTFT（毫秒，含 prefill 至首个已提交 token）"),
+                          ("tpot_milliseconds", "TPOT（毫秒/token，首 token 之后）")):
         lines += ["## " + title, "", header, separator]
         for key, rows in sorted(grouped.items()):
             cells = list(map(str, key))
@@ -185,6 +198,10 @@ def write_comparison(directory, summaries, counts):
             lines.append("| " + " | ".join(cells) + " |")
         lines.append("")
     lines += ["LoopCache 的公开 batch API 没有同路径 AR，故 AR 倍率缺失。缺少可靠原生 decode 分界的配置显示 —。", "",
+              "TTFT/TPOT 每题先取重复中位数，再对原始题目取均值。TPOT=(完整请求耗时−TTFT)/(每份输出 token 数−1)，"
+              "不把 batch 内副本作为独立样本。TTFT 包含 eager prefill，TPOT 排除首 token 之前的耗时；"
+              "首 token 之后的请求内 graph 捕获成本仍计入 TPOT。服务端使用客户端 SSE 首 token 时间，进程内方法使用 engine 首 token 可用时间；"
+              "未实际记录首 token 时刻的历史结果显示 —，不把 prefill_seconds 直接冒充 TTFT。", "",
               "## 输出一致性差异", "",
               "逐 token 检查针对固定输出序列；任务答案准确率及差异原因需独立评估。请求计数包含所有重复；参考比较逐一检查 batch 内每份输出。分歧位置从第一个输出 token 起按 1 编号。", "",
               "| 方法 | 模型 | 数据集 | 深度 | Batch | 同方法 AR 不一致请求 | 参考不一致请求 | 参考分歧样本@首个 token |",
@@ -210,11 +227,13 @@ def write_report(directory, summaries, counts, extra=None):
               "request_tokens_per_second", "paired_request_speedup", "decode_tokens_per_second",
               "paired_decode_speedup", "eligible_for_ranking", "reference_checked_requests",
               "reference_total_requests", "timing_scope", "reason"]
+    fields += ["ttft_milliseconds", "tpot_milliseconds", "latency_scope"]
     with (directory / "summary.csv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         for row in summaries:
-            writer.writerow({**row, "timing_scope": ",".join(row.get("timing_scope", []))})
+            writer.writerow({**row, "timing_scope": ",".join(row.get("timing_scope", [])),
+                             "latency_scope": ",".join(row.get("latency_scope", []))})
     lines = ["# Native runtime benchmark results", "", "Job status: " + json.dumps(dict(counts)), "",
              "Batch replicates each fixed prompt; these are fixed-token throughput diagnostics.", "",
              "Reference-verified rows alone qualify for ranking; timing scopes remain distinct.", "",

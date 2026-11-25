@@ -1,0 +1,1247 @@
+{
+  "job_status_counts": {
+    "ok": 16
+  },
+  "results": [
+    {
+      "job_id": "copyloop_ouro-1.4b_d1_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "copyloop",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 209.8003255693294,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 240.2560309345789,
+      "ttft_milliseconds": 82.31635420233943,
+      "tpot_milliseconds": 4.158375151207905,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "copyloop_ouro-1.4b_d1_b1_greedy",
+      "dataset": "math500",
+      "method": "copyloop",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 215.26843518664788,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 247.61705821308863,
+      "ttft_milliseconds": 81.77644540555775,
+      "tpot_milliseconds": 4.032728170030054,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "copyloop_ouro-1.4b_d2_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "copyloop",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 169.65570451822126,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 187.68645559528693,
+      "ttft_milliseconds": 77.90258980821818,
+      "tpot_milliseconds": 5.325907492903831,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "copyloop_ouro-1.4b_d2_b1_greedy",
+      "dataset": "math500",
+      "method": "copyloop",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 174.53480018056743,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 192.91440278530436,
+      "ttft_milliseconds": 75.88987519266084,
+      "tpot_milliseconds": 5.180516910205749,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "copyloop_ouro-2.6b_d1_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "copyloop",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 137.5553964268657,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 159.1672179852831,
+      "ttft_milliseconds": 132.3953336046543,
+      "tpot_milliseconds": 6.278229425212104,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "copyloop_ouro-2.6b_d1_b1_greedy",
+      "dataset": "math500",
+      "method": "copyloop",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 144.3248107548443,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 168.91470553136293,
+      "ttft_milliseconds": 133.9499717927538,
+      "tpot_milliseconds": 5.916427538682538,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "copyloop_ouro-2.6b_d2_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "copyloop",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 101.59514974819396,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 113.00936700062951,
+      "ttft_milliseconds": 136.93352779955603,
+      "tpot_milliseconds": 8.846076995255352,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "copyloop_ouro-2.6b_d2_b1_greedy",
+      "dataset": "math500",
+      "method": "copyloop",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 110.4406961086359,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 124.55600315854745,
+      "ttft_milliseconds": 139.8500459967181,
+      "tpot_milliseconds": 8.025909107092284,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 114.25748656430882,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3300739584,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 131.4806896912865,
+      "ttft_milliseconds": 91.14791660103947,
+      "tpot_milliseconds": 8.095498798427897,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b1_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 105.25969273848169,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3593695232,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 122.72941882753274,
+      "ttft_milliseconds": 117.31749638565816,
+      "tpot_milliseconds": 8.651136378088497,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 71.50117891255846,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3300444672,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 77.39139444177722,
+      "ttft_milliseconds": 89.68358020065352,
+      "tpot_milliseconds": 13.390506938600355,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b1_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 68.17356988691354,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3593695232,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 74.59854002996795,
+      "ttft_milliseconds": 110.38590180687606,
+      "tpot_milliseconds": 13.906571226777494,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 63.040045309990454,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 5967926272,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 72.76848321213762,
+      "ttft_milliseconds": 174.25668599898927,
+      "tpot_milliseconds": 14.616068620436392,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b1_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 59.452911180959255,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 6503232000,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 69.6644789009678,
+      "ttft_milliseconds": 212.77455399977043,
+      "tpot_milliseconds": 15.274575655073601,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 37.57766454171362,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 5967631360,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 40.8421798760063,
+      "ttft_milliseconds": 178.82990579819307,
+      "tpot_milliseconds": 25.42197381890577,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b1_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 35.86481044380032,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 6503232000,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 39.4257338626966,
+      "ttft_milliseconds": 223.13607499818318,
+      "tpot_milliseconds": 26.338227891398038,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "loopspec_ouro-1.4b_d1_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopspec",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 197.21668493063612,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 218.9907477684338,
+      "ttft_milliseconds": 69.49887539958581,
+      "tpot_milliseconds": 4.563534582688246,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "loopspec_ouro-1.4b_d1_b1_greedy",
+      "dataset": "math500",
+      "method": "loopspec",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 193.99935961105754,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 214.89600957293334,
+      "ttft_milliseconds": 68.70438079931773,
+      "tpot_milliseconds": 4.649226537054976,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "loopspec_ouro-1.4b_d2_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopspec",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 144.42887865328365,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 156.15323832500397,
+      "ttft_milliseconds": 73.37724520475604,
+      "tpot_milliseconds": 6.4003089149060886,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "loopspec_ouro-1.4b_d2_b1_greedy",
+      "dataset": "math500",
+      "method": "loopspec",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 140.9775281181675,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 123
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 151.91623945641388,
+      "ttft_milliseconds": 72.24349159514531,
+      "tpot_milliseconds": 6.580008352707016,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "loopspec_ouro-2.6b_d1_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopspec",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 113.04790269458448,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 128.634158730988,
+      "ttft_milliseconds": 144.97999119921587,
+      "tpot_milliseconds": 7.771629061436236,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "loopspec_ouro-2.6b_d1_b1_greedy",
+      "dataset": "math500",
+      "method": "loopspec",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 111.0282925825367,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 61
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 125.6323300465938,
+      "ttft_milliseconds": 142.6798664033413,
+      "tpot_milliseconds": 7.956441820463473,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "loopspec_ouro-2.6b_d2_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopspec",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 77.88984629430047,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 83.8083131421363,
+      "ttft_milliseconds": 127.72133460384794,
+      "tpot_milliseconds": 11.928229566890835,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "loopspec_ouro-2.6b_d2_b1_greedy",
+      "dataset": "math500",
+      "method": "loopspec",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 76.68668144376352,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 82.19558165000053,
+      "ttft_milliseconds": 124.30888439994305,
+      "tpot_milliseconds": 12.164962092940659,
+      "latency_scope": [
+        "client_streaming"
+      ]
+    },
+    {
+      "job_id": "wfd_ouro-1.4b_d1_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "wfd",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 98.50484463173956,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4664439296,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 78.45785479294136,
+      "tpot_milliseconds": 9.613666839404472,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "wfd_ouro-1.4b_d1_b1_greedy",
+      "dataset": "math500",
+      "method": "wfd",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 94.62748493221387,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4752158720,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 80.59375659795478,
+      "tpot_milliseconds": 10.018653667707905,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "wfd_ouro-1.4b_d2_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "wfd",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 73.4563487835542,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4664439296,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 80.43132739840075,
+      "tpot_milliseconds": 13.085494173313014,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "wfd_ouro-1.4b_d2_b1_greedy",
+      "dataset": "math500",
+      "method": "wfd",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 70.85730073270925,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4752158720,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 81.92883899901062,
+      "tpot_milliseconds": 13.58180849127266,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "wfd_ouro-2.6b_d1_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "wfd",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 54.98373056145897,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8741696000,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 152.6133370003663,
+      "tpot_milliseconds": 17.129114355871778,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "wfd_ouro-2.6b_d1_b1_greedy",
+      "dataset": "math500",
+      "method": "wfd",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 52.84384765982677,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8829415424,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 152.5384696025867,
+      "tpot_milliseconds": 17.870556721307967,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "wfd_ouro-2.6b_d2_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "wfd",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 38.418303066573095,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8741696000,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 157.69634900498204,
+      "tpot_milliseconds": 24.995777905528165,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    },
+    {
+      "job_id": "wfd_ouro-2.6b_d2_b1_greedy",
+      "dataset": "math500",
+      "method": "wfd",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 37.24337241108149,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8829415424,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 158.989102212945,
+      "tpot_milliseconds": 25.795210691308235,
+      "latency_scope": [
+        "engine_first_token"
+      ]
+    }
+  ]
+}

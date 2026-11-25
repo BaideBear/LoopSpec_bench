@@ -10,7 +10,9 @@ UPSTREAM = {
     "copyloop": ROOT / "third_party/copyloop",
     "loopcache": ROOT / "third_party/loopcache",
 }
-MODELS = {"ouro-1.4b": "Ouro-1.4B", "ouro-2.6b": "Ouro-2.6B"}
+MODELS = {"ouro-1.4b": "Ouro-1.4B", "ouro-2.6b": "Ouro-2.6B", "huginn-3.5b": "Huginn-3.5B"}
+MODEL_REPOS = {"ouro-1.4b": "ByteDance/Ouro-1.4B", "ouro-2.6b": "ByteDance/Ouro-2.6B",
+               "huginn-3.5b": "tomg-group-umd/huginn-0125"}
 
 
 def project_path(value):

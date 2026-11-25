@@ -33,7 +33,10 @@ def audit_assets():
     fixed = read_json(ROOT / "data/loopspec_bench/fixed_samples.json")
     pins = read_json(ROOT / "configs/assets.json")
     manifests = {}
-    for model, directory in MODELS.items():
+    # Audit only the models belonging to this historical matrix. Registering
+    # another checkpoint for a future experiment must not change its assets.
+    for model in read_json(ROOT / "configs/native_matrix.json")["models"]:
+        directory = MODELS[model]
         path = ROOT / "models" / directory
         manifest = read_json(path / "benchmark_manifest.json")
         assert manifest["weights_verified"] and manifest["revision"] == pins["models"][manifest["repo"]]

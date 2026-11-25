@@ -1,5 +1,7 @@
 # NVIDIA A800 四方法实验总结
 
+后续补充：[WFD 真实生成 CUDA Graph A/B](wfd_cuda_graph_summary.md) 和 [Ouro TTFT / TPOT 实测](latency_ouro_summary.md)。它们分别记录新增图路径与 batch=1 的延迟测量，使用各自独立的协议及输出目录，本文历史吞吐表保持原测量口径。Huginn 对比尚未完成。
+
 实验日期：2026-11-25。GPU 为 NVIDIA A800-SXM4-80GB，各配置使用单张 GPU，无多卡切分。本报告从本机已完成的 `results/a800_20261125/comparison_native/` 导出；小体积统计表、审计摘要和图表随 Git 保存，逐请求原始记录继续保留在本机。
 
 ## 主要结论

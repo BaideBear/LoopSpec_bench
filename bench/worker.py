@@ -30,6 +30,16 @@ class WfdRuntime:
         self.model = wrapper.model
         self.tokenizer = wrapper.tokenizer
         capacity = job["max_context_tokens"]
+        engine = job.get("wfd_engine", "eager")
+        if engine not in ("eager", "cuda_graph", "graph_adapter_eager"):
+            raise ValueError(f"Unknown WFD engine: {engine}")
+        if engine in ("cuda_graph", "graph_adapter_eager"):
+            if job["batch_size"] != 1:
+                raise NotImplementedError("Real WFD CUDA Graph prototype currently supports batch=1")
+            from .wfd_cuda_graph import OuroBlocksCudaGraph
+            self.blocks = OuroBlocksCudaGraph(self.model, T_total=4, max_seq_len=capacity,
+                                               replay_enabled=engine == "cuda_graph")
+            return
         if job["batch_size"] == 1:
             self.blocks = OuroBlocks(self.model, T_total=4, max_seq_len=capacity)
         else:
@@ -42,13 +52,21 @@ class WfdRuntime:
         from src.decoding.scheduler_batch import ar_generate_batch, generate_wavefront_batch
 
         job = self.job
+        latency_start = time.perf_counter()
         budget = budget or job["max_new_tokens"]
-        self.blocks.max_seq_len = min(job["max_context_tokens"], len(ids) + budget + 8)
+        if job.get("wfd_engine", "eager") == "eager":
+            self.blocks.max_seq_len = min(job["max_context_tokens"], len(ids) + budget + 8)
         policy = SsdPolicy(T_total=4, T_draft=job["draft_depth"],
                            mode="greedy" if job["mode"] == "greedy" else "temperature",
                            temperature=job["temperature"], sample_seed=job["seed"])
+        first_token = None
+        if job.get("measure_latency") and job["batch_size"] == 1:
+            from .latency import FirstTokenSampler
+            first_token = FirstTokenSampler(policy.make_sampler(), latency_start)
+            policy.make_sampler = lambda: first_token
         inputs = torch.tensor(ids, device="cuda", dtype=torch.long)
         if job["batch_size"] == 1:
+            setup_before = getattr(self.blocks, "graph_setup_seconds", 0.0)
             if baseline:
                 tokens, native_time = self.blocks.ar_generate(inputs, budget, eos_token_id=None,
                                                                sampler=policy.make_sampler())
@@ -56,8 +74,23 @@ class WfdRuntime:
                 tokens, trace = generate_wavefront_dynamic(self.blocks, inputs, max_new_tokens=budget,
                                                            policy=policy, eos_token_id=None)
                 native_time = trace.walltime_s
+            statistics = (self.blocks.graph_statistics() if hasattr(self.blocks, "graph_statistics")
+                          else {"wfd_engine": "eager", "cuda_graph": False})
+            statistics["graph_setup_seconds_this_request"] = getattr(self.blocks, "graph_setup_seconds", 0.0) - setup_before
+            if not baseline:
+                statistics.update(n_drafts_proposed=trace.n_drafts_proposed,
+                                  n_drafts_accepted=trace.n_drafts_accepted,
+                                  n_drafts_rejected=trace.n_drafts_rejected,
+                                  n_rollback_events=trace.n_rollback_events,
+                                  n_r_calls=trace.n_r_calls)
+            if first_token is not None:
+                from .latency import latency_fields
+                torch.cuda.synchronize()
+                statistics.update(latency_fields(time.perf_counter() - latency_start,
+                    first_token.ttft_seconds, len(tokens), "engine_first_token"))
             return {"token_ids": [tokens], "native_total_seconds": native_time,
-                    "decode_seconds": None, "timing_note": "Single-sequence native timer includes prefill."}
+                    "decode_seconds": None, "timing_note": "Single-sequence native timer includes prefill.",
+                    **statistics}
         inputs = inputs.unsqueeze(0).repeat(job["batch_size"], 1)
         if baseline:
             trace = ar_generate_batch(self.blocks, inputs, budget)
@@ -85,7 +118,29 @@ class LoopCacheRuntime:
         from loopcache.batching import generate_batch
         if baseline:
             raise NotImplementedError("No native paired AR in public LoopCache batch API")
-        result = generate_batch(self.model, [ids[:] for _ in range(self.job["batch_size"])],
+        if self.job.get("measure_latency"):
+            from unittest.mock import patch
+            import loopcache.batching as batching
+            from .latency import latency_fields
+            import torch
+            torch.cuda.synchronize()
+            started = time.perf_counter()
+            first = []
+            original_capture = batching.capture
+            def capture(model, decoder):
+                # generate_batch has already evaluated decoder.finished.all(),
+                # synchronizing first-token selection before invoking capture.
+                first.append(time.perf_counter() - started)
+                return original_capture(model, decoder)
+            with patch.object(batching, "capture", capture):
+                result = generate_batch(self.model, [ids[:] for _ in range(self.job["batch_size"])],
+                    budget or self.job["max_new_tokens"], method=self.job["loopcache_method"],
+                    options={"draft_depth": self.job["draft_depth"]}, eos_ids=(), seed=self.job["seed"])
+            torch.cuda.synchronize()
+            result.update(latency_fields(time.perf_counter() - started, first[0] if first else None,
+                len(result["token_ids"][0]), "engine_first_token"))
+        else:
+            result = generate_batch(self.model, [ids[:] for _ in range(self.job["batch_size"])],
                                 budget or self.job["max_new_tokens"], method=self.job["loopcache_method"],
                                 options={"draft_depth": self.job["draft_depth"]}, eos_ids=(), seed=self.job["seed"])
         result["native_method"] = result.pop("method")
@@ -184,11 +239,17 @@ class ServerRuntime:
         offset = log_path.stat().st_size
         started = time.perf_counter()
         request = Request(f"http://127.0.0.1:{self.port}/generate",
-                          data=json.dumps({"input_ids": ids, "sampling_params": params}).encode(),
+                          data=json.dumps({"input_ids": ids, "sampling_params": params,
+                                           "stream": bool(self.job.get("measure_latency"))}).encode(),
                           headers={"Content-Type": "application/json"})
         with urlopen(request, timeout=1800) as response:
-            result = json.load(response)
-        request_seconds = time.perf_counter() - started
+            if self.job.get("measure_latency"):
+                from .latency import receive_stream
+                result = receive_stream(response, started, budget or self.job["max_new_tokens"])
+            else:
+                result = json.load(response)
+        request_seconds = (result["request_seconds"] if self.job.get("measure_latency")
+                           else time.perf_counter() - started)
         if "output_ids" not in result:
             raise ValueError("Native server did not return output_ids; cannot verify token correctness")
         metrics = []
@@ -210,10 +271,12 @@ class ServerRuntime:
         native = metrics[0] if len(metrics) == 1 else {}
         if native and native["decode_tokens"] != len(result["output_ids"]) - 1:
             raise ValueError("Native decode token count differs from output")
+        latency = ({key: result[key] for key in ("ttft_seconds", "tpot_seconds", "latency_scope", "latency_definition", "stream_events")}
+                   if self.job.get("measure_latency") else {})
         return {"token_ids": [result["output_ids"]], "decode_seconds": native.get("decode_seconds"),
                 "decode_tokens": native.get("decode_tokens"), "native_decode_metrics": native,
                 "request_seconds": request_seconds, "timing_scope": "client_request",
-                "native_meta": result.get("meta_info", {})}
+                "native_meta": result.get("meta_info", {}), **latency}
 
     def close(self):
         if self.process is not None and self.process.poll() is None:
@@ -292,6 +355,8 @@ def run_job(job):
         factory = {"wfd": WfdRuntime, "loopcache": LoopCacheRuntime, "reference": ReferenceRuntime,
                    "loopspec": ServerRuntime, "copyloop": ServerRuntime}[job["method"]]
         baselines = [True, False] if job["method"] not in ("loopcache", "reference") else [False]
+        if not job.get("measure_ar", True):
+            baselines = [False]
         completed = resume_records(output, job, metadata["model_identity"]["manifest_sha256"])
         expected_keys = {(baseline, repeat, sample["id"]) for baseline in baselines
                          for repeat in range(job["repeats"]) for sample in samples}
