@@ -44,7 +44,7 @@ git submodule status --recursive
 
 - 保留上游原始代码；需要修改时单独记录补丁和修改原因。
 - 更新上游版本时，检查变更与许可，更新本文件并提交对应 gitlink。
-- 默认使用已有 `vllm-env` 环境；如需独立环境，在主项目根目录的 `.venv/`、`.venvs/` 或 `.conda/envs/` 下创建，这些目录由主仓库 `.gitignore` 排除。
+- 每篇论文使用独立且适合其代码的环境，在主项目根目录的 `.venvs/<方法名>/` 或 `.conda/envs/<方法名>/` 下创建，方法名为 `loopspec`、`wfd`、`copyloop`、`loopcache`。这些目录由主仓库 `.gitignore` 排除；不在 submodule 内创建环境，不默认使用项目外的 `vllm-env`。具体策略见 [技术方案](../docs/technical_design.md)。
 - 依赖安装、模型加载和兼容性检查留待后续任务，本次不开始 benchmark 开发。
 
 论文与方法说明见主仓库的 [paper.md](../paper.md)。
