@@ -83,9 +83,11 @@ class LoopCacheRuntime:
         from loopcache.batching import generate_batch
         if baseline:
             raise NotImplementedError("No native paired AR in public LoopCache batch API")
-        return generate_batch(self.model, [ids[:] for _ in range(self.job["batch_size"])],
-                              budget or self.job["max_new_tokens"], method=self.job["loopcache_method"],
-                              options={"draft_depth": self.job["draft_depth"]}, eos_ids=(), seed=self.job["seed"])
+        result = generate_batch(self.model, [ids[:] for _ in range(self.job["batch_size"])],
+                                budget or self.job["max_new_tokens"], method=self.job["loopcache_method"],
+                                options={"draft_depth": self.job["draft_depth"]}, eos_ids=(), seed=self.job["seed"])
+        result["native_method"] = result.pop("method")
+        return result
 
 
 class ReferenceRuntime:
@@ -141,7 +143,8 @@ class ServerRuntime:
         command = [sys.executable, "-m", "sglang_recurrent.server", "--model", str(model_path),
                    "--host", "127.0.0.1", "--port", str(self.port), "--dtype", "float16",
                    "--attention-backend", "triton", "--max-running-requests", "1",
-                   "--context-length", str(job["max_context_tokens"]), "--max-total-tokens", "2048",
+                   "--context-length", str(job["max_context_tokens"]),
+                   "--max-total-tokens", "2048" if baseline else "4096",
                    "--mem-fraction-static", "0.65", "--cuda-graph-max-bs", "1",
                    "--disable-radix-cache", "--disable-overlap-schedule", "--chunked-prefill-size", "-1",
                    "--random-seed", str(job["seed"])]
@@ -149,11 +152,15 @@ class ServerRuntime:
             command += ["--loopspec", "--first", str(job["draft_depth"])]
             if method == "copyloop":
                 command += ["--chain-k", "6", "--chain-truncate", "shallow", "--chain-flatten"]
-        self.log = open(job["server_log"] + (".ar" if baseline else ".spec"), "w")
+        log_path = Path(job["server_log"] + (".ar" if baseline else ".spec"))
+        if log_path.exists():
+            log_path.rename(log_path.with_name(log_path.name + f".previous-{time.time_ns()}"))
+        self.log = log_path.open("w")
         self.process = subprocess.Popen(command, cwd=backend, env=env, stdout=self.log, stderr=subprocess.STDOUT)
         deadline = time.monotonic() + 900
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
+                self.close()
                 raise RuntimeError(f"Native server exited {self.process.returncode}; see server log")
             try:
                 with urlopen(f"http://127.0.0.1:{self.port}/health", timeout=3) as response:
@@ -167,16 +174,41 @@ class ServerRuntime:
     def generate(self, ids, baseline=False, budget=None):
         params = {"max_new_tokens": budget or self.job["max_new_tokens"], "ignore_eos": True,
                   "temperature": 0 if self.job["mode"] == "greedy" else self.job["temperature"],
-                  "top_p": 1.0, "top_k": -1, "seed": self.job["seed"]}
+                  "top_p": 1.0, "top_k": -1, "sampling_seed": self.job["seed"]}
+        log_path = Path(self.log.name)
+        offset = log_path.stat().st_size
+        started = time.perf_counter()
         request = Request(f"http://127.0.0.1:{self.port}/generate",
                           data=json.dumps({"input_ids": ids, "sampling_params": params}).encode(),
                           headers={"Content-Type": "application/json"})
         with urlopen(request, timeout=1800) as response:
             result = json.load(response)
+        request_seconds = time.perf_counter() - started
         if "output_ids" not in result:
             raise ValueError("Native server did not return output_ids; cannot verify token correctness")
-        return {"token_ids": [result["output_ids"]], "decode_seconds": None,
-                "timing_scope": "client_request", "native_meta": result.get("meta_info", {})}
+        metrics = []
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            with log_path.open("rb") as stream:
+                stream.seek(offset)
+                lines = stream.read().decode(errors="replace").splitlines()
+            metrics = []
+            for line in lines:
+                if "generation_metrics " in line:
+                    try:
+                        metrics.append(json.loads(line.split("generation_metrics ", 1)[1]))
+                    except json.JSONDecodeError:
+                        pass
+            if metrics:
+                break
+            time.sleep(0.01)
+        native = metrics[0] if len(metrics) == 1 else {}
+        if native and native["decode_tokens"] != len(result["output_ids"]) - 1:
+            raise ValueError("Native decode token count differs from output")
+        return {"token_ids": [result["output_ids"]], "decode_seconds": native.get("decode_seconds"),
+                "decode_tokens": native.get("decode_tokens"), "native_decode_metrics": native,
+                "request_seconds": request_seconds, "timing_scope": "client_request",
+                "native_meta": result.get("meta_info", {})}
 
     def close(self):
         if self.process is not None and self.process.poll() is None:
@@ -187,6 +219,40 @@ class ServerRuntime:
                 self.process.kill()
                 self.process.wait()
         self.log.close()
+
+
+def resume_records(output, job):
+    if not output.exists():
+        return {}
+    completed = {}
+    lines = output.read_text().splitlines()
+    valid_lines = []
+    for index, line in enumerate(lines):
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            if index != len(lines) - 1:
+                raise
+            break
+        for field in ("job_id", "model", "draft_depth", "batch_size", "mode"):
+            expected = job["id"] if field == "job_id" else job[field]
+            if record[field] != expected:
+                raise ValueError(f"Existing output differs in {field}")
+        if len(record["token_ids"]) != job["batch_size"] or any(
+            len(tokens) != job["max_new_tokens"] for tokens in record["token_ids"]
+        ):
+            raise ValueError("Existing output differs in token budget")
+        key = record["baseline"], record["repeat"], record["sample_id"]
+        if key in completed:
+            raise ValueError("Duplicate request in existing output")
+        if digest(record["input_ids"]) != record["input_sha256"]:
+            raise ValueError("Existing input token hash is invalid")
+        completed[key] = record["input_sha256"]
+        valid_lines.append(line)
+    temporary = output.with_suffix(".resume.tmp")
+    temporary.write_text("".join(line + "\n" for line in valid_lines))
+    temporary.replace(output)
+    return completed
 
 
 def main():
@@ -217,8 +283,17 @@ def main():
         factory = {"wfd": WfdRuntime, "loopcache": LoopCacheRuntime, "reference": ReferenceRuntime,
                    "loopspec": ServerRuntime, "copyloop": ServerRuntime}[job["method"]]
         baselines = [True, False] if job["method"] not in ("loopcache", "reference") else [False]
-        with output.open("w") as stream:
+        completed = resume_records(output, job)
+        expected_keys = {(baseline, repeat, sample["id"]) for baseline in baselines
+                         for repeat in range(job["repeats"]) for sample in samples}
+        if not completed.keys() <= expected_keys:
+            raise ValueError("Existing records do not belong to the configured sample/repeat set")
+        metadata["resumed_requests"] = len(completed)
+        with output.open("a") as stream:
             for baseline in baselines:
+                if all((baseline, repeat, sample["id"]) in completed
+                       for repeat in range(job["repeats"]) for sample in samples):
+                    continue
                 if runtime is None or job["method"] in ("loopspec", "copyloop"):
                     runtime = factory(job, model_path, baseline=baseline) if factory is ServerRuntime else factory(job, model_path)
                 for warmup in range(job["warmup"]):
@@ -228,6 +303,11 @@ def main():
                 for repeat in range(job["repeats"]):
                     for sample in samples:
                         ids = runtime.tokenizer.encode(sample["prompt"], add_special_tokens=True)
+                        key = baseline, repeat, sample["id"]
+                        if key in completed:
+                            if completed[key] != digest(ids):
+                                raise ValueError("Resumed request uses different input tokens")
+                            continue
                         if len(ids) + job["max_new_tokens"] > job["max_context_tokens"]:
                             raise ValueError("Input exceeds declared context budget; no silent truncation")
                         torch.cuda.synchronize()
