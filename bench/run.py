@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from .common import ROOT, job_digest, read_json, unsupported_reason, write_json
+from .common import ROOT, job_digest, project_path, read_json, unsupported_reason, write_json
 
 
 def plan(config, model_root, samples, run_root):
@@ -21,6 +21,8 @@ def plan(config, model_root, samples, run_root):
                "model_root": str(model_root.resolve()), "samples": str(samples.resolve()),
                "max_context_tokens": 2048, "output": str((run_root / (identity + ".jsonl")).resolve()),
                "server_log": str((run_root / (identity + ".server.log")).resolve())}
+        if method in ("loopspec", "copyloop"):
+            job["server_max_total_tokens"] = config.get("server_max_total_tokens", 8192)
         job["config_hash"] = job_digest(job)
         jobs.append(job)
     return jobs
@@ -32,15 +34,14 @@ def worker_command(job_path, job, gpu, container):
     command = [str(python), "-m", "bench.worker", "--job", str(job_path)]
     if not container:
         return command
-    mounts = ["-v", "/data1:/data1", "-v", "/home/bjh/.local/bin:/home/bjh/.local/bin:ro"]
-    (ROOT / "local/container-home").mkdir(parents=True, exist_ok=True)
+    mounts = ["-v", f"{ROOT}:{ROOT}"]
     return ["docker", "run", "--rm", "--init", "--gpus", f"device={gpu}", "--ipc=host",
             "--network=host", "--user", f"{os.getuid()}:{os.getgid()}", *mounts,
             "-w", str(ROOT), "-e", "CUDA_VISIBLE_DEVICES=0", "-e", "OMP_NUM_THREADS=4",
             "-e", "MKL_NUM_THREADS=4", "-e", "TOKENIZERS_PARALLELISM=false",
             "-e", "HF_HUB_OFFLINE=1", "-e", "HF_HOME=" + job["model_root"] + "/hf-cache",
             "-e", "TRITON_CACHE_DIR=" + str(ROOT / "local/triton"),
-            "-e", "HOME=" + str(ROOT / "local/container-home"), "-e", "USER=benchmark", "-e", "LOGNAME=benchmark",
+            "-e", "TMPDIR=" + str(ROOT / "local/tmp"),
             "-e", "TORCHINDUCTOR_CACHE_DIR=" + str(ROOT / "local/inductor"),
             "-e", "XDG_CACHE_HOME=" + str(ROOT / "local/cache"),
             "-e", "NO_PROXY=127.0.0.1,localhost", "-e", "no_proxy=127.0.0.1,localhost",
@@ -49,10 +50,10 @@ def worker_command(job_path, job, gpu, container):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", type=Path, default=ROOT / "configs/matrix.json")
-    parser.add_argument("--model-root", type=Path, required=True)
-    parser.add_argument("--samples", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--config", type=Path, default=ROOT / "configs/native_matrix.json")
+    parser.add_argument("--model-root", type=project_path, required=True)
+    parser.add_argument("--samples", type=project_path, required=True)
+    parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--gpus", default="1")
     parser.add_argument("--methods", nargs="+")
     parser.add_argument("--models", nargs="+")

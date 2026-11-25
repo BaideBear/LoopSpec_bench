@@ -2,7 +2,7 @@
   "schema_version": 1,
   "methods": ["wfd", "loopspec", "copyloop", "loopcache"],
   "models": ["ouro-1.4b", "ouro-2.6b"],
-  "model_directories": {"ouro-1.4b": "Ouro-1.4B-bench", "ouro-2.6b": "Ouro-2.6B"},
+  "model_directories": {"ouro-1.4b": "Ouro-1.4B", "ouro-2.6b": "Ouro-2.6B"},
   "datasets": ["gsm8k", "math500"],
   "draft_depths": [1, 2],
   "batch_sizes": [1, 2, 4],
@@ -16,5 +16,7 @@
   "dtype": "float16",
   "fixed_tokens": true,
   "batch_policy": "replicate_each_fixed_prompt",
-  "loopcache_method": 1
+  "loopcache_method": 1,
+  "wfd_attention": "sdpa",
+  "loopcache_attention": "flash"
 }

@@ -13,12 +13,19 @@ UPSTREAM = {
 MODELS = {"ouro-1.4b": "Ouro-1.4B", "ouro-2.6b": "Ouro-2.6B"}
 
 
+def project_path(value):
+    path = Path(value).resolve()
+    if not path.is_relative_to(ROOT):
+        raise ValueError(f"Path must be inside project root {ROOT}: {path}")
+    return path
+
+
 def read_json(path):
     return json.loads(Path(path).read_text())
 
 
 def write_json(path, value):
-    path = Path(path)
+    path = project_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n")

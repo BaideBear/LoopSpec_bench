@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import statistics
 
-from .common import read_json, write_json
+from .common import project_path, read_json, write_json
 
 
 def reference_records(directory):
@@ -18,12 +18,13 @@ def reference_records(directory):
             continue
         for line in Path(status["job"]["output"]).read_text().splitlines():
             record = json.loads(line)
-            key = record["model"], record["sample_id"], record["input_sha256"]
-            indexed[key] = record["token_ids"][0]
+            if record.get("model_manifest_sha256"):
+                key = record["model"], record["sample_id"], record["input_sha256"], record["model_manifest_sha256"]
+                indexed[key] = record["token_ids"][0]
     return indexed
 
 
-def summarize(directory, reference=None):
+def summarize(directory, reference=None, methods=None):
     summaries = []
     references = reference_records(reference)
     statuses = [read_json(path) for path in sorted(directory.glob("*.status.json"))]
@@ -31,6 +32,8 @@ def summarize(directory, reference=None):
     if (directory / "plan.json").exists():
         statuses.extend({"job": job, "status": "pending", "reason": "No worker status yet"}
                         for job in read_json(directory / "plan.json") if job["id"] not in observed)
+    if methods is not None:
+        statuses = [status for status in statuses if status["job"]["method"] in methods]
     for status in statuses:
         job = status["job"]
         if status["status"] != "ok":
@@ -85,8 +88,8 @@ def summarize(directory, reference=None):
                         baseline_decode_timings[key].append(comparison["decode_seconds"])
                     if comparison["token_ids"] != record["token_ids"]:
                         mismatches.append({"sample_id": key, "repeat": record["repeat"]})
-                expected = references.get((record["model"], key, record["input_sha256"]))
-                if expected is not None and len(expected) == len(record["token_ids"][0]):
+                expected = references.get((record["model"], key, record["input_sha256"], record.get("model_manifest_sha256")))
+                if expected is not None:
                     reference_checked += 1
                     if any(row != expected for row in record["token_ids"]):
                         differing = [(index, tokens) for index, tokens in enumerate(record["token_ids"])
@@ -103,7 +106,7 @@ def summarize(directory, reference=None):
             item = {"job_id": job["id"], "dataset": dataset, "method": job["method"], "model": job["model"],
                     "draft_depth": job["draft_depth"], "batch_size": job["batch_size"], "mode": job["mode"],
                     "status": "invalid_output" if invalid else "correctness_failed" if mismatches or reference_mismatches else "ok",
-                    "unique_samples": len(timings), "validation_errors": invalid,
+                    "complete": not invalid, "unique_samples": len(timings), "validation_errors": invalid,
                     "request_tokens_per_second": sum(tokens.values()) / seconds if seconds else None,
                     "paired_request_speedup": baseline_seconds / seconds if baseline_seconds and seconds else None,
                     "own_ar_checked": len(baseline) > 0, "mismatches": mismatches,
@@ -199,18 +202,15 @@ def write_comparison(directory, summaries, counts):
     (directory / "comparison.md").write_text("\n".join(lines))
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("directory", type=Path)
-    parser.add_argument("--reference", type=Path)
-    args = parser.parse_args()
-    summaries, counts = summarize(args.directory, args.reference)
-    write_json(args.directory / "summary.json", {"job_status_counts": dict(counts), "results": summaries})
+def write_report(directory, summaries, counts, extra=None):
+    directory = project_path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    write_json(directory / "summary.json", {"job_status_counts": dict(counts), "results": summaries, **(extra or {})})
     fields = ["method", "model", "dataset", "draft_depth", "batch_size", "mode", "status",
               "request_tokens_per_second", "paired_request_speedup", "decode_tokens_per_second",
               "paired_decode_speedup", "eligible_for_ranking", "reference_checked_requests",
               "reference_total_requests", "timing_scope", "reason"]
-    with (args.directory / "summary.csv").open("w", newline="") as stream:
+    with (directory / "summary.csv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         for row in summaries:
@@ -218,8 +218,8 @@ def main():
     lines = ["# Native runtime benchmark results", "", "Job status: " + json.dumps(dict(counts)), "",
              "Batch replicates each fixed prompt; these are fixed-token throughput diagnostics.", "",
              "Reference-verified rows alone qualify for ranking; timing scopes remain distinct.", "",
-             "| Method | Model | Dataset | Depth | Batch | Mode | Status | Request tok/s | Own AR speedup | Decode tok/s | Decode speedup | Reference | Eligible |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+             "| Method | Model | Dataset | Depth | Batch | Mode | Timing scope | Status | Request tok/s | Own AR speedup | Decode tok/s | Decode speedup | Reference | Eligible |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for row in summaries:
         throughput = row.get("request_tokens_per_second")
         speedup = row.get("paired_request_speedup")
@@ -229,14 +229,23 @@ def main():
                             "pass" if row.get("reference_checked_requests", 0) > 0 and
                             row["reference_checked_requests"] == row["reference_total_requests"] else "unverified")
         lines.append(f"| {row['method']} | {row['model']} | {row['dataset']} | {row['draft_depth']} | "
-                     f"{row['batch_size']} | {row['mode']} | {row['status']} | "
+                     f"{row['batch_size']} | {row['mode']} | {', '.join(row.get('timing_scope', [])) or '—'} | {row['status']} | "
                      + (f"{throughput:.3f}" if throughput is not None else "—") + " | "
                      + (f"{speedup:.3f}" if speedup is not None else "—") + " | "
                      + (f"{decode_throughput:.3f}" if decode_throughput is not None else "—") + " | "
                      + (f"{decode_speedup:.3f}" if decode_speedup is not None else "—")
                      + f" | {reference_status} | {'yes' if row.get('eligible_for_ranking') else 'no'} |")
-    (args.directory / "summary.md").write_text("\n".join(lines) + "\n")
-    write_comparison(args.directory, summaries, counts)
+    (directory / "summary.md").write_text("\n".join(lines) + "\n")
+    write_comparison(directory, summaries, counts)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("directory", type=project_path)
+    parser.add_argument("--reference", type=project_path)
+    args = parser.parse_args()
+    summaries, counts = summarize(args.directory, args.reference)
+    write_report(args.directory, summaries, counts)
     print(json.dumps(dict(counts)))
 
 

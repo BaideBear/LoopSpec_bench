@@ -1,5 +1,6 @@
 import argparse
 import dataclasses
+import fcntl
 import gc
 import importlib.metadata
 import json
@@ -11,7 +12,7 @@ import time
 import traceback
 from urllib.request import Request, urlopen
 
-from .common import MODELS, ROOT, UPSTREAM, digest, git_revision, read_json, unsupported_reason, write_json
+from .common import MODELS, ROOT, UPSTREAM, digest, git_revision, job_digest, project_path, read_json, unsupported_reason, write_json
 
 
 class WfdRuntime:
@@ -24,7 +25,7 @@ class WfdRuntime:
         from src.decoding.ouro_blocks_batch import OuroBlocksBatch
 
         self.job = job
-        fa4_attention.set_backend("sdpa")
+        fa4_attention.set_backend(job.get("wfd_attention", "sdpa"))
         wrapper = OuroWrapper.from_pretrained(str(model_path), dtype=torch.float16, device="cuda")
         self.model = wrapper.model
         self.tokenizer = wrapper.tokenizer
@@ -75,7 +76,8 @@ class LoopCacheRuntime:
         from loopcache.batching.model import BatchModel
         self.job = job
         self.model = BatchModel(job["model"], str(model_path), devices=["cuda:0"],
-                                batch_size=job["batch_size"], dtype=torch.float16, attention="math",
+                                batch_size=job["batch_size"], dtype=torch.float16,
+                                attention=job.get("loopcache_attention", "flash"),
                                 total_depth=4)
         self.tokenizer = self.model.tokenizer
 
@@ -124,7 +126,10 @@ class ServerRuntime:
         self.process = None
         method = job["method"]
         env = os.environ.copy()
-        env.update(FLASHINFER_USE_CUDA_NORM="1", MAX_JOBS="4")
+        env.update(MAX_JOBS="4")
+        import torch
+        if torch.cuda.get_device_capability()[0] < 8:
+            env["FLASHINFER_USE_CUDA_NORM"] = "1"
         toolkit = Path(sys.prefix) / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages/nvidia/cu13"
         if (toolkit / "bin/nvcc").exists():
             env["CUDA_HOME"] = str(toolkit)
@@ -144,7 +149,7 @@ class ServerRuntime:
                    "--host", "127.0.0.1", "--port", str(self.port), "--dtype", "float16",
                    "--attention-backend", "triton", "--max-running-requests", "1",
                    "--context-length", str(job["max_context_tokens"]),
-                   "--max-total-tokens", "2048" if baseline else "4096",
+                   "--max-total-tokens", str(job.get("server_max_total_tokens", 2048)),
                    "--mem-fraction-static", "0.65", "--cuda-graph-max-bs", "1",
                    "--disable-radix-cache", "--disable-overlap-schedule", "--chunked-prefill-size", "-1",
                    "--random-seed", str(job["seed"])]
@@ -221,7 +226,7 @@ class ServerRuntime:
         self.log.close()
 
 
-def resume_records(output, job):
+def resume_records(output, job, model_manifest_sha256=None):
     if not output.exists():
         return {}
     completed = {}
@@ -238,6 +243,8 @@ def resume_records(output, job):
             expected = job["id"] if field == "job_id" else job[field]
             if record[field] != expected:
                 raise ValueError(f"Existing output differs in {field}")
+        if model_manifest_sha256 is not None and record.get("model_manifest_sha256") != model_manifest_sha256:
+            raise ValueError("Existing output uses a different or unverified model manifest")
         if len(record["token_ids"]) != job["batch_size"] or any(
             len(tokens) != job["max_new_tokens"] for tokens in record["token_ids"]
         ):
@@ -255,14 +262,13 @@ def resume_records(output, job):
     return completed
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--job", type=Path, required=True)
-    args = parser.parse_args()
-    job = read_json(args.job)
-    output = Path(job["output"])
+def run_job(job):
+    output = project_path(job["output"])
+    job["server_log"] = str(project_path(job["server_log"]))
     output.parent.mkdir(parents=True, exist_ok=True)
-    metadata = {"job": job, "schema_version": 1, "status": "running"}
+    metadata = {"job": job, "schema_version": 1, "status": "running", "pid": os.getpid(),
+                "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
+                "worker_log": str(project_path(os.environ.get("BENCH_WORKER_LOG", str(output.with_suffix(".worker.log")))))}
     write_json(output.with_suffix(".status.json"), metadata)
     runtime = None
     try:
@@ -277,13 +283,16 @@ def main():
                         gpu=torch.cuda.get_device_name(), capability=torch.cuda.get_device_capability(),
                         baseline_available=job["method"] not in ("loopcache", "reference"), dtype="float16")
         directory = job.get("model_directories", {}).get(job["model"], MODELS[job["model"]])
-        model_path = Path(job["model_root"]) / directory
+        model_path = project_path(Path(job["model_root"]) / directory)
+        metadata["model_identity"] = read_json(model_path / "benchmark_manifest.json")
+        if not metadata["model_identity"].get("weights_verified"):
+            raise ValueError("Model weights must pass SHA-256 verification before inference")
         samples = read_json(job["samples"])["records"]
         samples = [sample for sample in samples if sample["dataset"] in job["datasets"]]
         factory = {"wfd": WfdRuntime, "loopcache": LoopCacheRuntime, "reference": ReferenceRuntime,
                    "loopspec": ServerRuntime, "copyloop": ServerRuntime}[job["method"]]
         baselines = [True, False] if job["method"] not in ("loopcache", "reference") else [False]
-        completed = resume_records(output, job)
+        completed = resume_records(output, job, metadata["model_identity"]["manifest_sha256"])
         expected_keys = {(baseline, repeat, sample["id"]) for baseline in baselines
                          for repeat in range(job["repeats"]) for sample in samples}
         if not completed.keys() <= expected_keys:
@@ -324,6 +333,7 @@ def main():
                                   "model": job["model"], "draft_depth": job["draft_depth"],
                                   "batch_size": job["batch_size"], "mode": job["mode"],
                                   "sample_id": sample["id"], "dataset": sample["dataset"], "repeat": repeat,
+                                  "model_manifest_sha256": metadata["model_identity"]["manifest_sha256"],
                                   "baseline": baseline, "input_sha256": digest(ids), "input_tokens": len(ids),
                                   "input_ids": ids, "output_tokens": sum(map(len, tokens)),
                                   "request_seconds": elapsed,
@@ -346,6 +356,48 @@ def main():
         if runtime is not None and hasattr(runtime, "close"):
             runtime.close()
         write_json(output.with_suffix(".status.json"), metadata)
+
+
+def execute_once(job):
+    output = project_path(job["output"])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.with_suffix(".lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"Already owned by another worker: {job['id']}", flush=True)
+            return False
+        status_path = output.with_suffix(".status.json")
+        if status_path.exists():
+            status = read_json(status_path)
+            if job_digest(status["job"]) != job_digest(job):
+                raise ValueError("Existing worker result uses a different configuration")
+            if status["status"] in ("ok", "unsupported"):
+                print(f"Existing {status['status']} result; skipping duplicate: {job['id']}", flush=True)
+                return False
+            if status["status"] == "running":
+                pid = status.get("pid")
+                if pid is None:
+                    print(f"Running legacy worker has no PID; skipping duplicate: {job['id']}", flush=True)
+                    return False
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    pass  # The previous process died; its completed requests can be resumed.
+                except PermissionError:
+                    return False
+                else:
+                    print(f"Existing running process {pid}; skipping duplicate: {job['id']}", flush=True)
+                    return False
+        run_job(job)
+        return True
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--job", type=Path, required=True)
+    args = parser.parse_args()
+    execute_once(read_json(args.job))
 
 
 if __name__ == "__main__":

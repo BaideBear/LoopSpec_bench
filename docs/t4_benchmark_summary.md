@@ -97,3 +97,5 @@ LoopSpec/CopyLoop 计时覆盖客户端 HTTP 请求；WFD/LoopCache 覆盖进程
 运行步骤与 T4 CUDA JIT 配置见 [运行说明](running.md)，各方法依赖快照位于 `configs/environments/`。完整逐请求数据、参考输出、模型哈希和自动生成报告保留在实验机器的 `results/main/`、`results/reference/`，未随本摘要提交；仅靠本摘要无法重做逐请求审计。
 
 本轮每个数据集只有 5 个固定样本，未统计完整任务准确率、置信区间或随机交替执行次序。结果用于 T4 上的性能诊断与迁移复现实验，不作为完整数据集或其他 GPU 上的普遍结论。新服务器应重新运行一致性验证与性能测量。
+
+A800 更新合并后，T4 原始依赖快照归档在 [`configs/environments/t4/`](../configs/environments/t4/)，根目录快照对应 A800。A800 的独立总结见 [A800 报告](a800_benchmark_summary.md)；两轮 attention 后端与服务物理 KV 容量不同，不能把吞吐比直接解释为 GPU 硬件加速比。
