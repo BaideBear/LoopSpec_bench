@@ -6,6 +6,8 @@
 
 本机已完成一轮四方法原生矩阵，部分输出存在一致性差异。迁移时请使用包含本轮修复的代码，先完成短输出验证，再启动完整矩阵。
 
+已提交的结果摘要见 [NVIDIA T4 四方法实验总结](t4_benchmark_summary.md)，包含两个模型、两个数据集、不同草稿深度与 batch 的请求吞吐及一致性标记。
+
 ```bash
 git submodule update --init --recursive
 uv venv --python 3.11 .venvs/tools
