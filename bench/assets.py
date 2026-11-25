@@ -1,0 +1,107 @@
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+from urllib.request import urlopen
+
+from .common import MODELS, write_json
+
+
+def hub_info(repo, kind="models"):
+    with urlopen(f"https://huggingface.co/api/{kind}/{repo}", timeout=60) as response:
+        return json.load(response)
+
+
+def download_models(model_root, names):
+    from huggingface_hub import snapshot_download
+
+    for name in names:
+        repo = "ByteDance/" + MODELS[name]
+        target = model_root / MODELS[name]
+        index = target / "model.safetensors.index.json"
+        if index.exists():
+            shards = set(json.loads(index.read_text())["weight_map"].values())
+            if all((target / shard).is_file() for shard in shards):
+                print(f"Reuse complete local checkpoint: {target}", flush=True)
+                continue
+        info = hub_info(repo)
+        snapshot_download(repo, revision=info["sha"], local_dir=target,
+                          allow_patterns=["*.json", "*.py", "*.safetensors", "*.txt"])
+        write_json(target / "benchmark_source.json", {"repo": repo, "revision": info["sha"]})
+
+
+def canonical_local_view(model_root, name):
+    from huggingface_hub import snapshot_download
+
+    source = model_root / MODELS[name]
+    target = model_root / (MODELS[name] + "-bench")
+    index = json.loads((source / "model.safetensors.index.json").read_text())
+    for shard in set(index["weight_map"].values()):
+        if not (source / shard).is_file():
+            raise FileNotFoundError(source / shard)
+    info = hub_info("ByteDance/" + MODELS[name])
+    snapshot_download("ByteDance/" + MODELS[name], revision=info["sha"], local_dir=target,
+                      allow_patterns=["*.json", "*.py", "*.txt"])
+    for filename in ["model.safetensors.index.json", *sorted(set(index["weight_map"].values()))]:
+        destination = target / filename
+        if not destination.exists():
+            destination.symlink_to((source / filename).resolve())
+    write_json(target / "benchmark_source.json", {"config_repo": "ByteDance/" + MODELS[name],
+               "config_revision": info["sha"], "weights": "reused_local_checkpoint", "weights_revision": "unknown"})
+
+
+def prepare_data(data_root, output):
+    import pyarrow.parquet as parquet
+    from huggingface_hub import hf_hub_download
+
+    gsm_path = data_root / "gsm8k/main/test-00000-of-00001.parquet"
+    if not gsm_path.exists():
+        info = hub_info("openai/gsm8k", "datasets")
+        gsm_path = Path(hf_hub_download("openai/gsm8k", "main/test-00000-of-00001.parquet",
+                                      repo_type="dataset", revision=info["sha"], local_dir=data_root / "gsm8k"))
+    math_info = hub_info("HuggingFaceH4/MATH-500", "datasets")
+    candidates = [entry["rfilename"] for entry in math_info["siblings"]
+                  if "test" in entry["rfilename"] and entry["rfilename"].endswith((".parquet", ".jsonl"))]
+    if len(candidates) != 1:
+        raise ValueError(f"Expected one MATH-500 test shard, got {candidates}")
+    math_path = Path(hf_hub_download("HuggingFaceH4/MATH-500", candidates[0], repo_type="dataset",
+                                   revision=math_info["sha"], local_dir=data_root / "math500"))
+    records = []
+    sources = {}
+    for dataset, path in (("gsm8k", gsm_path), ("math500", math_path)):
+        sources[dataset] = {"file_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                            "revision": math_info["sha"] if dataset == "math500" else "unknown_local"}
+        rows = (parquet.read_table(path).slice(0, 5).to_pylist() if path.suffix == ".parquet"
+                else [json.loads(line) for line in path.read_text().splitlines() if line.strip()][:5])
+        if len(rows) != 5:
+            raise ValueError(f"{dataset} needs five fixed rows")
+        for index, row in enumerate(rows):
+            question = row["question" if dataset == "gsm8k" else "problem"]
+            answer = row["answer"]
+            prompt = "Solve the following math problem step by step.\n\nQuestion: " + question + "\nAnswer:"
+            records.append({"id": f"{dataset}:{index}", "dataset": dataset, "index": index,
+                            "question": question, "answer": answer, "prompt": prompt,
+                            "question_sha256": hashlib.sha256(question.encode()).hexdigest()})
+    write_json(output, {"schema_version": 1, "sources": sources, "records": records})
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data-root", type=Path, required=True)
+    parser.add_argument("--model-root", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--models", nargs="*", default=[])
+    parser.add_argument("--canonical-local", nargs="*", default=[])
+    args = parser.parse_args()
+    os.environ.setdefault("HF_HOME", str(args.model_root / "hf-cache"))
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    if args.models:
+        download_models(args.model_root, args.models)
+    for name in args.canonical_local:
+        canonical_local_view(args.model_root, name)
+    prepare_data(args.data_root, args.output)
+
+
+if __name__ == "__main__":
+    main()

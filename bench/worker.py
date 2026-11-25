@@ -1,0 +1,272 @@
+import argparse
+import dataclasses
+import gc
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import traceback
+from urllib.request import Request, urlopen
+
+from .common import MODELS, ROOT, UPSTREAM, digest, git_revision, read_json, unsupported_reason, write_json
+
+
+class WfdRuntime:
+    def __init__(self, job, model_path):
+        import torch
+        sys.path.insert(0, str(UPSTREAM["wfd"]))
+        from src.recursive_models.ouro_wrapper import OuroWrapper
+        from src.decoding import fa4_attention
+        from src.decoding.ouro_blocks import OuroBlocks
+        from src.decoding.ouro_blocks_batch import OuroBlocksBatch
+
+        self.job = job
+        fa4_attention.set_backend("sdpa")
+        wrapper = OuroWrapper.from_pretrained(str(model_path), dtype=torch.float16, device="cuda")
+        self.model = wrapper.model
+        self.tokenizer = wrapper.tokenizer
+        capacity = job["max_context_tokens"]
+        if job["batch_size"] == 1:
+            self.blocks = OuroBlocks(self.model, T_total=4, max_seq_len=capacity)
+        else:
+            self.blocks = OuroBlocksBatch(self.model, T_total=4, batch_size=job["batch_size"], max_seq_len=capacity)
+
+    def generate(self, ids, baseline=False, budget=None):
+        import torch
+        from src.decoding.policy import SsdPolicy
+        from src.decoding.scheduler import generate_wavefront_dynamic
+        from src.decoding.scheduler_batch import ar_generate_batch, generate_wavefront_batch
+
+        job = self.job
+        budget = budget or job["max_new_tokens"]
+        self.blocks.max_seq_len = min(job["max_context_tokens"], len(ids) + budget + 8)
+        policy = SsdPolicy(T_total=4, T_draft=job["draft_depth"],
+                           mode="greedy" if job["mode"] == "greedy" else "temperature",
+                           temperature=job["temperature"], sample_seed=job["seed"])
+        inputs = torch.tensor(ids, device="cuda", dtype=torch.long)
+        if job["batch_size"] == 1:
+            if baseline:
+                tokens, native_time = self.blocks.ar_generate(inputs, budget, eos_token_id=None,
+                                                               sampler=policy.make_sampler())
+            else:
+                tokens, trace = generate_wavefront_dynamic(self.blocks, inputs, max_new_tokens=budget,
+                                                           policy=policy, eos_token_id=None)
+                native_time = trace.walltime_s
+            return {"token_ids": [tokens], "native_total_seconds": native_time,
+                    "decode_seconds": None, "timing_note": "Single-sequence native timer includes prefill."}
+        inputs = inputs.unsqueeze(0).repeat(job["batch_size"], 1)
+        if baseline:
+            trace = ar_generate_batch(self.blocks, inputs, budget)
+        else:
+            trace = generate_wavefront_batch(self.blocks, inputs, budget, policy, emus=None)
+        return {"token_ids": [entry.tokens for entry in trace.per_seq],
+                "native_total_seconds": trace.walltime_s, "prefill_seconds": trace.prefill_s,
+                "decode_seconds": trace.walltime_decode_s,
+                "decode_tokens": sum(max(len(entry.tokens) - 1, 0) for entry in trace.per_seq),
+                "emulated_acceptance": False}
+
+
+class LoopCacheRuntime:
+    def __init__(self, job, model_path):
+        import torch
+        from loopcache.batching.model import BatchModel
+        self.job = job
+        self.model = BatchModel(job["model"], str(model_path), devices=["cuda:0"],
+                                batch_size=job["batch_size"], dtype=torch.float16, attention="math",
+                                total_depth=4)
+        self.tokenizer = self.model.tokenizer
+
+    def generate(self, ids, baseline=False, budget=None):
+        from loopcache.batching import generate_batch
+        if baseline:
+            raise NotImplementedError("No native paired AR in public LoopCache batch API")
+        return generate_batch(self.model, [ids[:] for _ in range(self.job["batch_size"])],
+                              budget or self.job["max_new_tokens"], method=self.job["loopcache_method"],
+                              options={"draft_depth": self.job["draft_depth"]}, eos_ids=(), seed=self.job["seed"])
+
+
+class ReferenceRuntime:
+    def __init__(self, job, model_path):
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        self.job = job
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+        self.model = AutoModelForCausalLM.from_pretrained(model_path, trust_remote_code=True,
+                                                        torch_dtype=torch.float16, attn_implementation="eager").cuda().eval()
+        self.model.model.total_ut_steps = 4
+
+    def generate(self, ids, baseline=False, budget=None):
+        import torch
+        from transformers import DynamicCache
+        inputs = torch.tensor([ids], device="cuda")
+        cache = DynamicCache()
+        tokens = []
+        for position in range(budget or self.job["max_new_tokens"]):
+            result = self.model(input_ids=inputs, past_key_values=cache, use_cache=True,
+                                exit_at_step=3, logits_to_keep=1)
+            token = result.logits[:, -1].argmax(-1)
+            tokens.append(int(token))
+            inputs = token.reshape(1, 1)
+            cache = result.past_key_values
+        return {"token_ids": [tokens], "decode_seconds": None, "reference_only": True}
+
+
+class ServerRuntime:
+    def __init__(self, job, model_path, baseline=False):
+        from transformers import AutoTokenizer
+        self.job = job
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+        self.process = None
+        method = job["method"]
+        env = os.environ.copy()
+        env.update(FLASHINFER_USE_CUDA_NORM="1", MAX_JOBS="4")
+        toolkit = Path(sys.prefix) / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages/nvidia/cu13"
+        if (toolkit / "bin/nvcc").exists():
+            env["CUDA_HOME"] = str(toolkit)
+            env["PATH"] = str(toolkit / "bin") + os.pathsep + env["PATH"]
+        if method == "loopspec":
+            backend = UPSTREAM[method]
+            env["PYTHONPATH"] = str(backend)
+        else:
+            package = UPSTREAM[method] / "src/copyloop"
+            backend = package / "_backends" / ("ouro14" if job["model"] == "ouro-1.4b" else "ouro26")
+            env["PYTHONPATH"] = os.pathsep.join([str(backend), str(package / "_support")])
+            env.update(LOOPSPEC_BUCKET_GRAPHS="0" if baseline else "1",
+                       LOOPSPEC_CHAIN_FLATTEN="0" if baseline else "1", LOOPSPEC_CHAIN_W_CAP="80",
+                       LOOPSPEC_WAVEFRONT="0", CHAIN_TRACE="0")
+        self.port = int(job.get("port", 31000))
+        command = [sys.executable, "-m", "sglang_recurrent.server", "--model", str(model_path),
+                   "--host", "127.0.0.1", "--port", str(self.port), "--dtype", "float16",
+                   "--attention-backend", "triton", "--max-running-requests", "1",
+                   "--context-length", str(job["max_context_tokens"]), "--max-total-tokens", "2048",
+                   "--mem-fraction-static", "0.65", "--cuda-graph-max-bs", "1",
+                   "--disable-radix-cache", "--disable-overlap-schedule", "--chunked-prefill-size", "-1",
+                   "--random-seed", str(job["seed"])]
+        if not baseline:
+            command += ["--loopspec", "--first", str(job["draft_depth"])]
+            if method == "copyloop":
+                command += ["--chain-k", "6", "--chain-truncate", "shallow", "--chain-flatten"]
+        self.log = open(job["server_log"] + (".ar" if baseline else ".spec"), "w")
+        self.process = subprocess.Popen(command, cwd=backend, env=env, stdout=self.log, stderr=subprocess.STDOUT)
+        deadline = time.monotonic() + 900
+        while time.monotonic() < deadline:
+            if self.process.poll() is not None:
+                raise RuntimeError(f"Native server exited {self.process.returncode}; see server log")
+            try:
+                with urlopen(f"http://127.0.0.1:{self.port}/health", timeout=3) as response:
+                    if response.status == 200:
+                        return
+            except OSError:
+                time.sleep(1)
+        self.close()
+        raise TimeoutError("Native server did not become healthy in 900 seconds")
+
+    def generate(self, ids, baseline=False, budget=None):
+        params = {"max_new_tokens": budget or self.job["max_new_tokens"], "ignore_eos": True,
+                  "temperature": 0 if self.job["mode"] == "greedy" else self.job["temperature"],
+                  "top_p": 1.0, "top_k": -1, "seed": self.job["seed"]}
+        request = Request(f"http://127.0.0.1:{self.port}/generate",
+                          data=json.dumps({"input_ids": ids, "sampling_params": params}).encode(),
+                          headers={"Content-Type": "application/json"})
+        with urlopen(request, timeout=1800) as response:
+            result = json.load(response)
+        if "output_ids" not in result:
+            raise ValueError("Native server did not return output_ids; cannot verify token correctness")
+        return {"token_ids": [result["output_ids"]], "decode_seconds": None,
+                "timing_scope": "client_request", "native_meta": result.get("meta_info", {})}
+
+    def close(self):
+        if self.process is not None and self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+        self.log.close()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--job", type=Path, required=True)
+    args = parser.parse_args()
+    job = read_json(args.job)
+    output = Path(job["output"])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    metadata = {"job": job, "schema_version": 1, "status": "running"}
+    write_json(output.with_suffix(".status.json"), metadata)
+    runtime = None
+    try:
+        reason = unsupported_reason(job["method"], job["batch_size"], job["mode"], job["draft_depth"])
+        if reason:
+            metadata.update(status="unsupported", reason=reason)
+            return
+        import torch
+        metadata["runtime"] = {package: importlib.metadata.version(package)
+                                for package in ("torch", "transformers", "triton")}
+        metadata.update(upstream_commit=git_revision(UPSTREAM[job["method"]]) if job["method"] in UPSTREAM else None,
+                        gpu=torch.cuda.get_device_name(), capability=torch.cuda.get_device_capability(),
+                        baseline_available=job["method"] not in ("loopcache", "reference"), dtype="float16")
+        directory = job.get("model_directories", {}).get(job["model"], MODELS[job["model"]])
+        model_path = Path(job["model_root"]) / directory
+        samples = read_json(job["samples"])["records"]
+        samples = [sample for sample in samples if sample["dataset"] in job["datasets"]]
+        factory = {"wfd": WfdRuntime, "loopcache": LoopCacheRuntime, "reference": ReferenceRuntime,
+                   "loopspec": ServerRuntime, "copyloop": ServerRuntime}[job["method"]]
+        baselines = [True, False] if job["method"] not in ("loopcache", "reference") else [False]
+        with output.open("w") as stream:
+            for baseline in baselines:
+                if runtime is None or job["method"] in ("loopspec", "copyloop"):
+                    runtime = factory(job, model_path, baseline=baseline) if factory is ServerRuntime else factory(job, model_path)
+                for warmup in range(job["warmup"]):
+                    ids = runtime.tokenizer.encode(samples[0]["prompt"], add_special_tokens=True)
+                    with torch.inference_mode():
+                        runtime.generate(ids, baseline=baseline)
+                for repeat in range(job["repeats"]):
+                    for sample in samples:
+                        ids = runtime.tokenizer.encode(sample["prompt"], add_special_tokens=True)
+                        if len(ids) + job["max_new_tokens"] > job["max_context_tokens"]:
+                            raise ValueError("Input exceeds declared context budget; no silent truncation")
+                        torch.cuda.synchronize()
+                        torch.cuda.reset_peak_memory_stats()
+                        start = time.perf_counter()
+                        with torch.inference_mode():
+                            generated = runtime.generate(ids, baseline=baseline)
+                        torch.cuda.synchronize()
+                        elapsed = time.perf_counter() - start
+                        tokens = generated["token_ids"]
+                        if len(tokens) != job["batch_size"] or any(len(row) != job["max_new_tokens"] for row in tokens):
+                            raise ValueError("Actual batch/output budget differs from requested fixed-token workload")
+                        record = {"schema_version": 1, "job_id": job["id"], "method": job["method"],
+                                  "model": job["model"], "draft_depth": job["draft_depth"],
+                                  "batch_size": job["batch_size"], "mode": job["mode"],
+                                  "sample_id": sample["id"], "dataset": sample["dataset"], "repeat": repeat,
+                                  "baseline": baseline, "input_sha256": digest(ids), "input_tokens": len(ids),
+                                  "input_ids": ids, "output_tokens": sum(map(len, tokens)),
+                                  "request_seconds": elapsed,
+                                  "timing_scope": generated.get("timing_scope", "engine_request"),
+                                  "peak_allocated_bytes": None if factory is ServerRuntime else torch.cuda.max_memory_allocated(),
+                                  "peak_reserved_bytes": None if factory is ServerRuntime else torch.cuda.max_memory_reserved(), **generated}
+                        stream.write(json.dumps(record, allow_nan=False) + "\n")
+                        stream.flush()
+                        print(f'{job["id"]} {"ar" if baseline else "spec"} {sample["id"]} r{repeat} {elapsed:.3f}s', flush=True)
+                        gc.collect()
+                if factory is ServerRuntime:
+                    runtime.close()
+                    runtime = None
+        metadata["status"] = "ok"
+    except Exception as error:
+        metadata.update(status="oom" if "out of memory" in str(error).lower() else "failed",
+                        error_type=type(error).__name__, reason=str(error), traceback=traceback.format_exc())
+        traceback.print_exc()
+    finally:
+        if runtime is not None and hasattr(runtime, "close"):
+            runtime.close()
+        write_json(output.with_suffix(".status.json"), metadata)
+
+
+if __name__ == "__main__":
+    main()
