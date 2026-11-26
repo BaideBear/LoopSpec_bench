@@ -53,3 +53,28 @@ class A800ComparisonTests(unittest.TestCase):
         table_lines = [line for line in table.splitlines() if line.startswith("|")]
         self.assertEqual(len(table_lines), 26)  # header + alignment + 24 combinations
         self.assertTrue(all(len(line.split("|")) == 18 for line in table_lines))
+
+    def test_huginn_and_humaneval_use_their_own_depths_and_measured_batches(self):
+        measured = copy.deepcopy(self.latency)
+        for original in self.latency:
+            if original["dataset"] == "gsm8k":
+                row = dict(original, dataset="humaneval", source="expanded")
+                measured.append(row)
+        for original in list(measured):
+            if original["model"] == "ouro-1.4b":
+                row = dict(original, model="huginn-3.5b", draft_depth=original["draft_depth"] * 8,
+                           source="expanded")
+                measured.append(row)
+                if row["method"] == "loopcache":
+                    measured.append(dict(row, batch_size=4, ttft_milliseconds=123.0,
+                                         request_tokens_per_second=456.0))
+        rows = comparison_rows(measured, self.historical)
+        self.assertEqual(len(rows), 54 * 4)
+        huginn = [r for r in rows if r["model"] == "huginn-3.5b"]
+        self.assertEqual({r["draft_depth"] for r in huginn}, {8, 16})
+        self.assertTrue(all(r["total_depth"] == 32 and r["dtype"] == "bfloat16" for r in huginn))
+        for row in huginn:
+            if row["method"] == "loopcache" and row["batch_size"] == 4:
+                self.assertEqual(row["ttft_milliseconds"], 123.0)
+                self.assertEqual(row["request_tokens_per_second"], 456.0)
+                self.assertEqual(row["source"], "expanded")

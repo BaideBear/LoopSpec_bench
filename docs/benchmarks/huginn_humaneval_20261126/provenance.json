@@ -1,0 +1,443 @@
+{
+  "model": {
+    "repo": "tomg-group-umd/huginn-0125",
+    "revision": "bb6621b65e90b6a4b9b29ef88dc83866d450470c",
+    "files": [
+      {
+        "path": "config.json",
+        "bytes": 1447,
+        "sha256": "e9fe79df06a783ca33a76038c59a715b6a62f15c4a5b17b9681e697fea46c79c"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 178,
+        "sha256": "3ed2b71c39d566df6ab667a2b843322cbafd2dd7dace7a27bc39dc7c3c3627ee"
+      },
+      {
+        "path": "model-00001-of-00004.safetensors",
+        "bytes": 4771970936,
+        "sha256": "5b461584b74249e87eabec34b59a13e188791dd8a7ccf2c7be95bb7fa8383e43"
+      },
+      {
+        "path": "model-00002-of-00004.safetensors",
+        "bytes": 4744780096,
+        "sha256": "44bac332b204abb687b2820eb0fadcb5795fdb0cfc06b3b6f2ac5241eec5c591"
+      },
+      {
+        "path": "model-00003-of-00004.safetensors",
+        "bytes": 4744737616,
+        "sha256": "07160dce9da01918d0b0bf2159ffe11d007e1fbe661d687ad4a7b0e65bde4e84"
+      },
+      {
+        "path": "model-00004-of-00004.safetensors",
+        "bytes": 1384120448,
+        "sha256": "40ce4f159938857dbbfa1020962045e1b96303ff902cfa76051ce54d2d51dea4"
+      },
+      {
+        "path": "model.safetensors.index.json",
+        "bytes": 6188,
+        "sha256": "a28061573e97ba3645b482c11d82ba903b40942de0113472b30afb5a3cf4c1eb"
+      },
+      {
+        "path": "raven_config_minimal.py",
+        "bytes": 3913,
+        "sha256": "36a39939e76dc9e8f7563187c6498e012ca7f64a3d86b32ff1daa7f4c41a4278"
+      },
+      {
+        "path": "raven_modeling_minimal.py",
+        "bytes": 88021,
+        "sha256": "a1d447da93c605a6dc11fbc17cbc7185663f4a41ae12335b34b5847edf0f84aa"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 435,
+        "sha256": "1291ad5fcb7b7628c3885a2d973f165d006cb87530ca368db90374dc9942224e"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 2726482,
+        "sha256": "9cc201a5061b70aba0d227ef9766fcfe21e0989e0c0ba442b4d7732c4de12308"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 6624,
+        "sha256": "ff9e171e16f200e7865c27fa38e661722848ab665af1610d5bb2b62502d6cdcf"
+      }
+    ],
+    "manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+    "weights_verified": true
+  },
+  "configuration": {
+    "schema_version": 1,
+    "methods": [
+      "wfd",
+      "loopspec",
+      "copyloop",
+      "loopcache"
+    ],
+    "models": [
+      "huginn-3.5b"
+    ],
+    "model_directories": {
+      "huginn-3.5b": "Huginn-3.5B"
+    },
+    "datasets": [
+      "gsm8k",
+      "math500",
+      "humaneval"
+    ],
+    "draft_depths": [
+      8,
+      16
+    ],
+    "batch_sizes": [
+      1
+    ],
+    "modes": [
+      "greedy"
+    ],
+    "samples_per_dataset": 5,
+    "max_new_tokens": 128,
+    "repeats": 3,
+    "warmup": 1,
+    "seed": 20261125,
+    "temperature": 0.7,
+    "dtype": "bfloat16",
+    "fixed_tokens": true,
+    "batch_policy": "replicate_each_fixed_prompt",
+    "loopcache_method": 1,
+    "wfd_attention": "torch",
+    "loopcache_attention": "flash",
+    "measure_latency": true,
+    "measure_ar": false,
+    "wfd_engine": "cuda_graph",
+    "total_depth": 32,
+    "initial_state": "position_bank_fp32_truncated_then_cast",
+    "server_max_total_tokens": 120000,
+    "server_mem_fraction": 0.85,
+    "require_zero_capture": true
+  },
+  "upstream_commits": {
+    "wfd": "434520932897fcc1e26898891c7e2feaa6ab099f",
+    "loopspec": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+    "copyloop": "75f802ee80cdc4e94bee31538e25870233d56b98",
+    "loopcache": "b61003fcae086f15be302a7f35a2fb95b39d3023"
+  },
+  "measurement_base_commit": "2585f1dbe422bbef52891ee283cd06a3c92e958d",
+  "other_configurations": {
+    "reference_huginn.json": {
+      "schema_version": 1,
+      "methods": [
+        "reference"
+      ],
+      "models": [
+        "huginn-3.5b"
+      ],
+      "model_directories": {
+        "huginn-3.5b": "Huginn-3.5B"
+      },
+      "datasets": [
+        "gsm8k",
+        "math500",
+        "humaneval"
+      ],
+      "draft_depths": [
+        8
+      ],
+      "batch_sizes": [
+        1
+      ],
+      "modes": [
+        "greedy"
+      ],
+      "samples_per_dataset": 5,
+      "max_new_tokens": 128,
+      "repeats": 1,
+      "warmup": 0,
+      "seed": 20261125,
+      "temperature": 0.7,
+      "dtype": "bfloat16",
+      "fixed_tokens": true,
+      "batch_policy": "replicate_each_fixed_prompt",
+      "loopcache_method": 1,
+      "wfd_attention": "torch",
+      "loopcache_attention": "flash",
+      "measure_latency": false,
+      "measure_ar": false,
+      "wfd_engine": "cuda_graph",
+      "total_depth": 32,
+      "initial_state": "position_bank_fp32_truncated_then_cast"
+    },
+    "latency_ouro_humaneval.json": {
+      "schema_version": 1,
+      "methods": [
+        "wfd",
+        "loopspec",
+        "copyloop",
+        "loopcache"
+      ],
+      "models": [
+        "ouro-1.4b",
+        "ouro-2.6b"
+      ],
+      "model_directories": {
+        "ouro-1.4b": "Ouro-1.4B",
+        "ouro-2.6b": "Ouro-2.6B"
+      },
+      "datasets": [
+        "humaneval"
+      ],
+      "draft_depths": [
+        1,
+        2
+      ],
+      "batch_sizes": [
+        1
+      ],
+      "modes": [
+        "greedy"
+      ],
+      "samples_per_dataset": 5,
+      "max_new_tokens": 128,
+      "repeats": 3,
+      "warmup": 1,
+      "seed": 20261125,
+      "temperature": 0.7,
+      "dtype": "float16",
+      "fixed_tokens": true,
+      "batch_policy": "replicate_each_fixed_prompt",
+      "loopcache_method": 1,
+      "wfd_attention": "torch",
+      "loopcache_attention": "flash",
+      "measure_latency": true,
+      "measure_ar": false,
+      "wfd_engine": "cuda_graph"
+    },
+    "reference_ouro_humaneval.json": {
+      "schema_version": 1,
+      "methods": [
+        "reference"
+      ],
+      "models": [
+        "ouro-1.4b",
+        "ouro-2.6b"
+      ],
+      "model_directories": {
+        "ouro-1.4b": "Ouro-1.4B",
+        "ouro-2.6b": "Ouro-2.6B"
+      },
+      "datasets": [
+        "humaneval"
+      ],
+      "draft_depths": [
+        1
+      ],
+      "batch_sizes": [
+        1
+      ],
+      "modes": [
+        "greedy"
+      ],
+      "samples_per_dataset": 5,
+      "max_new_tokens": 128,
+      "repeats": 1,
+      "warmup": 0,
+      "seed": 20261125,
+      "temperature": 0.7,
+      "dtype": "float16",
+      "fixed_tokens": true,
+      "batch_policy": "replicate_each_fixed_prompt",
+      "measure_latency": false
+    },
+    "latency_ouro_batches.json": {
+      "schema_version": 1,
+      "methods": [
+        "loopcache"
+      ],
+      "models": [
+        "ouro-1.4b",
+        "ouro-2.6b"
+      ],
+      "model_directories": {
+        "ouro-1.4b": "Ouro-1.4B",
+        "ouro-2.6b": "Ouro-2.6B"
+      },
+      "datasets": [
+        "gsm8k",
+        "math500"
+      ],
+      "draft_depths": [
+        1,
+        2
+      ],
+      "batch_sizes": [
+        2,
+        4
+      ],
+      "modes": [
+        "greedy"
+      ],
+      "samples_per_dataset": 5,
+      "max_new_tokens": 128,
+      "repeats": 3,
+      "warmup": 1,
+      "seed": 20261125,
+      "temperature": 0.7,
+      "dtype": "float16",
+      "fixed_tokens": true,
+      "batch_policy": "replicate_each_fixed_prompt",
+      "loopcache_method": 1,
+      "wfd_attention": "torch",
+      "loopcache_attention": "flash",
+      "measure_latency": true,
+      "measure_ar": false,
+      "wfd_engine": "cuda_graph"
+    },
+    "latency_ouro_humaneval_servers.json": {
+      "schema_version": 1,
+      "methods": [
+        "loopspec",
+        "copyloop"
+      ],
+      "models": [
+        "ouro-1.4b",
+        "ouro-2.6b"
+      ],
+      "model_directories": {
+        "ouro-1.4b": "Ouro-1.4B",
+        "ouro-2.6b": "Ouro-2.6B"
+      },
+      "datasets": [
+        "humaneval"
+      ],
+      "draft_depths": [
+        1,
+        2
+      ],
+      "batch_sizes": [
+        1
+      ],
+      "modes": [
+        "greedy"
+      ],
+      "samples_per_dataset": 5,
+      "max_new_tokens": 128,
+      "repeats": 3,
+      "warmup": 1,
+      "seed": 20261125,
+      "temperature": 0.7,
+      "dtype": "float16",
+      "fixed_tokens": true,
+      "batch_policy": "replicate_each_fixed_prompt",
+      "loopcache_method": 1,
+      "wfd_attention": "torch",
+      "loopcache_attention": "flash",
+      "measure_latency": true,
+      "measure_ar": false,
+      "wfd_engine": "cuda_graph",
+      "canonical_input_ids": true
+    }
+  },
+  "adapters": {
+    "bench/worker.py": "f813af58ea627d0b76edc3f56e40b182295b6e1a1f13743c4148b588ec006915",
+    "bench/huginn_state.py": "606bad2cd72c7a0fb486c1a85dadec1342208d7dfb5688879ee19561dc7124c2",
+    "bench/huginn_wfd.py": "f3568ceab342a1f3568eed3df293c90d02352bb9d331425f2530a0ff0192ca6c"
+  },
+  "current_worker_sha256": "254c72cc3f1fd8989f49501842ac5d6e14f60139b346711c6cc972d3cd075e34",
+  "measured_worker_reconstruction_patch": "measured_worker.patch",
+  "backends": {
+    "loopspec": {
+      "method": "loopspec",
+      "upstream_commit": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+      "huginn_layers_from_copyloop_commit": "75f802ee80cdc4e94bee31538e25870233d56b98",
+      "initial_state": "position_bank_fp32_truncated_then_cast",
+      "files_sha256": {
+        "sglang_recurrent/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/modeling/ouro.py": "5dacc26207d559a5156349bb56d0eebaaefc4cdbbde36172c949abb356a12a0d",
+        "sglang_recurrent/modeling/serving.py": "cd4934ad3b480c398a715f56f49a63201d9ced14dd2dba66bc3b115255c200b5",
+        "sglang_recurrent/modeling/raven.py": "0903b3347f4e541a6fa872189c7ac3e482bbf7165c0894565979fc194497d344",
+        "sglang_recurrent/modeling/components.py": "a2f05bd686d71869e39bfa64afffbb2d7a950773ccb5ba9ba6d711e3f57f6b9a",
+        "sglang_recurrent/modeling/contracts.py": "309260da561dcab7e36d667861f70ffc601af9e7336dcbe39d0de95eb888971b",
+        "sglang_recurrent/modeling/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/server/__main__.py": "c2ee4ddb093c9af060cafaf68219907f8a6b7b301ed3f8bea75db7555adec987",
+        "sglang_recurrent/server/metrics.py": "fe5e887ad77c9663d7ca66c4e6b5b46f58e01833fa95bae984bdacfcdb621053",
+        "sglang_recurrent/server/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/server/loopspec_runner.py": "d84fb332adcfd20e5b73a42ad807d19b086751cb9a9bcf7b9b272763c78d9a55",
+        "sglang_recurrent/server/loopspec_scheduler.py": "c7487b47e648d90973cf5be4fcc6238d86d0fc494f8bb5c5488d55cbd3943ac6",
+        "sglang_recurrent/server/baseline_scheduler.py": "38b9b474c0cc804fa1b615db1c3c592b66983eebad1bd08fd121b6c5be207710",
+        "sglang_recurrent/server/cli.py": "7a246ff86f0e164abfd43b09c5583772dcd41b282d5d0820f596b4281fcb003c",
+        "sglang_recurrent/integrations/flashinfer.py": "b935b97d9853d51eaf18e7cd1724bf9a3289dcc73ca157292291c0ce8cbd570d",
+        "sglang_recurrent/integrations/huggingface.py": "637a66eeca4281aeb0e8b84ec9f1ae6c2fda4e11a7c8be30d20538b100ad83e9",
+        "sglang_recurrent/integrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/integrations/sglang.py": "9dd5441529ea7b13a137fb585ea18fc8bd6851104f2a9014f5e66c93e2197f81",
+        "sglang_recurrent/loopspec/request.py": "e01b96b7cb30e381c031d735a52ec4476489c8d30df48cde6f63991f05d6f794",
+        "sglang_recurrent/loopspec/decisions.py": "83d7af138085f8ec9ea5c4d598b3b1674e29b0be5e6895143fa4231a43c64348",
+        "sglang_recurrent/loopspec/cuda_graph.py": "e355da21c3662bc47b2ca2747823c970ec8554cb8058ab947b5ff8645265c5a3",
+        "sglang_recurrent/loopspec/pipeline.py": "e68c71efcd79e3b755e43cd7b2831825a3db08e1e9c88df8ac7807080c6d9e33",
+        "sglang_recurrent/loopspec/executor.py": "f5749416bd4381cc3121f8d86afb9ce4c02e8d8543cf4102939ac3a5ff7d6acb",
+        "sglang_recurrent/loopspec/batch_pool.py": "09d3c579aa21dd95ce8bf06ed9fcdcf2d740f74c32b3fbc6f6631bd838a55839",
+        "sglang_recurrent/loopspec/graph_ops.py": "4203c325c6cade42d44bae33870ca2247c9436c561ab95f2071a0221467e6b76",
+        "sglang_recurrent/loopspec/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/loopspec/metadata.py": "0ee5343fbc507d88c32d01bf907f0ab1c45b27337778d55c7f3360b5daed7544",
+        "sglang_recurrent/loopspec/sampling/sampler.py": "aa21cfc29ae7bb47b1436bf87d269a6735d205ebdb605a36caea5b3052e1e153",
+        "sglang_recurrent/loopspec/sampling/policy.py": "557791c6ddac1977733d62060d8b76f4e36f9b5844dd00d988c66e5ba7404def",
+        "sglang_recurrent/loopspec/sampling/rejection.py": "e125fecd54baf7397470d4efd2512f93c182aac5ad5bd4745fdb16baad263342",
+        "sglang_recurrent/loopspec/sampling/distributions.py": "1bd0f62f67e669c9773f7bf282ca5cbcb03e0c5d0e2d09f83a580214b0e42bfa",
+        "sglang_recurrent/loopspec/sampling/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/loopspec/branching/decode_slots.py": "daea105a134569eee50e48cf696b0d89d69145d8b59a0dfd4d180239f7f14d4c",
+        "sglang_recurrent/loopspec/branching/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/loopspec/branching/manager.py": "7197fe4bce91545abb9afa59b4d8d320c74f5a62afee9b9e0bf1a48d328c45f8"
+      },
+      "note": "Native scheduling retained; Huginn model layers backported for LoopSpec; shared deterministic state initialization."
+    },
+    "copyloop": {
+      "method": "copyloop",
+      "upstream_commit": "75f802ee80cdc4e94bee31538e25870233d56b98",
+      "huginn_layers_from_copyloop_commit": "75f802ee80cdc4e94bee31538e25870233d56b98",
+      "initial_state": "position_bank_fp32_truncated_then_cast",
+      "files_sha256": {
+        "sglang_recurrent/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/modeling/ouro.py": "5dacc26207d559a5156349bb56d0eebaaefc4cdbbde36172c949abb356a12a0d",
+        "sglang_recurrent/modeling/serving.py": "a40394113f9dfc682cf00730a62f288d0e9bbfa6c739c7af674c76adb32d93de",
+        "sglang_recurrent/modeling/raven.py": "0903b3347f4e541a6fa872189c7ac3e482bbf7165c0894565979fc194497d344",
+        "sglang_recurrent/modeling/components.py": "a2f05bd686d71869e39bfa64afffbb2d7a950773ccb5ba9ba6d711e3f57f6b9a",
+        "sglang_recurrent/modeling/contracts.py": "309260da561dcab7e36d667861f70ffc601af9e7336dcbe39d0de95eb888971b",
+        "sglang_recurrent/modeling/huginn_capture.py": "e1b8f403ccf0007f5661876b00a7dac2f7987f8bc8ea9a5342d7ec15db90586f",
+        "sglang_recurrent/modeling/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/server/__main__.py": "c2ee4ddb093c9af060cafaf68219907f8a6b7b301ed3f8bea75db7555adec987",
+        "sglang_recurrent/server/metrics.py": "7dce3bb460ab550a86639d2514219439134399aaf3fad36a8eed155b73835bdf",
+        "sglang_recurrent/server/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/server/loopspec_runner.py": "4ccaf8cbda5b875951cfcaa6ab623892b5241bf134f90331b977bc6c91e8164a",
+        "sglang_recurrent/server/loopspec_scheduler.py": "c7487b47e648d90973cf5be4fcc6238d86d0fc494f8bb5c5488d55cbd3943ac6",
+        "sglang_recurrent/server/baseline_scheduler.py": "38b9b474c0cc804fa1b615db1c3c592b66983eebad1bd08fd121b6c5be207710",
+        "sglang_recurrent/server/cli.py": "ade3f76fd051d31c7aafc575f0da1945f69929f4e48aa2486527f1787baeede7",
+        "sglang_recurrent/integrations/flashinfer.py": "b935b97d9853d51eaf18e7cd1724bf9a3289dcc73ca157292291c0ce8cbd570d",
+        "sglang_recurrent/integrations/huggingface.py": "637a66eeca4281aeb0e8b84ec9f1ae6c2fda4e11a7c8be30d20538b100ad83e9",
+        "sglang_recurrent/integrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/integrations/sglang.py": "9dd5441529ea7b13a137fb585ea18fc8bd6851104f2a9014f5e66c93e2197f81",
+        "sglang_recurrent/loopspec/wavefront.py": "cba6c1f61ff249ee19d72648137720102edff7b6a5d6d105629d837226b291ba",
+        "sglang_recurrent/loopspec/buckets.py": "f91d4ee23b2ade398f03243ca8bf6f85f6e15b30620262fa6cd2d602ede072c7",
+        "sglang_recurrent/loopspec/chain_pipeline.py": "a2f3ff71dde0407fa174a27c901d72e1028af6bcc7d9257abe93f1c6d06a1f36",
+        "sglang_recurrent/loopspec/request.py": "e894bf62303be1c4292e1fcf1b084bded9dab7ad36925f460bd7f9cfff452ba1",
+        "sglang_recurrent/loopspec/decisions.py": "83d7af138085f8ec9ea5c4d598b3b1674e29b0be5e6895143fa4231a43c64348",
+        "sglang_recurrent/loopspec/cuda_graph.py": "961bd9729b65783f597d4659be1d3b149b3e2c1d82d7e10e0f6d060edfa7f1af",
+        "sglang_recurrent/loopspec/lookup_chain.py": "8feb6eb43614d67ffb8f6bd93defcff8e90d5bf92c6e6f34a9e5d373d8a01f0e",
+        "sglang_recurrent/loopspec/pipeline.py": "ed4f2d95a82d30b9ec881bc738804d7e203b1467a4e7d2317d60e89d48adc6ca",
+        "sglang_recurrent/loopspec/executor.py": "1e917d1f2ae9539d0c8768c4198a0f78a544efccb1961bdd85bc7cb43f45386b",
+        "sglang_recurrent/loopspec/batch_pool.py": "09d3c579aa21dd95ce8bf06ed9fcdcf2d740f74c32b3fbc6f6631bd838a55839",
+        "sglang_recurrent/loopspec/graph_ops.py": "72dcf9f1bf8158c3fbd6368af383c1809f4e394699cd43e5662516e4aaf395e0",
+        "sglang_recurrent/loopspec/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/loopspec/metadata.py": "534f114d141db35721d16874acaea8df2284eaadaabca4a87cd5350962e13651",
+        "sglang_recurrent/loopspec/sampling/sampler.py": "aa21cfc29ae7bb47b1436bf87d269a6735d205ebdb605a36caea5b3052e1e153",
+        "sglang_recurrent/loopspec/sampling/policy.py": "557791c6ddac1977733d62060d8b76f4e36f9b5844dd00d988c66e5ba7404def",
+        "sglang_recurrent/loopspec/sampling/rejection.py": "e125fecd54baf7397470d4efd2512f93c182aac5ad5bd4745fdb16baad263342",
+        "sglang_recurrent/loopspec/sampling/distributions.py": "1bd0f62f67e669c9773f7bf282ca5cbcb03e0c5d0e2d09f83a580214b0e42bfa",
+        "sglang_recurrent/loopspec/sampling/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/loopspec/branching/decode_slots.py": "daea105a134569eee50e48cf696b0d89d69145d8b59a0dfd4d180239f7f14d4c",
+        "sglang_recurrent/loopspec/branching/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sglang_recurrent/loopspec/branching/manager.py": "9215f0a0e95daad40efc96f1058b2a929b8d8c33782cc10c82cac0903b94a1e7"
+      },
+      "note": "Native scheduling retained; Huginn model layers backported for LoopSpec; shared deterministic state initialization."
+    }
+  }
+}

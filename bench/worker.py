@@ -25,7 +25,21 @@ class WfdRuntime:
         from src.decoding.ouro_blocks_batch import OuroBlocksBatch
 
         self.job = job
+        self.total_depth = job.get("total_depth", 4)
         fa4_attention.set_backend(job.get("wfd_attention", "sdpa"))
+        if job["model"] == "huginn-3.5b":
+            from src.recursive_models.huginn_wrapper import HuginnWrapper
+            from .huginn_wfd import ControlledHuginnBlocks, HuginnBlocksCudaGraph
+            if job["batch_size"] != 1:
+                raise NotImplementedError("Huginn WFD graph benchmark currently supports batch=1")
+            wrapper = HuginnWrapper.from_pretrained(str(model_path), dtype=getattr(torch, job["dtype"]), device="cuda")
+            self.model, self.tokenizer = wrapper.model, wrapper.tokenizer
+            engine = job.get("wfd_engine", "cuda_graph")
+            cls = ControlledHuginnBlocks if engine == "eager" else HuginnBlocksCudaGraph
+            kwargs = {} if engine == "eager" else {"replay_enabled": engine == "cuda_graph"}
+            self.blocks = cls(self.model, T_total=self.total_depth, max_seq_len=job["max_context_tokens"],
+                              seed=job["seed"], **kwargs)
+            return
         wrapper = OuroWrapper.from_pretrained(str(model_path), dtype=torch.float16, device="cuda")
         self.model = wrapper.model
         self.tokenizer = wrapper.tokenizer
@@ -56,7 +70,7 @@ class WfdRuntime:
         budget = budget or job["max_new_tokens"]
         if job.get("wfd_engine", "eager") == "eager":
             self.blocks.max_seq_len = min(job["max_context_tokens"], len(ids) + budget + 8)
-        policy = SsdPolicy(T_total=4, T_draft=job["draft_depth"],
+        policy = SsdPolicy(T_total=self.total_depth, T_draft=job["draft_depth"],
                            mode="greedy" if job["mode"] == "greedy" else "temperature",
                            temperature=job["temperature"], sample_seed=job["seed"])
         first_token = None
@@ -109,10 +123,26 @@ class LoopCacheRuntime:
         from loopcache.batching.model import BatchModel
         self.job = job
         self.model = BatchModel(job["model"], str(model_path), devices=["cuda:0"],
-                                batch_size=job["batch_size"], dtype=torch.float16,
+                                batch_size=job["batch_size"], dtype=getattr(torch, job.get("dtype", "float16")),
                                 attention=job.get("loopcache_attention", "flash"),
-                                total_depth=4)
+                                total_depth=job.get("total_depth", 4))
         self.tokenizer = self.model.tokenizer
+        if job["model"] == "huginn-3.5b":
+            from types import MethodType
+            from loopcache.cache import StaticKV
+            from .huginn_state import state_bank
+            config = self.model.config
+            bank = state_bank(job["max_context_tokens"], config.n_embd, config.init_values["std"],
+                              self.model.model.emb_scale, job["seed"], self.model.device, self.model.dtype)
+
+            def prepare_request(model, capacity, seed, allow_context_extension=False):
+                if seed != job["seed"] or capacity > job["max_context_tokens"]:
+                    raise ValueError("Huginn state bank seed or capacity differs")
+                model.prepare_context(capacity, allow_context_extension)
+                model.state_bank = bank[:, :capacity]
+                return StaticKV(capacity)
+
+            self.model.prepare_request = MethodType(prepare_request, self.model)
 
     def generate(self, ids, baseline=False, budget=None):
         from loopcache.batching import generate_batch
@@ -153,14 +183,44 @@ class ReferenceRuntime:
         from transformers import AutoModelForCausalLM, AutoTokenizer
         self.job = job
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+        if job["model"] == "huginn-3.5b":
+            sys.path.insert(0, str(UPSTREAM["wfd"]))
+            from src.recursive_models.huginn_wrapper import HuginnWrapper
+            # The WFD package path is required only for its model loading compatibility hook.
+            HuginnWrapper._patch_tied_weights_keys(str(model_path))
         self.model = AutoModelForCausalLM.from_pretrained(model_path, trust_remote_code=True,
-                                                        torch_dtype=torch.float16, attn_implementation="eager").cuda().eval()
-        self.model.model.total_ut_steps = 4
+                                                        torch_dtype=getattr(torch, job.get("dtype", "float16")), attn_implementation="eager").cuda().eval()
+        if job["model"] == "huginn-3.5b":
+            from .huginn_state import state_bank
+            config = self.model.config
+            self.initial_bank = state_bank(job["max_context_tokens"], config.n_embd,
+                config.init_values["std"], self.model.emb_scale, job["seed"], "cuda", self.model.dtype)
+        else:
+            self.model.model.total_ut_steps = 4
 
     def generate(self, ids, baseline=False, budget=None):
         import torch
         from transformers import DynamicCache
         inputs = torch.tensor([ids], device="cuda")
+        if self.job["model"] == "huginn-3.5b":
+            import sys
+            module = sys.modules[type(self.model).__module__]
+            cache = module.HuginnDynamicCache()
+            tokens = []
+            position = 0
+            for _ in range(budget or self.job["max_new_tokens"]):
+                length = inputs.shape[1]
+                result = self.model(input_ids=inputs, past_key_values=cache, use_cache=True,
+                    num_steps=self.job["total_depth"],
+                    cache_position=torch.arange(position, position + length, device="cuda"),
+                    input_states=self.initial_bank[:, position:position + length].clone())
+                token = result.logits[:, -1].argmax(-1)
+                tokens.append(int(token))
+                inputs = token.reshape(1, 1)
+                position += length
+                cache = result.past_key_values
+            return {"token_ids": [tokens], "decode_seconds": None, "reference_only": True,
+                    "initial_state": "position_bank_fp32_truncated_then_cast"}
         cache = DynamicCache()
         tokens = []
         for position in range(budget or self.job["max_new_tokens"]):
@@ -194,11 +254,17 @@ class ServerRuntime:
             env["PYTHONPATH"] = str(backend)
         else:
             package = UPSTREAM[method] / "src/copyloop"
-            backend = package / "_backends" / ("ouro14" if job["model"] == "ouro-1.4b" else "ouro26")
+            backend = package / "_backends" / ("huginn" if job["model"] == "huginn-3.5b" else "ouro14" if job["model"] == "ouro-1.4b" else "ouro26")
             env["PYTHONPATH"] = os.pathsep.join([str(backend), str(package / "_support")])
             env.update(LOOPSPEC_BUCKET_GRAPHS="0" if baseline else "1",
                        LOOPSPEC_CHAIN_FLATTEN="0" if baseline else "1", LOOPSPEC_CHAIN_W_CAP="80",
                        LOOPSPEC_WAVEFRONT="0", CHAIN_TRACE="0")
+        if job["model"] == "huginn-3.5b":
+            backend = project_path(ROOT / "local/huginn_backends" / method)
+            if not (backend / "benchmark_backend_manifest.json").is_file():
+                raise FileNotFoundError("Prepare the Huginn comparison backends first")
+            env["PYTHONPATH"] = os.pathsep.join([str(backend), str(ROOT), env["PYTHONPATH"]])
+            env.update(BENCH_HUGINN_CAPACITY=str(job["max_context_tokens"]), BENCH_HUGINN_SEED=str(job["seed"]))
         if job.get("diagnostic_counters"):
             label = "loopspec" if method == "loopspec" else "copyloop_" + ("ouro14" if job["model"] == "ouro-1.4b" else "ouro26")
             backend = project_path(job.get("counter_backend_root", ROOT / "local/speculation_audit_backends" / label))
@@ -207,11 +273,11 @@ class ServerRuntime:
             env["PYTHONPATH"] = str(backend) + os.pathsep + env["PYTHONPATH"]
         self.port = int(job.get("port", 31000))
         command = [sys.executable, "-m", "sglang_recurrent.server", "--model", str(model_path),
-                   "--host", "127.0.0.1", "--port", str(self.port), "--dtype", "float16",
+                   "--host", "127.0.0.1", "--port", str(self.port), "--dtype", job.get("dtype", "float16"),
                    "--attention-backend", "triton", "--max-running-requests", "1",
                    "--context-length", str(job["max_context_tokens"]),
                    "--max-total-tokens", str(job.get("server_max_total_tokens", 2048)),
-                   "--mem-fraction-static", "0.65", "--cuda-graph-max-bs", "1",
+                   "--mem-fraction-static", str(job.get("server_mem_fraction", 0.65)), "--cuda-graph-max-bs", "1",
                    "--disable-radix-cache", "--disable-overlap-schedule", "--chunked-prefill-size", "-1",
                    "--random-seed", str(job["seed"])]
         if not baseline:
@@ -352,14 +418,30 @@ def run_job(job):
                                 for package in ("torch", "transformers", "triton")}
         metadata.update(upstream_commit=git_revision(UPSTREAM[job["method"]]) if job["method"] in UPSTREAM else None,
                         gpu=torch.cuda.get_device_name(), capability=torch.cuda.get_device_capability(),
-                        baseline_available=job["method"] not in ("loopcache", "reference"), dtype="float16")
+                        baseline_available=job["method"] not in ("loopcache", "reference"), dtype=job.get("dtype", "float16"))
         directory = job.get("model_directories", {}).get(job["model"], MODELS[job["model"]])
         model_path = project_path(Path(job["model_root"]) / directory)
         metadata["model_identity"] = read_json(model_path / "benchmark_manifest.json")
+        if job["model"] == "huginn-3.5b":
+            import hashlib
+            metadata["comparison_adapters"] = {
+                str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in (ROOT / "bench").glob("*.py")}
+            metadata["initial_state"] = job["initial_state"]
+            if job["method"] in ("loopspec", "copyloop"):
+                metadata["backend_manifest"] = read_json(ROOT / "local/huginn_backends" /
+                    job["method"] / "benchmark_backend_manifest.json")
         if not metadata["model_identity"].get("weights_verified"):
             raise ValueError("Model weights must pass SHA-256 verification before inference")
         samples = read_json(job["samples"])["records"]
         samples = [sample for sample in samples if sample["dataset"] in job["datasets"]]
+        def input_ids(sample):
+            if job.get("canonical_input_ids"):
+                values = sample["input_ids_by_model"][job["model"]]
+                if digest(values) != sample["input_sha256_by_model"][job["model"]]:
+                    raise ValueError("Canonical sample token hash differs")
+                return values[:]
+            return runtime.tokenizer.encode(sample["prompt"], add_special_tokens=True)
         factory = {"wfd": WfdRuntime, "loopcache": LoopCacheRuntime, "reference": ReferenceRuntime,
                    "loopspec": ServerRuntime, "copyloop": ServerRuntime}[job["method"]]
         baselines = [True, False] if job["method"] not in ("loopcache", "reference") else [False]
@@ -378,13 +460,15 @@ def run_job(job):
                     continue
                 if runtime is None or job["method"] in ("loopspec", "copyloop"):
                     runtime = factory(job, model_path, baseline=baseline) if factory is ServerRuntime else factory(job, model_path)
+                warmup_samples = samples if job["model"] == "huginn-3.5b" and job["method"] == "wfd" else samples[:1]
                 for warmup in range(job["warmup"]):
-                    ids = runtime.tokenizer.encode(samples[0]["prompt"], add_special_tokens=True)
-                    with torch.inference_mode():
-                        runtime.generate(ids, baseline=baseline)
+                    for sample in warmup_samples:
+                        ids = input_ids(sample)
+                        with torch.inference_mode():
+                            runtime.generate(ids, baseline=baseline)
                 for repeat in range(job["repeats"]):
                     for sample in samples:
-                        ids = runtime.tokenizer.encode(sample["prompt"], add_special_tokens=True)
+                        ids = input_ids(sample)
                         key = baseline, repeat, sample["id"]
                         if key in completed:
                             if completed[key] != digest(ids):
@@ -397,6 +481,8 @@ def run_job(job):
                         start = time.perf_counter()
                         with torch.inference_mode():
                             generated = runtime.generate(ids, baseline=baseline)
+                        if job.get("require_zero_capture") and generated.get("graph_setup_seconds_this_request", 0) != 0:
+                            raise ValueError("Measured WFD request captured a new graph; extend warmup before publishing")
                         torch.cuda.synchronize()
                         elapsed = time.perf_counter() - start
                         tokens = generated["token_ids"]

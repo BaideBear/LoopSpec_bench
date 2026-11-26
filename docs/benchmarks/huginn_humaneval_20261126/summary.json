@@ -1,0 +1,5204 @@
+{
+  "results": [
+    {
+      "job_id": "copyloop_huginn-3.5b_d16_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "copyloop",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 33.97052364888478,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 59
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 59
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 59
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 35.13066540740853,
+      "ttft_milliseconds": 152.9749018023722,
+      "tpot_milliseconds": 28.464253683479164,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "copyloop_huginn-3.5b_d16_b1_greedy",
+      "dataset": "math500",
+      "method": "copyloop",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 34.731779287887925,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 35
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 35
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 35
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 36.21350126979168,
+      "ttft_milliseconds": 179.16808040463366,
+      "tpot_milliseconds": 27.611766609465924,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "copyloop_huginn-3.5b_d16_b1_greedy",
+      "dataset": "humaneval",
+      "method": "copyloop",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 41.50781282426075,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 43.505400318762455,
+      "ttft_milliseconds": 164.22387739876285,
+      "tpot_milliseconds": 22.983463077189946,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "copyloop_huginn-3.5b_d8_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "copyloop",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 42.7947554036505,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 14
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 14
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 14
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 44.802775613777385,
+      "ttft_milliseconds": 157.48604380059987,
+      "tpot_milliseconds": 22.315813505501435,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "copyloop_huginn-3.5b_d8_b1_greedy",
+      "dataset": "math500",
+      "method": "copyloop",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 49.189352737885315,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 85
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 85
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 85
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 52.59924945627968,
+      "ttft_milliseconds": 187.67353780567646,
+      "tpot_milliseconds": 19.00632036538193,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "copyloop_huginn-3.5b_d8_b1_greedy",
+      "dataset": "humaneval",
+      "method": "copyloop",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 61.62175313228681,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 96
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 96
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 96
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 66.65564483232669,
+      "ttft_milliseconds": 172.34721818822436,
+      "tpot_milliseconds": 14.999834914997908,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 10.294692923440238,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 51
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 51
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 51
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8172578304,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 10.35582227706887,
+      "ttft_milliseconds": 139.34223179821856,
+      "tpot_milliseconds": 96.7995628236067,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b1_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 10.189960994451484,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 111
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 111
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 111
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 9121155072,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 10.289645137942728,
+      "ttft_milliseconds": 187.48093920876272,
+      "tpot_milliseconds": 97.43016739206307,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 10.442631433152096,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8223704576,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 10.521599422748785,
+      "ttft_milliseconds": 154.43949320469983,
+      "tpot_milliseconds": 95.30142310087378,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 17.539354874945655,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8172578304,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 17.81068738599397,
+      "ttft_milliseconds": 135.27541540097445,
+      "tpot_milliseconds": 56.367268157558236,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b1_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 17.193707467738843,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 62
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 46
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 62
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 46
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 62
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 46
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 9121155072,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 17.556547867414817,
+      "ttft_milliseconds": 183.61616880865768,
+      "tpot_milliseconds": 57.17365863622078,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 18.900913544779716,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 108
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 108
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 108
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8223704576,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 19.27537928945013,
+      "ttft_milliseconds": 155.33238060306758,
+      "tpot_milliseconds": 52.096805722804696,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopspec_huginn-3.5b_d16_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopspec",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 22.997354856656486,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 14
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 14
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 14
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 23.44042558689008,
+      "ttft_milliseconds": 146.354586398229,
+      "tpot_milliseconds": 42.66140393382965,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopspec_huginn-3.5b_d16_b1_greedy",
+      "dataset": "math500",
+      "method": "loopspec",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 22.910822254181326,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 116
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 116
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 116
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 23.482475944568073,
+      "ttft_milliseconds": 178.33801319939084,
+      "tpot_milliseconds": 42.582189418947486,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopspec_huginn-3.5b_d16_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopspec",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 23.415362911247573,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 32
+        },
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 32
+        },
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 121
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 32
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 23.948211532903862,
+      "ttft_milliseconds": 162.7606306108646,
+      "tpot_milliseconds": 41.75454243155027,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopspec_huginn-3.5b_d8_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "loopspec",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 28.785469743856684,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 27
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 27
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 1
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 27
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 29.54145730116061,
+      "ttft_milliseconds": 146.34976960369386,
+      "tpot_milliseconds": 33.84943316213046,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopspec_huginn-3.5b_d8_b1_greedy",
+      "dataset": "math500",
+      "method": "loopspec",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 33.09244958551587,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 33
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 34.46033583689077,
+      "ttft_milliseconds": 181.24638479785062,
+      "tpot_milliseconds": 29.016647930715347,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopspec_huginn-3.5b_d8_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopspec",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 37.579050058084846,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 47
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 47
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 47
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 39.14673143885811,
+      "ttft_milliseconds": 162.08960339426994,
+      "tpot_milliseconds": 25.542894075624645,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "wfd_huginn-3.5b_d16_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "wfd",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 19.513156469723494,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 37
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 37
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 37
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 82
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 13210812928,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 130.5069608031772,
+      "tpot_milliseconds": 50.62162301257458,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "wfd_huginn-3.5b_d16_b1_greedy",
+      "dataset": "math500",
+      "method": "wfd",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 19.640385945599373,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 9
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 9
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 9
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 13356235776,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 167.33888820162974,
+      "tpot_milliseconds": 49.999135226794095,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "wfd_huginn-3.5b_d16_b1_greedy",
+      "dataset": "humaneval",
+      "method": "wfd",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 19.884979909109376,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 127
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 127
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:0",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 127
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 72
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 13218444288,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 152.11008919286542,
+      "tpot_milliseconds": 49.48776584103938,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "wfd_huginn-3.5b_d8_b1_greedy",
+      "dataset": "gsm8k",
+      "method": "wfd",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 25.651145533800538,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 70
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 70
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 70
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 19
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 13211820544,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 134.14344579796307,
+      "tpot_milliseconds": 38.233335497633256,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "wfd_huginn-3.5b_d8_b1_greedy",
+      "dataset": "math500",
+      "method": "wfd",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 26.701602119489753,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 9
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 9
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 9
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 13357243392,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 172.99896099139005,
+      "tpot_milliseconds": 36.383337192154876,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "wfd_huginn-3.5b_d8_b1_greedy",
+      "dataset": "humaneval",
+      "method": "wfd",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 30.168753945944047,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 52
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 52
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0
+          ],
+          "first_divergence_token": 52
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 13219451904,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 153.2130691979546,
+      "tpot_milliseconds": 32.20122993546061,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/main"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b2_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 20.191274221372154,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 16
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 27
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 16
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 27
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 16
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 27
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8899326464,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 20.347834292518748,
+      "ttft_milliseconds": 164.6685739979148,
+      "tpot_milliseconds": 98.52511733697038,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b2_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 19.89654903020674,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:0",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 42
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 9
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 42
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 9
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 42
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 9
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 10797474816,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 20.181650966501838,
+      "ttft_milliseconds": 250.11004500556737,
+      "tpot_milliseconds": 99.32662026776096,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b2_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 20.20983961607085,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 108
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 108
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 108
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 9007917056,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 20.43866247428082,
+      "ttft_milliseconds": 206.8931232090108,
+      "tpot_milliseconds": 98.10861655117716,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b4_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 38.02771543410225,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 25
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 27
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 25
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 27
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 25
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 27
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 19
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 10342210560,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 38.5475351938715,
+      "ttft_milliseconds": 234.91719319717959,
+      "tpot_milliseconds": 104.16531140620886,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b4_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 37.2430680863567,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:0",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 99
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 9
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 99
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 9
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 99
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 9
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 14146510336,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 38.20600841012447,
+      "ttft_milliseconds": 414.76283620577306,
+      "tpot_milliseconds": 104.98032274327835,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d16_b4_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 16,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 38.26205052166981,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 72
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 10551164416,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 39.07954308555673,
+      "ttft_milliseconds": 338.6406830046326,
+      "tpot_milliseconds": 102.70013526617366,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b2_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 33.30508082409748,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 19
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 19
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8899326464,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 33.91874185964925,
+      "ttft_milliseconds": 165.851110604126,
+      "tpot_milliseconds": 59.21831439046637,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b2_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 32.7568371592126,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 111
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 111
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 111
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 10797474816,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 33.727045832911315,
+      "ttft_milliseconds": 250.03581359633242,
+      "tpot_milliseconds": 59.54381050386166,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b2_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 35.65159100684718,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 108
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 108
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1
+          ],
+          "first_divergence_token": 108
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 9007917056,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 36.60978991785563,
+      "ttft_milliseconds": 207.43331059929915,
+      "tpot_milliseconds": 54.906905535471026,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b4_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 60.93868687595199,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 21
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 59
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 21
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 59
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 82
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 21
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 59
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 82
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 10342210560,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 62.434725094106874,
+      "ttft_milliseconds": 231.96592660387978,
+      "tpot_milliseconds": 64.33076195278586,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b4_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 58.47725815767272,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:0",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 36
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 111
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 36
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 111
+        },
+        {
+          "sample_id": "math500:0",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 36
+        },
+        {
+          "sample_id": "math500:1",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 57
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 111
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 14146510336,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 61.18167965677198,
+      "ttft_milliseconds": 405.63946339534596,
+      "tpot_milliseconds": 65.7466147985038,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_huginn-3.5b_d8_b4_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "huginn-3.5b",
+      "draft_depth": 8,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 65.17278947910661,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 72
+        },
+        {
+          "sample_id": "humaneval:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 72
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 10551164416,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 67.82220910786468,
+      "ttft_milliseconds": 330.2175605960656,
+      "tpot_milliseconds": 59.25795968189308,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/huginn_bank_v2/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 114.74012447819788,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3207678464,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 131.99147136756946,
+      "ttft_milliseconds": 87.06938839168288,
+      "tpot_milliseconds": 8.093282105501991,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/main"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 70.87494716406322,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3207383552,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 76.57194227079145,
+      "ttft_milliseconds": 86.63614219985902,
+      "tpot_milliseconds": 13.539650592142642,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/main"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 62.14472545020524,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 5867000832,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 71.54567832867592,
+      "ttft_milliseconds": 169.14951840299182,
+      "tpot_milliseconds": 14.877779469376167,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/main"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 36.882062705424914,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 5866705920,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 40.0041509920227,
+      "ttft_milliseconds": 176.16482659359463,
+      "tpot_milliseconds": 25.940911872376592,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/main"
+    },
+    {
+      "job_id": "wfd_ouro-1.4b_d1_b1_greedy",
+      "dataset": "humaneval",
+      "method": "wfd",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 101.20290404251837,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4664430080,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 77.0646313962061,
+      "tpot_milliseconds": 9.350712804717753,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/main"
+    },
+    {
+      "job_id": "wfd_ouro-1.4b_d2_b1_greedy",
+      "dataset": "humaneval",
+      "method": "wfd",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 73.21865976012779,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4664430080,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 75.41349901002832,
+      "tpot_milliseconds": 13.170776100770578,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/main"
+    },
+    {
+      "job_id": "wfd_ouro-2.6b_d1_b1_greedy",
+      "dataset": "humaneval",
+      "method": "wfd",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 56.14735120084296,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8741686784,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 150.02059380640276,
+      "tpot_milliseconds": 16.76838985350034,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/main"
+    },
+    {
+      "job_id": "wfd_ouro-2.6b_d2_b1_greedy",
+      "dataset": "humaneval",
+      "method": "wfd",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 38.041564142868154,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 8741686784,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "ttft_milliseconds": 157.86715819849633,
+      "tpot_milliseconds": 25.25502528191368,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/main"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b2_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 218.55953639924485,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3424803840,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 249.22066206582764,
+      "ttft_milliseconds": 89.40559661132284,
+      "tpot_milliseconds": 8.519403689713254,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b4_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 415.5059969208112,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3842131968,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 467.44858773536305,
+      "ttft_milliseconds": 87.08966419799253,
+      "tpot_milliseconds": 9.016948343276626,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b2_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 138.78712142548977,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3424803840,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 150.17650468610222,
+      "ttft_milliseconds": 86.40637479256839,
+      "tpot_milliseconds": 13.817417656720476,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b4_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 264.3478050222285,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3842131968,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 284.982717193047,
+      "ttft_milliseconds": 89.8958045989275,
+      "tpot_milliseconds": 14.537350333884257,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b2_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 118.34044991197833,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 6294582784,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 134.82642368372817,
+      "ttft_milliseconds": 169.21331420890056,
+      "tpot_milliseconds": 15.692776433095027,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b4_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 222.85708724103972,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 7115704832,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 251.95660609853167,
+      "ttft_milliseconds": 170.08888678974472,
+      "tpot_milliseconds": 16.751706478732277,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b2_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 72.87020732020422,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 6294582784,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 78.69951334624146,
+      "ttft_milliseconds": 171.9473002012819,
+      "tpot_milliseconds": 26.303364363761148,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b4_greedy",
+      "dataset": "humaneval",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 138.25202660070215,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 7115704832,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 148.85841439860224,
+      "ttft_milliseconds": 173.419541597832,
+      "tpot_milliseconds": 27.796160502315274,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval/batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b2_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 219.7086911335352,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3511505920,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 248.95465386637724,
+      "ttft_milliseconds": 86.45446800510399,
+      "tpot_milliseconds": 8.494720199946533,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b2_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 203.3501752653181,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4037995520,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 232.33024606961482,
+      "ttft_milliseconds": 106.84812960098498,
+      "tpot_milliseconds": 9.065175639313287,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b4_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 415.27342499882985,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3932354560,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 467.6552364640606,
+      "ttft_milliseconds": 86.02278460748494,
+      "tpot_milliseconds": 9.031232880285435,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d1_b4_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 378.2563827894892,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 123
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4925989888,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 432.58257362141916,
+      "ttft_milliseconds": 121.18091700249352,
+      "tpot_milliseconds": 9.704480170021126,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b2_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 139.99717084116403,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3511505920,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 151.79083492714543,
+      "ttft_milliseconds": 91.07693239930086,
+      "tpot_milliseconds": 13.678991488148055,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b2_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 133.7964442901682,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4037995520,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 146.0662797667093,
+      "ttft_milliseconds": 111.69397500343621,
+      "tpot_milliseconds": 14.18786509756336,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b4_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 268.6763511377163,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 3932354560,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 289.1421576800016,
+      "ttft_milliseconds": 87.94926539994776,
+      "tpot_milliseconds": 14.314956297615808,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-1.4b_d2_b4_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 256.29313989177643,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 123
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 43
+        },
+        {
+          "sample_id": "math500:3",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 123
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 4925989888,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 278.30119829737845,
+      "ttft_milliseconds": 111.52932820259593,
+      "tpot_milliseconds": 14.8464313543706,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b2_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 118.96629864458272,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 6381381120,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 136.48810903974024,
+      "ttft_milliseconds": 173.96174399764277,
+      "tpot_milliseconds": 15.568235530756326,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b2_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 112.55633936459493,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 7363423744,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 130.6984641784393,
+      "ttft_milliseconds": 214.76809820742346,
+      "tpot_milliseconds": 16.213685365331425,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b4_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 226.27031234433952,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 7204289024,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 256.3246879529118,
+      "ttft_milliseconds": 167.77092220145278,
+      "tpot_milliseconds": 16.4972669323063,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d1_b4_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 211.7251890575413,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 61
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 9110201856,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 242.95072928026372,
+      "ttft_milliseconds": 217.7297066024039,
+      "tpot_milliseconds": 17.31721662996909,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b2_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 73.68773205802513,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 6381381120,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 80.08083445704118,
+      "ttft_milliseconds": 175.67326040007174,
+      "tpot_milliseconds": 25.9718782724501,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b2_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 2,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 70.61236352451989,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 7363423744,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 77.4574698996768,
+      "ttft_milliseconds": 223.69206960429437,
+      "tpot_milliseconds": 26.76957818110268,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b4_greedy",
+      "dataset": "gsm8k",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 141.35856024564387,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 7204289024,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 152.33691814443253,
+      "ttft_milliseconds": 172.07821360207163,
+      "tpot_milliseconds": 27.172902760721055,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "loopcache_ouro-2.6b_d2_b4_greedy",
+      "dataset": "math500",
+      "method": "loopcache",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 4,
+      "mode": "greedy",
+      "status": "correctness_failed",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 134.40865499974686,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [
+        {
+          "sample_id": "math500:2",
+          "repeat": 0,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 1,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 61
+        },
+        {
+          "sample_id": "math500:2",
+          "repeat": 2,
+          "batch_indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "first_divergence_token": 61
+        }
+      ],
+      "eligible_for_ranking": false,
+      "timing_scope": [
+        "engine_request"
+      ],
+      "peak_allocated_bytes": 9110201856,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 146.2961650032882,
+      "ttft_milliseconds": 223.5579947999213,
+      "tpot_milliseconds": 28.222057036230503,
+      "latency_scope": [
+        "engine_first_token"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_math_batches"
+    },
+    {
+      "job_id": "copyloop_ouro-1.4b_d1_b1_greedy",
+      "dataset": "humaneval",
+      "method": "copyloop",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 268.734734750074,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 318.51824757320463,
+      "ttft_milliseconds": 78.21945619652979,
+      "tpot_milliseconds": 3.1358936645721243,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval_canonical/main"
+    },
+    {
+      "job_id": "copyloop_ouro-1.4b_d2_b1_greedy",
+      "dataset": "humaneval",
+      "method": "copyloop",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 222.3736983989625,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 255.5305838342785,
+      "ttft_milliseconds": 79.10656840540469,
+      "tpot_milliseconds": 3.9087158283603736,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval_canonical/main"
+    },
+    {
+      "job_id": "copyloop_ouro-2.6b_d1_b1_greedy",
+      "dataset": "humaneval",
+      "method": "copyloop",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 214.67865584375488,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 274.66008805097,
+      "ttft_milliseconds": 134.39872320741415,
+      "tpot_milliseconds": 3.6374327101502715,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval_canonical/main"
+    },
+    {
+      "job_id": "copyloop_ouro-2.6b_d2_b1_greedy",
+      "dataset": "humaneval",
+      "method": "copyloop",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 172.17759971412144,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 206.7616716591098,
+      "ttft_milliseconds": 129.61904660915025,
+      "tpot_milliseconds": 4.832650050401732,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval_canonical/main"
+    },
+    {
+      "job_id": "loopspec_ouro-1.4b_d1_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopspec",
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 202.36739017246833,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 227.23010259849542,
+      "ttft_milliseconds": 74.19971340568736,
+      "tpot_milliseconds": 4.396788850307509,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval_canonical/main"
+    },
+    {
+      "job_id": "loopspec_ouro-1.4b_d2_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopspec",
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 143.62166756925572,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 155.27407166373607,
+      "ttft_milliseconds": 73.79385920939967,
+      "tpot_milliseconds": 6.435700573208631,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval_canonical/main"
+    },
+    {
+      "job_id": "loopspec_ouro-2.6b_d1_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopspec",
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 118.57247169317796,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 134.3391429232062,
+      "ttft_milliseconds": 134.89512800588273,
+      "tpot_milliseconds": 7.437757707079946,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval_canonical/main"
+    },
+    {
+      "job_id": "loopspec_ouro-2.6b_d2_b1_greedy",
+      "dataset": "humaneval",
+      "method": "loopspec",
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "batch_size": 1,
+      "mode": "greedy",
+      "status": "ok",
+      "complete": true,
+      "unique_samples": 5,
+      "validation_errors": [],
+      "request_tokens_per_second": 76.67052835872478,
+      "paired_request_speedup": null,
+      "own_ar_checked": false,
+      "mismatches": [],
+      "reference_checked_requests": 15,
+      "reference_total_requests": 15,
+      "reference_mismatches": [],
+      "eligible_for_ranking": true,
+      "timing_scope": [
+        "client_request"
+      ],
+      "peak_allocated_bytes": null,
+      "note": "Fixed-token diagnostic; replicated prompts per batch; no full-dataset accuracy claim.",
+      "decode_tokens_per_second": 82.71923936686458,
+      "ttft_milliseconds": 134.23358860309236,
+      "tpot_milliseconds": 12.085025152741514,
+      "latency_scope": [
+        "client_streaming"
+      ],
+      "source": "huginn_humaneval_20261126/ouro_humaneval_canonical/main"
+    }
+  ],
+  "audit": {
+    "all_structural_checks_passed": true,
+    "profiles": {
+      "huginn_humaneval_20261126/huginn_bank_v2/main": {
+        "configurations": 8,
+        "requests": 360,
+        "reference_matching_requests": 177,
+        "output_tokens": 46080,
+        "dataset_status_counts": {
+          "correctness_failed": 24
+        }
+      },
+      "huginn_humaneval_20261126/huginn_bank_v2/batches": {
+        "configurations": 4,
+        "requests": 180,
+        "reference_matching_requests": 96,
+        "output_tokens": 69120,
+        "dataset_status_counts": {
+          "correctness_failed": 12
+        }
+      },
+      "huginn_humaneval_20261126/ouro_humaneval/main": {
+        "configurations": 8,
+        "requests": 120,
+        "reference_matching_requests": 120,
+        "output_tokens": 15360,
+        "dataset_status_counts": {
+          "ok": 8
+        }
+      },
+      "huginn_humaneval_20261126/ouro_humaneval/batches": {
+        "configurations": 8,
+        "requests": 120,
+        "reference_matching_requests": 120,
+        "output_tokens": 46080,
+        "dataset_status_counts": {
+          "ok": 8
+        }
+      },
+      "huginn_humaneval_20261126/ouro_math_batches": {
+        "configurations": 8,
+        "requests": 240,
+        "reference_matching_requests": 222,
+        "output_tokens": 92160,
+        "dataset_status_counts": {
+          "ok": 12,
+          "correctness_failed": 4
+        }
+      },
+      "huginn_humaneval_20261126/ouro_humaneval_canonical/main": {
+        "configurations": 8,
+        "requests": 120,
+        "reference_matching_requests": 120,
+        "output_tokens": 15360,
+        "dataset_status_counts": {
+          "ok": 8
+        }
+      }
+    },
+    "request_file_sha256": {
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/copyloop_huginn-3.5b_d16_b1_greedy.jsonl": "eae6232d06aea6b66db7eb81edef18f1abb01aba5de67972a1d8aa8d1a4b6296",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/copyloop_huginn-3.5b_d8_b1_greedy.jsonl": "4a677af62848f10a02e98c21657ba3924b91d9aad19ef673066e651287e71bad",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopcache_huginn-3.5b_d16_b1_greedy.jsonl": "2d1a2f8b7809c0e31dd8d3850d8ddba91fead89a8bb4f0a23b3abc962eb3a7e9",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopcache_huginn-3.5b_d8_b1_greedy.jsonl": "d727283217f7f323dd5c4679252c0b58b1318bebeec1ba63b9831074dab6e621",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopspec_huginn-3.5b_d16_b1_greedy.jsonl": "09197db33b0ab12742d1ca128770be6e0b4c5183a2d6734b65b62c7b33bf6dc9",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopspec_huginn-3.5b_d8_b1_greedy.jsonl": "1228bd0eaadc304f0c6c88e27879d7255ee3d4597797d5b92d172fe7a5b27d88",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/wfd_huginn-3.5b_d16_b1_greedy.jsonl": "003632062025136eb532aff930506e0aafcc51d94a7c7bf14c853bff1a4758f0",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/wfd_huginn-3.5b_d8_b1_greedy.jsonl": "d11d71e0d557ace10112410906da85bb42528f58778c0bf2559213a134d176cd",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/batches/loopcache_huginn-3.5b_d16_b2_greedy.jsonl": "0633f2f4c81693be58357f32d6b5c154a0b988e033dda29c1575d1c543efcad6",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/batches/loopcache_huginn-3.5b_d16_b4_greedy.jsonl": "c141a0706215cc695b7dea5c97ad5cba397e74de8aa5090873d9d9b3a32db0f7",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/batches/loopcache_huginn-3.5b_d8_b2_greedy.jsonl": "0f4b3b50ccebca3a775539f9d77b9fa59512ea30314447cc088b2d94862d66dd",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/batches/loopcache_huginn-3.5b_d8_b4_greedy.jsonl": "2bea4a6f821f1c64f0d0109ffc039ff7b8f3622b9d7f7ec234a1dd38df090e0b",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/main/loopcache_ouro-1.4b_d1_b1_greedy.jsonl": "b8ab6c00fe6936b6a097750e9122d5852c855f804332d8b075fbf723e6d75a6e",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/main/loopcache_ouro-1.4b_d2_b1_greedy.jsonl": "c23bf3ca8550a6de39b12055100e36c9d82843bf5c842fe95b7dfc2e839136da",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/main/loopcache_ouro-2.6b_d1_b1_greedy.jsonl": "0157fa3adf5c6a85d21d1435258fa87b99b5bdd8c1bddb6f4240a70e6977f9a8",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/main/loopcache_ouro-2.6b_d2_b1_greedy.jsonl": "ede88caccc900090a266cf28c84897d3f54ab2ee9c7536b6282ef99d63b760f3",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/main/wfd_ouro-1.4b_d1_b1_greedy.jsonl": "09f140c7dbcdd082019364763d6feae9688ff2740bcc8bb2b2b1ea8b380d0bf2",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/main/wfd_ouro-1.4b_d2_b1_greedy.jsonl": "0026d89c576448bfe4f23e9d49aa32e1e25e2bc1b2a8a53307e5b7c593dc4807",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/main/wfd_ouro-2.6b_d1_b1_greedy.jsonl": "9a03b4149e948d2d99f3c76cf4dbd72535ee4962e7edab80507dc193583ed48f",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/main/wfd_ouro-2.6b_d2_b1_greedy.jsonl": "58707a2ade6ed58293dc9516d6b76d41c7d351401431f4a04aae0c9afe805373",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-1.4b_d1_b2_greedy.jsonl": "0db639b97974f9e4384ac5f7ba30c7838d3a1aedfe4362291d5bc9c509cff0db",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-1.4b_d1_b4_greedy.jsonl": "331067adb7a0a763b09f5c1cf6a76869f890c823c1e176e9afd0df28fedce46a",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-1.4b_d2_b2_greedy.jsonl": "0a0077640b0523395b12c33ef851738b7cef3927c9e67a780d7ee4d361860eb9",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-1.4b_d2_b4_greedy.jsonl": "dd08c897b6d730f26f4eaab47afc5c03dbacd5898a57e840198aa81d74b4abfe",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-2.6b_d1_b2_greedy.jsonl": "d4f20513bd41a6673eaea5f80302c968b45b24f5fb352ef96f09100357eb1a00",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-2.6b_d1_b4_greedy.jsonl": "a8c03dd5b8ba0cb83dc3e9a2c0f476b01f75774ea6d43ba512c49c5b234eece7",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-2.6b_d2_b2_greedy.jsonl": "0b67c09f56f4fade7a06e3b12a10667eed618af0a55caaef447bb8b3ad0991e4",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-2.6b_d2_b4_greedy.jsonl": "81b837017bff6a0043a80d67a3cb6d15abc9506c741dddb14c5ba985eef10dd4",
+      "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-1.4b_d1_b2_greedy.jsonl": "df6c359a05d5314c067f1a96c1705cde84a1d924fea8b0a5809f370b8c9a2ae0",
+      "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-1.4b_d1_b4_greedy.jsonl": "d45cca1c78f7a07fa3964bf0749f0aa2b2225b8d063beb65639fe700506f151d",
+      "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-1.4b_d2_b2_greedy.jsonl": "c9bbb11636c9bc1d64756a1b9bc78ee6b9468c5c04f6c30d00b418bba5f77581",
+      "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-1.4b_d2_b4_greedy.jsonl": "8752faa587a47b85a81f5c2035adebb817bff7d6c284947ffcb1f6ef63712740",
+      "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-2.6b_d1_b2_greedy.jsonl": "c5fb6a90031b41c863b2e5faf6bdcc79acd9f2fb680fa015d0feaf6c043f4c21",
+      "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-2.6b_d1_b4_greedy.jsonl": "2ca65ae761d5ae6b4f1397f0b39f7387e92809daf9d5d6ffbe89921261be2178",
+      "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-2.6b_d2_b2_greedy.jsonl": "65c9c118e6595c3aa5468e66c3279781b0f0e54e3d3874149e6e15f635bf7b54",
+      "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-2.6b_d2_b4_greedy.jsonl": "d467d4edbaff815033d4dddf684a62ae06520211e462e4e698e296523ce9b10e",
+      "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/copyloop_ouro-1.4b_d1_b1_greedy.jsonl": "6c3fb3c25790b72c2294a1b30001f9b1ef6ac78743785886332d0ade1431c54b",
+      "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/copyloop_ouro-1.4b_d2_b1_greedy.jsonl": "1b327994b9dd43d1d67b930dce2b611dbbce196671ce3b79c43e2ec81c9aa7d1",
+      "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/copyloop_ouro-2.6b_d1_b1_greedy.jsonl": "be85c9a0b5b500c26d6e0cbda010560b5aa1a4685b2feaa852394fdbd2d5545c",
+      "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/copyloop_ouro-2.6b_d2_b1_greedy.jsonl": "5d1a031691311ad0ef7306863ecd69708f359f2d11585ec0867a2313ab3b8f35",
+      "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/loopspec_ouro-1.4b_d1_b1_greedy.jsonl": "0ce6034b76a8a5fd07f187743edcc436444fcc55daf41696c38b4e214e24753a",
+      "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/loopspec_ouro-1.4b_d2_b1_greedy.jsonl": "85a9ffa9a58c49f41f14fbf56d77defc4e58aa9375e404af77064aba07a7ff4b",
+      "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/loopspec_ouro-2.6b_d1_b1_greedy.jsonl": "1f4ef5e47084f88dabfc1ddc76572323061e43d44e412e01dec20650d3fe361a",
+      "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/loopspec_ouro-2.6b_d2_b1_greedy.jsonl": "bbdf3c1ffd3651461360e21c59e9f7ae17973d0241634ba24329a56e973b4421"
+    },
+    "reference_file_sha256": {
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/reference/reference_huginn-3.5b_d8_b1_greedy.jsonl": "18f8934c8c26b547feb53660573bd0fc957ec3577f0c25f16dfcf93dbaabe20b",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/reference/reference_ouro-2.6b_d1_b1_greedy.jsonl": "0f3c460bda606714b1a46c5021727af29d58023cb4c07a61211c2dffdb80cb71",
+      "results/huginn_humaneval_20261126/ouro_humaneval/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl": "2f3e1223705ef6c40de633008f2d692561ffd3161e991eec9c42e3025a3310d6",
+      "results/a800_20261125/full/reference/reference_ouro-2.6b_d1_b1_greedy.jsonl": "e2a07db809469c5d2024a9b9dfc0608751c4d15dd2a455587db8a83a88ea5903",
+      "results/a800_20261125/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl": "39465a90986e59c39838a17ead5cf4190ec1209c528b628a4ad354b4f4b3849b"
+    },
+    "datasets": {
+      "gsm8k": {
+        "file_sha256": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59",
+        "revision": "740312add88f781978c0658806c59bc2815b9866"
+      },
+      "math500": {
+        "file_sha256": "35dc41080a3680858b27fa7e0533d2d547825316fc5dafe5d316f4ccc5a06132",
+        "revision": "6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be"
+      },
+      "humaneval": {
+        "repo": "evalplus/humanevalplus",
+        "revision": "d32357cf319e50e9c8d8dab5ea876c72b0fd321b",
+        "file_sha256": "908377f1daf28dcb36846db73a5662b2e05a9907407c2696c89ad9d3b0b04492",
+        "records": 164,
+        "selected_indices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "note": "HumanEval function-completion prompts from the pinned EvalPlus release; timing only, no pass@1."
+      }
+    },
+    "measured_new_requests": 1140,
+    "measured_new_dataset_results": 76,
+    "repeats": 3,
+    "samples_per_dataset": 5,
+    "output_tokens_per_sequence": 128,
+    "humaneval_pass_at_1_measured": false,
+    "prefill": "eager",
+    "huginn_initialization": "one fixed-seed capacity bank per runtime, FP32 truncated normal then BF16; reused by absolute position; setup excluded from request timing",
+    "failed_initial_run_excluded": "results/huginn_humaneval_20261126/huginn (insufficient 8192 KV slots)",
+    "tokenizer_mismatch_run_excluded": "120 original Ouro HumanEval service requests; replaced with canonical-input reruns",
+    "canonical_inputs_sha256": "1a929badd3020725d664b4c0bf3475bb7d028ab4da586c0ce900ac398f4eefed"
+  }
+}

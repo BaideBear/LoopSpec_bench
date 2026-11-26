@@ -111,7 +111,8 @@ def summarize(directory, reference=None, methods=None):
             baseline_seconds = sum(statistics.median(values) for values in baseline_timings.values())
             item = {"job_id": job["id"], "dataset": dataset, "method": job["method"], "model": job["model"],
                     "draft_depth": job["draft_depth"], "batch_size": job["batch_size"], "mode": job["mode"],
-                    "status": "invalid_output" if invalid else "correctness_failed" if mismatches or reference_mismatches else "ok",
+                    "status": "invalid_output" if invalid else "correctness_failed" if mismatches or reference_mismatches
+                              else "unverified" if reference is not None and reference_checked != len(speculative) else "ok",
                     "complete": not invalid, "unique_samples": len(timings), "validation_errors": invalid,
                     "request_tokens_per_second": sum(tokens.values()) / seconds if seconds else None,
                     "paired_request_speedup": baseline_seconds / seconds if baseline_seconds and seconds else None,

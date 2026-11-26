@@ -60,7 +60,7 @@ lines=['# Ouro TTFT / TPOT 实测（A800，2026-11-25）','',
        '| --- | ---: | --- | --- | ---: | ---: | --- | --- |']
 for r in sorted(rows,key=lambda x:(x['model'],x['draft_depth'],x['dataset'],x['method'])):
     lines.append(f"| {r['model']} | {r['draft_depth']} | {r['dataset']} | {r['method']} | {r['ttft_milliseconds']:.2f} | {r['tpot_milliseconds']:.3f} | {', '.join(r['latency_scope'])} | {'通过' if r['eligible_for_ranking'] else '†'} |")
-lines += ['', '[完整 CSV](benchmarks/latency_ouro_20261125/summary.csv)、[汇总/校验信息](benchmarks/latency_ouro_20261125/summary.json) 和 [完整性审计](benchmarks/latency_ouro_20261125/audit.json)。原始记录位于本机 results/latency_ouro_pilot/main，未纳入 Git。Huginn 面板将在权重和一致性验证完成后单独补充。','']
+lines += ['', '[完整 CSV](benchmarks/latency_ouro_20261125/summary.csv)、[汇总/校验信息](benchmarks/latency_ouro_20261125/summary.json) 和 [完整性审计](benchmarks/latency_ouro_20261125/audit.json)。原始记录位于本机 results/latency_ouro_pilot/main，未纳入 Git。Huginn 与 HumanEval 的新测量及严格一致性限制见[统一主表](#comparison)和[扩展审计](#huginn-humaneval)。','']
 update_section('latency', '\n'.join(lines))
 write_legacy_redirect('latency_ouro_summary.md', 'latency')
 publish_comparison()

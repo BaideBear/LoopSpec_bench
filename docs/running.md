@@ -1,6 +1,6 @@
 # 原生框架 Benchmark 运行说明
 
-用户已授权构建并运行。原论文代码保留在固定版本 submodule 中；`bench/` 只提供外层输入、启动、计时和结果处理。
+用户已授权构建并运行。原论文代码保留在固定版本 submodule 中；`bench/` 提供输入、启动、计时、汇总，以及已记录来源的图执行和 Huginn 初始化适配。
 
 ## 已提交的实验摘要
 
@@ -13,7 +13,7 @@ A800 当前依赖快照在 `configs/environments/`；T4 原提交的快照归档
 
 Ouro-1.4B/2.6B、深度 1/2、batch=1 的四方法首 token 延迟已补测完成，见 [TTFT / TPOT 报告](a800_benchmark_summary.md#latency)。所有 prefill 仍为 eager；TTFT 包含首 token 之前的耗时，TPOT=(完整请求时间−TTFT)/127。服务方法采用客户端 SSE 时间，进程内方法采用 engine 时间。可选配置是 `configs/latency_ouro.json`，执行入口是 `scripts/run_latency_ouro_full.sh`；结果不替代历史吞吐矩阵。
 
-Huginn 尚未完成模型准备、统一初始化适配和性能测量。本次仅在 `configs/assets.json` 固定 CopyLoop 预设使用的 Huginn revision，并提供 `scripts/prepare_huginn.sh` 下载/校验入口。该入口原样保存约 15.65 GB 的官方 FP32 权重，需预留额外空间；BF16 存储转换尚未实施。当前运行适配器和已发布表格仍仅支持/覆盖 Ouro，不将模型名称注册视为已验证的推理支持。
+Huginn 与 HumanEval 的扩展协议见 [扩展实验](#huginn-humaneval)。Huginn 的严格参考序列差异保留在报告中，性能数据按诊断结果解释。
 
 已新增可选的 `configs/wfd_cuda_graph.json`，当前支持 batch=1、Ouro-1.4B/2.6B、固定完整四循环的 greedy 生成。核心 R 计算使用 CUDA Graph，继续调用原生真实接受、拒绝和回滚调度器。默认主矩阵及历史结果保持原来的 eager 配置。
 
@@ -181,3 +181,46 @@ batch 使用同一固定题目的多个独立副本，确保 WFD 原生 batch �
 输出 `summary.json`、`summary.csv`、`summary.md` 和四方法并排的 `comparison.md`。同方法 AR 与投机结果先进行完整 token 序列比较；不一致明确标记，不作为合格速度排名。各框架的绝对请求时间与各自 AR 加速比均保留。服务端路径当前测客户端请求时间，进程内路径测 engine 请求时间，不把两者当成同一测量层级。
 
 prefill、graph capture 和 decode 仅在原生接口提供可靠分界时记录。缺失 decode 时间用 `null`，不会将完整请求时间伪装成纯 decode 时间。独立参考 AR 由 `ReferenceRuntime` 使用 WFD 环境的 Transformers 动态缓存运行，用于验证目标模型，不作为跨框架性能分母。汇总按模型、样本与输入 token 哈希匹配参考，对 batch 内每份输出做完整 token 比较。仅参考覆盖全部投机请求且没有差异的行标记 `eligible_for_ranking=true`；未提供参考时显示 `unverified`。当前 A800 的正式报告已生成，见本文开头；迁移后仍须重新运行并生成该机器的报告。
+
+
+<a id="huginn-humaneval"></a>
+
+## Huginn / HumanEval 扩展实验
+
+Huginn 固定 `tomg-group-umd/huginn-0125@bb6621b65e90b6a4b9b29ef88dc83866d450470c`，官方 FP32 权重约 15.65 GB 原样存放在 `models/Huginn-3.5B/`，推理使用 BF16；目标 32 循环、草稿深度 8/16、greedy、128 输出 token、batch=1。LoopCache 另测 batch=2/4。WFD 仅 R 使用 CUDA Graph，prefill、P/C 和调度仍为 eager。服务 KV 池 120000、mem_fraction_static=0.85、逻辑上下文 2048、seed=20261125。CopyLoop 使用 k=6、shallow、chain flatten、W_CAP=80。
+
+HumanEval 取 `evalplus/humanevalplus@d32357cf319e50e9c8d8dab5ea876c72b0fd321b` 中的函数补全提示词，完整文件 SHA-256 为 `908377f1daf28dcb36846db73a5662b2e05a9907407c2696c89ad9d3b0b04492`。固定前 5 题加入独立的 `data/loopspec_bench/fixed_samples_with_humaneval.json`，原 GSM8K/MATH-500 面板不改写。Ouro-1.4B/2.6B 和 Huginn 均测此数据集；本轮不执行生成代码、不统计 pass@1。
+
+Huginn 使用统一位置状态库：固定容量 2048，FP32 截断正态按 seed=20261125 创建并缩放，再转 BF16；初始化/预热后，请求内只按绝对位置索引。LoopCache 的原生随机库、WFD 的按位置初始化与服务端按调度顺序抽样由此对齐。这是明确记录的初始化对照协议，不等同于各项目原生默认 RNG 的消耗顺序。LoopSpec 的 Huginn 模型层由同一固定 CopyLoop Huginn 后端移植，调度器保留 LoopSpec；服务端适配副本位于 `local/huginn_backends/`，上游 submodule 不修改。哈希随结果发布。
+
+准备命令（所有写入均在项目内）：
+
+```bash
+source scripts/project_env.sh
+bash scripts/prepare_huginn.sh
+.venvs/tools/bin/python scripts/prepare_humaneval.py
+.venvs/tools/bin/python scripts/prepare_huginn_backends.py
+```
+
+确认对应 GPU 空闲后运行。后端准备脚本拒绝覆盖已有副本；历史结果目录保留只读语义，重跑应另选目录并调整汇总来源。主矩阵先跑 8-token 冒烟、独立 HF 参考，再跑 128-token 正式测量；Huginn 冒烟还包含同路径 AR。每题正式测量重复 3 次，TTFT/TPOT/吞吐均从同一轮完整请求提取。
+
+```bash
+bash scripts/run_huginn_humaneval.sh huginn --gpus 4,5,6,7 --tag huginn_bank_v2
+bash scripts/run_huginn_humaneval.sh ouro_humaneval --gpus 0,1,2,3
+bash scripts/run_huginn_extra_batches.sh huginn_bank_v2 --gpus 4,5,6,7
+bash scripts/run_huginn_extra_batches.sh ouro_humaneval --gpus 0,1,2,3
+bash scripts/run_ouro_batch_latency.sh
+CUDA_VISIBLE_DEVICES=0 .venvs/wfd/bin/python scripts/validate_huginn_graph.py
+.venvs/tools/bin/python scripts/prepare_canonical_inputs.py
+.venvs/tools/bin/python -m bench.run --config configs/latency_ouro_humaneval_servers.json \
+  --model-root models --samples data/loopspec_bench/fixed_samples_with_humaneval_canonical.json \
+  --output results/huginn_humaneval_20261126/ouro_humaneval_canonical/main \
+  --gpus 0,1,2,3 --execute
+.venvs/tools/bin/python -m bench.report results/huginn_humaneval_20261126/ouro_humaneval_canonical/main \
+  --reference results/huginn_humaneval_20261126/ouro_humaneval/full/reference
+.venvs/tools/bin/python scripts/publish_huginn_humaneval.py
+```
+
+主表与扩展审计位于 [A800 统一对比](a800_benchmark_summary.md#comparison) 和 [新实验审计](a800_benchmark_summary.md#huginn-humaneval)。原始记录在 `results/huginn_humaneval_20261126/`；早期 Huginn 8192 KV 池失败记录只作诊断，不混入主表。数值/适配导致的严格序列差异保留 †，不认定为全数据集答题准确率差异。
+
+HumanEval 的 Ouro 服务实验使用上述 canonical token ID 重跑，避免不同 tokenizer 版本对代码符号的切分差异。最初 120 条服务请求保留但排除出主表；最终所有输入均以 token 哈希与模型 manifest 匹配参考。缺少对应参考的汇总现在明确标记 `unverified`。

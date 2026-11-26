@@ -8,4 +8,4 @@ from bench.a800_comparison import publish_comparison
 
 if __name__ == "__main__":
     rows = publish_comparison()
-    print(f"Published 24 comparison rows / {len(rows)} method configurations")
+    print(f"Published {len(rows) // 4} comparison rows / {len(rows)} method configurations")

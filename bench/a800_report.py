@@ -6,6 +6,7 @@ from bench.common import ROOT, project_path
 REPORT = ROOT / "docs/a800_benchmark_summary.md"
 SECTIONS = {
     "comparison": ("comparison", "四方法统一对比：TTFT、TPOT 与吞吐量"),
+    "expanded": ("huginn-humaneval", "Huginn / HumanEval 实验与一致性审计（2026-11-26）"),
     "baseline": ("baseline-throughput", "历史四方法吞吐（2026-11-25）"),
     "graph": ("wfd-cuda-graph", "WFD 真实生成 CUDA Graph A/B（2026-11-25）"),
     "latency": ("latency", "Ouro TTFT / TPOT（2026-11-25）"),

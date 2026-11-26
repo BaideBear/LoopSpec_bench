@@ -83,6 +83,7 @@ class BenchmarkRecordTests(unittest.TestCase):
                             "model_manifest_sha256": "different-model-weights"}) + "\n")
                         rows, _ = summarize(main, reference)
                         self.assertEqual(rows[0]["reference_checked_requests"], 0)
+                        self.assertEqual(rows[0]["status"], "unverified")
                         self.assertFalse(rows[0]["eligible_for_ranking"])
                         job.update(repeats=2, samples_per_dataset=1)
                         write_json(main / "job.status.json", {"status": "ok", "job": job})
