@@ -199,6 +199,12 @@ class ServerRuntime:
             env.update(LOOPSPEC_BUCKET_GRAPHS="0" if baseline else "1",
                        LOOPSPEC_CHAIN_FLATTEN="0" if baseline else "1", LOOPSPEC_CHAIN_W_CAP="80",
                        LOOPSPEC_WAVEFRONT="0", CHAIN_TRACE="0")
+        if job.get("diagnostic_counters"):
+            label = "loopspec" if method == "loopspec" else "copyloop_" + ("ouro14" if job["model"] == "ouro-1.4b" else "ouro26")
+            backend = project_path(job.get("counter_backend_root", ROOT / "local/speculation_audit_backends" / label))
+            if not (backend / "audit_manifest.json").is_file():
+                raise FileNotFoundError("Run scripts/prepare_speculation_audit.py before diagnostic counter runs")
+            env["PYTHONPATH"] = str(backend) + os.pathsep + env["PYTHONPATH"]
         self.port = int(job.get("port", 31000))
         command = [sys.executable, "-m", "sglang_recurrent.server", "--model", str(model_path),
                    "--host", "127.0.0.1", "--port", str(self.port), "--dtype", "float16",
@@ -210,6 +216,8 @@ class ServerRuntime:
                    "--random-seed", str(job["seed"])]
         if not baseline:
             command += ["--loopspec", "--first", str(job["draft_depth"])]
+            if method == "loopspec" and job.get("second_draft_depth") is not None:
+                command += ["--second", str(job["second_draft_depth"])]
             if method == "copyloop":
                 command += ["--chain-k", "6", "--chain-truncate", "shallow", "--chain-flatten"]
         log_path = Path(job["server_log"] + (".ar" if baseline else ".spec"))

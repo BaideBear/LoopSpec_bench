@@ -8,9 +8,7 @@ and LoopSpec/CopyLoop use their native `triton` server backend.
 [configs/matrix.json](configs/matrix.json) retains the slower WFD SDPA reference control.
 
 - [T4 benchmark summary](docs/t4_benchmark_summary.md)
-- [A800 benchmark summary](docs/a800_benchmark_summary.md)
-- [WFD real-generation CUDA Graph A/B](docs/wfd_cuda_graph_summary.md)
-- [Ouro TTFT / TPOT measurements](docs/latency_ouro_summary.md)
+- [A800 benchmark summary: throughput, WFD CUDA Graph, TTFT/TPOT, and speculation counters](docs/a800_benchmark_summary.md)
 - [Technical design](docs/technical_design.md)
 - [Setup, server migration, and benchmark commands](docs/running.md)
 - Local results, datasets, models, environments, and caches are kept inside this project and ignored by Git.

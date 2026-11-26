@@ -11,13 +11,13 @@ A800 当前依赖快照在 `configs/environments/`；T4 原提交的快照归档
 
 ## WFD 真实生成 CUDA Graph 增量实验
 
-Ouro-1.4B/2.6B、深度 1/2、batch=1 的四方法首 token 延迟已补测完成，见 [TTFT / TPOT 报告](latency_ouro_summary.md)。所有 prefill 仍为 eager；TTFT 包含首 token 之前的耗时，TPOT=(完整请求时间−TTFT)/127。服务方法采用客户端 SSE 时间，进程内方法采用 engine 时间。可选配置是 `configs/latency_ouro.json`，执行入口是 `scripts/run_latency_ouro_full.sh`；结果不替代历史吞吐矩阵。
+Ouro-1.4B/2.6B、深度 1/2、batch=1 的四方法首 token 延迟已补测完成，见 [TTFT / TPOT 报告](a800_benchmark_summary.md#latency)。所有 prefill 仍为 eager；TTFT 包含首 token 之前的耗时，TPOT=(完整请求时间−TTFT)/127。服务方法采用客户端 SSE 时间，进程内方法采用 engine 时间。可选配置是 `configs/latency_ouro.json`，执行入口是 `scripts/run_latency_ouro_full.sh`；结果不替代历史吞吐矩阵。
 
 Huginn 尚未完成模型准备、统一初始化适配和性能测量。本次仅在 `configs/assets.json` 固定 CopyLoop 预设使用的 Huginn revision，并提供 `scripts/prepare_huginn.sh` 下载/校验入口。该入口原样保存约 15.65 GB 的官方 FP32 权重，需预留额外空间；BF16 存储转换尚未实施。当前运行适配器和已发布表格仍仅支持/覆盖 Ouro，不将模型名称注册视为已验证的推理支持。
 
 已新增可选的 `configs/wfd_cuda_graph.json`，当前支持 batch=1、Ouro-1.4B/2.6B、固定完整四循环的 greedy 生成。核心 R 计算使用 CUDA Graph，继续调用原生真实接受、拒绝和回滚调度器。默认主矩阵及历史结果保持原来的 eager 配置。
 
-实测 360 条交替 A/B 请求：graph 与相同计算路径 eager 的 120 对输出和接受计数全部一致；图重放相对该对照加速 3.11–3.45×，另列相对原始 eager 的总变化。首次捕获时间单列；不以作者 exp5 的强制接受实验替代真实生成。配置、限制和完整表格见 [WFD CUDA Graph 报告](wfd_cuda_graph_summary.md)。
+实测 360 条交替 A/B 请求：graph 与相同计算路径 eager 的 120 对输出和接受计数全部一致；图重放相对该对照加速 3.11–3.45×，另列相对原始 eager 的总变化。首次捕获时间单列；不以作者 exp5 的强制接受实验替代真实生成。配置、限制和完整表格见 [WFD CUDA Graph 报告](a800_benchmark_summary.md#wfd-cuda-graph)。
 
 ## 当前主评测：原生优化路径
 

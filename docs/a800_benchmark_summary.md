@@ -1,10 +1,34 @@
-# NVIDIA A800 四方法实验总结
+# NVIDIA A800 实验总结
 
-后续补充：[WFD 真实生成 CUDA Graph A/B](wfd_cuda_graph_summary.md) 和 [Ouro TTFT / TPOT 实测](latency_ouro_summary.md)。它们分别记录新增图路径与 batch=1 的延迟测量，使用各自独立的协议及输出目录，本文历史吞吐表保持原测量口径。Huginn 对比尚未完成。
+实验日期：2026-11-25–26；GPU 为 NVIDIA A800-SXM4-80GB，每个配置使用单张 GPU。本报告统一收录四方法历史吞吐、WFD CUDA Graph A/B、Ouro TTFT/TPOT，以及最新命中与验证失败统计。完整数值、序列校验状态及来源保留在各节，小体积汇总随 Git 保存，原始请求保留在本机。
+
+- [历史四方法吞吐](#baseline-throughput)：32 个支持配置完成，16 个配置原生不支持；WFD 为原始 eager 路径。
+- [WFD 真实生成 CUDA Graph A/B](#wfd-cuda-graph)：相对相同 adapter 的 eager 对照加速 3.11–3.45×；120 对请求输出与接受/回滚计数一致。
+- [Ouro TTFT / TPOT](#latency)：16 个配置、480 条投机请求；所有方法的 prefill 均为 eager，WFD 的 R 使用图模式。
+- [投机命中与验证失败统计](#speculation-counters)：LoopSpec 双候选 x1 失败 9.57%，失败后 x2 命中 60.49%；Wavefront 失败 7.09%；CopyLoop 每次验证平均命中 0.4892 个拷贝 token（含零），存在拷贝比较时平均 2.3764。
+
+| 实验组 | 测量记录 | 范围与用途 |
+| --- | ---: | --- |
+| 历史吞吐 | 2600 | 四方法；depth=1/2、batch=1/2/4、每题 5 次重复，含同框架 AR |
+| WFD Graph A/B | 360 | 三引擎交替；batch=1、每题 3 次重复，隔离图重放收益 |
+| TTFT / TPOT | 480 | 四方法投机请求；batch=1、每题 3 次重复；不含新的 AR 性能基线 |
+| 命中与失败计数 | 420 | 240 条复用延迟请求 + 180 条新增诊断请求；LoopSpec 双候选 60 条，其他三类各 120 条 |
+
+以上实验均使用 Ouro-1.4B/2.6B、GSM8K/MATH-500 各固定前 5 题、FP16、greedy、目标四循环和 128 输出 token，但重复次数、执行路径及计时范围不同。命中统计复用了部分延迟记录，不能把各行简单相加作为独立请求总数。诊断插桩运行的耗时不替换性能表。服务方法测客户端请求时间，进程内方法测 engine 时间；各节保留严格序列差异标记，样本不足以支持全数据集准确率或跨框架纯算法收益结论。
+
+Huginn 的权重准备与推理适配尚未完成，目前没有可发布的对比结果；本报告的模型比较仅覆盖上述两种 Ouro 模型。
+
+<!-- a800:baseline:start -->
+
+<a id="baseline-throughput"></a>
+
+## 历史四方法吞吐（2026-11-25）
+
+本节是启用 WFD CUDA Graph 之前的历史吞吐矩阵：WFD 的 R 为 eager，表内 torch 指 attention 后端。LoopCache 的 flash 指 prefill attention，decode 使用原生索引 Triton 路径。后续图模式结果见 [WFD A/B](#wfd-cuda-graph)，不替换本节的历史耗时。
 
 实验日期：2026-11-25。GPU 为 NVIDIA A800-SXM4-80GB，各配置使用单张 GPU，无多卡切分。本报告从本机已完成的 `results/a800_20261125/comparison_native/` 导出；小体积统计表、审计摘要和图表随 Git 保存，逐请求原始记录继续保留在本机。
 
-## 主要结论
+### 主要结论
 
 - 48 个计划配置全部结束：32 个支持配置执行完成，16 个受 LoopSpec/CopyLoop 原生 batch 限制，明确标记不支持。
 - 2600 条测量记录、640000 个输出 token 和 20 条独立参考请求已核查；模型及数据文件哈希、四套环境依赖检查通过。审计通过表示记录完整，不表示所有输出序列相同。
@@ -12,7 +36,7 @@
 - GSM8K 中，LoopCache depth=1 的合格请求吞吐随 batch 1→2→4 增加：1.4B 为 114.11→217.92→411.88 token/s，2.6B 为 62.62→119.43→225.78 token/s。
 - 在相同客户端计时层级、且两者均通过校验的 4 个模型/数据集/深度组合中，CopyLoop 请求吞吐均高于 LoopSpec。不能把该观察解释为跨框架纯算法收益。
 
-## 实验设置
+### 实验设置
 
 | 项目 | 设置 |
 | --- | --- |
@@ -28,11 +52,11 @@
 
 WFD/LoopCache 测进程内 engine 请求时间，LoopSpec/CopyLoop 测客户端完整 HTTP 请求时间。原生框架、kernel、CUDA graph 和接口开销均可能影响结果，两个计时层级分别解释。启动、JIT 和预热在测量外；顺序为先 AR 后投机，没有随机交替。独立 HF 四循环 greedy 参考只用于序列核验，不作性能分母。
 
-## 四方法请求吞吐
+### 四方法请求吞吐
 
 单位为整个 batch 的总输出 token/s；括号内为同框架 AR 耗时中位数总和 / 投机耗时中位数总和。† 表示严格序列不一致，保留耗时但不计合格排名。LoopCache 没有合格同路径 AR，倍率留空。
 
-### gsm8k
+#### gsm8k
 
 | 模型 | 深度 | batch | WFD（engine） | LoopSpec（client） | CopyLoop（client） | LoopCache（engine） |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -49,7 +73,7 @@ WFD/LoopCache 测进程内 engine 请求时间，LoopSpec/CopyLoop 测客户端�
 | ouro-2.6b | 2 | 2 | 16.50 (1.80×) | 不支持 | 不支持 | 74.10 |
 | ouro-2.6b | 2 | 4 | 35.23 (2.03×) | 不支持 | 不支持 | 140.64 |
 
-### math500
+#### math500
 
 | 模型 | 深度 | batch | WFD（engine） | LoopSpec（client） | CopyLoop（client） | LoopCache（engine） |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -66,7 +90,7 @@ WFD/LoopCache 测进程内 engine 请求时间，LoopSpec/CopyLoop 测客户端�
 | ouro-2.6b | 2 | 2 | 16.29 (1.78×) † | 不支持 | 不支持 | 71.13 |
 | ouro-2.6b | 2 | 4 | 34.78 (2.00×) † | 不支持 | 不支持 | 133.88 † |
 
-## 一致性与使用范围
+### 一致性与使用范围
 
 | 方法 | 完成配置 | 不支持配置 | 通过的数据集结果 | 序列差异结果 |
 | --- | ---: | ---: | ---: | ---: |
@@ -77,7 +101,7 @@ WFD/LoopCache 测进程内 engine 请求时间，LoopSpec/CopyLoop 测客户端�
 
 一个配置覆盖两个数据集。严格校验检查全部重复及 batch 内每份输出，与同方法 AR（若有）和独立参考比较。序列差异不等于数学答案错误，本实验未测全数据集准确率。已定位的 FP16 logits 近似平局案例来自额外的 WFD SDPA 对照，不能据此归因主比较的全部差异。
 
-## 与 T4 结果的关系
+### 与 T4 结果的关系
 
 [T4 报告](t4_benchmark_summary.md) 与本轮具有相同的模型规模、数据集、固定题目索引、输出预算、深度与 batch 轴；但运行配置不同：
 
@@ -91,7 +115,7 @@ WFD/LoopCache 测进程内 engine 请求时间，LoopSpec/CopyLoop 测客户端�
 
 因此，本报告不提供“纯 A800/T4 硬件加速倍数”。即使总通过数相同，通过的具体配置也不同。T4 旧依赖快照位于 `configs/environments/t4/`，A800 快照位于 `configs/environments/`。T4 的旧请求记录没有 A800 新增的内嵌模型 manifest 字段；当前汇总不会把缺少该字段的记录与已验证模型身份的参考混用。
 
-## 审计、图表与复现
+### 审计、图表与复现
 
 - [逐配置 CSV（含 95% 区间）](benchmarks/a800_20261125/comparison.csv)
 - [审计摘要](benchmarks/a800_20261125/audit.json) 与 [配置/来源及发布文件哈希](benchmarks/a800_20261125/provenance.json)
@@ -101,3 +125,211 @@ WFD/LoopCache 测进程内 engine 请求时间，LoopSpec/CopyLoop 测客户端�
 上游四个提交均与 T4 报告固定版本相同；模型/数据来源 revision 与模型 manifest 哈希见上述来源记录和审计。运行步骤见 [运行说明](running.md)。原始 JSONL、参考 token、详细差异和完整环境快照留在本机 `results/a800_20261125/`，不随本摘要提交。仅凭已发布摘要不能重新执行逐请求核验。主结果只读取 full_wfd_torch 的 WFD、full 的 LoopCache、full_servers_8192 的服务方法，不混入 SDPA 对照或早期失败运行。
 
 本文数值对应合并 T4 的恢复/报表改进之前已完成的 A800 实验。本次合并没有重跑或改写历史请求耗时；合并后的代码已在单独输出目录重建全部 96 行汇总，并核对状态、排名资格与吞吐/AR 倍率逐项保持一致。每个数据集仅 5 个固定样本，bootstrap 区间不能支持完整数据集或其他 GPU 上的一般性排名。
+
+<!-- a800:baseline:end -->
+
+<!-- a800:graph:start -->
+
+<a id="wfd-cuda-graph"></a>
+
+## WFD 真实生成 CUDA Graph A/B（2026-11-25）
+
+在原生真实 WFD 调度器上捕获核心 R 计算，保留真实 greedy 验证、拒绝和回滚；没有采用 exp5 的强制接受调度。仅支持 batch=1、Ouro、固定完整四循环、无 KV sharing/自适应退出。P、C 和调度控制仍为 eager。
+
+两个模型 × 两个深度 × 两个数据集（各原始前 5 题），固定输出 128 token、FP16、每题 3 次重复。每个模型/深度配置独占一张 A800，三个执行路径共用同一个已加载模型，按固定随机置换和轮换顺序交替测量。
+
+三条路径为原始 eager、graph adapter 的 eager 对照、CUDA Graph。后两者使用相同的静态 KV、Rope 表、逐行 varlen attention 和计算顺序，区别为直接执行或 graph replay；两者与原始 eager 的 KV/attention 组织并非完全相同。
+
+共 360 条请求、46080 个输出 token；graph 与相同 adapter eager 的 120 对请求完整 token 和接受/回滚计数全部一致。graph 路径共实际拒绝 1080 次草稿，验证了回滚路径。每个数据集每引擎 15 条请求，† 表示至少一条未通过独立 HF 参考，不计完整结果组的严格速度排名。
+
+| 模型 | 深度 | 数据集 | 原始 eager tok/s | adapter eager tok/s | graph tok/s | graph 相对同 adapter eager | graph 相对原始 eager |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| ouro-1.4b | 1 | gsm8k | 28.39 † | 30.55 | 98.36 | 3.22× | 3.46× |
+| ouro-1.4b | 1 | math500 | 28.53 | 30.45 | 94.79 | 3.11× | 3.32× |
+| ouro-1.4b | 2 | gsm8k | 19.47 | 21.81 | 73.59 | 3.37× | 3.78× |
+| ouro-1.4b | 2 | math500 | 19.19 | 21.46 | 71.12 | 3.31× | 3.71× |
+| ouro-2.6b | 1 | gsm8k | 15.19 | 16.19 | 54.77 | 3.38× | 3.61× |
+| ouro-2.6b | 1 | math500 | 15.08 | 16.18 | 52.64 | 3.25× | 3.49× |
+| ouro-2.6b | 2 | gsm8k | 9.96 | 11.26 | 38.85 | 3.45× | 3.90× |
+| ouro-2.6b | 2 | math500 | 9.94 | 11.16 | 37.70 | 3.38× | 3.79× |
+
+每题先取三次耗时中位数，再按总输出 token / 中位耗时总和计算吞吐。所有测量请求的额外捕获时间均为 0。首次预热预捕获 15 个四深度子集的图，捕获成本单独保存在 summary.json 的 warmups 中；这里展示预热后的完整 engine 请求时间，包含 prefill、调度和输出，不是纯 decode 吞吐。
+
+静态 KV 跨请求复用，重写 prompt 前缀，长度参数屏蔽旧后缀；输出另行 clone，避免后续图重放覆盖仍在验证的草稿。当前图路径还使用了作者 graph adapter 的 KV 访问方式，故相对原始 eager 的变化包含这些工程调整；隔离 graph replay 收益应看“相对同 adapter eager”一列。与原始 eager 输出存在差异时，实际回滚工作量也可能变化。
+
+独立参考检查数：`{"eager": 117, "graph_adapter_eager": 120, "cuda_graph": 120}`（各引擎 120 请求）。完整差异仍保留，不将 FP16 路径差异解释为任务准确率。该实验没有测新 graph AR 基线，所列倍率是执行引擎之间的 A/B 倍率。
+
+代码入口为 bench/wfd_cuda_graph.py，标准 runner 配置为 configs/wfd_cuda_graph.json；原生调度器与上游 submodule 未改写。原始记录和图捕获成本在本机 results/wfd_cuda_graph_ab_20261125/ 各模型/深度的 requests.jsonl 与 status.json。历史四方法主比较保持原状，不以本次 batch=1 原型覆盖原报告。
+
+### 代码与复现
+
+- [图执行实现](../bench/wfd_cuda_graph.py)；[可选配置](../configs/wfd_cuda_graph.json)。默认主矩阵仍使用原 eager 路径。
+- [完整统计与审计](benchmarks/wfd_cuda_graph_20261125/summary.json)。其中包含运行源码哈希、每个配置的冷启动与捕获耗时。
+- 通过标准 runner 的 8-token AR/投机验证：GSM8K 与 MATH-500 各 5 题均通过同路径 AR 与独立参考检查。它不替代上表 128-token 真实生成 A/B，也不是完整 128-token AR 性能测量。
+
+标准 runner 的可选图配置：
+
+```bash
+source scripts/project_env.sh
+.venvs/tools/bin/python -m bench.run --config configs/wfd_cuda_graph.json \
+  --model-root "$BENCH_MODEL_ROOT" --samples "$BENCH_DATA_ROOT/loopspec_bench/fixed_samples.json" \
+  --output results/wfd_cuda_graph_new --gpus 0,1,2,3 --execute
+```
+
+本次三引擎 A/B 的运行入口为 `scripts/run_wfd_graph_ab.sh <GPU> --model <ouro-1.4b|ouro-2.6b> --depth <1|2>`，每个配置仅运行一次，已有输出时拒绝覆盖。汇总命令为 `.venvs/tools/bin/python scripts/summarize_wfd_cuda_graph.py`。所有命令前均须加载 project_env.sh，GPU 应提前确认空闲。原始 A/B 文件位于本机 results/wfd_cuda_graph_ab_20261125，未纳入 Git。
+
+<!-- a800:graph:end -->
+
+<!-- a800:latency:start -->
+
+<a id="latency"></a>
+
+## Ouro TTFT / TPOT（2026-11-25）
+
+两个模型、两种草稿深度的 batch=1 矩阵已结束。
+
+FP16、greedy、每份输出 128 token；GSM8K/MATH-500 各固定原始前 5 题，每题重复 3 次，预热 1 次。所有 prefill 保持 eager；WFD 核心 R 使用新增的真实 CUDA Graph 路径，其他方法保留原生解码实现。
+
+TTFT 从请求开始到首个已提交 token 可用；TPOT=(完整请求时间−TTFT)/127，排除首 token 之前的时间。每题先取三次测量中位数，再对五题取均值。服务方法按客户端 SSE 接收首 token 计时，进程内方法按 engine 首 token 可用计时，计时层级分开解读。
+
+本轮测量投机生成路径，未补测 AR；一致性检查依据独立 HF 参考，不使用历史 AR 时间作为当前延迟分母。
+
+LoopCache 在首 token 之后的请求内 graph 捕获成本计入 TPOT；它不同于旧报告排除捕获时间的 native decode TPOT。未记录首 token 边界的旧数据不补造 TTFT。† 表示完整序列与独立参考或同路径 AR 存在差异，不参与严格速度排名。
+
+| 模型 | 深度 | 数据集 | 方法 | TTFT（ms） | TPOT（ms/token） | 计时层级 | 校验 |
+| --- | ---: | --- | --- | ---: | ---: | --- | --- |
+| ouro-1.4b | 1 | gsm8k | copyloop | 82.32 | 4.158 | client_streaming | 通过 |
+| ouro-1.4b | 1 | gsm8k | loopcache | 91.15 | 8.095 | engine_first_token | 通过 |
+| ouro-1.4b | 1 | gsm8k | loopspec | 69.50 | 4.564 | client_streaming | 通过 |
+| ouro-1.4b | 1 | gsm8k | wfd | 78.46 | 9.614 | engine_first_token | 通过 |
+| ouro-1.4b | 1 | math500 | copyloop | 81.78 | 4.033 | client_streaming | † |
+| ouro-1.4b | 1 | math500 | loopcache | 117.32 | 8.651 | engine_first_token | 通过 |
+| ouro-1.4b | 1 | math500 | loopspec | 68.70 | 4.649 | client_streaming | † |
+| ouro-1.4b | 1 | math500 | wfd | 80.59 | 10.019 | engine_first_token | 通过 |
+| ouro-1.4b | 2 | gsm8k | copyloop | 77.90 | 5.326 | client_streaming | 通过 |
+| ouro-1.4b | 2 | gsm8k | loopcache | 89.68 | 13.391 | engine_first_token | 通过 |
+| ouro-1.4b | 2 | gsm8k | loopspec | 73.38 | 6.400 | client_streaming | 通过 |
+| ouro-1.4b | 2 | gsm8k | wfd | 80.43 | 13.085 | engine_first_token | 通过 |
+| ouro-1.4b | 2 | math500 | copyloop | 75.89 | 5.181 | client_streaming | † |
+| ouro-1.4b | 2 | math500 | loopcache | 110.39 | 13.907 | engine_first_token | † |
+| ouro-1.4b | 2 | math500 | loopspec | 72.24 | 6.580 | client_streaming | † |
+| ouro-1.4b | 2 | math500 | wfd | 81.93 | 13.582 | engine_first_token | 通过 |
+| ouro-2.6b | 1 | gsm8k | copyloop | 132.40 | 6.278 | client_streaming | 通过 |
+| ouro-2.6b | 1 | gsm8k | loopcache | 174.26 | 14.616 | engine_first_token | 通过 |
+| ouro-2.6b | 1 | gsm8k | loopspec | 144.98 | 7.772 | client_streaming | 通过 |
+| ouro-2.6b | 1 | gsm8k | wfd | 152.61 | 17.129 | engine_first_token | 通过 |
+| ouro-2.6b | 1 | math500 | copyloop | 133.95 | 5.916 | client_streaming | 通过 |
+| ouro-2.6b | 1 | math500 | loopcache | 212.77 | 15.275 | engine_first_token | 通过 |
+| ouro-2.6b | 1 | math500 | loopspec | 142.68 | 7.956 | client_streaming | † |
+| ouro-2.6b | 1 | math500 | wfd | 152.54 | 17.871 | engine_first_token | 通过 |
+| ouro-2.6b | 2 | gsm8k | copyloop | 136.93 | 8.846 | client_streaming | 通过 |
+| ouro-2.6b | 2 | gsm8k | loopcache | 178.83 | 25.422 | engine_first_token | 通过 |
+| ouro-2.6b | 2 | gsm8k | loopspec | 127.72 | 11.928 | client_streaming | 通过 |
+| ouro-2.6b | 2 | gsm8k | wfd | 157.70 | 24.996 | engine_first_token | 通过 |
+| ouro-2.6b | 2 | math500 | copyloop | 139.85 | 8.026 | client_streaming | † |
+| ouro-2.6b | 2 | math500 | loopcache | 223.14 | 26.338 | engine_first_token | † |
+| ouro-2.6b | 2 | math500 | loopspec | 124.31 | 12.165 | client_streaming | 通过 |
+| ouro-2.6b | 2 | math500 | wfd | 158.99 | 25.795 | engine_first_token | 通过 |
+
+[完整 CSV](benchmarks/latency_ouro_20261125/summary.csv)、[汇总/校验信息](benchmarks/latency_ouro_20261125/summary.json) 和 [完整性审计](benchmarks/latency_ouro_20261125/audit.json)。原始记录位于本机 results/latency_ouro_pilot/main，未纳入 Git。Huginn 面板将在权重和一致性验证完成后单独补充。
+
+<!-- a800:latency:end -->
+
+<!-- a800:counters:start -->
+
+<a id="speculation-counters"></a>
+
+## 投机命中与验证失败统计（2026-11-26）
+
+Ouro-1.4B/2.6B；GSM8K/MATH-500 各原始前 5 题；greedy、FP16、batch=1、固定 128 输出 token、每题 3 次重复。以下概率都是本组实测事件频率，按计数求和后相除；重复请求和同一序列内的事件不是独立样本，不能据此推断总体置信区间。
+
+原报告的 LoopSpec depth=1/2 是两个独立的 x1 深度配置，没有开启 x2。本次另测 `--first 1 --second 2`，用于回答真正双候选模式的统计。双候选共 60 请求，其他每类 120 请求；Wavefront 使用最近报告的真实 CUDA Graph 路径。包含序列参考不一致的配置用于诊断，命中失败不等于输出错误或数学答题错误。
+
+### 1. LoopSpec：x1=深度 1，x2=深度 2 的补测
+
+| 指标 | 次数 / 分母与比例 |
+| --- | --- |
+| x1 命中失败 | 729/7620 = 9.57% |
+| x1 失败后，被 x2 命中 | 441/729 = 60.49% |
+| x2 预测失败（不论 x1 是否命中，全部最终验证） | 369/7620 = 4.84% |
+| x2 验证失败（已进入 x2 验证为条件） | 72/513 = 14.04% |
+| x2 验证失败占全部最终验证 | 72/7620 = 0.94% |
+| x2 分支实际启动 / x2 读出机会 | 732/9231 = 7.93% |
+| 执行 x2 读出的 lane / 执行 x1 读出的 lane | 9231/10248 = 90.08% |
+| x2 产生不同于 x1 的候选 / x2 读出机会 | 888/9231 = 9.62% |
+| 最终进入 x2 验证 / 全部最终验证 | 513/7620 = 6.73% |
+| x1 失败时没有可验证 x2 | 216/729 = 29.63% |
+
+x2 的“读出”是执行第二深度的候选预测；“实际启动”是该候选对应的子分支确实进入下一轮 pre/GPU 计算。不同候选可能因预算结束或其他分支验证失败而在执行前被剪掉，所以候选产生数与实际启动数分别计数。若以 x1 分支实际启动数为分母，x2/x1 启动工作量比为 732/9168 = 7.98%。最终启用 x2 验证不同于提前启动 x2，不能用 second_verifications 冒充启动数。
+
+x2 总体预测失败率直接把每个 lane 的二级读出与该 lane 最终完整深度预测比较，包含 x1 已命中的情况，也包含 x2 与 x1 相同而未生成独立分支的情况。条件验证失败率仅统计 x1 失败且存在不同 x2 候选的子集。
+
+| 模型 | 数据集 | x1 失败 | x1 失败后 x2 命中 | x2 总体预测失败 | x2 条件验证失败 | x2 分支启动 / 二级读出 |
+| --- | --- | --- | --- | --- | --- | --- |
+| ouro-1.4b | gsm8k | 219/1905 = 11.50% | 147/219 = 67.12% | 102/1905 = 5.35% | 21/168 = 12.50% | 240/2394 = 10.03% |
+| ouro-1.4b | math500 | 222/1905 = 11.65% | 114/222 = 51.35% | 141/1905 = 7.40% | 33/147 = 22.45% | 234/2415 = 9.69% |
+| ouro-2.6b | gsm8k | 141/1905 = 7.40% | 99/141 = 70.21% | 51/1905 = 2.68% | 3/102 = 2.94% | 129/2199 = 5.87% |
+| ouro-2.6b | math500 | 147/1905 = 7.72% | 81/147 = 55.10% | 75/1905 = 3.94% | 15/96 = 15.62% | 129/2223 = 5.80% |
+
+原 x1-only 矩阵（包含 x1 深度 1/2）的失败为 1089/15240 = 7.15%。x2 未开启，启动数为 0；x2 验证失败率的分母为 0，不能写成实测 0% 失败。此矩阵与补测深度构成不同，不直接比较混合总比例。
+
+### 2. Wavefront：真实草稿接受与回滚
+
+失败次数/验证次数：**1080/15240 = 7.09%**；回滚 1080 次。分母仅包括真实草稿比较，不包括 prefill 首 token。
+
+| 模型 | 深度 | 数据集 | 验证失败 |
+| --- | ---: | --- | --- |
+| ouro-1.4b | 1 | gsm8k | 219/1905 = 11.50% |
+| ouro-1.4b | 1 | math500 | 222/1905 = 11.65% |
+| ouro-1.4b | 2 | gsm8k | 102/1905 = 5.35% |
+| ouro-1.4b | 2 | math500 | 138/1905 = 7.24% |
+| ouro-2.6b | 1 | gsm8k | 138/1905 = 7.24% |
+| ouro-2.6b | 1 | math500 | 144/1905 = 7.56% |
+| ouro-2.6b | 2 | gsm8k | 48/1905 = 2.52% |
+| ouro-2.6b | 2 | math500 | 69/1905 = 3.62% |
+
+### 3. CopyLoop：命中 block 长度与验证失败
+
+原生 block 命中直方图的匹配前缀 m 共 5019 个 token、10260 次验证，**每次验证平均命中 0.4892 个拷贝 token**（含 m=0）。只在 m>0 的 2055 次中计算，平均为 2.4423。只在实际存在拷贝比较的 2112 个 block 中计算（含比较失败），平均为 2.3764。包括完整深度给出的 gold/修正 token 后，每次验证实际提交 15240/10260 = 1.4854 个 token；这不是纯拷贝命中长度。
+
+| 失败口径 | 次数 / 分母与比例 |
+| --- | --- |
+| 验证后不能续用投机分支，需重启 | 1089/10140 = 10.74% |
+| 拷贝 block 内 token 比较失败 | 99/5118 = 1.93% |
+| 有拷贝比较的 block 中出现失败 | 99/2112 = 4.69% |
+| 附：原生 first_reject / 所有 final lane | 1017/15552 = 6.54% |
+
+重启率的分母为 chain_continues+chain_restarts，排除每个请求最后一次无需续用分支的验证。拷贝比较失败则只统计沿实际提交路径发生的拷贝 token 比较；每个 block 遇到首个失败便停止。所有 final lane 计数还包含已执行但最后没有提交的并行结果，以及没有保存独立 x1 候选的拷贝 lane；其原生 first_reject 比例不是严格的候选匹配失败率，不能与前三种口径混用。命中长度为 0 既可能没有拷贝比较，也可能第一次比较失败，不能把 m=0 的比例当作验证失败率。
+
+本轮 8148/10260 = 79.42% 的验证事件没有拷贝 token 比较，因此包含全部事件的平均 m 较低。
+
+| 模型 | 深度 | 数据集 | 平均命中拷贝长度 m | 平均实际提交 | 验证后重启 | 拷贝 token 比较失败 |
+| --- | ---: | --- | ---: | ---: | --- | --- |
+| ouro-1.4b | 1 | gsm8k | 0.3326 | 1.3285 | 219/1419 = 15.43% | 24/501 = 4.79% |
+| ouro-1.4b | 1 | math500 | 0.4769 | 1.4699 | 222/1281 = 17.33% | 21/639 = 3.29% |
+| ouro-1.4b | 2 | gsm8k | 0.3411 | 1.3368 | 99/1410 = 7.02% | 9/495 = 1.82% |
+| ouro-1.4b | 2 | math500 | 0.4633 | 1.4564 | 138/1293 = 10.67% | 9/615 = 1.46% |
+| ouro-2.6b | 1 | gsm8k | 0.4699 | 1.4699 | 141/1281 = 11.01% | 12/621 = 1.93% |
+| ouro-2.6b | 1 | math500 | 0.7124 | 1.7070 | 147/1101 = 13.35% | 18/813 = 2.21% |
+| ouro-2.6b | 2 | gsm8k | 0.4836 | 1.4836 | 48/1269 = 3.78% | 3/624 = 0.48% |
+| ouro-2.6b | 2 | math500 | 0.7330 | 1.7302 | 75/1086 = 6.91% | 3/810 = 0.37% |
+
+#### CopyLoop 命中长度分布
+
+| 命中拷贝 token 数 m | 验证次数 |
+| ---: | ---: |
+| 0 | 8205 |
+| 1 | 966 |
+| 2 | 372 |
+| 3 | 201 |
+| 4 | 141 |
+| 5 | 108 |
+| 6 | 267 |
+
+### 记录与审计
+
+新增计数只在项目 local/ 中的原生后端副本增加 CPU 整数计数，上游 submodule、GPU 数学计算和接受/分支选择未改写。CopyLoop 新运行的 120 个完整输出和既有计数均与原延迟运行逐项一致。模型 manifest、输入哈希、样本/重复覆盖、计数守恒以及匹配前缀直方图与比较次数均已校验。诊断运行耗时不替换原性能表。
+
+[完整计数 CSV](benchmarks/speculation_20261126/counters.csv)、[汇总与审计/来源哈希](benchmarks/speculation_20261126/summary.json)。原始请求和后端副本位于本机 results/speculation_audit_20261126/ 与 local/speculation_audit_backends/；LoopSpec 最终补测使用 loopspec_dual_extended 与 local/speculation_audit_backends_v2/loopspec，初轮 loopspec_dual 的 60 个请求另行保留、不混入。Wavefront 与原 x1-only 记录复用 results/latency_ouro_pilot/main。Huginn 未纳入此次统计。
+
+<!-- a800:counters:end -->

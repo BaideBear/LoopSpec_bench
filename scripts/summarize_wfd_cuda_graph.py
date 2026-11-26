@@ -11,10 +11,28 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from bench.common import read_json, write_json
+from bench.a800_report import update_section, write_legacy_redirect
 from bench.report import reference_records
 
 BASE = ROOT / "results/wfd_cuda_graph_ab_20261125"
 ENGINES = ("eager", "graph_adapter_eager", "cuda_graph")
+REPRODUCTION = r"""## 代码与复现
+
+- [图执行实现](../bench/wfd_cuda_graph.py)；[可选配置](../configs/wfd_cuda_graph.json)。默认主矩阵仍使用原 eager 路径。
+- [完整统计与审计](benchmarks/wfd_cuda_graph_20261125/summary.json)。其中包含运行源码哈希、每个配置的冷启动与捕获耗时。
+- 通过标准 runner 的 8-token AR/投机验证：GSM8K 与 MATH-500 各 5 题均通过同路径 AR 与独立参考检查。它不替代上表 128-token 真实生成 A/B，也不是完整 128-token AR 性能测量。
+
+标准 runner 的可选图配置：
+
+```bash
+source scripts/project_env.sh
+.venvs/tools/bin/python -m bench.run --config configs/wfd_cuda_graph.json \
+  --model-root "$BENCH_MODEL_ROOT" --samples "$BENCH_DATA_ROOT/loopspec_bench/fixed_samples.json" \
+  --output results/wfd_cuda_graph_new --gpus 0,1,2,3 --execute
+```
+
+本次三引擎 A/B 的运行入口为 `scripts/run_wfd_graph_ab.sh <GPU> --model <ouro-1.4b|ouro-2.6b> --depth <1|2>`，每个配置仅运行一次，已有输出时拒绝覆盖。汇总命令为 `.venvs/tools/bin/python scripts/summarize_wfd_cuda_graph.py`。所有命令前均须加载 project_env.sh，GPU 应提前确认空闲。原始 A/B 文件位于本机 results/wfd_cuda_graph_ab_20261125，未纳入 Git。
+"""
 
 
 def summarize():
@@ -112,9 +130,12 @@ def summarize():
         "独立参考检查数：`" + json.dumps(audit["reference_exact_requests_by_engine"]) + "`（各引擎 120 请求）。"
         "完整差异仍保留，不将 FP16 路径差异解释为任务准确率。该实验没有测新 graph AR 基线，所列倍率是执行引擎之间的 A/B 倍率。", "",
         "代码入口为 bench/wfd_cuda_graph.py，标准 runner 配置为 configs/wfd_cuda_graph.json；"
-        "原生调度器与上游 submodule 未改写。原始记录和图捕获成本在本目录各模型/深度的 requests.jsonl 与 status.json。"
+        "原生调度器与上游 submodule 未改写。原始记录和图捕获成本在本机 results/wfd_cuda_graph_ab_20261125/ 各模型/深度的 requests.jsonl 与 status.json。"
         "历史四方法主比较保持原状，不以本次 batch=1 原型覆盖原报告。", ""]
-    (BASE / "report.md").write_text("\n".join(lines))
+    markdown = "\n".join(lines)
+    (BASE / "report.md").write_text(markdown)
+    update_section("graph", markdown + "\n" + REPRODUCTION)
+    write_legacy_redirect("wfd_cuda_graph_summary.md", "graph")
     print(json.dumps({"records": audit["records"], "exact_graph_control_pairs": len(pairs),
         "reference_exact": audit["reference_exact_requests_by_engine"], "report": str(BASE / 'report.md')}), flush=True)
     return True
