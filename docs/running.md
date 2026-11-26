@@ -224,3 +224,18 @@ CUDA_VISIBLE_DEVICES=0 .venvs/wfd/bin/python scripts/validate_huginn_graph.py
 主表与扩展审计位于 [A800 统一对比](a800_benchmark_summary.md#comparison) 和 [新实验审计](a800_benchmark_summary.md#huginn-humaneval)。原始记录在 `results/huginn_humaneval_20261126/`；早期 Huginn 8192 KV 池失败记录只作诊断，不混入主表。数值/适配导致的严格序列差异保留 †，不认定为全数据集答题准确率差异。
 
 HumanEval 的 Ouro 服务实验使用上述 canonical token ID 重跑，避免不同 tokenizer 版本对代码符号的切分差异。最初 120 条服务请求保留但排除出主表；最终所有输入均以 token 哈希与模型 manifest 匹配参考。缺少对应参考的汇总现在明确标记 `unverified`。
+
+## 三模型 / 三数据集投机命中统计
+
+扩展统计见 [统一报告的命中章节](a800_benchmark_summary.md#speculation-counters-all)。新增 225 条 CPU 整数计数诊断请求，合并 720 条已完成记录，共 945 条；覆盖三个模型、三个数据集、batch=1、128 token、每题 3 次重复。性能耗时保留原表，诊断运行不替换延迟或吞吐。
+
+LoopSpec 双候选：Ouro first=1/second=2，Huginn first=8/second=16；单候选和 WFD 复用对应两个草稿深度的性能记录。CopyLoop 补测细分 token/block 比较计数，k=6，270 条输出和既有计数均与对应性能记录一致。使用统一输入 token ID；Huginn 保持 BF16、32 循环、同一位置状态库和 120000 KV 槽位。
+
+```bash
+source scripts/project_env.sh
+.venvs/tools/bin/python scripts/prepare_expanded_speculation.py
+bash scripts/run_expanded_speculation.sh
+.venvs/tools/bin/python scripts/summarize_expanded_speculation.py
+```
+
+后端准备依赖已有的 `local/huginn_backends/` 和早期 Ouro 计数后端；拒绝覆盖，启动前核对 8 张 GPU 均空闲。原始补测在 `results/speculation_huginn_humaneval_20261126/`，新后端副本在 `local/speculation_huginn_humaneval/`；版本控制仅保存源码、配置、聚合计数和审计哈希。x2 实际启动、候选读出、不同候选产生、最终验证分别计数；CopyLoop 的无拷贝比较、零命中、token 比较失败和分支重启采用不同分母。

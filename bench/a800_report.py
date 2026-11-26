@@ -11,6 +11,7 @@ SECTIONS = {
     "graph": ("wfd-cuda-graph", "WFD 真实生成 CUDA Graph A/B（2026-11-25）"),
     "latency": ("latency", "Ouro TTFT / TPOT（2026-11-25）"),
     "counters": ("speculation-counters", "投机命中与验证失败统计（2026-11-26）"),
+    "expanded_counters": ("speculation-counters-all", "三模型 / 三数据集投机命中统计（2026-11-26）"),
 }
 BASELINE_NOTE = (
     "本节是启用 WFD CUDA Graph 之前的历史吞吐矩阵：WFD 的 R 为 eager，"

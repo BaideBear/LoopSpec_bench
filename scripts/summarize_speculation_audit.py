@@ -253,7 +253,7 @@ def write_report(result):
     text="\n".join(lines)
     (BASE/"report.md").write_text(text)
     update_section("counters", text)
-    write_legacy_redirect("speculation_statistics.md", "counters")
+    write_legacy_redirect("speculation_statistics.md", "expanded_counters")
 
 
 if __name__=="__main__":
