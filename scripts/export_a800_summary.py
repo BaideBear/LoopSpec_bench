@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from bench.common import UPSTREAM, git_revision, read_json, write_json
 from bench.a800_report import update_section
+from bench.a800_comparison import publish_comparison
 
 
 def main():
@@ -121,6 +122,7 @@ def main():
         "合并后的代码已在单独输出目录重建全部 96 行汇总，并核对状态、排名资格与吞吐/AR 倍率逐项保持一致。"
         "每个数据集仅 5 个固定样本，bootstrap 区间不能支持完整数据集或其他 GPU 上的一般性排名。", ""]
     update_section("baseline", "\n".join(lines))
+    publish_comparison()
     print(json.dumps({"exported": str(destination.relative_to(ROOT)), "result_rows": len(rows), "correctness": audit["correctness_counts"]}))
 
 

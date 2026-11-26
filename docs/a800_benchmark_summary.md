@@ -1,22 +1,56 @@
 # NVIDIA A800 实验总结
 
-实验日期：2026-11-25–26；GPU 为 NVIDIA A800-SXM4-80GB，每个配置使用单张 GPU。本报告统一收录四方法历史吞吐、WFD CUDA Graph A/B、Ouro TTFT/TPOT，以及最新命中与验证失败统计。完整数值、序列校验状态及来源保留在各节，小体积汇总随 Git 保存，原始请求保留在本机。
+主表统一展示不同模型、草稿深度、batch、数据集下四种方法的 **TTFT、TPOT 和吞吐量**，WFD 使用 **CUDA Graph**。GPU 为 NVIDIA A800-SXM4-80GB，各配置使用单张 GPU。
 
-- [历史四方法吞吐](#baseline-throughput)：32 个支持配置完成，16 个配置原生不支持；WFD 为原始 eager 路径。
-- [WFD 真实生成 CUDA Graph A/B](#wfd-cuda-graph)：相对相同 adapter 的 eager 对照加速 3.11–3.45×；120 对请求输出与接受/回滚计数一致。
-- [Ouro TTFT / TPOT](#latency)：16 个配置、480 条投机请求；所有方法的 prefill 均为 eager，WFD 的 R 使用图模式。
-- [投机命中与验证失败统计](#speculation-counters)：LoopSpec 双候选 x1 失败 9.57%，失败后 x2 命中 60.49%；Wavefront 失败 7.09%；CopyLoop 每次验证平均命中 0.4892 个拷贝 token（含零），存在拷贝比较时平均 2.3764。
+[四方法统一对比](#comparison) · [投机命中与失败统计](#speculation-counters) · [历史测量口径](#baseline-throughput) · [WFD Graph A/B](#wfd-cuda-graph) · [延迟审计与口径](#latency)
 
-| 实验组 | 测量记录 | 范围与用途 |
-| --- | ---: | --- |
-| 历史吞吐 | 2600 | 四方法；depth=1/2、batch=1/2/4、每题 5 次重复，含同框架 AR |
-| WFD Graph A/B | 360 | 三引擎交替；batch=1、每题 3 次重复，隔离图重放收益 |
-| TTFT / TPOT | 480 | 四方法投机请求；batch=1、每题 3 次重复；不含新的 AR 性能基线 |
-| 命中与失败计数 | 420 | 240 条复用延迟请求 + 180 条新增诊断请求；LoopSpec 双候选 60 条，其他三类各 120 条 |
+当前模型为 Ouro-1.4B/2.6B。Huginn 尚无完成验证的对比结果。表中的“不支持”和“未测”分别表示实现限制和缺少该项测量。
 
-以上实验均使用 Ouro-1.4B/2.6B、GSM8K/MATH-500 各固定前 5 题、FP16、greedy、目标四循环和 128 输出 token，但重复次数、执行路径及计时范围不同。命中统计复用了部分延迟记录，不能把各行简单相加作为独立请求总数。诊断插桩运行的耗时不替换性能表。服务方法测客户端请求时间，进程内方法测 engine 时间；各节保留严格序列差异标记，样本不足以支持全数据集准确率或跨框架纯算法收益结论。
+<!-- a800:comparison:start -->
 
-Huginn 的权重准备与推理适配尚未完成，目前没有可发布的对比结果；本报告的模型比较仅覆盖上述两种 Ouro 模型。
+<a id="comparison"></a>
+
+## 四方法统一对比：TTFT、TPOT 与吞吐量
+
+每行固定模型、草稿深度、batch 和数据集，四种方法分别列出 TTFT（ms）、TPOT（ms/token）和请求吞吐量（整个 batch 的总输出 token/s）。WFD 列全部采用核心 R 的 CUDA Graph 路径。
+
+batch=1 的三项指标均来自同一轮 3 次重复的延迟实验，吞吐量也使用该轮完整请求耗时，不与早期吞吐或独立 Graph A/B 的耗时拼接。batch=2/4 仅 LoopCache 有历史吞吐（标 *，5 次重复），其 TTFT/TPOT 未测。WFD 图实现及 LoopSpec/CopyLoop 当前不支持 batch=2/4，三项均标“不支持”。
+
+所有 prefill 均为 eager；FP16、greedy、目标四循环、固定输出 128 token；GSM8K/MATH-500 各原始前 5 题。每题先对重复取中位数，TTFT/TPOT 再对五题取均值；吞吐量以总输出 token 除以各题请求耗时中位数之和。WFD/LoopCache 测 engine 时间，LoopSpec/CopyLoop 测客户端时间。LoopCache 首 token 之后的请求内图捕获计入 TPOT。LoopSpec 使用原 x1-only 配置，双候选补测见命中统计。† 表示完整序列校验存在差异，该组不参与严格速度排名。
+
+| 模型 | 深度 | batch | 数据集 | WFD CUDA Graph TTFT | WFD CUDA Graph TPOT | WFD CUDA Graph tok/s | LoopSpec TTFT | LoopSpec TPOT | LoopSpec tok/s | CopyLoop TTFT | CopyLoop TPOT | CopyLoop tok/s | LoopCache TTFT | LoopCache TPOT | LoopCache tok/s |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ouro-1.4b | 1 | 1 | gsm8k | 78.46 | 9.614 | 98.50 | 69.50 | 4.564 | 197.22 | 82.32 | 4.158 | 209.80 | 91.15 | 8.095 | 114.26 |
+| ouro-1.4b | 1 | 1 | math500 | 80.59 | 10.019 | 94.63 | 68.70 † | 4.649 † | 194.00 † | 81.78 † | 4.033 † | 215.27 † | 117.32 | 8.651 | 105.26 |
+| ouro-1.4b | 1 | 2 | gsm8k | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 217.92 * |
+| ouro-1.4b | 1 | 2 | math500 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 201.99 * |
+| ouro-1.4b | 1 | 4 | gsm8k | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 411.88 * |
+| ouro-1.4b | 1 | 4 | math500 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 378.20 * † |
+| ouro-1.4b | 2 | 1 | gsm8k | 80.43 | 13.085 | 73.46 | 73.38 | 6.400 | 144.43 | 77.90 | 5.326 | 169.66 | 89.68 | 13.391 | 71.50 |
+| ouro-1.4b | 2 | 1 | math500 | 81.93 | 13.582 | 70.86 | 72.24 † | 6.580 † | 140.98 † | 75.89 † | 5.181 † | 174.53 † | 110.39 † | 13.907 † | 68.17 † |
+| ouro-1.4b | 2 | 2 | gsm8k | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 140.93 * |
+| ouro-1.4b | 2 | 2 | math500 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 134.01 * |
+| ouro-1.4b | 2 | 4 | gsm8k | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 267.26 * |
+| ouro-1.4b | 2 | 4 | math500 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 255.06 * † |
+| ouro-2.6b | 1 | 1 | gsm8k | 152.61 | 17.129 | 54.98 | 144.98 | 7.772 | 113.05 | 132.40 | 6.278 | 137.56 | 174.26 | 14.616 | 63.04 |
+| ouro-2.6b | 1 | 1 | math500 | 152.54 | 17.871 | 52.84 | 142.68 † | 7.956 † | 111.03 † | 133.95 | 5.916 | 144.32 | 212.77 | 15.275 | 59.45 |
+| ouro-2.6b | 1 | 2 | gsm8k | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 119.43 * |
+| ouro-2.6b | 1 | 2 | math500 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 112.96 * |
+| ouro-2.6b | 1 | 4 | gsm8k | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 225.78 * |
+| ouro-2.6b | 1 | 4 | math500 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 211.65 * † |
+| ouro-2.6b | 2 | 1 | gsm8k | 157.70 | 24.996 | 38.42 | 127.72 | 11.928 | 77.89 | 136.93 | 8.846 | 101.60 | 178.83 | 25.422 | 37.58 |
+| ouro-2.6b | 2 | 1 | math500 | 158.99 | 25.795 | 37.24 | 124.31 | 12.165 | 76.69 | 139.85 † | 8.026 † | 110.44 † | 223.14 † | 26.338 † | 35.86 † |
+| ouro-2.6b | 2 | 2 | gsm8k | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 74.10 * |
+| ouro-2.6b | 2 | 2 | math500 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 71.13 * |
+| ouro-2.6b | 2 | 4 | gsm8k | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 140.64 * |
+| ouro-2.6b | 2 | 4 | math500 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 未测 | 未测 | 133.88 * † |
+
+[本表完整 CSV](benchmarks/a800_20261125/unified_comparison.csv)；[batch=1 测量与校验](benchmarks/latency_ouro_20261125/summary.json)、[延迟审计](benchmarks/latency_ouro_20261125/audit.json)、[历史 batch=2/4 吞吐来源](benchmarks/a800_20261125/comparison.csv)。复现汇总：加载 `scripts/project_env.sh` 后运行 `.venvs/tools/bin/python scripts/publish_a800_comparison.py`。
+
+<!-- a800:comparison:end -->
+
+<details>
+<summary>展开历史 eager 吞吐、实验设置与 T4 对照</summary>
 
 <!-- a800:baseline:start -->
 
@@ -128,6 +162,11 @@ WFD/LoopCache 测进程内 engine 请求时间，LoopSpec/CopyLoop 测客户端�
 
 <!-- a800:baseline:end -->
 
+</details>
+
+<details>
+<summary>展开 WFD CUDA Graph 三路径 A/B 与复现</summary>
+
 <!-- a800:graph:start -->
 
 <a id="wfd-cuda-graph"></a>
@@ -179,6 +218,11 @@ source scripts/project_env.sh
 本次三引擎 A/B 的运行入口为 `scripts/run_wfd_graph_ab.sh <GPU> --model <ouro-1.4b|ouro-2.6b> --depth <1|2>`，每个配置仅运行一次，已有输出时拒绝覆盖。汇总命令为 `.venvs/tools/bin/python scripts/summarize_wfd_cuda_graph.py`。所有命令前均须加载 project_env.sh，GPU 应提前确认空闲。原始 A/B 文件位于本机 results/wfd_cuda_graph_ab_20261125，未纳入 Git。
 
 <!-- a800:graph:end -->
+
+</details>
+
+<details>
+<summary>展开 TTFT/TPOT 详细口径与原始延迟表</summary>
 
 <!-- a800:latency:start -->
 
@@ -234,6 +278,8 @@ LoopCache 在首 token 之后的请求内 graph 捕获成本计入 TPOT；它不
 [完整 CSV](benchmarks/latency_ouro_20261125/summary.csv)、[汇总/校验信息](benchmarks/latency_ouro_20261125/summary.json) 和 [完整性审计](benchmarks/latency_ouro_20261125/audit.json)。原始记录位于本机 results/latency_ouro_pilot/main，未纳入 Git。Huginn 面板将在权重和一致性验证完成后单独补充。
 
 <!-- a800:latency:end -->
+
+</details>
 
 <!-- a800:counters:start -->
 

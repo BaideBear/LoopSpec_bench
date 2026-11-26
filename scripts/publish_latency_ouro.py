@@ -10,6 +10,7 @@ from bench.common import read_json,write_json
 from bench.common import digest
 from bench.report import reference_records
 from bench.a800_report import update_section, write_legacy_redirect
+from bench.a800_comparison import publish_comparison
 
 source=ROOT/'results/latency_ouro_pilot/main'
 summary=read_json(source/'summary.json')
@@ -62,4 +63,5 @@ for r in sorted(rows,key=lambda x:(x['model'],x['draft_depth'],x['dataset'],x['m
 lines += ['', '[完整 CSV](benchmarks/latency_ouro_20261125/summary.csv)、[汇总/校验信息](benchmarks/latency_ouro_20261125/summary.json) 和 [完整性审计](benchmarks/latency_ouro_20261125/audit.json)。原始记录位于本机 results/latency_ouro_pilot/main，未纳入 Git。Huginn 面板将在权重和一致性验证完成后单独补充。','']
 update_section('latency', '\n'.join(lines))
 write_legacy_redirect('latency_ouro_summary.md', 'latency')
+publish_comparison()
 print(json.dumps({'measured_dataset_rows':len(rows),'complete':complete}))
