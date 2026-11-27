@@ -1,0 +1,6 @@
+# Install separately with uv pip install --target local/ifm/cuda130 --no-deps.
+# Keep nvcc, CRT and NVVM in the same CUDA release to compile official RMSNorm.
+nvidia-cuda-nvcc==13.0.88
+nvidia-cuda-crt==13.0.88
+nvidia-nvvm==13.0.88
+nvidia-cuda-runtime==13.0.96

@@ -189,7 +189,7 @@ def write_report(result):
     lines=["# 投机命中与验证失败统计（A800，2026-11-26）","",
         "Ouro-1.4B/2.6B；GSM8K/MATH-500 各原始前 5 题；greedy、FP16、batch=1、固定 128 输出 token、每题 3 次重复。"
         "以下概率都是本组实测事件频率，按计数求和后相除；重复请求和同一序列内的事件不是独立样本，不能据此推断总体置信区间。","",
-        "原报告的 LoopSpec depth=1/2 是两个独立的 x1 深度配置，没有开启 x2。本次另测 `--first 1 --second 2`，用于回答真正双候选模式的统计。"
+        "原报告的 LoopSpec 第1次或第2次循环后采样 是两个独立的 x1 深度配置，没有开启 x2。本次另测 `--first 1 --second 2`，用于回答真正双候选模式的统计。"
         "双候选共 60 请求，其他每类 120 请求；Wavefront 使用最近报告的真实 CUDA Graph 路径。包含序列参考不一致的配置用于诊断，命中失败不等于输出错误或数学答题错误。","",
         "## 1. LoopSpec：x1=深度 1，x2=深度 2 的补测","",
         "| 指标 | 次数 / 分母与比例 |","| --- | --- |",
@@ -214,7 +214,7 @@ def write_report(result):
         if r["profile"]=="loopspec_x1_x2":
             lines.append(f"| {r['model']} | {r['dataset']} | {fraction(r['x1_failed'],r['x1_verified'])} | {fraction(r['x1_miss_x2_hit'],r['x1_failed'])} | {fraction(r['x2_prediction_failures_all'],r['x2_predictions_compared_to_final'])} | {fraction(r['x2_failed'],r['x2_verified'])} | {fraction(r['x2_branch_starts'],r['x2_readouts'])} |")
     old=totals["loopspec_x1_only"]
-    lines += ["",f"原 x1-only 矩阵（包含 x1 深度 1/2）的失败为 {fraction(old['x1_failed'],old['x1_verified'])}。x2 未开启，启动数为 0；x2 验证失败率的分母为 0，不能写成实测 0% 失败。此矩阵与补测深度构成不同，不直接比较混合总比例。","",
+    lines += ["",f"原 x1-only 矩阵（包含 x1 分别在第1次或第2次循环后采样）的失败为 {fraction(old['x1_failed'],old['x1_verified'])}。x2 未开启，启动数为 0；x2 验证失败率的分母为 0，不能写成实测 0% 失败。此矩阵与补测深度构成不同，不直接比较混合总比例。","",
         "## 2. Wavefront：真实草稿接受与回滚","",
         f"失败次数/验证次数：**{fraction(wfd['failed'],wfd['verified'])}**；回滚 {wfd['rollbacks']} 次。分母仅包括真实草稿比较，不包括 prefill 首 token。","",
         "| 模型 | 深度 | 数据集 | 验证失败 |","| --- | ---: | --- | --- |"]

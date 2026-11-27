@@ -12,6 +12,11 @@ SECTIONS = {
     "latency": ("latency", "Ouro TTFT / TPOT（2026-11-25）"),
     "counters": ("speculation-counters", "投机命中与验证失败统计（2026-11-26）"),
     "expanded_counters": ("speculation-counters-all", "三模型 / 三数据集投机命中统计（2026-11-26）"),
+    "depth_probe": ("depth-maturity", "Huginn 深层前缀机制验证（2026-11-26）"),
+    "native_ar_diagnosis": ("huginn-native-ar", "Huginn 同框架 AR / draft 正确性复核（2026-11-27）"),
+    "ifm_moe_acceptance": ("ifm-moe-acceptance", "IFM MoE Huginn / LoopSpec 接收率（2026-11-27）"),
+    "ifm_moe_suite": ("ifm-moe-suite", "四种 IFM loop MoE / 相同相对草稿深度接收率（2026-11-27）"),
+    "deeper_draft": ("deeper-draft", "Dense / MoE 加深草稿的接收率（2026-11-27）"),
 }
 BASELINE_NOTE = (
     "本节是启用 WFD CUDA Graph 之前的历史吞吐矩阵：WFD 的 R 为 eager，"

@@ -1,0 +1,18 @@
+{
+  "model_repo": "IFM/LoopedLM-P1-moe-huginn-500b",
+  "model_revision": "f1321d5272a11348d5093ad7ab1d310eb9de2e11",
+  "model_directory": "models/IFM-MoE-Huginn-500B",
+  "ifm_source_commit": "755c7b3a91081fe0f83500eabd53bd2490b8b745",
+  "method": "loopspec_native_pipeline_ifm_executor",
+  "datasets": ["gsm8k", "math500", "humaneval"],
+  "samples_per_dataset": 5,
+  "output_tokens": 128,
+  "settings": ["1", "2", "4", "1:4"],
+  "mode": "greedy",
+  "dtype": "bfloat16",
+  "batch_size": 1,
+  "total_recurrences": 8,
+  "ignore_eos": true,
+  "performance_claim": false,
+  "note": "Run scripts/test_ifm_loopspec.py; this is an acceptance adapter using the unmodified native LoopSpec pipeline and IFM layers, not the SGLang latency benchmark."
+}

@@ -1,0 +1,38 @@
+{
+  "all_checks_passed": true,
+  "native_ar_requests": 60,
+  "models": [
+    "huginn-3.5b"
+  ],
+  "datasets": [
+    "gsm8k",
+    "math500",
+    "humaneval"
+  ],
+  "samples_per_dataset": 5,
+  "output_tokens": 128,
+  "batch_size": 1,
+  "target_recurrences": 32,
+  "dtype": "bfloat16",
+  "seed": 20261125,
+  "native_ar_vs_spec_comparisons": 120,
+  "reused_speculative_requests": 360,
+  "all_three_spec_repeats_identical": true,
+  "source_request_sha256": {
+    "results/huginn_native_ar_20261126/wfd/ar_records.jsonl": "2ccefb4028d260e36e5348f46b0aeb754f613e7e9d077c5b64ad5c8e7a68f39b",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/wfd_huginn-3.5b_d8_b1_greedy.jsonl": "d11d71e0d557ace10112410906da85bb42528f58778c0bf2559213a134d176cd",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/wfd_huginn-3.5b_d16_b1_greedy.jsonl": "003632062025136eb532aff930506e0aafcc51d94a7c7bf14c853bff1a4758f0",
+    "results/huginn_native_ar_20261126/loopspec/ar_records.jsonl": "7da25e61623264ec149cd69d5a7cfd605923e2f803f2f3ecef6e53f1b1782988",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopspec_huginn-3.5b_d8_b1_greedy.jsonl": "1228bd0eaadc304f0c6c88e27879d7255ee3d4597797d5b92d172fe7a5b27d88",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopspec_huginn-3.5b_d16_b1_greedy.jsonl": "09197db33b0ab12742d1ca128770be6e0b4c5183a2d6734b65b62c7b33bf6dc9",
+    "results/huginn_native_ar_20261126/copyloop/ar_records.jsonl": "6fae2c24af6bccfa12198af8a99a27f6ead58be57b88ea52988c634e051ba57b",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/copyloop_huginn-3.5b_d8_b1_greedy.jsonl": "4a677af62848f10a02e98c21657ba3924b91d9aad19ef673066e651287e71bad",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/copyloop_huginn-3.5b_d16_b1_greedy.jsonl": "eae6232d06aea6b66db7eb81edef18f1abb01aba5de67972a1d8aa8d1a4b6296",
+    "results/huginn_native_ar_20261126/loopcache/ar_records.jsonl": "b09c96961d2cc7587a644686f0b61f9cac06a72cbfedc3f4596acaeab9ce03fd",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopcache_huginn-3.5b_d8_b1_greedy.jsonl": "d727283217f7f323dd5c4679252c0b58b1318bebeec1ba63b9831074dab6e621",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopcache_huginn-3.5b_d16_b1_greedy.jsonl": "2d1a2f8b7809c0e31dd8d3850d8ddba91fead89a8bb4f0a23b3abc962eb3a7e9"
+  },
+  "wfd_same_engine_logit_pairs": 6,
+  "wfd_fp32_eager_pairs_exact": 6,
+  "note": "Native AR diagnostics are the primary check for drafting correctness. HF is a separate cross-stack reference. LoopCache uses an explicit serial native-operator adapter because it has no public AR decoder."
+}

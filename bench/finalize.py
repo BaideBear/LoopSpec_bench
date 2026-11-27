@@ -203,7 +203,7 @@ def write_report(rows, audit):
         f"按配置与数据集拆分，64 个已测结果中 {counts.get('ok', 0)} 个通过严格序列检查，"
         f"{counts.get('correctness_failed', 0)} 个存在逐 token 差异。执行成功与序列一致性分别记录；差异结果保留性能数据，但不参与有效排名。", "",
         "## 测量口径", "",
-        "Ouro-1.4B/2.6B；GSM8K 与 MATH-500 各取原始 test 顺序前 5 题；草稿深度 1/2；batch 1/2/4；"
+        "Ouro-1.4B/2.6B；GSM8K 与 MATH-500 各取原始 test 顺序前 5 题；分别在第1次或第2次循环后采样草稿；batch 1/2/4；"
         "FP16、greedy、目标 4 次循环、固定生成 128 token（忽略 EOS）、预热 1 次、测量 5 次。batch 内是同一道题的独立副本。"
         "每项任务独占一张 A800-SXM4-80GB；不同配置可在不同 GPU 上同时运行。", "",
         "WFD 使用作者默认 torch 后端，LoopCache 使用 flash/method 1，LoopSpec 与 CopyLoop 使用 triton，服务端物理 KV 容量均为 8192。"
@@ -213,7 +213,7 @@ def write_report(rows, audit):
         "独立 HF 四循环 AR 仅用于完整 token 序列核验，不作为性能分母。合格要求全部题目、全部重复和 batch 内全部副本均通过。"
         "序列差异不等于数学答案错误；本实验未测完整数据集准确率。", "",
         "## 在相同模型、数据集、batch 和计时层级内的观察", "",
-        "以下仅在通过校验的已测 depth=1/2 候选中选择最高吞吐；未通过项不参与选择。每数据集只有 5 题，不能据此建立一般性排名。", "",
+        "以下仅在通过校验的已测的第1次或第2次循环后采样候选中选择最高吞吐；未通过项不参与选择。每数据集只有 5 题，不能据此建立一般性排名。", "",
         "| 模型 | 数据集 | batch | 计时层级 | 已测合格候选中的最高吞吐 | token/s |",
         "| --- | --- | ---: | --- | --- | ---: |"]
     for model, dataset, batch, scope in itertools.product(("ouro-1.4b", "ouro-2.6b"), ("gsm8k", "math500"), (1, 2, 4), ("engine_request", "client_request")):

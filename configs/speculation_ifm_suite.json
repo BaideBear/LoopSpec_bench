@@ -1,0 +1,526 @@
+{
+  "ifm_commit": "755c7b3a91081fe0f83500eabd53bd2490b8b745",
+  "models": [
+    {
+      "key": "ouro",
+      "repo": "IFM/LoopedLM-P1-moe-ouro-500b",
+      "revision": "f0e9c8af22c10f34ac716c52495ceb00525f3556",
+      "directory": "models/IFM-ouro-500B",
+      "parameters": 8780889600,
+      "architecture": "transformer",
+      "loops": 4,
+      "config": {
+        "apply_attn_gate": false,
+        "apply_bias_term": true,
+        "apply_rmsnorm": true,
+        "arch": "transformer",
+        "attention_dropout": 0.0,
+        "attn_gate_func": "silu",
+        "causal_attn_backend": "flash",
+        "chunk_size": 1024,
+        "dense_prelude_diagonal_a_init": 1.0,
+        "dense_prelude_diagonal_dt_init": 1.0,
+        "dense_prelude_input_injection": "none",
+        "dense_prelude_input_layers": "",
+        "dense_prelude_source_layer": -1,
+        "dropout": 0.0,
+        "expert_inter_dim": 2432,
+        "ffn_hidden_dim": 4352,
+        "fused_block": true,
+        "fused_output_layer": true,
+        "head_dim": 64,
+        "hidden_dropout": 0.0,
+        "init_embed_std": null,
+        "init_logits_std": null,
+        "init_mode": "gaussian",
+        "init_std": 0.02,
+        "layernorm_num_groups": 1,
+        "layerwise_ckpt": false,
+        "loop_diagonal_a_init": 1.0,
+        "loop_diagonal_dt_init": 1.0,
+        "loop_end_layers": 28,
+        "loop_input_injection": "none",
+        "loop_start_layer": 0,
+        "loop_times": 4,
+        "memory_efficient_norm": false,
+        "model_dim": 1536,
+        "moe_expert_backend": "torch",
+        "moe_router_bias": false,
+        "moe_router_bias_update_rate": null,
+        "moe_router_scaling_factor": null,
+        "moe_router_score_func": "sigmoid",
+        "norm_affine": true,
+        "num_activated_experts": 2,
+        "num_activated_values": 0,
+        "num_dense_layers": null,
+        "num_experts": 25,
+        "num_heads": 24,
+        "num_kv_heads": 6,
+        "num_layers": 28,
+        "num_shared_experts": 0,
+        "num_values": 0,
+        "output_size": -1,
+        "qknorm": false,
+        "recompute_attention": true,
+        "recompute_fc1_out": true,
+        "recompute_fc3_out": true,
+        "recompute_logits": false,
+        "recompute_q": true,
+        "recompute_router": false,
+        "recompute_v": true,
+        "rmsnorm_eps": 1e-06,
+        "rope_base": 1000000.0,
+        "rope_head_dim": 64,
+        "scale_emb": false,
+        "swiglu": true,
+        "vocab_size": 250624
+      },
+      "files": [
+        {
+          "name": ".gitattributes",
+          "size": 1580
+        },
+        {
+          "name": "LICENSE",
+          "size": 11357
+        },
+        {
+          "name": "NOTICE",
+          "size": 1130
+        },
+        {
+          "name": "README.md",
+          "size": 4823
+        },
+        {
+          "name": "artifact_manifest.json",
+          "size": 2569
+        },
+        {
+          "name": "config.json",
+          "size": 2031
+        },
+        {
+          "name": "model-00001-of-00004.safetensors",
+          "size": 5359423424
+        },
+        {
+          "name": "model-00002-of-00004.safetensors",
+          "size": 5336697312
+        },
+        {
+          "name": "model-00003-of-00004.safetensors",
+          "size": 5336697248
+        },
+        {
+          "name": "model-00004-of-00004.safetensors",
+          "size": 1528991264
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "size": 20492
+        },
+        {
+          "name": "tokenizer/special_tokens_map.json",
+          "size": 70
+        },
+        {
+          "name": "tokenizer/tokenizer.json",
+          "size": 20636512
+        },
+        {
+          "name": "tokenizer/tokenizer_config.json",
+          "size": 120524
+        }
+      ]
+    },
+    {
+      "key": "middle",
+      "repo": "IFM/LoopedLM-P1-moe-middle-500b",
+      "revision": "428425900ffd38465ea3de584b14cff2fc682d48",
+      "directory": "models/IFM-middle-500B",
+      "parameters": 8780889600,
+      "architecture": "huginn",
+      "loops": 8,
+      "config": {
+        "apply_attn_gate": false,
+        "apply_bias_term": true,
+        "apply_rmsnorm": true,
+        "arch": "huginn",
+        "attention_dropout": 0.0,
+        "attn_gate_func": "silu",
+        "causal_attn_backend": "flash",
+        "chunk_size": 1024,
+        "dense_prelude_diagonal_a_init": 1.0,
+        "dense_prelude_diagonal_dt_init": 1.0,
+        "dense_prelude_input_injection": "none",
+        "dense_prelude_input_layers": "",
+        "dense_prelude_source_layer": -1,
+        "dropout": 0.0,
+        "expert_inter_dim": 2432,
+        "ffn_hidden_dim": 4352,
+        "fused_block": true,
+        "fused_output_layer": true,
+        "head_dim": 64,
+        "hidden_dropout": 0.0,
+        "huginn_coda_layers": 8,
+        "huginn_diagonal_a_init": 1.0,
+        "huginn_diagonal_dt_init": 1.0,
+        "huginn_hierarchical_h_cycles": 2,
+        "huginn_hierarchical_l_cycles": 3,
+        "huginn_hierarchical_state": "none",
+        "huginn_input_injection": "none",
+        "huginn_prelude_layers": 8,
+        "huginn_recurrent_layers": 12,
+        "huginn_state_init": "input",
+        "init_embed_std": null,
+        "init_logits_std": null,
+        "init_mode": "gaussian",
+        "init_std": 0.02,
+        "layernorm_num_groups": 1,
+        "layerwise_ckpt": false,
+        "loop_diagonal_a_init": 1.0,
+        "loop_diagonal_dt_init": 1.0,
+        "loop_end_layers": 28,
+        "loop_input_injection": "none",
+        "loop_start_layer": 0,
+        "loop_times": 8,
+        "memory_efficient_norm": false,
+        "model_dim": 1536,
+        "moe_expert_backend": "torch",
+        "moe_router_bias": false,
+        "moe_router_bias_update_rate": null,
+        "moe_router_scaling_factor": null,
+        "moe_router_score_func": "sigmoid",
+        "norm_affine": true,
+        "num_activated_experts": 2,
+        "num_activated_values": 0,
+        "num_dense_layers": null,
+        "num_experts": 25,
+        "num_heads": 24,
+        "num_kv_heads": 6,
+        "num_layers": 28,
+        "num_shared_experts": 0,
+        "num_values": 0,
+        "output_size": -1,
+        "qknorm": false,
+        "recompute_attention": true,
+        "recompute_fc1_out": true,
+        "recompute_fc3_out": true,
+        "recompute_logits": false,
+        "recompute_q": true,
+        "recompute_router": false,
+        "recompute_v": true,
+        "rmsnorm_eps": 1e-06,
+        "rope_base": 1000000.0,
+        "rope_head_dim": 64,
+        "scale_emb": false,
+        "swiglu": true,
+        "vocab_size": 250624
+      },
+      "files": [
+        {
+          "name": ".gitattributes",
+          "size": 1580
+        },
+        {
+          "name": "LICENSE",
+          "size": 11357
+        },
+        {
+          "name": "NOTICE",
+          "size": 1130
+        },
+        {
+          "name": "README.md",
+          "size": 4838
+        },
+        {
+          "name": "artifact_manifest.json",
+          "size": 2571
+        },
+        {
+          "name": "config.json",
+          "size": 2384
+        },
+        {
+          "name": "model-00001-of-00004.safetensors",
+          "size": 5359423424
+        },
+        {
+          "name": "model-00002-of-00004.safetensors",
+          "size": 5336697312
+        },
+        {
+          "name": "model-00003-of-00004.safetensors",
+          "size": 5336697248
+        },
+        {
+          "name": "model-00004-of-00004.safetensors",
+          "size": 1528991264
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "size": 20492
+        },
+        {
+          "name": "tokenizer/special_tokens_map.json",
+          "size": 70
+        },
+        {
+          "name": "tokenizer/tokenizer.json",
+          "size": 20636512
+        },
+        {
+          "name": "tokenizer/tokenizer_config.json",
+          "size": 120524
+        }
+      ]
+    },
+    {
+      "key": "middle_injection",
+      "repo": "IFM/LoopedLM-P1-moe-middle-input-injection-500b",
+      "revision": "8ea8d694864dc0a32a8d4a26c4e40808bc9a6a7a",
+      "directory": "models/IFM-middle_injection-500B",
+      "parameters": 8783251968,
+      "architecture": "huginn",
+      "loops": 8,
+      "config": {
+        "apply_attn_gate": false,
+        "apply_bias_term": true,
+        "apply_rmsnorm": true,
+        "arch": "huginn",
+        "attention_dropout": 0.0,
+        "attn_gate_func": "silu",
+        "causal_attn_backend": "flash",
+        "chunk_size": 1024,
+        "dense_prelude_diagonal_a_init": 1.0,
+        "dense_prelude_diagonal_dt_init": 1.0,
+        "dense_prelude_input_injection": "none",
+        "dense_prelude_input_layers": "",
+        "dense_prelude_source_layer": -1,
+        "dropout": 0.0,
+        "expert_inter_dim": 2432,
+        "ffn_hidden_dim": 4352,
+        "fused_block": true,
+        "fused_output_layer": true,
+        "head_dim": 64,
+        "hidden_dropout": 0.0,
+        "huginn_coda_layers": 8,
+        "huginn_diagonal_a_init": 1.0,
+        "huginn_diagonal_dt_init": 1.0,
+        "huginn_hierarchical_h_cycles": 2,
+        "huginn_hierarchical_l_cycles": 3,
+        "huginn_hierarchical_state": "none",
+        "huginn_input_injection": "diagonal",
+        "huginn_prelude_layers": 8,
+        "huginn_recurrent_layers": 12,
+        "huginn_state_init": "input",
+        "init_embed_std": null,
+        "init_logits_std": null,
+        "init_mode": "gaussian",
+        "init_std": 0.02,
+        "layernorm_num_groups": 1,
+        "layerwise_ckpt": false,
+        "loop_diagonal_a_init": 1.0,
+        "loop_diagonal_dt_init": 1.0,
+        "loop_end_layers": 28,
+        "loop_input_injection": "none",
+        "loop_start_layer": 0,
+        "loop_times": 8,
+        "memory_efficient_norm": false,
+        "model_dim": 1536,
+        "moe_expert_backend": "torch",
+        "moe_router_bias": false,
+        "moe_router_bias_update_rate": null,
+        "moe_router_scaling_factor": null,
+        "moe_router_score_func": "sigmoid",
+        "norm_affine": true,
+        "num_activated_experts": 2,
+        "num_activated_values": 0,
+        "num_dense_layers": null,
+        "num_experts": 25,
+        "num_heads": 24,
+        "num_kv_heads": 6,
+        "num_layers": 28,
+        "num_shared_experts": 0,
+        "num_values": 0,
+        "output_size": -1,
+        "qknorm": false,
+        "recompute_attention": true,
+        "recompute_fc1_out": true,
+        "recompute_fc3_out": true,
+        "recompute_logits": false,
+        "recompute_q": true,
+        "recompute_router": false,
+        "recompute_v": true,
+        "rmsnorm_eps": 1e-06,
+        "rope_base": 1000000.0,
+        "rope_head_dim": 64,
+        "scale_emb": false,
+        "swiglu": true,
+        "vocab_size": 250624
+      },
+      "files": [
+        {
+          "name": ".gitattributes",
+          "size": 1580
+        },
+        {
+          "name": "LICENSE",
+          "size": 11357
+        },
+        {
+          "name": "NOTICE",
+          "size": 1130
+        },
+        {
+          "name": "README.md",
+          "size": 5003
+        },
+        {
+          "name": "artifact_manifest.json",
+          "size": 2587
+        },
+        {
+          "name": "config.json",
+          "size": 2388
+        },
+        {
+          "name": "model-00001-of-00004.safetensors",
+          "size": 5364148456
+        },
+        {
+          "name": "model-00002-of-00004.safetensors",
+          "size": 5336697312
+        },
+        {
+          "name": "model-00003-of-00004.safetensors",
+          "size": 5336697248
+        },
+        {
+          "name": "model-00004-of-00004.safetensors",
+          "size": 1528991264
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "size": 20704
+        },
+        {
+          "name": "tokenizer/special_tokens_map.json",
+          "size": 70
+        },
+        {
+          "name": "tokenizer/tokenizer.json",
+          "size": 20636512
+        },
+        {
+          "name": "tokenizer/tokenizer_config.json",
+          "size": 120524
+        }
+      ]
+    },
+    {
+      "key": "huginn",
+      "repo": "IFM/LoopedLM-P1-moe-huginn-500b",
+      "revision": "f1321d5272a11348d5093ad7ab1d310eb9de2e11",
+      "directory": "models/IFM-MoE-Huginn-500B",
+      "parameters": 8783251968,
+      "architecture": "huginn",
+      "loops": 8,
+      "config": {
+        "apply_attn_gate": false,
+        "apply_bias_term": true,
+        "apply_rmsnorm": true,
+        "arch": "huginn",
+        "attention_dropout": 0.0,
+        "attn_gate_func": "silu",
+        "causal_attn_backend": "flash",
+        "chunk_size": 1024,
+        "dense_prelude_diagonal_a_init": 1.0,
+        "dense_prelude_diagonal_dt_init": 1.0,
+        "dense_prelude_input_injection": "none",
+        "dense_prelude_input_layers": "",
+        "dense_prelude_source_layer": -1,
+        "dropout": 0.0,
+        "expert_inter_dim": 2432,
+        "ffn_hidden_dim": 4352,
+        "fused_block": true,
+        "fused_output_layer": true,
+        "head_dim": 64,
+        "hidden_dropout": 0.0,
+        "huginn_coda_layers": 8,
+        "huginn_diagonal_a_init": 1.0,
+        "huginn_diagonal_dt_init": 1.0,
+        "huginn_hierarchical_h_cycles": 2,
+        "huginn_hierarchical_l_cycles": 3,
+        "huginn_hierarchical_state": "none",
+        "huginn_input_injection": "diagonal",
+        "huginn_prelude_layers": 8,
+        "huginn_recurrent_layers": 12,
+        "huginn_state_init": "normal",
+        "init_embed_std": null,
+        "init_logits_std": null,
+        "init_mode": "gaussian",
+        "init_std": 0.02,
+        "layernorm_num_groups": 1,
+        "layerwise_ckpt": false,
+        "loop_diagonal_a_init": 1.0,
+        "loop_diagonal_dt_init": 1.0,
+        "loop_end_layers": 28,
+        "loop_input_injection": "none",
+        "loop_start_layer": 0,
+        "loop_times": 8,
+        "memory_efficient_norm": false,
+        "model_dim": 1536,
+        "moe_expert_backend": "torch",
+        "moe_router_bias": false,
+        "moe_router_bias_update_rate": null,
+        "moe_router_scaling_factor": null,
+        "moe_router_score_func": "sigmoid",
+        "norm_affine": true,
+        "num_activated_experts": 2,
+        "num_activated_values": 0,
+        "num_dense_layers": null,
+        "num_experts": 25,
+        "num_heads": 24,
+        "num_kv_heads": 6,
+        "num_layers": 28,
+        "num_shared_experts": 0,
+        "num_values": 0,
+        "output_size": -1,
+        "qknorm": false,
+        "recompute_attention": true,
+        "recompute_fc1_out": true,
+        "recompute_fc3_out": true,
+        "recompute_logits": false,
+        "recompute_q": true,
+        "recompute_router": false,
+        "recompute_v": true,
+        "rmsnorm_eps": 1e-06,
+        "rope_base": 1000000.0,
+        "rope_head_dim": 64,
+        "scale_emb": false,
+        "swiglu": true,
+        "vocab_size": 250624
+      },
+      "files": []
+    }
+  ],
+  "datasets": [
+    "gsm8k",
+    "math500",
+    "humaneval"
+  ],
+  "samples_per_dataset": 5,
+  "output_tokens": 128,
+  "mode": "greedy",
+  "dtype": "bfloat16",
+  "batch_size": 1,
+  "draft_fractions": [
+    0.25,
+    0.5
+  ],
+  "ignore_eos": true,
+  "performance_claim": false
+}

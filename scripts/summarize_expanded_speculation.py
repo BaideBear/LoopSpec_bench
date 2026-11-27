@@ -155,14 +155,14 @@ def render_report(result):
     index={(r["profile"],r["model"],r["draft_depth"],r["dataset"]):r for r in rows}
     lines=["# 三模型 / 三数据集投机命中统计","",
         "覆盖 Ouro-1.4B/2.6B 与 Huginn-3.5B，GSM8K/MATH-500/HumanEval 各固定前 5 题；greedy、batch=1、128 输出 token、每题 3 次重复。"
-        "Ouro 为 FP16、完整 4 循环，草稿深度 1/2；Huginn 为 BF16、完整 32 循环，草稿深度 8/16、统一位置状态库。"
+        "Ouro 为 FP16、完整 4 循环，分别在第1次或第2次循环后采样草稿；Huginn 为 BF16、完整 32 循环，分别在第8次或第16次循环后采样草稿、统一位置状态库。"
         "CopyLoop k=6、匹配后缀 1–4 token；WFD 使用真实 CUDA Graph 接受/拒绝路径。","",
         "报告采用 945 条请求：225 条新增诊断、720 条复用；各类为单候选 LoopSpec 270、双候选 LoopSpec 135、WFD 270、CopyLoop 270。"
         "新计数只在本地后端副本增加 CPU 整数操作；CopyLoop 全部 270 条输出及既有计数与对应性能运行逐项一致。"
         "所有输入 token ID 与参考哈希一致。包含与 HF 完整序列有差异的请求，用于解释解码事件；命中率不等于任务准确率，诊断耗时不替换性能表。","",
         "不同方法和单/双候选模式可能生成不同的完整序列；每组命中率来自该路径的实际解码事件，不能视作同一预定 token 轨迹上的受控算法对比。","",
         "## 按模型汇总","",
-        "LoopSpec 本表为双候选模式（Ouro x1=1/x2=2，Huginn x1=8/x2=16）；WFD/CopyLoop 合并该模型的两个独立草稿深度。各比例按事件计数相除，不平均百分比。","",
+        "LoopSpec 本表为双候选模式（Ouro：x1 第1次、x2 第2次循环后采样；Huginn：x1 第8次、x2 第16次循环后采样）；WFD/CopyLoop 合并该模型的两个独立草稿深度。各比例按事件计数相除，不平均百分比。","",
         "| 模型 | 双候选 x1 失败 | x1 失败后 x2 命中 | x2 总体预测失败 | x2 条件验证失败 | x2 实际启动 / 二级读出 | WFD 拒绝 | CopyLoop 平均拷贝命中 m | 有拷贝比较时平均 m | 验证后重启 |",
         "| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | --- |"]
     for model in MODELS:
@@ -171,23 +171,23 @@ def render_report(result):
     lines += ["","## LoopSpec 双候选：按数据集","",
         "x2 总体预测失败覆盖所有最终 lane 的二级预测；条件失败只覆盖 x1 失败且存在不同 x2 的验证。"
         "启动统计候选子分支实际进入 pre/GPU 计算的次数，分母为二级读出机会；不把读出、候选产生或最终验证数当作启动数。","",
-        "| 模型 | 数据集 | x1/x2 深度 | x1 失败 | x1 失败后 x2 命中 | x2 总体预测失败 | x2 条件验证失败 | x2 分支启动 / 二级读出 | x2 验证 / 最终验证 | x1 失败且无可验证 x2 | 参考完全一致请求 |",
+        "| 模型 | 数据集 | x1、x2 草稿采样时机 | x1 失败 | x1 失败后 x2 命中 | x2 总体预测失败 | x2 条件验证失败 | x2 分支启动 / 二级读出 | x2 验证 / 最终验证 | x1 失败且无可验证 x2 | 参考完全一致请求 |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for model in MODELS:
         first=8 if model=="huginn-3.5b" else 1
         for dataset in DATASETS:
             r=index["loopspec_x1_x2",model,first,dataset]
-            lines.append(f"| {model} | {dataset} | {first}/{first*2} | {fraction(r['x1_failed'],r['x1_verified'])} | {fraction(r['x1_miss_x2_hit'],r['x1_failed'])} | {fraction(r['x2_prediction_failures_all'],r['x2_predictions_compared_to_final'])} | {fraction(r['x2_failed'],r['x2_verified'])} | {fraction(r['x2_branch_starts'],r['x2_readouts'])} | {fraction(r['x2_verified'],r['x1_verified'])} | {fraction(r['x1_miss_without_x2'],r['x1_failed'])} | {r['reference_matching_requests']}/{r['requests']} |")
+            lines.append(f"| {model} | {dataset} | x1 第{first}次、x2 第{first*2}次循环后采样 | {fraction(r['x1_failed'],r['x1_verified'])} | {fraction(r['x1_miss_x2_hit'],r['x1_failed'])} | {fraction(r['x2_prediction_failures_all'],r['x2_predictions_compared_to_final'])} | {fraction(r['x2_failed'],r['x2_verified'])} | {fraction(r['x2_branch_starts'],r['x2_readouts'])} | {fraction(r['x2_verified'],r['x1_verified'])} | {fraction(r['x1_miss_without_x2'],r['x1_failed'])} | {r['reference_matching_requests']}/{r['requests']} |")
     lines += ["","## 单候选、WFD 与 CopyLoop：按深度 / 数据集","",
         "LoopSpec 此表为性能矩阵中的 x1-only 模式，x2 禁用（x2 失败率分母为 0）。CopyLoop 平均 m 含零；"
         "‘有比较时 m’仅以实际发生拷贝比较的 block 为分母，仍包含比较失败。每个请求 prefill 首 token 不计入解码验证分母。","",
-        "| 模型 | 深度 | 数据集 | LoopSpec x1 失败 | WFD 验证失败 | CopyLoop 平均 m | 有比较时 m | CopyLoop token 比较失败 | CopyLoop block 比较失败 | 验证后重启 |",
+        "| 模型 | 草稿采样时机 | 数据集 | LoopSpec x1 失败 | WFD 验证失败 | CopyLoop 平均 m | 有比较时 m | CopyLoop token 比较失败 | CopyLoop block 比较失败 | 验证后重启 |",
         "| --- | ---: | --- | --- | --- | ---: | ---: | --- | --- | --- |"]
     for model in MODELS:
         for depth in ((8,16) if model=="huginn-3.5b" else (1,2)):
             for dataset in DATASETS:
                 ls=index["loopspec_x1_only",model,depth,dataset];w=index["wfd_cuda_graph",model,depth,dataset];c=index["copyloop",model,depth,dataset]
-                lines.append(f"| {model} | {depth} | {dataset} | {fraction(ls['x1_failed'],ls['x1_verified'])} | {fraction(w['failed'],w['verified'])} | {c['mean_accepted_copy_length']:.4f} | {c['mean_length_given_copy_comparison']:.4f} | {fraction(c['copy_token_mismatches'],c['copy_token_comparisons'])} | {fraction(c['blocks_with_copy_mismatch'],c['blocks_with_copy_comparisons'])} | {fraction(c['branch_restarts'],c['continuation_decisions'])} |")
+                lines.append(f"| {model} | 第{depth}次循环后采样 | {dataset} | {fraction(ls['x1_failed'],ls['x1_verified'])} | {fraction(w['failed'],w['verified'])} | {c['mean_accepted_copy_length']:.4f} | {c['mean_length_given_copy_comparison']:.4f} | {fraction(c['copy_token_mismatches'],c['copy_token_comparisons'])} | {fraction(c['blocks_with_copy_mismatch'],c['blocks_with_copy_comparisons'])} | {fraction(c['branch_restarts'],c['continuation_decisions'])} |")
     lines += ["","## CopyLoop 命中长度与分母","",
         "| 模型 | m>0 时平均命中 | 没有拷贝比较的验证 | 平均实际提交（含 gold/修正） | 命中长度直方图 m:次数 |",
         "| --- | ---: | --- | ---: | --- |"]

@@ -1,0 +1,1854 @@
+{
+  "methods": {
+    "wfd": {
+      "method": "wfd",
+      "comparisons": [
+        {
+          "sample_id": "gsm8k:0",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 70,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 19,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:0",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:1",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 77,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 57
+        },
+        {
+          "sample_id": "math500:2",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:3",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 40,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:4",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 9,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:0",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 127,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 127
+        },
+        {
+          "sample_id": "humaneval:1",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:2",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 52,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 72
+        },
+        {
+          "sample_id": "humaneval:3",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:4",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 37,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 82,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:0",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:1",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 77,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 57
+        },
+        {
+          "sample_id": "math500:2",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:3",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 40,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:4",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 9,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:0",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 127
+        },
+        {
+          "sample_id": "humaneval:1",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:2",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 72
+        },
+        {
+          "sample_id": "humaneval:3",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:4",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        }
+      ],
+      "samples": 15,
+      "ar_hf_exact_samples": 12,
+      "exact_by_draft_depth": {
+        "8": 8,
+        "16": 10
+      },
+      "protocol": "Same pinned weights, BF16, input token IDs, 32 recurrences, position state bank and seed; one serial AR per prompt",
+      "baseline_adapter": "Framework existing AR entry point, draft disabled",
+      "diagnostic_only": true
+    },
+    "loopspec": {
+      "method": "loopspec",
+      "comparisons": [
+        {
+          "sample_id": "gsm8k:0",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 5,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 25,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 25
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 82,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 27,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 19,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 51
+        },
+        {
+          "sample_id": "math500:0",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 77,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 57
+        },
+        {
+          "sample_id": "math500:2",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:3",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 33,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 111
+        },
+        {
+          "sample_id": "humaneval:0",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 121,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 121
+        },
+        {
+          "sample_id": "humaneval:1",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:2",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 47,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 72
+        },
+        {
+          "sample_id": "humaneval:3",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:4",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 54,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 14,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 25
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 108,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 43,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 19,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 51
+        },
+        {
+          "sample_id": "math500:0",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 114,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 57
+        },
+        {
+          "sample_id": "math500:2",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:3",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 111,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 111
+        },
+        {
+          "sample_id": "humaneval:0",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 121
+        },
+        {
+          "sample_id": "humaneval:1",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:2",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 32,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 72
+        },
+        {
+          "sample_id": "humaneval:3",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:4",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        }
+      ],
+      "samples": 15,
+      "ar_hf_exact_samples": 5,
+      "exact_by_draft_depth": {
+        "8": 6,
+        "16": 7
+      },
+      "protocol": "Same pinned weights, BF16, input token IDs, 32 recurrences, position state bank and seed; one serial AR per prompt",
+      "baseline_adapter": "Framework existing AR entry point, draft disabled",
+      "diagnostic_only": true
+    },
+    "copyloop": {
+      "method": "copyloop",
+      "comparisons": [
+        {
+          "sample_id": "gsm8k:0",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 13,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 14,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 25
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 82,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 19,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 51
+        },
+        {
+          "sample_id": "math500:0",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 31,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 114,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 57
+        },
+        {
+          "sample_id": "math500:2",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:3",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 33,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 111
+        },
+        {
+          "sample_id": "humaneval:0",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 96,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 121
+        },
+        {
+          "sample_id": "humaneval:1",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:2",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 72
+        },
+        {
+          "sample_id": "humaneval:3",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:4",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 7,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 1
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 25,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 25
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 82,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 82
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 33,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 51
+        },
+        {
+          "sample_id": "math500:0",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 31,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 31
+        },
+        {
+          "sample_id": "math500:1",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 57
+        },
+        {
+          "sample_id": "math500:2",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:3",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 40
+        },
+        {
+          "sample_id": "math500:4",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 35,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 111
+        },
+        {
+          "sample_id": "humaneval:0",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 121
+        },
+        {
+          "sample_id": "humaneval:1",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:2",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 84,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 72
+        },
+        {
+          "sample_id": "humaneval:3",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:4",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        }
+      ],
+      "samples": 15,
+      "ar_hf_exact_samples": 5,
+      "exact_by_draft_depth": {
+        "8": 7,
+        "16": 8
+      },
+      "protocol": "Same pinned weights, BF16, input token IDs, 32 recurrences, position state bank and seed; one serial AR per prompt",
+      "baseline_adapter": "Framework existing AR entry point, draft disabled",
+      "diagnostic_only": true
+    },
+    "loopcache": {
+      "method": "loopcache",
+      "comparisons": [
+        {
+          "sample_id": "gsm8k:0",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 37,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 37
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 24,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 1
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "dataset": "gsm8k",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 27,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 19
+        },
+        {
+          "sample_id": "math500:0",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 62,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:1",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 77,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 57
+        },
+        {
+          "sample_id": "math500:2",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:3",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 46,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:4",
+          "dataset": "math500",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 111,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 111
+        },
+        {
+          "sample_id": "humaneval:0",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:1",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:2",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 72,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 72
+        },
+        {
+          "sample_id": "humaneval:3",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:4",
+          "dataset": "humaneval",
+          "draft_depth": 8,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:0",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 37,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 37
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 24,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 1
+        },
+        {
+          "sample_id": "gsm8k:2",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:3",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "gsm8k:4",
+          "dataset": "gsm8k",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 19,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 19
+        },
+        {
+          "sample_id": "math500:0",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:1",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 99,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 57
+        },
+        {
+          "sample_id": "math500:2",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:3",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "math500:4",
+          "dataset": "math500",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 111
+        },
+        {
+          "sample_id": "humaneval:0",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:1",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:2",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": false,
+          "ar_spec_first_divergence": 84,
+          "ar_hf_exact": false,
+          "ar_hf_first_divergence": 72
+        },
+        {
+          "sample_id": "humaneval:3",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        },
+        {
+          "sample_id": "humaneval:4",
+          "dataset": "humaneval",
+          "draft_depth": 16,
+          "ar_spec_exact": true,
+          "ar_spec_first_divergence": null,
+          "ar_hf_exact": true,
+          "ar_hf_first_divergence": null
+        }
+      ],
+      "samples": 15,
+      "ar_hf_exact_samples": 9,
+      "exact_by_draft_depth": {
+        "8": 7,
+        "16": 10
+      },
+      "protocol": "Same pinned weights, BF16, input token IDs, 32 recurrences, position state bank and seed; one serial AR per prompt",
+      "baseline_adapter": "LoopCache full-depth width=1 with native indexed Triton; no public AR decoder",
+      "diagnostic_only": true
+    }
+  },
+  "wfd_logits": [
+    {
+      "sample_id": "gsm8k:4",
+      "cases": [
+        {
+          "depth": 8,
+          "first_divergence_token": 19,
+          "same_framework": true,
+          "engine": "cuda_graph",
+          "first_divergence": {
+            "spec": {
+              "argmax": 48,
+              "top_two_margin": 0.0,
+              "tracked_logits": {
+                "48": 14.75,
+                "57": 14.75
+              },
+              "top_five": [
+                {
+                  "token": 48,
+                  "text": "0",
+                  "logit": 14.75
+                },
+                {
+                  "token": 57,
+                  "text": "9",
+                  "logit": 14.75
+                },
+                {
+                  "token": 56,
+                  "text": "8",
+                  "logit": 14.6875
+                },
+                {
+                  "token": 55,
+                  "text": "7",
+                  "logit": 14.1875
+                },
+                {
+                  "token": 54,
+                  "text": "6",
+                  "logit": 14.1875
+                }
+              ]
+            },
+            "native_ar": {
+              "argmax": 57,
+              "top_two_margin": 0.0625,
+              "tracked_logits": {
+                "48": 14.625,
+                "57": 14.6875
+              },
+              "top_five": [
+                {
+                  "token": 57,
+                  "text": "9",
+                  "logit": 14.6875
+                },
+                {
+                  "token": 56,
+                  "text": "8",
+                  "logit": 14.625
+                },
+                {
+                  "token": 48,
+                  "text": "0",
+                  "logit": 14.625
+                },
+                {
+                  "token": 55,
+                  "text": "7",
+                  "logit": 14.1875
+                },
+                {
+                  "token": 54,
+                  "text": "6",
+                  "logit": 14.1875
+                }
+              ]
+            },
+            "max_abs_logit_diff": 0.25
+          }
+        },
+        {
+          "depth": 16,
+          "first_divergence_token": null,
+          "same_framework": true,
+          "engine": "cuda_graph",
+          "first_divergence": null
+        }
+      ],
+      "native_ar_reproduced": true,
+      "spec_full_sequences_reproduced": true,
+      "all_decisions_equal_own_argmax": true,
+      "protocol": "Same WFD graph R implementation and weights; AR and speculation share the same committed input prefix before first divergence"
+    },
+    {
+      "sample_id": "math500:4",
+      "cases": [
+        {
+          "depth": 8,
+          "first_divergence_token": 9,
+          "same_framework": true,
+          "engine": "cuda_graph",
+          "first_divergence": {
+            "spec": {
+              "argmax": 56690,
+              "top_two_margin": 0.0625,
+              "tracked_logits": {
+                "56690": 13.6875,
+                "1742": 13.625
+              },
+              "top_five": [
+                {
+                  "token": 56690,
+                  "text": " Angela",
+                  "logit": 13.6875
+                },
+                {
+                  "token": 1742,
+                  "text": " De",
+                  "logit": 13.625
+                },
+                {
+                  "token": 55066,
+                  "text": " Carla",
+                  "logit": 12.9375
+                },
+                {
+                  "token": 9824,
+                  "text": " Bri",
+                  "logit": 12.8125
+                },
+                {
+                  "token": 3787,
+                  "text": " Car",
+                  "logit": 12.8125
+                }
+              ]
+            },
+            "native_ar": {
+              "argmax": 1742,
+              "top_two_margin": 0.0,
+              "tracked_logits": {
+                "56690": 13.6875,
+                "1742": 13.6875
+              },
+              "top_five": [
+                {
+                  "token": 56690,
+                  "text": " Angela",
+                  "logit": 13.6875
+                },
+                {
+                  "token": 1742,
+                  "text": " De",
+                  "logit": 13.6875
+                },
+                {
+                  "token": 55066,
+                  "text": " Carla",
+                  "logit": 12.9375
+                },
+                {
+                  "token": 9824,
+                  "text": " Bri",
+                  "logit": 12.8125
+                },
+                {
+                  "token": 3787,
+                  "text": " Car",
+                  "logit": 12.8125
+                }
+              ]
+            },
+            "max_abs_logit_diff": 0.09375
+          }
+        },
+        {
+          "depth": 16,
+          "first_divergence_token": 9,
+          "same_framework": true,
+          "engine": "cuda_graph",
+          "first_divergence": {
+            "spec": {
+              "argmax": 56690,
+              "top_two_margin": 0.0625,
+              "tracked_logits": {
+                "56690": 13.6875,
+                "1742": 13.625
+              },
+              "top_five": [
+                {
+                  "token": 56690,
+                  "text": " Angela",
+                  "logit": 13.6875
+                },
+                {
+                  "token": 1742,
+                  "text": " De",
+                  "logit": 13.625
+                },
+                {
+                  "token": 55066,
+                  "text": " Carla",
+                  "logit": 13.0
+                },
+                {
+                  "token": 3787,
+                  "text": " Car",
+                  "logit": 12.875
+                },
+                {
+                  "token": 9824,
+                  "text": " Bri",
+                  "logit": 12.8125
+                }
+              ]
+            },
+            "native_ar": {
+              "argmax": 1742,
+              "top_two_margin": 0.0,
+              "tracked_logits": {
+                "56690": 13.6875,
+                "1742": 13.6875
+              },
+              "top_five": [
+                {
+                  "token": 56690,
+                  "text": " Angela",
+                  "logit": 13.6875
+                },
+                {
+                  "token": 1742,
+                  "text": " De",
+                  "logit": 13.6875
+                },
+                {
+                  "token": 55066,
+                  "text": " Carla",
+                  "logit": 12.9375
+                },
+                {
+                  "token": 9824,
+                  "text": " Bri",
+                  "logit": 12.8125
+                },
+                {
+                  "token": 3787,
+                  "text": " Car",
+                  "logit": 12.8125
+                }
+              ]
+            },
+            "max_abs_logit_diff": 0.09375
+          }
+        }
+      ],
+      "native_ar_reproduced": true,
+      "spec_full_sequences_reproduced": true,
+      "all_decisions_equal_own_argmax": true,
+      "protocol": "Same WFD graph R implementation and weights; AR and speculation share the same committed input prefix before first divergence"
+    },
+    {
+      "sample_id": "humaneval:2",
+      "cases": [
+        {
+          "depth": 8,
+          "first_divergence_token": 52,
+          "same_framework": true,
+          "engine": "cuda_graph",
+          "first_divergence": {
+            "spec": {
+              "argmax": 14513,
+              "top_two_margin": 0.0625,
+              "tracked_logits": {
+                "14513": 11.75,
+                "7586": 11.6875
+              },
+              "top_five": [
+                {
+                  "token": 14513,
+                  "text": " serious",
+                  "logit": 11.75
+                },
+                {
+                  "token": 7586,
+                  "text": " fan",
+                  "logit": 11.6875
+                },
+                {
+                  "token": 3821,
+                  "text": " home",
+                  "logit": 11.4375
+                },
+                {
+                  "token": 2649,
+                  "text": " family",
+                  "logit": 10.5625
+                },
+                {
+                  "token": 2121,
+                  "text": " true",
+                  "logit": 10.25
+                }
+              ]
+            },
+            "native_ar": {
+              "argmax": 7586,
+              "top_two_margin": 0.0,
+              "tracked_logits": {
+                "14513": 11.75,
+                "7586": 11.75
+              },
+              "top_five": [
+                {
+                  "token": 7586,
+                  "text": " fan",
+                  "logit": 11.75
+                },
+                {
+                  "token": 14513,
+                  "text": " serious",
+                  "logit": 11.75
+                },
+                {
+                  "token": 3821,
+                  "text": " home",
+                  "logit": 11.4375
+                },
+                {
+                  "token": 2649,
+                  "text": " family",
+                  "logit": 10.625
+                },
+                {
+                  "token": 2121,
+                  "text": " true",
+                  "logit": 10.25
+                }
+              ]
+            },
+            "max_abs_logit_diff": 0.09375
+          }
+        },
+        {
+          "depth": 16,
+          "first_divergence_token": null,
+          "same_framework": true,
+          "engine": "cuda_graph",
+          "first_divergence": null
+        }
+      ],
+      "native_ar_reproduced": true,
+      "spec_full_sequences_reproduced": true,
+      "all_decisions_equal_own_argmax": true,
+      "protocol": "Same WFD graph R implementation and weights; AR and speculation share the same committed input prefix before first divergence"
+    }
+  ],
+  "fp32_control": [
+    {
+      "sample_id": "gsm8k:4",
+      "comparisons": [
+        {
+          "depth": 8,
+          "ar_spec_exact": true,
+          "first_divergence_token": null,
+          "n_drafts_rejected": 19
+        },
+        {
+          "depth": 16,
+          "ar_spec_exact": true,
+          "first_divergence_token": null,
+          "n_drafts_rejected": 9
+        }
+      ],
+      "protocol": "Same BF16-rounded weights and initial bank upcast to FP32, native eager WFD/AR, graph disabled because varlen Flash does not support FP32",
+      "diagnostic_only": true
+    },
+    {
+      "sample_id": "math500:4",
+      "comparisons": [
+        {
+          "depth": 8,
+          "ar_spec_exact": true,
+          "first_divergence_token": null,
+          "n_drafts_rejected": 10
+        },
+        {
+          "depth": 16,
+          "ar_spec_exact": true,
+          "first_divergence_token": null,
+          "n_drafts_rejected": 2
+        }
+      ],
+      "protocol": "Same BF16-rounded weights and initial bank upcast to FP32, native eager WFD/AR, graph disabled because varlen Flash does not support FP32",
+      "diagnostic_only": true
+    },
+    {
+      "sample_id": "humaneval:2",
+      "comparisons": [
+        {
+          "depth": 8,
+          "ar_spec_exact": true,
+          "first_divergence_token": null,
+          "n_drafts_rejected": 6
+        },
+        {
+          "depth": 16,
+          "ar_spec_exact": true,
+          "first_divergence_token": null,
+          "n_drafts_rejected": 2
+        }
+      ],
+      "protocol": "Same BF16-rounded weights and initial bank upcast to FP32, native eager WFD/AR, graph disabled because varlen Flash does not support FP32",
+      "diagnostic_only": true
+    }
+  ],
+  "prefill_control": {
+    "loopspec": {
+      "method": "loopspec",
+      "rows": [
+        {
+          "sample_id": "gsm8k:0",
+          "actual_first_token": 428,
+          "hf_first_token": 269,
+          "argmax": 428,
+          "top_two_margin": 0.0625,
+          "logits_dtype": "torch.float32",
+          "top_ten": [
+            {
+              "token": 428,
+              "logit": 12.9375,
+              "text": " The"
+            },
+            {
+              "token": 269,
+              "logit": 12.875,
+              "text": " $"
+            },
+            {
+              "token": 345,
+              "logit": 12.375,
+              "text": " 1"
+            },
+            {
+              "token": 2349,
+              "logit": 11.875,
+              "text": " Here"
+            },
+            {
+              "token": 3608,
+              "logit": 11.8125,
+              "text": " Step"
+            },
+            {
+              "token": 1106,
+              "logit": 11.75,
+              "text": " Let"
+            },
+            {
+              "token": 1798,
+              "logit": 11.625,
+              "text": " To"
+            },
+            {
+              "token": 743,
+              "logit": 11.5625,
+              "text": " We"
+            },
+            {
+              "token": 402,
+              "logit": 11.125,
+              "text": " 2"
+            },
+            {
+              "token": 5983,
+              "logit": 10.9375,
+              "text": " Let's"
+            }
+          ],
+          "input_sha256": "9c13475f628a06afd06aa0a5d3d1a92f2dd53ebfb3bc47296bcf3956b26d416e"
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "actual_first_token": 428,
+          "hf_first_token": 428,
+          "argmax": 428,
+          "top_two_margin": 0.0625,
+          "logits_dtype": "torch.float32",
+          "top_ten": [
+            {
+              "token": 428,
+              "logit": 13.4375,
+              "text": " The"
+            },
+            {
+              "token": 345,
+              "logit": 13.375,
+              "text": " 1"
+            },
+            {
+              "token": 1106,
+              "logit": 12.6875,
+              "text": " Let"
+            },
+            {
+              "token": 402,
+              "logit": 12.6875,
+              "text": " 2"
+            },
+            {
+              "token": 394,
+              "logit": 12.1875,
+              "text": " A"
+            },
+            {
+              "token": 532,
+              "logit": 12.0,
+              "text": " 3"
+            },
+            {
+              "token": 2349,
+              "logit": 11.8125,
+              "text": " Here"
+            },
+            {
+              "token": 1147,
+              "logit": 11.8125,
+              "text": " It"
+            },
+            {
+              "token": 1798,
+              "logit": 11.75,
+              "text": " To"
+            },
+            {
+              "token": 743,
+              "logit": 11.5625,
+              "text": " We"
+            }
+          ],
+          "input_sha256": "966a00f8e9d0014b08a5d311ca9fcb12ba622938c63e22b20b046f372836a59f"
+        }
+      ],
+      "all_first_tokens_equal_logit_argmax": true
+    },
+    "copyloop": {
+      "method": "copyloop",
+      "rows": [
+        {
+          "sample_id": "gsm8k:0",
+          "actual_first_token": 428,
+          "hf_first_token": 269,
+          "argmax": 428,
+          "top_two_margin": 0.0625,
+          "logits_dtype": "torch.float32",
+          "top_ten": [
+            {
+              "token": 428,
+              "logit": 12.9375,
+              "text": " The"
+            },
+            {
+              "token": 269,
+              "logit": 12.875,
+              "text": " $"
+            },
+            {
+              "token": 345,
+              "logit": 12.375,
+              "text": " 1"
+            },
+            {
+              "token": 2349,
+              "logit": 11.875,
+              "text": " Here"
+            },
+            {
+              "token": 3608,
+              "logit": 11.8125,
+              "text": " Step"
+            },
+            {
+              "token": 1106,
+              "logit": 11.75,
+              "text": " Let"
+            },
+            {
+              "token": 1798,
+              "logit": 11.625,
+              "text": " To"
+            },
+            {
+              "token": 743,
+              "logit": 11.5625,
+              "text": " We"
+            },
+            {
+              "token": 402,
+              "logit": 11.125,
+              "text": " 2"
+            },
+            {
+              "token": 5983,
+              "logit": 10.9375,
+              "text": " Let's"
+            }
+          ],
+          "input_sha256": "9c13475f628a06afd06aa0a5d3d1a92f2dd53ebfb3bc47296bcf3956b26d416e"
+        },
+        {
+          "sample_id": "gsm8k:1",
+          "actual_first_token": 428,
+          "hf_first_token": 428,
+          "argmax": 428,
+          "top_two_margin": 0.0625,
+          "logits_dtype": "torch.float32",
+          "top_ten": [
+            {
+              "token": 428,
+              "logit": 13.4375,
+              "text": " The"
+            },
+            {
+              "token": 345,
+              "logit": 13.375,
+              "text": " 1"
+            },
+            {
+              "token": 1106,
+              "logit": 12.6875,
+              "text": " Let"
+            },
+            {
+              "token": 402,
+              "logit": 12.6875,
+              "text": " 2"
+            },
+            {
+              "token": 394,
+              "logit": 12.1875,
+              "text": " A"
+            },
+            {
+              "token": 532,
+              "logit": 12.0,
+              "text": " 3"
+            },
+            {
+              "token": 2349,
+              "logit": 11.8125,
+              "text": " Here"
+            },
+            {
+              "token": 1147,
+              "logit": 11.8125,
+              "text": " It"
+            },
+            {
+              "token": 1798,
+              "logit": 11.75,
+              "text": " To"
+            },
+            {
+              "token": 743,
+              "logit": 11.5625,
+              "text": " We"
+            }
+          ],
+          "input_sha256": "966a00f8e9d0014b08a5d311ca9fcb12ba622938c63e22b20b046f372836a59f"
+        }
+      ],
+      "all_first_tokens_equal_logit_argmax": true
+    }
+  },
+  "audit": {
+    "all_checks_passed": true,
+    "native_ar_requests": 60,
+    "models": [
+      "huginn-3.5b"
+    ],
+    "datasets": [
+      "gsm8k",
+      "math500",
+      "humaneval"
+    ],
+    "samples_per_dataset": 5,
+    "output_tokens": 128,
+    "batch_size": 1,
+    "target_recurrences": 32,
+    "dtype": "bfloat16",
+    "seed": 20261125,
+    "native_ar_vs_spec_comparisons": 120,
+    "reused_speculative_requests": 360,
+    "all_three_spec_repeats_identical": true,
+    "source_request_sha256": {
+      "results/huginn_native_ar_20261126/wfd/ar_records.jsonl": "2ccefb4028d260e36e5348f46b0aeb754f613e7e9d077c5b64ad5c8e7a68f39b",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/wfd_huginn-3.5b_d8_b1_greedy.jsonl": "d11d71e0d557ace10112410906da85bb42528f58778c0bf2559213a134d176cd",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/wfd_huginn-3.5b_d16_b1_greedy.jsonl": "003632062025136eb532aff930506e0aafcc51d94a7c7bf14c853bff1a4758f0",
+      "results/huginn_native_ar_20261126/loopspec/ar_records.jsonl": "7da25e61623264ec149cd69d5a7cfd605923e2f803f2f3ecef6e53f1b1782988",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopspec_huginn-3.5b_d8_b1_greedy.jsonl": "1228bd0eaadc304f0c6c88e27879d7255ee3d4597797d5b92d172fe7a5b27d88",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopspec_huginn-3.5b_d16_b1_greedy.jsonl": "09197db33b0ab12742d1ca128770be6e0b4c5183a2d6734b65b62c7b33bf6dc9",
+      "results/huginn_native_ar_20261126/copyloop/ar_records.jsonl": "6fae2c24af6bccfa12198af8a99a27f6ead58be57b88ea52988c634e051ba57b",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/copyloop_huginn-3.5b_d8_b1_greedy.jsonl": "4a677af62848f10a02e98c21657ba3924b91d9aad19ef673066e651287e71bad",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/copyloop_huginn-3.5b_d16_b1_greedy.jsonl": "eae6232d06aea6b66db7eb81edef18f1abb01aba5de67972a1d8aa8d1a4b6296",
+      "results/huginn_native_ar_20261126/loopcache/ar_records.jsonl": "b09c96961d2cc7587a644686f0b61f9cac06a72cbfedc3f4596acaeab9ce03fd",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopcache_huginn-3.5b_d8_b1_greedy.jsonl": "d727283217f7f323dd5c4679252c0b58b1318bebeec1ba63b9831074dab6e621",
+      "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopcache_huginn-3.5b_d16_b1_greedy.jsonl": "2d1a2f8b7809c0e31dd8d3850d8ddba91fead89a8bb4f0a23b3abc962eb3a7e9"
+    },
+    "wfd_same_engine_logit_pairs": 6,
+    "wfd_fp32_eager_pairs_exact": 6,
+    "note": "Native AR diagnostics are the primary check for drafting correctness. HF is a separate cross-stack reference. LoopCache uses an explicit serial native-operator adapter because it has no public AR decoder."
+  }
+}

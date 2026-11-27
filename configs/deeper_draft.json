@@ -1,0 +1,13 @@
+{
+  "models": ["ouro-1.4b", "ouro-2.6b", "huginn-3.5b", "ifm-ouro", "ifm-middle", "ifm-middle_injection", "ifm-huginn"],
+  "datasets": ["gsm8k", "math500", "humaneval"],
+  "samples_per_dataset": 5,
+  "output_tokens": 128,
+  "draft_fractions": [0.25, 0.5, 0.75],
+  "dual_fractions": [[0.25, 0.5], [0.5, 0.75]],
+  "batch_size": 1,
+  "mode": "greedy",
+  "ignore_eos": true,
+  "seed": 20261125,
+  "performance_claim": false
+}

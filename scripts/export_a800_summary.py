@@ -58,7 +58,7 @@ def main():
         "| 项目 | 设置 |", "| --- | --- |",
         "| 模型 | Ouro-1.4B、Ouro-2.6B；目标完整循环次数 4 |",
         "| 数据 | GSM8K test、MATH-500 test，固定版本发布顺序索引 0–4，各 5 题 |",
-        "| 参数 | greedy、FP16、草稿深度 1/2、batch 1/2/4 |",
+        "| 参数 | greedy、FP16、分别在第1次或第2次循环后采样草稿、batch 1/2/4 |",
         "| 输出与重复 | 每份固定 128 token，忽略 EOS；预热 1 次、测量 5 次 |",
         "| batch | 同一题目的多个独立副本，使用原生 batch，不代表混合题目负载 |",
         "| 后端 | WFD torch；LoopCache flash/method 1；LoopSpec/CopyLoop triton |",

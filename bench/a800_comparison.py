@@ -58,14 +58,14 @@ def render_comparison(rows):
         "不与早期吞吐或独立 Graph A/B 的耗时拼接。标 * 的 LoopCache batch=2/4 为历史吞吐（5 次重复），"
         "对应 TTFT/TPOT 未测；其余已补测 batch 使用同轮三项指标。WFD 图实现及 LoopSpec/CopyLoop 当前不支持 batch=2/4，三项均标“不支持”。", "",
         "所有 prefill 均为 eager；greedy、固定输出 128 token；每个数据集各原始前 5 题。"
-        "Ouro 使用 FP16、目标四循环、草稿深度 1/2；Huginn 使用 BF16、目标 32 循环、草稿深度 8/16。"
+        "Ouro 使用 FP16、目标四循环、分别在第1次或第2次循环后采样草稿；Huginn 使用 BF16、目标 32 循环、分别在第8次或第16次循环后采样草稿。"
         "每题先对重复取中位数，TTFT/TPOT 再对五题取均值；吞吐量以总输出 token 除以各题请求耗时中位数之和。"
         "WFD/LoopCache 测 engine 时间，LoopSpec/CopyLoop 测客户端时间。LoopCache 首 token 之后的请求内图捕获计入 TPOT。"
         "LoopSpec 使用 x1-only 配置；CopyLoop 的 k=6。Huginn 各框架共用固定 seed、按绝对位置索引的 FP32 截断正态状态库，再转换为 BF16，"
         "防止调度顺序影响随机初始化。HumanEval 使用固定版本的函数补全提示词，仅测性能及参考序列一致性，未执行单元测试、未测 pass@1。"
         "† 表示完整序列校验存在差异，该组不参与严格速度排名。", "",
     ]
-    headers = ["模型", "深度", "batch", "数据集"]
+    headers = ["模型", "草稿采样时机", "batch", "数据集"]
     for label in LABELS:
         headers += [label + " TTFT", label + " TPOT", label + " tok/s"]
     lines += ["| " + " | ".join(headers) + " |",
@@ -73,7 +73,7 @@ def render_comparison(rows):
     for offset in range(0, len(rows), 4):
         group = rows[offset:offset + 4]
         first = group[0]
-        cells = [first["model"], str(first["draft_depth"]), str(first["batch_size"]), first["dataset"]]
+        cells = [first["model"], f"第{first['draft_depth']}次循环后采样", str(first["batch_size"]), first["dataset"]]
         for row in group:
             if row["status"] in ("unsupported", "not_measured"):
                 cells += ["不支持" if row["status"] == "unsupported" else "未测"] * 3

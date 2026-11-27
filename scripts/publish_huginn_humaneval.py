@@ -135,7 +135,7 @@ def main():
         "本轮报告采用 1140 条正式投机请求、76 个方法/模型/深度/batch/数据集结果，分 44 个运行任务执行。"
         "另测 Huginn 15 条、Ouro HumanEval 10 条独立 HF 参考请求；Ouro 数学 batch 补测复用已验证的旧参考。"
         "与此前 32 个 batch=1 延迟结果合并后，主表覆盖 108 个受支持结果，展示 54 行组合；每个受支持格子均有同轮实测的三项指标。",
-        "Huginn 完整循环 32、草稿深度 8/16、BF16；CopyLoop k=6、shallow 截断、chain flatten、W_CAP=80；"
+        "Huginn 完整循环 32、分别在第8次或第16次循环后采样草稿、BF16；CopyLoop k=6、shallow 截断、chain flatten、W_CAP=80；"
         "服务 KV 池 120000 槽位、mem_fraction_static=0.85、逻辑上下文 2048、seed=20261125。"
         "官方约 15.65 GB FP32 权重原样保存，运行时转为 BF16。各方法共用固定 seed 的 FP32 截断正态位置状态库，"
         "在初始化/预热期间创建，再转为 BF16；请求内只按绝对 token 位置索引。LoopSpec 的 Huginn 模型层从固定 CopyLoop 后端移植，"
