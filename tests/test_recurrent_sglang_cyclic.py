@@ -313,6 +313,16 @@ class IndexedCyclicTests(TestCase):
                 )
                 torch.testing.assert_close(backend.forward(q.flatten(1), k, v, layer, None).reshape_as(q), expected)
 
+    def test_indexed_keys_preserve_huginn_offsets_beyond_int32(self):
+        from bench.recurrent.sglang_cyclic import IndexedGroup, IndexedLayer, stage_indexed_layer
+
+        slot = 600_000
+        layer = IndexedLayer((slot + 1,), (IndexedGroup((0,), (slot,), (slot + 1,), ((True,),)),))
+        meta = stage_indexed_layer(layer, torch.device("cpu"), slot + 1)
+        self.assertEqual(meta.kv_indices.dtype, torch.int64)
+        self.assertEqual((meta.kv_indices * 5280).tolist(), [slot * 5280, (slot + 1) * 5280])
+        self.assertEqual(meta.kv_indptr.dtype, torch.int32)
+
     def test_invalid_metadata_fails_before_any_forward(self):
         from bench.recurrent.sglang_cyclic import IndexedGroup, IndexedLayer, stage_indexed_layer
 

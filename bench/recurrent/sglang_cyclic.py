@@ -121,7 +121,9 @@ def stage_indexed_layer(layer, device, capacity, *, native_rows=frozenset()):
         mask.index_fill_(0, rejects.long(), False)
     order = permutation[0].long() if permute else None
     restore = permutation[1].long() if len(permutation) == 2 else None
-    return IndexedMetadata(writes.long(), order, restore, qo_ptr, kv_ptr, keys,
+    # Match SGLang's unified KV index dtype: the kernel multiplies each slot
+    # by the KV stride before pointer addition, which can overflow int32.
+    return IndexedMetadata(writes.long(), order, restore, qo_ptr, kv_ptr, keys.long(),
                            prefix_lens, max((b - a for a, b in zip(qo, qo[1:])), default=0), mask, mask_ptr)
 
 
