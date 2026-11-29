@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent import huginn_ar_probe as probe
+from bench.recurrent import huginn_stage_trace as stages
 
 try:
     import torch
@@ -21,6 +22,69 @@ def trace(tokens, prompt=(7, 8), request="a"):
 
 
 class HuginnARProbeTests(TestCase):
+    def test_qkv_replay_requires_the_deterministic_single_row_decode_control(self):
+        with (TemporaryDirectory(dir=ROOT) as temp, patch.object(probe, "read_json", wraps=read_json),
+              patch.object(probe, "historical_records") as load_history):
+            base = ["probe", "--assets", temp, "--sample", "gsm8k:0", "--tokens", "21",
+                    "--backend", "sglang", "--qkv-replay", "--output", str(Path(temp) / "unused.json")]
+            comparison = ["--compare-hf", str(Path(temp) / "unused-hf.json")]
+            for options in (comparison + ["--stage-index", "20"], ["--deterministic", "--stage-index", "20"],
+                            comparison + ["--deterministic", "--stage-index", "0"],
+                            comparison + ["--deterministic", "--stage-index", "20", "--batch", "2"]):
+                with self.subTest(options=options), patch.object(sys, "argv", [*base, *options]):
+                    with self.assertRaises(SystemExit) as exc:
+                        probe.main()
+                    self.assertEqual(exc.exception.code, 2)
+            load_history.assert_not_called()
+
+    @skipIf(torch is None, "requires torch CPU tensors")
+    def test_stage_capture_follows_the_selected_hf_and_shared_rows(self):
+        class Toy(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.adapter = torch.nn.Identity()
+                self.final_norm = torch.nn.Identity()
+                self.block = torch.nn.Identity()
+
+            def forward(self, x):
+                for _ in range(2):
+                    x = self.block(self.adapter(x))
+                return self.final_norm(self.final_norm(x))
+
+        model = Toy()
+        taps = [("adapter/input", model.adapter, True), ("adapter/output", model.adapter, False),
+                ("recurrent/0/output", model.block, False), ("coda_norm/output", model.final_norm, False)]
+        source = torch.arange(12, dtype=torch.bfloat16).reshape(3, 4)
+        replica = SimpleNamespace(request_id="r/0", prompt=(8, 9))
+        other = SimpleNamespace(request_id="r/1", prompt=(1,))
+        reqs = [SimpleNamespace(request=r) for r in (other, replica)]
+        executor = SimpleNamespace(prefill=lambda items: model(source), advance=lambda lanes: model(source[-2:]))
+        at_target = [SimpleNamespace(position=2, key=(rid, 0)) for rid in ("r/1", "r/0")]
+        not_target = [SimpleNamespace(position=1, key=(rid, 0)) for rid in ("r/1", "r/0")]
+        with patch.object(stages, "stage_modules", return_value=taps):
+            for index in (0, 1):
+                with self.subTest(index=index):
+                    hf, shared = stages.StageTrace(index), stages.StageTrace(index)
+                    with hf.install(model):
+                        model((source if index == 0 else source + 1)[None])
+                        model(source[-1:][None])
+                    with shared.install(model, executor=executor, request=replica):
+                        executor.prefill(reqs)
+                        executor.advance(not_target)
+                        executor.advance(at_target)
+                    a, b = hf.report(2), shared.report(2)
+                    full = stages.compare_stage_traces(a, b, "prefix", "prefix")
+                    self.assertEqual(full["differing_stages"], 0)
+                    self.assertEqual(full["stages"], 8)
+                    self.assertEqual(stages.compare_stage_traces(a, b, "prefix", "other"),
+                                     {"status": "different_token_prefix"})
+                    b["cuts"][1]["sha256"] = "different"
+                    diff = stages.compare_stage_traces(a, b, "prefix", "prefix")
+                    self.assertEqual(diff["first_observed_difference"], "adapter/output@1")
+                    shared.tensors.pop()
+                    with self.assertRaisesRegex(ValueError, "missed its expected"):
+                        shared.report(2)
+
     def test_first_disagreement_keeps_only_the_same_prefix_comparison(self):
         hf = trace((3, 4, 5))
         shared = trace((3, 6, 9))
@@ -67,6 +131,7 @@ class HuginnARProbeTests(TestCase):
               patch.object(probe, "historical_records", return_value=({"gsm8k:0": ((7, 8), (3, 4, 5))}, (20, 8))),
               patch.dict(sys.modules, torch=fake_torch),
               patch.object(probe, "version", return_value="mock"),
+              patch.object(probe, "git_revision", return_value="test-revision"),
               patch.object(probe, "hf_probe", return_value=([(3, 4, 5)], [trace((3, 4, 5))], {})) as hf,
               patch.object(probe, "shared_probe", return_value=(
                   [(3, 6, 9), (3, 4, 5)], [trace((3, 6, 9)), trace((3, 4, 5))], {},

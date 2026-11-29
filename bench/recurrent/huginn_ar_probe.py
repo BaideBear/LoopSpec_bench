@@ -1,5 +1,6 @@
 """Locate the first same-prefix difference between archived Huginn AR backends."""
 import argparse
+from contextlib import nullcontext
 from importlib.metadata import version
 from pathlib import Path
 import socket
@@ -8,6 +9,7 @@ import sys
 from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, project_path, read_json, write_json
 
 from .benchmark import token_difference
+from .huginn_stage_trace import QKVReplay, StageTrace, compare_stage_traces
 from .matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, historical_records, sha256_file
 from .policies import GreedyPipeline
 from .runtime import Request, Runtime
@@ -38,7 +40,7 @@ def compare_traces(hf, shared):
     return None
 
 
-def shared_probe(args, path, prompt, seed, context):
+def shared_probe(args, path, prompt, seed, context, *, qkv_reference=None):
     from .sglang_huginn import TargetLogitAudit, load_sglang_huginn, verify_huginn_backend
 
     backend = args.huginn_backend_root or args.assets / "local/huginn_backends/loopspec"
@@ -56,17 +58,30 @@ def shared_probe(args, path, prompt, seed, context):
     audit.begin()
     requests = [Request(f"{args.sample}/{i}", prompt, args.tokens) for i in range(args.batch)]
     runtime = Runtime(executor, args.batch, args.batch)
-    result = runtime.run(requests, lambda request: GreedyPipeline(request, HUGINN_DEPTH))
+    stage_type = QKVReplay if qkv_reference is not None else StageTrace
+    stage = stage_type(args.stage_index) if args.stage_index is not None else None
+    with stage.install(executor.model, executor=executor, request=requests[0]) if stage else nullcontext():
+        result = runtime.run(requests, lambda request: GreedyPipeline(request, HUGINN_DEPTH))
     if result.max_forward_requests != args.batch:
         raise ValueError("Shared AR did not actually decode the requested batch")
     output = [result.requests[r.request_id].tokens for r in requests]
     by_request = {r.request_id: [] for r in requests}
     for event in audit.events:
         by_request[event["request_id"]].append(event)
-    return output, list(by_request.values()), dict(
+    details = dict(
         deterministic=args.deterministic, backend_manifest_sha256=manifest,
         sglang_version=version("sglang"), max_forward_requests=result.max_forward_requests,
     )
+    if stage:
+        details["stage_trace"] = stage.report(HUGINN_DEPTH)
+    if qkv_reference is not None:
+        i = args.stage_index
+        expected = qkv_reference["requests"][0]["trace"][i]
+        actual = by_request[requests[0].request_id][i]
+        details["qkv_replay"] = stage.replay(
+            path, qkv_reference["details"]["stage_trace"], expected["prefix_sha256"] == actual["prefix_sha256"],
+        )
+    return output, list(by_request.values()), details
 
 
 def hf_probe(args, path, prompt, seed, context):
@@ -87,9 +102,10 @@ def hf_probe(args, path, prompt, seed, context):
         audit.record_prefixes((request_id,), (prefix,), logits)
         prefix.append(audit.events[-1]["argmax"])
 
-    with torch.inference_mode():
+    stage = StageTrace(args.stage_index) if args.stage_index is not None else None
+    with torch.inference_mode(), stage.install(reference.model) if stage else nullcontext():
         result = reference.generate(prompt, budget=args.tokens, on_logits=on_logits)
-    return result["token_ids"], [audit.events], {}
+    return result["token_ids"], [audit.events], {"stage_trace": stage.report(HUGINN_DEPTH)} if stage else {}
 
 
 def main():
@@ -102,6 +118,9 @@ def main():
     parser.add_argument("--deterministic", action="store_true")
     parser.add_argument("--huginn-backend-root", type=Path)
     parser.add_argument("--compare-hf", type=Path, help="Compare the shared trace with an existing HF probe")
+    parser.add_argument("--stage-index", type=int, help="Capture operator fingerprints for replica 0 at this output index")
+    parser.add_argument("--qkv-replay", action="store_true",
+                        help="Diagnostic: match the HF norm cast, then replay the first prelude QKV projection")
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
     if args.backend == "hf" and (args.batch != 1 or args.deterministic or args.huginn_backend_root
@@ -112,6 +131,11 @@ def main():
     config = read_json(CONFIG)
     if args.batch not in config["batch_sizes"] or not 2 <= args.tokens <= config["tokens"]:
         parser.error("Use a matrix batch size and between 2 and 128 output tokens")
+    if args.stage_index is not None and not 0 <= args.stage_index < args.tokens:
+        parser.error("--stage-index is a zero-based index within the output budget")
+    if args.qkv_replay and (args.backend != "sglang" or args.batch != 1 or not args.deterministic
+                            or not args.compare_hf or not args.stage_index):
+        parser.error("--qkv-replay requires deterministic SGLang B=1, --compare-hf and a decode --stage-index")
     path = args.assets / "models" / MODELS[MODEL]
     manifest = read_json(path / "benchmark_manifest.json")
     if not manifest["weights_verified"]:
@@ -126,6 +150,8 @@ def main():
         initial_state=HUGINN_INITIAL_STATE, input_sha256=digest(prompt), historical_sha256=digest(historical),
         model_manifest_sha256=manifest["manifest_sha256"], matrix_sha256=sha256_file(CONFIG),
     )
+    if args.stage_index is not None:
+        setup["stage_index"] = args.stage_index
     hf_trace = None
     hf_sha = None
     if args.compare_hf:
@@ -147,7 +173,8 @@ def main():
     if args.compare_hf and hf["gpu_uuid"] != str(device.uuid):
         raise ValueError("Replay HF and shared AR on the same physical GPU")
     probe = hf_probe if args.backend == "hf" else shared_probe
-    output, traces, details = probe(args, path, prompt, seed, context)
+    options = {"qkv_reference": hf} if args.qkv_replay else {}
+    output, traces, details = probe(args, path, prompt, seed, context, **options)
     if len(output) != args.batch:
         raise ValueError("AR probe did not produce a trace for every request")
     requests = []
@@ -157,6 +184,12 @@ def main():
         validate_trace(trace, prompt, tokens)
         requests.append(dict(output=tokens, trace=trace, first_historical_difference=token_difference(tokens, historical),
                              first_same_prefix_divergence=compare_traces(hf_trace, trace) if hf_trace is not None else None))
+    if args.stage_index is not None and hf_trace is not None:
+        i = args.stage_index
+        details["stage_comparison"] = compare_stage_traces(
+            hf["details"]["stage_trace"], details["stage_trace"],
+            hf_trace[i]["prefix_sha256"], traces[0][i]["prefix_sha256"],
+        )
     write_json(args.output, dict(
         schema=SCHEMA, diagnostic_only=True, setup=setup, backend=args.backend, batch=args.batch, details=details,
         host=socket.gethostname(), gpu_uuid=str(device.uuid), gpu=device.name, torch_version=version("torch"),
