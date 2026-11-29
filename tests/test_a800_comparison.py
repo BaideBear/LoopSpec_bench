@@ -51,8 +51,8 @@ class A800ComparisonTests(unittest.TestCase):
         table = render_comparison(rows)
         self.assertNotIn("999999", table)
         table_lines = [line for line in table.splitlines() if line.startswith("|")]
-        self.assertEqual(len(table_lines), 26)  # header + alignment + 24 combinations
-        self.assertTrue(all(len(line.split("|")) == 18 for line in table_lines))
+        self.assertEqual(len(table_lines), 72)  # 12 tables: header + alignment + four methods
+        self.assertTrue(all(len(line.split("|")) == 9 for line in table_lines))
 
     def test_huginn_and_humaneval_use_their_own_depths_and_measured_batches(self):
         measured = copy.deepcopy(self.latency)

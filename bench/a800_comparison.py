@@ -1,4 +1,4 @@
-"""Publish one performance table, with WFD graph results and explicit coverage."""
+"""Publish grouped performance tables with WFD graph results and explicit coverage."""
 import csv
 import io
 import itertools
@@ -52,8 +52,8 @@ def comparison_rows(latency, historical):
 def render_comparison(rows):
     lines = [
         "# 四方法统一对比", "",
-        "每行固定模型、草稿深度、batch 和数据集，四种方法分别列出 TTFT（ms）、"
-        "TPOT（ms/token）和请求吞吐量（整个 batch 的总输出 token/s）。WFD 列全部采用核心 R 的 CUDA Graph 路径。", "",
+        "每张表固定模型、batch 和草稿采样时机，四种方法各占一行，横向对比 GSM8K、MATH-500、HumanEval 三个数据集的 "
+        "TTFT（ms）、TPOT（ms/token）和请求吞吐量（整个 batch 的总输出 token/s）。WFD 全部采用核心 R 的 CUDA Graph 路径。", "",
         "各组已测的三项指标均来自对应一轮 3 次重复的延迟实验，吞吐量也使用该轮完整请求耗时，"
         "不与早期吞吐或独立 Graph A/B 的耗时拼接。标 * 的 LoopCache batch=2/4 为历史吞吐（5 次重复），"
         "对应 TTFT/TPOT 未测；其余已补测 batch 使用同轮三项指标。WFD 图实现及 LoopSpec/CopyLoop 当前不支持 batch=2/4，三项均标“不支持”。", "",
@@ -65,29 +65,37 @@ def render_comparison(rows):
         "防止调度顺序影响随机初始化。HumanEval 使用固定版本的函数补全提示词，仅测性能及参考序列一致性，未执行单元测试、未测 pass@1。"
         "† 表示完整序列校验存在差异，该组不参与严格速度排名。", "",
     ]
-    headers = ["模型", "草稿采样时机", "batch", "数据集"]
-    for label in LABELS:
-        headers += [label + " TTFT", label + " TPOT", label + " tok/s"]
-    lines += ["| " + " | ".join(headers) + " |",
-              "| " + " | ".join(["---", "---:", "---:", "---"] + ["---:"] * 12) + " |"]
-    for offset in range(0, len(rows), 4):
-        group = rows[offset:offset + 4]
-        first = group[0]
-        cells = [first["model"], f"第{first['draft_depth']}次循环后采样", str(first["batch_size"]), first["dataset"]]
-        for row in group:
-            if row["status"] in ("unsupported", "not_measured"):
-                cells += ["不支持" if row["status"] == "unsupported" else "未测"] * 3
-                continue
-            suffix = " †" if row["eligible_for_ranking"] is False else ""
-            for field, precision in (("ttft_milliseconds", 2), ("tpot_milliseconds", 3), ("request_tokens_per_second", 2)):
-                value = row[field]
-                if value is None:
-                    cells.append("未测")
-                else:
-                    historic = " *" if row["source"] == "a800_20261125" else ""
-                    cells.append(f"{value:.{precision}f}" + historic + suffix)
-        lines.append("| " + " | ".join(cells) + " |")
-    lines += ["", "[本表完整 CSV](benchmarks/a800_20261125/unified_comparison.csv)；"
+    datasets = [d for d in ("gsm8k", "math500", "humaneval") if any(r["dataset"] == d for r in rows)]
+    dataset_labels = {"gsm8k": "GSM8K", "math500": "MATH-500", "humaneval": "HumanEval"}
+    groups = {}
+    for row in rows:
+        group = groups.setdefault((row["model"], row["draft_depth"], row["batch_size"]), {})
+        group[row["dataset"], row["method"]] = row
+    headers = ["方法"]
+    for dataset in datasets:
+        headers += [dataset_labels[dataset] + " " + metric for metric in ("TTFT", "TPOT", "tok/s")]
+    for (model, depth, batch), group in groups.items():
+        lines += [f"## {model} · batch={batch} · 第{depth}次循环后采样", "",
+                  "| " + " | ".join(headers) + " |",
+                  "| " + " | ".join(["---"] + ["---:"] * (3 * len(datasets))) + " |"]
+        for method, label in zip(METHODS, LABELS):
+            cells = [label]
+            for dataset in datasets:
+                row = group[dataset, method]
+                if row["status"] in ("unsupported", "not_measured"):
+                    cells += ["不支持" if row["status"] == "unsupported" else "未测"] * 3
+                    continue
+                suffix = " †" if row["eligible_for_ranking"] is False else ""
+                for field, precision in (("ttft_milliseconds", 2), ("tpot_milliseconds", 3), ("request_tokens_per_second", 2)):
+                    value = row[field]
+                    if value is None:
+                        cells.append("未测")
+                    else:
+                        historic = " *" if row["source"] == "a800_20261125" else ""
+                        cells.append(f"{value:.{precision}f}" + historic + suffix)
+            lines.append("| " + " | ".join(cells) + " |")
+        lines.append("")
+    lines += ["[各表完整 CSV](benchmarks/a800_20261125/unified_comparison.csv)；"
               "[batch=1 测量与校验](benchmarks/latency_ouro_20261125/summary.json)、"
               "[延迟审计](benchmarks/latency_ouro_20261125/audit.json)、"
               "[历史 batch=2/4 吞吐来源](benchmarks/a800_20261125/comparison.csv)。"

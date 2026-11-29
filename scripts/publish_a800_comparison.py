@@ -1,4 +1,4 @@
-"""Refresh the primary A800 table from the published audited summaries."""
+"""Refresh grouped A800 tables from the published audited summaries."""
 from pathlib import Path
 import sys
 
@@ -8,4 +8,5 @@ from bench.a800_comparison import publish_comparison
 
 if __name__ == "__main__":
     rows = publish_comparison()
-    print(f"Published {len(rows) // 4} comparison rows / {len(rows)} method configurations")
+    groups = {(r['model'], r['draft_depth'], r['batch_size']) for r in rows}
+    print(f"Published {len(groups)} comparison tables / {len(rows)} method-dataset configurations")
