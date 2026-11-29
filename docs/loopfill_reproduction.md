@@ -85,4 +85,4 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
 
 独立诊断可加 `--prefill-chunk-tokens 128`。共享 AR 和 LoopFill 使用同一预算，调度器每轮最多提交 128 个新 prompt token，然后推进已有请求的 decode。每块使用原 token 位置及已写入的 KV；首 token 只在 prompt 完成后才提交。结果记录 `steps`、`interleaved_steps` 和 `max_prompt_tokens`。本实现的预填和解码仍是独立 role forward，只验证交错和因果性，不等同于作者引擎的内核融合或 SpecBench 请求到达协议。仍需实机验证、独立采样 HF AR 及完整 SpecBench 到达轨迹；主 A800 矩阵保持 greedy、不启用此诊断。
 
-`--loopfill-audit-emissions` 记录每个 post-prefill 输出的首次候选来源、浅层读出深度和 rank、匹配子节点 ID，以及晋升前的 `r` 和 `T`。同一节点的首来源不会被重打分覆盖；无匹配与匹配但 `r=0` 的节点可区分。最后一个输出的 `has_next_input=false`，没有下一次预测可加速。开启记录时不发布 LoopFill 的严格加速比。该记录尚不包含被剪枝候选的完整生命周期，不能单凭它区分迟提议和早提议后被剪枝。
+`--loopfill-audit-emissions` 记录每个 post-prefill 输出的候选来源、浅层读出深度和 rank、匹配子节点 ID，以及晋升前的 `r` 和 `T`。`candidate_status` 区分从未提出、容量剪枝、匹配但未计算、匹配且已计算，以及没有下一次预测可加速的终止输出。`first_proposed_step` 对同一父节点与 token 保留最早提议步；如果候选被剪后重建，`matched_proposed_step` 与 `capacity_prunes` 分别给出最终匹配实例的创建步和此前的容量剪枝次数。这些步数是共享运行时的调度步，不是论文定义的延迟类别，也不表示不存活分支的完整轨迹。关闭记录时不维护候选生命周期；开启时不发布严格加速比。

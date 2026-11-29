@@ -34,6 +34,10 @@ class LoopFillEmission:
     completed_loops: int
     target_depth: int
     has_next_input: bool
+    candidate_status: str
+    first_proposed_step: int | None
+    matched_proposed_step: int | None
+    capacity_prunes: int
 
 
 class GreedyPipeline:
@@ -176,6 +180,9 @@ class LoopFill(GreedyPipeline):
         self._audit_step = 0
         if audit_emissions:
             self._commit_hook = self._record_emission
+            self._proposed_at: dict[NodeKey, int] = {}
+            self._first_proposal: dict[tuple[NodeKey, int], int] = {}
+            self._capacity_prunes: dict[tuple[NodeKey, int], int] = {}
 
     def step(self, lanes, readouts):
         if self.emissions is not None:
@@ -186,11 +193,25 @@ class LoopFill(GreedyPipeline):
         match = self.nodes.get(root.children.get(token))
         origin = match.origin if match is not None else None
         source, depth, rank = origin if origin is not None else ("none", None, None)
+        edge = root.key, token
+        prunes = self._capacity_prunes.get(edge, 0)
+        has_next = len(self.output) + 1 < self.request.max_new_tokens and token not in self.request.eos_ids
+        if not has_next:
+            status = "no_next_input"
+        elif match is not None:
+            status = "matched_computed" if match.completed else "matched_uncomputed"
+        else:
+            status = "capacity_pruned" if prunes else "not_proposed"
         self.emissions.append(LoopFillEmission(
             len(self.output), self._audit_step, token, match.key[1] if match is not None else None,
             source, depth, rank, match.completed if match is not None else 0, self.depth,
-            len(self.output) + 1 < self.request.max_new_tokens and token not in self.request.eos_ids,
+            has_next, status, self._first_proposal.get(edge),
+            self._proposed_at.get(match.key) if match is not None else None, prunes,
         ))
+
+    def _record_proposal(self, node):
+        self._proposed_at.setdefault(node.key, self._audit_step)
+        self._first_proposal.setdefault((node.parent, node.token), self._audit_step)
 
     def _append(self, token: int):
         super()._append(token)
@@ -202,6 +223,10 @@ class LoopFill(GreedyPipeline):
         if len(entries) <= self.budget + 1:
             return
         entries.sort(key=lambda item: (-item[2], len(item[1]), item[1]))
+        if self.emissions is not None:
+            for node, _, _ in entries[self.budget + 1:]:
+                edge = node.parent, node.token
+                self._capacity_prunes[edge] = self._capacity_prunes.get(edge, 0) + 1
         self._retain({node.key for node, _, _ in entries[:self.budget + 1]})
 
     def _retrieve(self, node):
@@ -215,8 +240,10 @@ class LoopFill(GreedyPipeline):
         for edge in tree:
             parent = added.get(edge.path[:-1])
             if parent is not None and self._candidate_allowed(parent):
-                added[edge.path] = self._new(edge.path[-1], parent, min(1.0, self.scale * edge.probability),
-                                             origin=origin)
+                child = self._new(edge.path[-1], parent, min(1.0, self.scale * edge.probability), origin=origin)
+                added[edge.path] = child
+                if origin is not None:
+                    self._record_proposal(child)
 
     def _on_root(self):
         self._retrieve(self.nodes[self.root])
@@ -236,6 +263,8 @@ class LoopFill(GreedyPipeline):
         for rank, (token, probability) in enumerate(readout.top, 1):
             origin = ("shallow", node.completed, rank) if self.emissions is not None else None
             child = self._new(token, node, probability, origin=origin)
+            if origin is not None:
+                self._record_proposal(child)
             if not child.shallow_seen:
                 child.shallow_seen = True
                 new_shallow.append(child.key)

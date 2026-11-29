@@ -283,6 +283,9 @@ class RuntimeTests(TestCase):
                              [("shallow", 1, 1, 2), ("suffix", None, None, 3), ("suffix", None, None, 3),
                               ("shallow", 1, 1, 2), ("none", None, None, 0)])
             self.assertEqual([e.step for e in policy.emissions], [3, 4, 4, 4, 5])
+            self.assertEqual([e.candidate_status for e in policy.emissions],
+                             ["matched_computed"] * 4 + ["no_next_input"])
+            self.assertEqual([e.first_proposed_step for e in policy.emissions[:3]], [1, 1, 1])
             self.assertFalse(policy.emissions[-1].has_next_input)
             self.assertIsNone(policy.emissions[-1].matched_node)
             self.assertEqual(result.requests["a"].loop_steps,
@@ -309,6 +312,51 @@ class RuntimeTests(TestCase):
         self.assertEqual((event.source, event.completed_loops, event.step), ("suffix", 3, 3))
         self.assertIsNotNone(event.matched_node)
         self.assertFalse(event.has_next_input)
+        self.assertEqual(event.candidate_status, "no_next_input")
+        self.assertEqual((event.first_proposed_step, event.matched_proposed_step), (0, 0))
+
+    def test_loopfill_emission_distinguishes_unproposed_and_capacity_pruned(self):
+        request = Request("a", (9,), 4)
+
+        def predict(prefix, kind):
+            token = {9: 1, 1: 2, 2: 3, 3: 4, 8: 8}[prefix[-1]]
+            top = ((8, 0.9), (2, 0.1)) if prefix[-1] == 1 else ((8, 0.9),)
+            return Readout(token, top if kind == "draft" else ())
+
+        traces = []
+        for audit in (False, True):
+            executor = OracleExecutor(predict)
+            policy = LoopFill(request, 3, (1,), nodes=1, suffix_budget=0, audit_emissions=audit)
+            result = Runtime(executor, 1, 8).run([request], lambda _: policy)
+            self.assertEqual(result.requests["a"].tokens, (1, 2, 3, 4))
+            traces.append((executor.batches, executor.commits, executor.discarded))
+        self.assertEqual(*traces)
+        pruned, missing, last = policy.emissions
+        self.assertEqual(pruned.candidate_status, "capacity_pruned")
+        self.assertEqual((pruned.first_proposed_step, pruned.matched_proposed_step, pruned.capacity_prunes),
+                         (1, None, 1))
+        self.assertEqual(missing.candidate_status, "not_proposed")
+        self.assertEqual((missing.first_proposed_step, missing.capacity_prunes), (None, 0))
+        self.assertEqual(last.candidate_status, "no_next_input")
+
+    def test_loopfill_emission_separates_first_and_recreated_candidate(self):
+        request = Request("a", (9,), 3)
+        policy = LoopFill(request, 3, (1, 2), nodes=1, suffix_budget=0, audit_emissions=True)
+        root_drafts = 0
+
+        def predict(prefix, kind):
+            nonlocal root_drafts
+            token = {9: 1, 1: 2, 2: 3, 8: 8}[prefix[-1]]
+            if kind != "draft" or prefix[-1] != 1:
+                return Readout(token, ((8, 0.9),) if kind == "draft" else ())
+            root_drafts += 1
+            return Readout(token, ((8, 0.9), (2, 0.1)) if root_drafts == 1 else ((2, 0.9),))
+
+        result = Runtime(OracleExecutor(predict), 1, 8).run([request], lambda _: policy)
+        self.assertEqual(result.requests["a"].tokens, (1, 2, 3))
+        hit = policy.emissions[0]
+        self.assertEqual((hit.candidate_status, hit.completed_loops), ("matched_computed", 1))
+        self.assertEqual((hit.first_proposed_step, hit.matched_proposed_step, hit.capacity_prunes), (1, 2, 1))
 
     def test_loopfill_zero_budget_matches_ar_work(self):
         request = Request("a", (2, 1, 2, 1), 8)
