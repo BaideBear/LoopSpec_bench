@@ -1,6 +1,6 @@
 # 基于 LoopSpec / SGLang 的统一组批执行设计
 
-状态：共享调度已在 Ouro 上组批执行 AR、greedy WaveFront、LoopSpec、CopyLoop、LoopCache Method 1 和 LoopFill。原有索引式 Triton 参考执行器保留；新的 LoopSpec/SGLang `ModelRunner` eager 执行器已通过 A800 异长 `B=4` 冒烟。CUDA Graph、分块 prefill、LoopCache Methods 2/3、Huginn 和正式性能矩阵尚未完成。原生实现及历史数据不改动。
+状态：共享调度已在 Ouro 和 Huginn 上组批执行 AR、greedy WaveFront、LoopSpec、CopyLoop、LoopCache Method 1 和 LoopFill。原有索引式 Triton 参考执行器保留；LoopSpec/SGLang `ModelRunner` eager 执行器在 Ouro 上通过 A800 异长 `B=4` 检查，在 Huginn 上完成异长 `B=2/4` 实跑。Huginn `B=4` BF16 存在严格序列差异，不纳入加速比。CUDA Graph、分块 prefill、LoopCache Methods 2/3 和正式性能矩阵尚未完成。原生实现及历史数据不改动。
 
 ## 项目结构
 
@@ -12,6 +12,7 @@
 | `bench/recurrent/{policies,wavefront,loopspec,copyloop,loopcache,suffix}.py` | 各方法的提议、验证、保留、回滚和检索；策略不直接操作 CUDA 或物理 KV 槽。AR 和 LoopFill 暂共用 `policies.py`。 |
 | `bench/recurrent/{ouro,sglang_attention}.py` | checkpoint 的实际前向、物理 KV 槽和 attention；同一读出和执行路径供所有算法及共享 AR 使用。新增 Huginn、图重放时在这一层扩展，不改策略含义。 |
 | `bench/recurrent/{sglang_compat,sglang_ouro}.py` | 在同一个 LoopSpec/SGLang `ModelRunner` 上用 packed `EXTEND` 做异长 prefill、用 `DECODE` 推进跨请求候选批；模型由 LoopSpec 注册，权重、融合投影、Triton attention 和物理 KV 池由 SGLang 管理。显式启用 `--executor sglang_model_runner`。 |
+| `bench/recurrent/sglang_huginn.py` | 利用同一个 KV 分配器，隔离 prelude、各循环深度、各 coda 读出深度；绑定已核验的 Huginn checkpoint 和位置初始化库。提供仅诊断用的目标 logits 记录。 |
 | `bench/recurrent/benchmark.py` | 新框架固定批计时入口。读取历史参考记录中的输入和独立 AR token，同卡配对测共享 AR 和各策略，对不一致样本保留诊断但不报严格加速比。 |
 | `tests/test_recurrent_*.py` | 上游轨迹对照、独立数值对照和真实 checkpoint 冒烟；不把这些测试的耗时当成性能结果。 |
 | `results/`、`docs/benchmarks/` | 原始结果按协议、运行标识单独放在 Git 忽略的 `results/`；只有可审计摘要进入 `docs/benchmarks/` 的新目录。旧报告和数据文件不覆盖。 |
@@ -111,6 +112,8 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
 原始试跑记录位于 A800 工作副本的 `results/shared_runtime_pilot/`。Ouro-1.4B 固定 24 token：异长 `B=4`（输入长度 82/43/74/52）与同题副本 `B=2` 各 10 个配对，20 个均严格一致。这是协议和数据通路抓错用的试跑，不是历史 128-token 矩阵，不替换任何正式吞吐或加速比。
 
 `--executor sglang_model_runner` 另在 A800 GPU 4 上核对 Ouro-1.4B FP16：异长 `B=2` 的 12-token LoopSpec 配对，以及异长 `B=4` 的 24-token 六种策略设定（五个算法、LoopSpec 单/双各一组）全部与共享 AR 和独立 HF AR 逐 token 一致。[SGLang 兼容结果与复验命令](benchmarks/shared_sglang_20261129/smoke.md)。这条路径当前只支持 eager，不作为 CUDA Graph 性能结论。
+
+Huginn 的 BF16 冒烟、长一点的异长批及首次分歧证据另见 [Huginn 兼容与数值诊断](benchmarks/shared_sglang_20261129/huginn.md)。实验需要 `scripts/prepare_huginn_backends.py` 生成或已存在且通过清单校验的 LoopSpec Huginn backport。记录分别显示 `shared_ar_match`、`both_arms_hf_match`；两者都通过才给出严格加速比。使用 `--audit-target-logits` 时不计算加速比，即使序列恰好相同。
 
 LoopFill 另外记录 `strict_decode_speedup`、`gamma` 和 `loop_rows_per_decoded_token`。`--loopfill-index indexed` 使用精确倒排索引，默认 `scan` 保留扫描对照。`--loopfill-history online` 每个测量重复各自从空历史开始，只有已结束的真实请求能加入；同题副本负载不允许在线模式。`frozen` 需另给 `--loopfill-frozen-reference`，输入 ID 与 token 序列都必须与测评集不重合。预热不向测量历史写入。
 

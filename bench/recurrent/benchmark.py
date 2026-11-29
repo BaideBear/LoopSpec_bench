@@ -1,4 +1,4 @@
-"""Paired fixed-batch timing for the shared Ouro runtime."""
+"""Paired fixed-batch timing for the shared recurrent runtime."""
 import argparse
 import hashlib
 from importlib.metadata import version
@@ -8,7 +8,7 @@ from pathlib import Path
 import socket
 import sys
 
-from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, project_path, read_json, write_json
+from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, job_digest, project_path, read_json, write_json
 from bench.latency import latency_fields
 
 from .copyloop import CopyLoop
@@ -20,14 +20,16 @@ from .suffix import SuffixIndex
 from .wavefront import WaveFront
 
 
-def load_reference(path, model, manifest, budget):
+def load_reference(path, model, manifest, budget, *, initial_state=None, job_id=None):
     records = {}
     with path.open() as stream:
         for line in stream:
             item = json.loads(line)
             if (item["model"] != model or item["model_manifest_sha256"] != manifest
                     or item["method"] != "reference" or item["mode"] != "greedy"
-                    or not item["reference_only"] or item["batch_size"] != 1):
+                    or not item["reference_only"] or item["batch_size"] != 1
+                    or (job_id is not None and item.get("job_id") != job_id)
+                    or (initial_state is not None and item.get("initial_state") != initial_state)):
                 raise ValueError(f"Reference metadata differs for {item['sample_id']}")
             ids, output = item["input_ids"], item["token_ids"]
             if digest(ids) != item["input_sha256"] or len(output) != 1 or len(output[0]) < budget:
@@ -93,17 +95,22 @@ def frozen_outputs(evaluation, holdout):
 
 
 OURO_DEPTH = 4
+HUGINN_DEPTH = 32
+HUGINN_INITIAL_STATE = "position_bank_fp32_truncated_then_cast"
 
 
-def policy_for(method, draft, loopfill=None):
+def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
+    huginn = depth == HUGINN_DEPTH
+    dual_first = 8 if huginn else 1
+    fill_depths = (4, 8) if huginn else (1, 2)
     return {
-        "ar": lambda r: GreedyPipeline(r, OURO_DEPTH),
-        "wavefront": lambda r: WaveFront(r, OURO_DEPTH, draft),
-        "loopspec": lambda r: LoopSpec(r, OURO_DEPTH, draft),
-        "loopspec_dual": lambda r: LoopSpec(r, OURO_DEPTH, 1, 2),
-        "copyloop": lambda r: CopyLoop(r, OURO_DEPTH, draft),
-        "loopcache1": lambda r: LoopCacheDynamic(r, OURO_DEPTH, draft),
-        "loopfill": lambda r: LoopFill(r, OURO_DEPTH, (1, 2), **(loopfill or {})),
+        "ar": lambda r: GreedyPipeline(r, depth),
+        "wavefront": lambda r: WaveFront(r, depth, draft),
+        "loopspec": lambda r: LoopSpec(r, depth, draft),
+        "loopspec_dual": lambda r: LoopSpec(r, depth, dual_first, 2),
+        "copyloop": lambda r: CopyLoop(r, depth, draft),
+        "loopcache1": lambda r: LoopCacheDynamic(r, depth, draft, margin=None if huginn else 0.125),
+        "loopfill": lambda r: LoopFill(r, depth, fill_depths, **(loopfill or {})),
     }[method]
 
 
@@ -111,20 +118,23 @@ METHODS = ("wavefront", "loopspec", "copyloop", "loopcache1", "loopfill", "loops
 
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
-             *, loopfill=None, history=None):
+             *, loopfill=None, history=None, target_depth=OURO_DEPTH):
     packets, sequences = {}, {}
     order = ("ar", method) if repeat % 2 == 0 else (method, "ar")
     if history is not None and method != "loopfill":
         raise ValueError("Only LoopFill may publish suffix history")
     history_before = history.fingerprint() if history is not None else None
+    audit = getattr(runtime.executor, "audit", None)
     for arm in order:
         synchronize()
         reset_peak()
         options = loopfill if arm == "loopfill" else None
         if arm == "loopfill" and history is not None:
             options = dict(options or {}, history=history.lookup)
+        if audit is not None:
+            audit.begin()
         result = runtime.run(
-            requests, policy_for(arm, draft, options),
+            requests, policy_for(arm, draft, options, depth=target_depth),
             on_complete=history.complete if arm == "loopfill" and history is not None else None,
         )
         synchronize()
@@ -149,40 +159,48 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
         packets[arm] = dict(batch_seconds=result.elapsed_seconds, decode_seconds=decode,
                             decoded_tokens=decoded, output_tokens=decoded + len(rows),
                             loop_steps=loop_steps, loop_rows=loop_rows,
-                            gamma=OURO_DEPTH * decoded / loop_steps if loop_steps else None,
+                            gamma=target_depth * decoded / loop_steps if loop_steps else None,
                             loop_rows_per_decoded_token=loop_rows / decoded if decoded else None,
                             peak_allocated_bytes=peak_memory(), recurrent_forwards=result.forwards,
                             mixed_forwards=result.mixed_forwards, max_width=result.max_width, requests=rows)
+        if audit is not None:
+            packets[arm]["target_logit_audit"] = audit.events
     first_ar = [first_difference(actual, ar)
                 for actual, ar in zip(sequences[method], sequences["ar"], strict=True)]
-    exact = all(d is None for d in first_ar) and all(
-        r["first_hf_ar_difference"] is None for packet in packets.values() for r in packet["requests"])
+    shared_exact = all(d is None for d in first_ar)
+    hf_exact = all(r["first_hf_ar_difference"] is None
+                   for packet in packets.values() for r in packet["requests"])
+    exact = shared_exact and hf_exact
     ar, spec = packets["ar"], packets[method]
     return dict(method=method, repeat=repeat, order=order, arms=packets, strict_match=exact,
+                shared_ar_match=shared_exact, both_arms_hf_match=hf_exact,
                 history_before=history_before, history_after=history.fingerprint() if history is not None else None,
                 strict_decode_speedup=ar["decode_seconds"] / spec["decode_seconds"]
-                if exact and min(ar["decode_seconds"], spec["decode_seconds"]) > 0 else None,
+                if audit is None and exact and min(ar["decode_seconds"], spec["decode_seconds"]) > 0 else None,
                 first_shared_ar_difference=first_ar, strict_batch_speedup=(
-                    ar["batch_seconds"] / spec["batch_seconds"] if exact else None
+                    ar["batch_seconds"] / spec["batch_seconds"] if audit is None and exact else None
                 ))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=("ouro-1.4b", "ouro-2.6b"), required=True)
+    parser.add_argument("--model", choices=tuple(MODELS), required=True)
     parser.add_argument("--model-root", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--methods", nargs="+", choices=METHODS, default=METHODS[:-1])
     parser.add_argument("--workload", choices=("historical", "heterogeneous"), required=True)
     parser.add_argument("--batch", type=int, required=True)
-    parser.add_argument("--draft", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--draft", type=int, choices=(1, 2, 8, 16))
     parser.add_argument("--tokens", type=int, default=128)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--cases", type=int)
     parser.add_argument("--attention", choices=("sdpa", "sglang_triton"), default="sglang_triton")
     parser.add_argument("--executor", choices=("reference", "sglang_model_runner"), default="reference",
                         help="Use the experimental LoopSpec ModelRunner bridge or the established reference executor")
+    parser.add_argument("--deterministic", action="store_true", help="Enable SGLang's batch-invariant operators")
+    parser.add_argument("--huginn-backend-root", type=Path, default=ROOT / "local/huginn_backends/loopspec")
+    parser.add_argument("--audit-target-logits", action="store_true", help="Huginn diagnosis only; disable speedups")
     parser.add_argument("--loopfill-index", choices=("scan", "indexed"), default="scan")
     parser.add_argument("--loopfill-history", choices=("local-only", "online", "frozen"), default="local-only")
     parser.add_argument("--loopfill-frozen-reference", type=Path)
@@ -192,12 +210,26 @@ def main():
     parser.add_argument("--loopfill-scale", type=float, default=0.7)
     parser.add_argument("--loopfill-no-requery", action="store_true")
     args = parser.parse_args()
+    huginn = args.model == "huginn-3.5b"
+    target_depth, dtype, draft_choices = (HUGINN_DEPTH, "bfloat16", (8, 16)) if huginn else (
+        OURO_DEPTH, "float16", (1, 2)
+    )
+    if args.draft is None:
+        args.draft = draft_choices[0]
+    if args.draft not in draft_choices:
+        parser.error(f"{args.model} requires --draft from {draft_choices}")
+    if huginn and args.executor != "sglang_model_runner":
+        parser.error("Huginn requires --executor sglang_model_runner")
+    if args.audit_target_logits and not huginn:
+        parser.error("Target logit diagnosis is currently Huginn-only")
     if min(args.batch, args.tokens, args.repeats, args.cases if args.cases is not None else 1) < 1:
         parser.error("Batch, tokens, cases, and repeats must be positive")
     if len(set(args.methods)) != len(args.methods):
         parser.error("Methods must not be repeated")
     if args.executor == "sglang_model_runner" and args.attention != "sglang_triton":
         parser.error("The SGLang ModelRunner requires its native Triton backend")
+    if args.deterministic and args.executor != "sglang_model_runner":
+        parser.error("--deterministic requires the SGLang ModelRunner")
     if (args.loopfill_history == "frozen") != (args.loopfill_frozen_reference is not None):
         parser.error("Frozen history requires exactly one --loopfill-frozen-reference")
     if args.loopfill_history == "online" and args.workload == "historical" and args.batch > 1:
@@ -211,7 +243,19 @@ def main():
     manifest = read_json(path / "benchmark_manifest.json")
     if not manifest["weights_verified"]:
         raise ValueError("Weights must have a verified manifest")
-    records = load_reference(args.reference, args.model, manifest["manifest_sha256"], args.tokens)
+    context, seed, reference_job_path, reference_job_id = 2048, 0, None, None
+    initial_state = HUGINN_INITIAL_STATE if huginn else None
+    if huginn:
+        reference_job_path = args.reference.with_suffix(".job.json")
+        job = read_json(reference_job_path)
+        if (job_digest(job) != job["config_hash"]
+                or (job["model"], job["method"], job["mode"], job["dtype"], job["total_depth"])
+                != (args.model, "reference", "greedy", dtype, target_depth)):
+            raise ValueError("Huginn reference job does not match the requested protocol")
+        context, seed = job["max_context_tokens"], job["seed"]
+        reference_job_id = job["id"]
+    records = load_reference(args.reference, args.model, manifest["manifest_sha256"], args.tokens,
+                             initial_state=initial_state, job_id=reference_job_id)
     cases = fixed_batches(records, args.batch, args.workload)[:args.cases]
     loopfill = dict(indexed=args.loopfill_index == "indexed", nodes=args.loopfill_nodes,
                     topk=args.loopfill_topk, suffix_budget=args.loopfill_suffix_budget,
@@ -219,7 +263,8 @@ def main():
     frozen = ()
     frozen_sha = None
     if args.loopfill_frozen_reference is not None:
-        holdout = load_reference(args.loopfill_frozen_reference, args.model, manifest["manifest_sha256"], args.tokens)
+        holdout = load_reference(args.loopfill_frozen_reference, args.model, manifest["manifest_sha256"], args.tokens,
+                                 initial_state=initial_state)
         frozen = frozen_outputs(records, holdout)
         frozen_sha = hashlib.sha256(args.loopfill_frozen_reference.read_bytes()).hexdigest()
     if args.loopfill_history == "online" and len({prompt for prompt, _ in records.values()}) != len(records):
@@ -229,7 +274,7 @@ def main():
         return LoopFillHistory(args.loopfill_history, loopfill["indexed"], frozen)
 
     histories = [new_history() for _ in range(args.repeats)] if "loopfill" in args.methods else []
-    if any(len(records[key][0]) + args.tokens > 2048 for case in cases for key in case):
+    if any(len(records[key][0]) + args.tokens > context for case in cases for key in case):
         raise ValueError("Input exceeds the fixed benchmark context configuration")
 
     import torch
@@ -238,12 +283,34 @@ def main():
         raise ValueError("Pin a single GPU for each pair before running")
     max_rows = args.batch * max(49, args.loopfill_nodes + 1)  # CopyLoop needs at most 49 lanes per request.
     capacity = max(sum(len(records[key][0]) + args.tokens for key in case) for case in cases) + max_rows
-    if args.executor == "sglang_model_runner":
+    backend_manifest = coda_depths = None
+    if huginn:
+        from .sglang_huginn import TargetLogitAudit, load_sglang_huginn, verify_huginn_backend
+
+        backend_manifest = verify_huginn_backend(
+            args.huginn_backend_root, loopspec_commit=git_revision(UPSTREAM["loopspec"]),
+            copyloop_commit=git_revision(UPSTREAM["copyloop"]),
+        )
+        probe = Request("coda-capacity", (1,), args.tokens)
+        coda_depths = sorted({target_depth} | {d for method in args.methods
+                             for d in policy_for(method, args.draft, depth=target_depth)(probe).draft_depths})
+        sys.path.insert(0, str(args.huginn_backend_root.resolve()))
+        try:
+            executor = load_sglang_huginn(path, target_depth, capacity, max_rows,
+                                         coda_depths=coda_depths, context=context, seed=seed,
+                                         deterministic=args.deterministic)
+        finally:
+            sys.path.pop(0)
+        if args.audit_target_logits:
+            executor.audit = TargetLogitAudit()
+        backend = "shared_eager_sglang_model_runner"
+    elif args.executor == "sglang_model_runner":
         from .sglang_ouro import load_sglang_ouro
 
         sys.path.insert(0, str(UPSTREAM["loopspec"]))
         try:
-            executor = load_sglang_ouro(path, OURO_DEPTH, capacity, max_rows)
+            executor = load_sglang_ouro(path, OURO_DEPTH, capacity, max_rows,
+                                        deterministic=args.deterministic)
         finally:
             sys.path.pop(0)
         backend = "shared_eager_sglang_model_runner"
@@ -263,10 +330,15 @@ def main():
     all_pairs = []
     device = torch.cuda.get_device_properties(0)
     setup = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
-                 backend=backend, dtype="float16", workload=args.workload,
+                 backend=backend, dtype=dtype, workload=args.workload,
                  batch=args.batch, draft=args.draft, tokens=args.tokens, repeats=args.repeats,
-                 target_depth=OURO_DEPTH, loopfill=dict(**loopfill, draft_depths=(1, 2),
-                                                        history=args.loopfill_history, frozen_sha256=frozen_sha),
+                 target_depth=target_depth, coda_depths=coda_depths, seed=seed, context=context,
+                 audit_target_logits=args.audit_target_logits, deterministic=args.deterministic,
+                 initial_state=initial_state, backend_manifest_sha256=backend_manifest,
+                 reference_job_sha256=hashlib.sha256(reference_job_path.read_bytes()).hexdigest()
+                 if reference_job_path is not None else None,
+                 loopfill=dict(**loopfill, draft_depths=(4, 8) if huginn else (1, 2),
+                               history=args.loopfill_history, frozen_sha256=frozen_sha),
                  host=socket.gethostname(), gpu=device.name, gpu_uuid=str(getattr(device, "uuid", None)),
                  cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES"),
                  git_commit=git_revision(ROOT), reference_sha256=hashlib.sha256(args.reference.read_bytes()).hexdigest(),
@@ -279,12 +351,14 @@ def main():
         for method in args.methods:
             run_pair(runtime, reqs, targets, method, args.draft, 0, torch.cuda.synchronize,
                      torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
-                     loopfill=loopfill, history=new_history() if method == "loopfill" else None)
+                     loopfill=loopfill, history=new_history() if method == "loopfill" else None,
+                     target_depth=target_depth)
         for repeat in range(args.repeats):
             for method in args.methods:
                 record = run_pair(runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
                                   torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
-                                  loopfill=loopfill, history=histories[repeat] if method == "loopfill" else None)
+                                  loopfill=loopfill, history=histories[repeat] if method == "loopfill" else None,
+                                  target_depth=target_depth)
                 all_pairs.append(dict(samples=case, **record))
                 write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
                 print(method, case, repeat, "strict=" + str(record["strict_match"]), flush=True)

@@ -25,6 +25,7 @@ class _NodeState:
     parent: NodeKey | None
     hidden: torch.Tensor | None = None
     completed: int = 0
+    injected: torch.Tensor | None = None
 
 
 def _rotate_half(x):

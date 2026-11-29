@@ -21,6 +21,9 @@ class SharedBenchmarkTests(TestCase):
                              {"gsm8k:0": ((3, 2), (2, 3, 4))})
             with self.assertRaisesRegex(ValueError, "metadata differs"):
                 load_reference(path, "ouro-1.4b", "different", 3)
+            for constraints in ({"job_id": "other-job"}, {"initial_state": "wrong-bank"}):
+                with self.assertRaisesRegex(ValueError, "metadata differs"):
+                    load_reference(path, "ouro-1.4b", "manifest", 3, **constraints)
             with self.assertRaisesRegex(ValueError, "input or output is invalid"):
                 load_reference(path, "ouro-1.4b", "manifest", 5)
             path.write_text(json.dumps({**record, "input_ids": [2, 3]}) + "\n")
@@ -53,6 +56,8 @@ class SharedBenchmarkTests(TestCase):
             self.assertGreater(wfd["mixed_forwards"], 0)
             self.assertEqual(ar["peak_allocated_bytes"], 12345)
             self.assertEqual(record["first_shared_ar_difference"], [None, None])
+            self.assertTrue(record["shared_ar_match"])
+            self.assertEqual(record["both_arms_hf_match"], repeat == 0)
             self.assertEqual(record["strict_match"], repeat == 0)
             self.assertEqual(record["strict_batch_speedup"] is not None, repeat == 0)
             self.assertEqual(record["strict_decode_speedup"] is not None, repeat == 0)

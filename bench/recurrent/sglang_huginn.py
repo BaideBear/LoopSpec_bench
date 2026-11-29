@@ -1,0 +1,173 @@
+"""Huginn P/R/C on the shared SGLang arena with depth-local coda KV."""
+import hashlib
+from pathlib import Path
+
+import torch
+
+from bench.common import digest, read_json
+from bench.huginn_state import state_bank
+
+from .ouro import _readout_batch
+from .runtime import Readout
+from .sglang_compat import DecodeRow
+from .sglang_ouro import SGLangArena, load_recurrent_runner
+
+
+def verify_huginn_backend(root, *, loopspec_commit, copyloop_commit):
+    root = Path(root).resolve()
+    path = root / "benchmark_backend_manifest.json"
+    manifest = read_json(path)
+    actual = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in (root / "sglang_recurrent").rglob("*.py") if p.resolve().is_relative_to(root)}
+    if (manifest["method"] != "loopspec" or manifest["upstream_commit"] != loopspec_commit
+            or manifest["huginn_layers_from_copyloop_commit"] != copyloop_commit
+            or manifest["initial_state"] != "position_bank_fp32_truncated_then_cast"
+            or not actual or actual != manifest["files_sha256"]):
+        raise ValueError("Huginn backend differs from the pinned prepared LoopSpec backport")
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class TargetLogitAudit:
+    """Diagnostics only: associate target logits with the actual visible KV path."""
+
+    def begin(self):
+        self.tokens = {}
+        self.events = []
+
+    def write(self, slots, tokens):
+        self.tokens.update(zip(slots, tokens, strict=True))
+
+    def record(self, request_ids, paths, logits):
+        best = logits.argmax(dim=-1).tolist()
+        ids = logits.float().argsort(descending=True, stable=True)[:, :4]
+        candidates = ids.tolist()
+        values = logits.gather(1, ids).float().tolist()
+        for request, path, token, top_ids, top_values in zip(request_ids, paths, best, candidates, values, strict=True):
+            prefix = [self.tokens[slot] for slot in path]
+            self.events.append(dict(request_id=request, prefix_tokens=len(prefix), prefix_sha256=digest(prefix),
+                                    argmax=token, top=list(zip(top_ids, top_values, strict=True))))
+
+
+class SGLangHuginnExecutor(SGLangArena):
+    def __init__(self, runner, depth, capacity, max_rows, make_state, coda_depths, context, seed):
+        model = runner.model
+        if (model.spec.block_layout != "huginn_sandwich"
+                or not all(model.attention_layers.values())):
+            raise ValueError("Expected the Huginn sandwich model with attention in every role")
+        depths = sorted(set(coda_depths) | {depth})
+        if not 1 <= depths[0] <= depths[-1] == depth:
+            raise ValueError("Coda depths must be within the target recurrence")
+        super().__init__(runner, depth, capacity, max_rows, make_state, timelines=depth + 1 + len(depths))
+        self.coda_group = {d: depth + 1 + i for i, d in enumerate(depths)}
+        self.request_depths = {}
+        self.audit = None
+        parameter = next(model.parameters())
+        pre = model.pre_executor
+        # Match the archived HF AR's initial state without making it depend on
+        # lane order, rejections, concurrent admissions or warmup calls.
+        pre._bench_state_bank = state_bank(context, model.config.hidden_size, pre.init_std,
+                                           pre.embed_scale, seed, self.device, parameter.dtype)
+
+    def _prompt(self, prompts, prefixes, timeline):
+        offset = timeline * self.capacity
+        return self.bridge.full_prompt(prompts,
+                                       [self._phys([offset + slot for slot in prefix]) for prefix in prefixes])
+
+    def _row(self, lane, path, timeline=None):
+        if timeline is not None:
+            offset = timeline * self.capacity
+            path = [offset + slot % self.capacity for slot in path]
+        return DecodeRow(lane.key[0], lane.token, lane.position, self._phys(path))
+
+    @torch.inference_mode()
+    def prefill(self, batch):
+        prompts, prefixes = self._open_prompts(batch)
+        audit = getattr(self, "audit", None)
+        if audit is not None:
+            for prefix, prompt in zip(prefixes, prompts, strict=True):
+                audit.write(prefix, prompt)
+        buckets = {}
+        for i, p in enumerate(batch):
+            depths = frozenset((*p.draft_depths, self.depth))
+            if not depths <= self.coda_group.keys():
+                raise ValueError("Request uses an undeclared coda depth")
+            self.request_depths[p.request.request_id] = depths
+            for depth in depths:
+                buckets.setdefault(depth, []).append(i)
+
+        pre = self.bridge.prelude(batch=self._prompt(prompts, prefixes, self.depth))
+        hidden, injected = pre.hidden, pre.injected
+        starts = [0]
+        for prompt in prompts:
+            starts.append(starts[-1] + len(prompt))
+        for stage in range(self.depth):
+            core = self._prompt(prompts, prefixes, stage)
+            hidden = self.bridge.core_prefill(core, hidden, injected).hidden
+            depth = stage + 1
+            if depth in buckets:
+                selected = buckets[depth]
+                post = self._prompt([prompts[i] for i in selected], [prefixes[i] for i in selected],
+                                    self.coda_group[depth])
+                active = hidden if len(selected) == len(batch) else torch.cat(
+                    [hidden[starts[i]:starts[i + 1]] for i in selected]
+                )
+                logits = self.bridge.coda(active, batch=post)
+        if audit is not None:
+            audit.record([p.request.request_id for p in batch], prefixes, logits)
+        return {p.request.request_id: Readout(token)
+                for p, token in zip(batch, logits.argmax(dim=-1).tolist(), strict=True)}
+
+    @torch.inference_mode()
+    def advance(self, batch):
+        states, paths = self._decode_plan(batch)
+        audit = getattr(self, "audit", None)
+        if audit is not None:
+            audit.write([state.slot for state in states], [lane.token for lane in batch])
+        new = [i for i, state in enumerate(states) if state.hidden is None]
+        if new:
+            pre = self.bridge.prelude(rows=[self._row(batch[i], paths[i], self.depth) for i in new])
+            for i, hidden, injected in zip(new, pre.hidden, pre.injected, strict=True):
+                states[i].hidden, states[i].injected = hidden, injected
+        core = self.bridge.core([self._row(lane, path) for lane, path in zip(batch, paths, strict=True)],
+                                torch.stack([state.hidden for state in states]),
+                                torch.stack([state.injected for state in states]))
+        coda_indices, readout_indices = [], []
+        for i, (lane, state, hidden) in enumerate(zip(batch, states, core.hidden, strict=True)):
+            state.hidden = hidden
+            state.completed += 1
+            # Even without a requested readout, descendants at this depth
+            # need the parent's coda KV before that parent's slot is promoted.
+            if state.completed in self.request_depths[lane.key[0]]:
+                if lane.readout is not None:
+                    readout_indices.append(len(coda_indices))
+                coda_indices.append(i)
+            elif lane.readout is not None:
+                raise ValueError("Readout is missing its depth-local coda timeline")
+        if not coda_indices:
+            return {}
+        rows = [self._row(batch[i], paths[i], self.coda_group[states[i].completed]) for i in coda_indices]
+        hidden = core.hidden if len(coda_indices) == len(batch) else core.hidden.index_select(0, self._indices(coda_indices))
+        logits = self.bridge.coda(hidden, rows=rows)
+        if not readout_indices:
+            return {}
+        if len(readout_indices) != len(coda_indices):
+            logits = logits.index_select(0, self._indices(readout_indices))
+        selected = [coda_indices[i] for i in readout_indices]
+        if audit is not None:
+            final = [i for i, row in enumerate(selected) if batch[row].readout == "target"]
+            audit.record([batch[selected[i]].key[0] for i in final],
+                         [[slot % self.capacity for slot in paths[selected[i]]] for i in final],
+                         logits.index_select(0, self._indices(final)))
+        return _readout_batch(logits, [batch[i] for i in selected])
+
+    def close(self, request_id):
+        super().close(request_id)
+        self.request_depths.pop(request_id, None)
+
+
+def load_sglang_huginn(path, depth, capacity, max_rows, *, coda_depths, context, seed, deterministic=False):
+    count = depth + 1 + len(set(coda_depths) | {depth})
+    runner, make_state = load_recurrent_runner(path, count * capacity, max_rows,
+                                              dtype="bfloat16", context=context, seed=seed,
+                                              deterministic=deterministic)
+    return SGLangHuginnExecutor(runner, depth, capacity, max_rows, make_state, coda_depths, context, seed)

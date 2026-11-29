@@ -8,17 +8,15 @@ from .runtime import Readout
 from .sglang_compat import DecodeRow, SGLangRecurrentDecode
 
 
-class SGLangOuroExecutor(OuroExecutor):
-    """Reuse the reference arena's logical ownership with native P/R/C forwards."""
+class SGLangArena(OuroExecutor):
+    """Map the reference planner's logical slots onto worker-leased SGLang slots."""
 
-    def __init__(self, runner, depth, capacity, max_rows, make_state):
+    def __init__(self, runner, depth, capacity, max_rows, make_state, *, timelines):
         from sglang.srt.managers.schedule_batch import Req
         from sglang.srt.sampling.sampling_params import SamplingParams
 
         self.model = runner.model
-        if self.model.spec.family != "ouro" or any(self.model.attention_layers[r] for r in ("pre", "post")):
-            raise ValueError("Expected LoopSpec's Ouro model with attention-free pre and post")
-        if depth < 1 or capacity < 1 or max_rows < 1:
+        if depth < 1 or capacity < 1 or max_rows < 1 or timelines < depth:
             raise ValueError("Depth and arena bounds must be positive")
         self.device = torch.device(runner.device)
         self.depth, self.capacity = depth, capacity
@@ -33,7 +31,7 @@ class SGLangOuroExecutor(OuroExecutor):
             raise ValueError("SGLang request pool is too small for the worker's mapping lease")
         try:
             self.bridge = SGLangRecurrentDecode(runner, mapping_rows)
-            physical = runner.token_to_kv_pool_allocator.alloc(depth * capacity)
+            physical = runner.token_to_kv_pool_allocator.alloc(timelines * capacity)
             if physical is None:
                 raise ValueError("SGLang KV pool is too small for the worker's recurrent arena")
         except BaseException:
@@ -45,10 +43,9 @@ class SGLangOuroExecutor(OuroExecutor):
     def _phys(self, logical_path):
         return tuple(self._slot_ids[slot] for slot in logical_path)
 
-    @torch.inference_mode()
-    def prefill(self, batch):
+    def _open_prompts(self, batch):
         if any(p.total_depth != self.depth for p in batch):
-            raise ValueError("Ouro requires the same target depth for all requests")
+            raise ValueError("The runner requires the same target depth for all requests")
         prompts, prefixes = [], []
         for p in batch:
             request = p.request
@@ -58,6 +55,21 @@ class SGLangOuroExecutor(OuroExecutor):
             self.sequences[request.request_id] = _Sequence(prefix)
             prompts.append(request.prompt)
             prefixes.append(prefix)
+        return prompts, prefixes
+
+
+class SGLangOuroExecutor(SGLangArena):
+    """Ouro uses attention-free prelude and readout."""
+
+    def __init__(self, runner, depth, capacity, max_rows, make_state):
+        model = runner.model
+        if model.spec.family != "ouro" or any(model.attention_layers[r] for r in ("pre", "post")):
+            raise ValueError("Expected LoopSpec's Ouro model with attention-free pre and post")
+        super().__init__(runner, depth, capacity, max_rows, make_state, timelines=depth)
+
+    @torch.inference_mode()
+    def prefill(self, batch):
+        prompts, prefixes = self._open_prompts(batch)
         hidden = None
         for stage in range(self.depth):
             start = stage * self.capacity
@@ -97,7 +109,7 @@ class SGLangOuroExecutor(OuroExecutor):
         return _readout_batch(self.bridge.readout(state, post), lanes)
 
 
-def load_sglang_ouro(path, depth, capacity, max_rows):
+def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048, deterministic=False):
     """Initialize a dedicated, single-GPU LoopSpec ModelRunner without HTTP."""
     from sglang import bench_one_batch
     from sglang.srt.server_args import PortArgs, ServerArgs
@@ -109,12 +121,19 @@ def load_sglang_ouro(path, depth, capacity, max_rows):
     register_recurrent_models()
     args = ServerArgs(
         model_path=str(path), tokenizer_path=str(path), model_config_parser=parser,
-        trust_remote_code=True, dtype="float16", model_impl="sglang",
-        attention_backend="triton", page_size=1, context_length=2048,
+        trust_remote_code=True, dtype=dtype, model_impl="sglang",
+        attention_backend="triton", page_size=1, context_length=context,
+        enable_deterministic_inference=deterministic,
         disable_cuda_graph=True, disable_overlap_schedule=True, disable_radix_cache=True, chunked_prefill_size=-1,
-        max_running_requests=max_rows, max_total_tokens=max(4096, depth * capacity),
+        max_running_requests=max_rows, max_total_tokens=max(4096, slots), random_seed=seed,
     )
     loaded, _ = bench_one_batch.load_model(args, PortArgs.init_new(args), gpu_id=0, tp_rank=0)
     runner = loaded.torch_runner
     _install_eager_recurrent_state_bridge(runner)
-    return SGLangOuroExecutor(runner, depth, capacity, max_rows, RecurrentState)
+    return runner, RecurrentState
+
+
+def load_sglang_ouro(path, depth, capacity, max_rows, *, deterministic=False):
+    runner, make_state = load_recurrent_runner(path, depth * capacity, max_rows,
+                                               dtype="float16", deterministic=deterministic)
+    return SGLangOuroExecutor(runner, depth, capacity, max_rows, make_state)

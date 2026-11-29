@@ -92,8 +92,11 @@ class SGLangRecurrentDecode:
         return self._core(batch, hidden, injected)
 
     def _core(self, batch, hidden, injected):
+        return self._forward("recurrent", batch, hidden, injected)
+
+    def _forward(self, role, batch, hidden=None, injected=None):
         # The LoopSpec eager state bridge preserves these role-specific fields.
-        batch.recurrent_role = "recurrent"
+        batch.recurrent_role = role
         batch.hidden_states = hidden
         batch.injected = injected
         return self.runner.forward(batch).logits_output
@@ -134,10 +137,23 @@ class SGLangRecurrentDecode:
         )
 
     @torch.inference_mode()
-    def core_prefill(self, batch, hidden):
+    def core_prefill(self, batch, hidden, injected=None):
         if batch.forward_mode != self.extend_mode or hidden.shape[0] != batch.extend_num_tokens:
             raise ValueError("Expected packed prompt state for a complete EXTEND")
-        return self._core(batch, hidden, None)
+        return self._core(batch, hidden, injected)
+
+    @torch.inference_mode()
+    def prelude(self, *, rows=None, batch=None):
+        if (rows is None) == (batch is None):
+            raise ValueError("Specify one prelude input")
+        return self._forward("pre", self._stage(rows) if batch is None else batch)
+
+    @torch.inference_mode()
+    def coda(self, hidden, *, rows=None, batch=None):
+        if (rows is None) == (batch is None):
+            raise ValueError("Specify one coda input")
+        result = self._forward("post", self._stage(rows) if batch is None else batch, hidden)
+        return result.next_token_logits
 
     @torch.inference_mode()
     def readout(self, state, batch):
