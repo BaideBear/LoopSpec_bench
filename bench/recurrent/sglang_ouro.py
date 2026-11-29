@@ -94,7 +94,7 @@ class SGLangOuroExecutor(SGLangArena):
         hidden = torch.stack([state.hidden for state in states])
         rows = [DecodeRow(lane.key[0], lane.token, lane.position, self._phys(path))
                 for lane, path in zip(batch, paths, strict=True)]
-        result = self.bridge.core(rows, hidden)
+        result = self.bridge.core_lanes(batch, rows, hidden)
         for state, row in zip(states, result.hidden, strict=True):
             state.hidden = row
             state.completed += 1

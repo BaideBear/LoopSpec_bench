@@ -129,6 +129,17 @@ class SharedBenchmarkTests(TestCase):
             run_pair(runtime, requests, [()] * 3, "wavefront", 1, 0,
                      lambda: None, lambda: 0, lambda: None, require_full_batch=True)
 
+    def test_packloop_diagnostic_keeps_raw_timing_but_never_reports_speedup(self):
+        req = Request("a", (3, 6), 12)
+        runtime = Runtime(OracleExecutor(lambda p, _: Readout((p[-1] + 1) % 7)), 1, 32)
+        for method in ("packloop_fixed_packed", "packloop_fixed_split"):
+            result = run_pair(runtime, [req], [tuple(i % 7 for i in range(12))], method, 1, 0,
+                              lambda: None, lambda: 0, lambda: None)
+            self.assertTrue(result["strict_match"])
+            self.assertGreater(result["arms"][method]["batch_seconds"], 0)
+            self.assertIsNone(result["strict_batch_speedup"])
+            self.assertIsNone(result["strict_decode_speedup"])
+
     def test_frozen_history_rejects_id_and_prompt_leaks(self):
         test = {"test": ((1, 2), (3,))}
         for train in ({"test": ((3,), (4,))}, {"other": ((1, 2), (7,))}):

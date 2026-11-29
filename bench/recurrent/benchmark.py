@@ -16,6 +16,7 @@ from .matrix import (
     CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, historical_records, independent_batches,
     load_reference, sha256_file, verify_expanded_inputs, verify_reference_job,
 )
+from .packloop import PackLoopFixed
 from .policies import GreedyPipeline, LoopFill
 from .runtime import Request, Runtime
 from .suffix import SuffixIndex
@@ -85,10 +86,15 @@ def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
         "copyloop": lambda r: CopyLoop(r, depth, draft),
         "loopcache1": lambda r: LoopCacheDynamic(r, depth, draft, margin=None if huginn else 0.125),
         "loopfill": lambda r: LoopFill(r, depth, fill_depths, **(loopfill or {})),
+        "packloop_fixed_packed": lambda r: PackLoopFixed(r, depth, 8 if huginn else 1, screen_all=not huginn),
+        "packloop_fixed_split": lambda r: PackLoopFixed(r, depth, 8 if huginn else 1, packed=False,
+                                                        screen_all=not huginn),
     }[method]
 
 
-METHODS = ("wavefront", "loopspec", "copyloop", "loopcache1", "loopfill", "loopspec_dual")
+DEFAULT_METHODS = ("wavefront", "loopspec", "copyloop", "loopcache1", "loopfill")
+PACKLOOP_DIAGNOSTICS = ("packloop_fixed_packed", "packloop_fixed_split")
+METHODS = (*DEFAULT_METHODS, "loopspec_dual", *PACKLOOP_DIAGNOSTICS)
 
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
@@ -149,14 +155,14 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                    for packet in packets.values() for r in packet["requests"])
     exact = shared_exact and hf_exact
     ar, spec = packets["ar"], packets[method]
+    publish_speedup = method not in PACKLOOP_DIAGNOSTICS and audit is None and exact
     return dict(method=method, repeat=repeat, order=order, arms=packets, strict_match=exact,
                 shared_ar_match=shared_exact, both_arms_hf_match=hf_exact,
                 history_before=history_before, history_after=history.fingerprint() if history is not None else None,
                 strict_decode_speedup=ar["decode_seconds"] / spec["decode_seconds"]
-                if audit is None and exact and min(ar["decode_seconds"], spec["decode_seconds"]) > 0 else None,
+                if publish_speedup and min(ar["decode_seconds"], spec["decode_seconds"]) > 0 else None,
                 first_shared_ar_difference=first_ar, strict_batch_speedup=(
-                    ar["batch_seconds"] / spec["batch_seconds"] if audit is None and exact else None
-                ))
+                    ar["batch_seconds"] / spec["batch_seconds"] if publish_speedup else None))
 
 
 def main():
@@ -218,7 +224,9 @@ def main():
         if args.reference is None or args.workload == "independent":
             parser.error("Use --reference for standalone runs or --a800-assets for the independent matrix")
         if args.methods is None:
-            args.methods = METHODS[:-1]
+            args.methods = DEFAULT_METHODS
+    if any(method in PACKLOOP_DIAGNOSTICS for method in args.methods) and args.executor != "sglang_model_runner":
+        parser.error("PackLoop diagnostics require the SGLang ModelRunner")
     if huginn and args.executor != "sglang_model_runner":
         parser.error("Huginn requires --executor sglang_model_runner")
     if args.audit_target_logits and not huginn:

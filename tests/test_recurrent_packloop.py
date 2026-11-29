@@ -1,0 +1,124 @@
+"""PackLoop schedule, rejection, and packed/split equivalence."""
+from collections import Counter
+from dataclasses import replace
+import os
+from pathlib import Path
+from random import Random
+import sys
+from unittest import TestCase, skipUnless
+from unittest.mock import patch
+
+from bench.common import UPSTREAM
+from bench.recurrent.packloop import PackLoopFixed
+from bench.recurrent.policies import GreedyPipeline
+from bench.recurrent.runtime import Lane, Prefill, Readout, Request, Runtime
+from test_recurrent_runtime import OracleExecutor
+
+
+class PackLoopTests(TestCase):
+    def test_continuation_packs_real_multi_position_blocks_for_two_requests(self):
+        requests = [Request("a", (2, 3, 4, 0, 1, 2, 3, 4, 0), 31),
+                    Request("b", (3, 4, 0, 1, 2, 3, 4), 21)]
+
+        def predict(prefix, _):
+            return Readout((prefix[-1] + 1) % 5)
+
+        traces = []
+        for packed in (True, False):
+            executor = OracleExecutor(predict)
+            result = Runtime(executor, len(requests), 64).run(
+                requests, lambda r: PackLoopFixed(r, 4, 1, packed=packed))
+            for r in requests:
+                self.assertEqual(result.requests[r.request_id].tokens,
+                                 tuple((r.prompt[-1] + n + 1) % 5 for n in range(r.max_new_tokens)))
+            self.assertEqual(result.max_forward_requests, 2)
+            self.assertFalse(executor.prompts or executor.nodes)
+            self.assertTrue(any(
+                set(k[0] for k, n in widths.items() if n > 1) == {"a", "b"}
+                for widths in (Counter((lane.key[0], lane.loop) for lane in batch)
+                               for batch in executor.batches)
+            ))
+            self.assertTrue(any(
+                loop >= 1 and count >= 3
+                for batch in executor.batches
+                for (_, loop), count in Counter((lane.key[0], lane.loop) for lane in batch).items()
+            ))
+            self.assertTrue(all(lane.pack is packed for batch in executor.batches for lane in batch))
+            traces.append(([[replace(lane, pack=False) for lane in b] for b in executor.batches],
+                           executor.commits, executor.discarded))
+        self.assertEqual(*traces)
+
+    def test_rejections_eos_and_tail_drain_against_independent_ar(self):
+        rng = Random(209)
+        for case in range(40):
+            depth = rng.randrange(2, 9)
+            draft = rng.randrange(1, depth)
+            width = rng.randrange(1, 9)
+            cadence = rng.randrange(1, 9)
+            requests = [Request(f"{case}:{i}", tuple(rng.randrange(11) for _ in range(3 + i)),
+                                rng.randrange(1, 25), frozenset({i}) if i else frozenset())
+                        for i in range(3)]
+
+            def predict(prefix, kind):
+                token = (sum(prefix) + prefix[-1] + len(prefix)) % 11
+                return Readout((token + (kind != "target" and sum(prefix) % 3 == 0)) % 11)
+
+            executor = OracleExecutor(predict)
+            result = Runtime(executor, 3, 200).run(
+                requests, lambda r: PackLoopFixed(r, depth, draft, width=width, cadence=cadence,
+                                                  screen_all=(case % 2 == 0)))
+            for r in requests:
+                expected = Runtime(OracleExecutor(predict), 1, 1).run([r], lambda r: GreedyPipeline(r, depth))
+                with self.subTest(case=case, request=r.request_id):
+                    actual, ar = result.requests[r.request_id], expected.requests[r.request_id]
+                    self.assertEqual((actual.tokens, actual.stop), (ar.tokens, ar.stop))
+            self.assertFalse(executor.prompts or executor.nodes)
+
+
+@skipUnless(os.environ.get("RECURRENT_PACKLOOP_OURO"), "Set RECURRENT_PACKLOOP_OURO for the SGLang CUDA test")
+class PackLoopOuroTests(TestCase):
+    def test_same_cells_use_fewer_prefix_indices_and_keep_all_logits(self):
+        import torch
+
+        from bench.recurrent.sglang_ouro import load_sglang_ouro
+
+        self.assertEqual(torch.cuda.device_count(), 1)
+        sys.path.insert(0, os.environ.get("RECURRENT_LOOPSPEC_REPO", str(UPSTREAM["loopspec"])))
+        try:
+            executor = load_sglang_ouro(Path(os.environ["RECURRENT_PACKLOOP_OURO"]), 4, 96, 24)
+        finally:
+            sys.path.pop(0)
+        reqs = (Request("a", (101, 202, 303, 404), 12), Request("b", (505, 606), 12))
+        logits, metadata = {}, {}
+        for packed in (False, True):
+            executor.prefill(tuple(Prefill(r, 4, (1, 2)) for r in reqs))
+            logits[packed], metadata[packed] = [], []
+            for loop in range(2):
+                cells = tuple(Lane((r.request_id, i), (r.request_id, i - 1) if i else None,
+                                   len(r.prompt) + i, 700 + i, loop, "draft", topk=0, pack=packed)
+                              for r, width in zip(reqs, (3, 2), strict=True) for i in range(width))
+                with patch("bench.recurrent.sglang_ouro._readout_batch", wraps=_save_logits(logits[packed])):
+                    result = executor.advance(cells)
+                self.assertEqual(result.keys(), {lane.key for lane in cells})
+                attn = executor.bridge.runner.attn_backend.forward_metadata
+                metadata[packed].append((attn.kv_indices.numel(),
+                                         attn.qo_indptr.tolist() if attn.qo_indptr is not None else None))
+            for r in reqs:
+                executor.close(r.request_id)
+        self.assertEqual(metadata[False], [(25, None)] * 2)
+        self.assertEqual(metadata[True], [(6, [0, 3, 5])] * 2)
+        for split, packed in zip(logits[False], logits[True], strict=True):
+            self.assertEqual(split.shape[0], 5)
+            torch.testing.assert_close(packed, split, rtol=8e-3, atol=0.12)
+            self.assertTrue(torch.equal(packed.argmax(dim=-1), split.argmax(dim=-1)))
+        self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+
+
+def _save_logits(destination):
+    from bench.recurrent.ouro import _readout_batch
+
+    def save(logits, lanes):
+        destination.append(logits.float().cpu())
+        return _readout_batch(logits, lanes)
+
+    return save

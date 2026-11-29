@@ -1,6 +1,6 @@
 """Batched recurrent decode bridge for LoopSpec's SGLang ModelRunner."""
 from dataclasses import dataclass
-from itertools import accumulate, chain
+from itertools import accumulate, chain, groupby
 
 import torch
 
@@ -11,6 +11,37 @@ class DecodeRow:
     token: int
     position: int
     kv_path: tuple[int, ...]  # Full visible path; the last slot is this row's write.
+
+
+@dataclass(frozen=True)
+class PackedRow:
+    tokens: tuple[int, ...]
+    prefix: tuple[int, ...]
+    writes: tuple[int, ...]
+
+
+def pack_causal_lanes(lanes, rows):
+    """One causal chain per request/loop; preserve the caller's cell order."""
+    seen = set()
+    packed = []
+    for key, group in groupby(zip(lanes, rows, strict=True), lambda pair: (pair[0].key[0], pair[0].loop)):
+        if key in seen:
+            raise ValueError("Each packed request/loop must be one contiguous group")
+        seen.add(key)
+        members = tuple(group)
+        tokens, writes = [], []
+        prev_lane = prev = None
+        for lane, row in members:
+            if (row.request_id != lane.key[0] or row.position != lane.position or row.token != lane.token
+                    or len(row.kv_path) != row.position + 1 or not row.kv_path):
+                raise ValueError("Packed cell does not match its causal path")
+            if prev is not None and (lane.parent != prev_lane.key or row.kv_path[:-1] != prev.kv_path):
+                raise ValueError("Packed cells must extend their predecessor, not branch")
+            tokens.append(row.token)
+            writes.append(row.kv_path[-1])
+            prev_lane, prev = lane, row
+        packed.append(PackedRow(tuple(tokens), members[0][1].kv_path[:-1], tuple(writes)))
+    return packed
 
 
 class SGLangRecurrentDecode:
@@ -103,43 +134,71 @@ class SGLangRecurrentDecode:
 
     def full_prompt(self, prompts, write_paths):
         """Pack an eager EXTEND with empty prefixes, one row per prompt."""
-        if not 0 < len(prompts) <= self.row_ids.numel() or len(prompts) != len(write_paths):
-            raise ValueError("Prompt batch exceeds the mapping lease or mismatches KV rows")
-        lengths = [len(prompt) for prompt in prompts]
-        if min(lengths) < 1 or max(lengths) > self.mapping.shape[1] or any(
-            len(path) != length for path, length in zip(write_paths, lengths, strict=True)
-        ):
-            raise ValueError("Prompt lengths must match valid empty-prefix EXTEND paths")
+        return self._stage_extend([PackedRow(tokens, (), path)
+                                   for tokens, path in zip(prompts, write_paths, strict=True)])
+
+    def _stage_extend(self, rows):
+        if not 0 < len(rows) <= self.row_ids.numel():
+            raise ValueError("EXTEND rows exceed the mapping lease")
+        lengths, prefixes = [len(row.tokens) for row in rows], [len(row.prefix) for row in rows]
+        seq = [prefix + length for prefix, length in zip(prefixes, lengths, strict=True)]
+        if (not min(lengths) or max(seq) > self.mapping.shape[1]
+                or any(len(row.writes) != length for row, length in zip(rows, lengths, strict=True))):
+            raise ValueError("Query lengths must match valid causal EXTEND paths")
         total = sum(lengths)
-        writes = list(chain.from_iterable(write_paths))
+        writes = list(chain.from_iterable(row.writes for row in rows))
         if min(writes) < 1 or max(writes) > self.kv_capacity or len(set(writes)) != total:
             raise ValueError("Invalid or aliased EXTEND write locations")
+        live = self.row_ids[:len(rows)]
+        prefix_width = max(prefixes)
+        if prefix_width:
+            targets = set(writes)
+            for row in rows:
+                if any(slot in targets or not 1 <= slot <= self.kv_capacity for slot in row.prefix):
+                    raise ValueError("EXTEND prefix must read only initialized, non-destination slots")
+            padded = [row.prefix + (0,) * (prefix_width - len(row.prefix)) for row in rows]
+            self.mapping[live, :prefix_width] = torch.tensor(
+                padded, device=self.mapping.device, dtype=self.mapping.dtype)
         tensors = torch.tensor(
-            [list(chain.from_iterable(prompts)), list(chain.from_iterable(map(range, lengths))), writes],
+            [list(chain.from_iterable(row.tokens for row in rows)),
+             list(chain.from_iterable(range(start, end) for start, end in zip(prefixes, seq, strict=True))),
+             writes],
             device=self.mapping.device, dtype=torch.int64,
         )
         small = torch.tensor(
-            [lengths, [0] * len(lengths), list(accumulate(lengths, initial=0))[:-1]],
+            [seq, lengths, prefixes, list(accumulate(lengths, initial=0))[:-1]],
             dtype=torch.int32, device=self.mapping.device,
         )
         input_ids, positions, writes = tensors.unbind()
-        seq_lens, zeros, starts = small.unbind()
+        seq_lens, extend_lens, prefix_lens, starts = small.unbind()
         return self.batch_type(
-            forward_mode=self.extend_mode, global_forward_mode=self.extend_mode, batch_size=len(lengths),
+            forward_mode=self.extend_mode, global_forward_mode=self.extend_mode, batch_size=len(rows),
             input_ids=input_ids, positions=positions, out_cache_loc=writes,
-            req_pool_indices=self.row_ids[:len(lengths)], seq_lens=seq_lens, orig_seq_lens=seq_lens,
-            seq_lens_sum=total, seq_lens_cpu=torch.tensor(lengths, dtype=torch.int32),
+            req_pool_indices=live, seq_lens=seq_lens, orig_seq_lens=seq_lens,
+            seq_lens_sum=sum(seq), seq_lens_cpu=torch.tensor(seq, dtype=torch.int32),
             capture_hidden_mode=self.capture_mode, spec_algorithm=self.spec_algorithm,
             is_extend_in_batch=True, all_extend_in_batch=True,
-            extend_num_tokens=total, extend_seq_lens=seq_lens, extend_prefix_lens=zeros,
+            extend_num_tokens=total, extend_seq_lens=extend_lens, extend_prefix_lens=prefix_lens,
             extend_start_loc=starts, extend_seq_lens_cpu=lengths,
-            extend_prefix_lens_cpu=[0] * len(lengths), extend_logprob_start_lens_cpu=[0] * len(lengths),
+            extend_prefix_lens_cpu=prefixes, extend_logprob_start_lens_cpu=[0] * len(rows),
         )
+
+    @torch.inference_mode()
+    def core_lanes(self, lanes, rows, hidden, injected=None):
+        if not any(lane.pack for lane in lanes):
+            return self.core(rows, hidden, injected)
+        if not all(lane.pack for lane in lanes):
+            raise ValueError("Mixed packed/unpacked lane policies are unsupported")
+        return self.core_prefill(self._stage_extend(pack_causal_lanes(lanes, rows)), hidden, injected)
 
     @torch.inference_mode()
     def core_prefill(self, batch, hidden, injected=None):
         if batch.forward_mode != self.extend_mode or hidden.shape[0] != batch.extend_num_tokens:
-            raise ValueError("Expected packed prompt state for a complete EXTEND")
+            raise ValueError("Expected one hidden state per EXTEND cell")
+        if hidden.ndim != 2 or hidden.device != self.mapping.device:
+            raise ValueError("EXTEND hidden states must be on the runner device")
+        if injected is not None and (injected.shape != hidden.shape or injected.device != hidden.device):
+            raise ValueError("Injected rows must match hidden rows")
         return self._core(batch, hidden, injected)
 
     @torch.inference_mode()

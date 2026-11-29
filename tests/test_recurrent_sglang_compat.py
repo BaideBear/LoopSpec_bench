@@ -74,6 +74,47 @@ class SGLangCompatTests(TestCase):
         with self.assertRaisesRegex(ValueError, "aliased EXTEND"):
             self.bridge.full_prompt(((1, 2), (8,)), ((31, 32), (31,)))
 
+    def test_causal_extend_keeps_the_cell_order_and_reads_one_prefix_per_row(self):
+        from bench.recurrent.runtime import Lane
+
+        a0 = Lane(("a", 1), ("a", 0), 2, 13, 1, pack=True)
+        a1 = Lane(("a", 2), a0.key, 3, 18, 1, pack=True)
+        a2 = Lane(("a", 3), a1.key, 4, 31, 0, pack=True)
+        b0 = Lane(("b", 1), ("b", 0), 1, 29, 1, pack=True)
+        rows = (
+            self.row("a", 13, 2, (1, 2, 8)),
+            self.row("a", 18, 3, (1, 2, 8, 26)),
+            self.row("a", 31, 4, (3, 4, 5, 6, 28)),
+            self.row("b", 29, 1, (11, 31)),
+        )
+        hidden = torch.arange(16).view(4, 4)
+        self.assertIs(self.bridge.core_lanes((a0, a1, a2, b0), rows, hidden)[0], hidden)
+        batch, = self.calls
+        self.assertEqual(batch.forward_mode, self.bridge.extend_mode)
+        self.assertEqual(batch.batch_size, 3)
+        self.assertEqual(batch.extend_num_tokens, 4)
+        self.assertEqual(batch.positions.tolist(), [2, 3, 4, 1])
+        self.assertEqual(batch.out_cache_loc.tolist(), [8, 26, 28, 31])
+        self.assertEqual(batch.extend_start_loc.tolist(), [0, 2, 3])
+        self.assertEqual(batch.seq_lens_cpu.tolist(), [4, 5, 2])
+        self.assertEqual(batch.extend_seq_lens_cpu, [2, 1, 1])
+        self.assertEqual(batch.extend_prefix_lens_cpu, [2, 4, 1])
+        self.assertEqual(self.mapping[[2, 5, 6], :4].tolist(), [[1, 2, 0, 0], [3, 4, 5, 6], [11, 0, 0, 0]])
+
+    def test_packed_path_rejects_branch_or_prefix_overlap_in_same_forward(self):
+        from bench.recurrent.runtime import Lane
+
+        a = Lane(("a", 0), None, 1, 13, 1, pack=True)
+        branch = Lane(("a", 1), None, 1, 14, 1, pack=True)
+        b = Lane(("b", 0), ("b", 1), 2, 29, 1, pack=True)
+        row = self.row("a", 13, 1, (1, 8))
+        with self.assertRaisesRegex(ValueError, "not branch"):
+            self.bridge.core_lanes((a, branch), (row, self.row("a", 14, 1, (1, 19))), torch.zeros((2, 4)))
+        with self.assertRaisesRegex(ValueError, "non-destination slots"):
+            self.bridge.core_lanes((a, b), (row, self.row("b", 29, 2, (11, 8, 14))), torch.zeros((2, 4)))
+        self.assertFalse(self.calls)
+        self.assertTrue(torch.all(self.mapping == -1))
+
     def test_rejects_duplicate_writes_and_cross_request_or_branch_reads(self):
         a = self.row("a", 13, 1, (1, 8))
         for b, error in (

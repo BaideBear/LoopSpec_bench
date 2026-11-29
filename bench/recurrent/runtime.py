@@ -44,6 +44,7 @@ class Lane:
     # receive one-iteration lanes; readout is attached only to the final one.
     iterations: int = 1
     compare_token: int | None = None
+    pack: bool = False
 
 
 @dataclass(frozen=True)

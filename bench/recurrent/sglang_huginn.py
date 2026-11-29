@@ -128,9 +128,11 @@ class SGLangHuginnExecutor(SGLangArena):
             pre = self.bridge.prelude(rows=[self._row(batch[i], paths[i], self.depth) for i in new])
             for i, hidden, injected in zip(new, pre.hidden, pre.injected, strict=True):
                 states[i].hidden, states[i].injected = hidden, injected
-        core = self.bridge.core([self._row(lane, path) for lane, path in zip(batch, paths, strict=True)],
-                                torch.stack([state.hidden for state in states]),
-                                torch.stack([state.injected for state in states]))
+        core = self.bridge.core_lanes(
+            batch, [self._row(lane, path) for lane, path in zip(batch, paths, strict=True)],
+            torch.stack([state.hidden for state in states]),
+            torch.stack([state.injected for state in states]),
+        )
         coda_indices, readout_indices = [], []
         for i, (lane, state, hidden) in enumerate(zip(batch, states, core.hidden, strict=True)):
             state.hidden = hidden

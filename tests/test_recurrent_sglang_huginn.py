@@ -53,7 +53,7 @@ class _RecordingBridge:
         self.test.assertTrue(torch.equal(hidden % 10, injected % 10))
         return SimpleNamespace(hidden=hidden + 10)
 
-    def core(self, rows, hidden, injected):
+    def core_lanes(self, lanes, rows, hidden, injected):
         self._decode("recurrent", rows)
         self.test.assertTrue(torch.equal(hidden % 10, injected % 10))
         return SimpleNamespace(hidden=hidden + 10)
