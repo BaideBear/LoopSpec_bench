@@ -52,16 +52,23 @@ class TargetLogitAudit:
 
 
 class SGLangHuginnExecutor(SGLangArena):
+    prelude_timeline = 0
+
     def __init__(self, runner, depth, capacity, max_rows, make_state, coda_depths, context, seed):
         model = runner.model
         if (model.spec.block_layout != "huginn_sandwich"
                 or not all(model.attention_layers.values())):
             raise ValueError("Expected the Huginn sandwich model with attention in every role")
+        layer_ids = [layer.layer_id for layers in model.attention_layers.values() for layer in layers]
+        if len(layer_ids) != len(set(layer_ids)):
+            raise ValueError("Huginn KV timelines require disjoint physical layers for each role")
         depths = sorted(set(coda_depths) | {depth})
         if not 1 <= depths[0] <= depths[-1] == depth:
             raise ValueError("Coda depths must be within the target recurrence")
-        super().__init__(runner, depth, capacity, max_rows, make_state, timelines=depth + 1 + len(depths))
-        self.coda_group = {d: depth + 1 + i for i, d in enumerate(depths)}
+        # Slot IDs address each physical layer independently. Alternate codas
+        # must be distinct from one another, but can reuse recurrent addresses.
+        super().__init__(runner, depth, capacity, max_rows, make_state, timelines=depth)
+        self.coda_group = {d: i for i, d in enumerate(depths)}
         self.request_coda_groups = {}
         self.audit = None
         parameter = next(model.parameters())
@@ -105,7 +112,7 @@ class SGLangHuginnExecutor(SGLangArena):
             for depth in stored:
                 buckets.setdefault(depth, []).append(i)
 
-        pre = self.bridge.prelude(batch=self._prompt(prompts, prefixes, self.depth, offsets))
+        pre = self.bridge.prelude(batch=self._prompt(prompts, prefixes, self.prelude_timeline, offsets))
         hidden, injected = pre.hidden, pre.injected
         starts = [0]
         for prompt in prompts:
@@ -140,7 +147,7 @@ class SGLangHuginnExecutor(SGLangArena):
             timer.begin()
         new = [i for i, state in enumerate(states) if state.hidden is None]
         if new:
-            pre = self.bridge.prelude(rows=[self._row(batch[i], paths[i], self.depth) for i in new])
+            pre = self.bridge.prelude(rows=[self._row(batch[i], paths[i], self.prelude_timeline) for i in new])
             for i, hidden, injected in zip(new, pre.hidden, pre.injected, strict=True):
                 states[i].hidden, states[i].injected = hidden, injected
         core = self.bridge.core_lanes(
@@ -189,9 +196,9 @@ class SGLangHuginnExecutor(SGLangArena):
         self.request_coda_groups.pop(request_id, None)
 
 
-def load_sglang_huginn(path, depth, capacity, max_rows, *, coda_depths, context, seed, deterministic=False):
-    count = depth + 1 + len(set(coda_depths) | {depth})
-    runner, make_state = load_recurrent_runner(path, count * capacity, max_rows,
+def load_sglang_huginn(path, depth, capacity, max_rows, *, coda_depths, context, seed, deterministic=False,
+                       mem_fraction_static=None):
+    runner, make_state = load_recurrent_runner(path, depth * capacity, max_rows,
                                               dtype="bfloat16", context=context, seed=seed,
-                                              deterministic=deterministic)
+                                              deterministic=deterministic, mem_fraction_static=mem_fraction_static)
     return SGLangHuginnExecutor(runner, depth, capacity, max_rows, make_state, coda_depths, context, seed)

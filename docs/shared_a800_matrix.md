@@ -21,7 +21,7 @@ LoopCache M2/M3 和校准后的 PackLoop packed/split 已接入同一配对入�
 
 - 唯一性能分母是共享 SGLang `ModelRunner` 上同模型、同精度、同输入、同 `B`、同预算、同后端和同物理 GPU 的全深度 `ar`。每个方法在同一进程内与该实现交替计时，保留每次 AR 原始时间；不从历史报告抄一个分母，也不把独立 HF 参考的耗时作为分母。
 - 两臂都要和独立 HF AR 的固定长度 token 对齐，且两臂也要互相对齐。若某次配对不严格一致，记录首个差异和原始性能，不填严格加速比；不能把该配对删掉再代表整格。待发布时分数据集报告覆盖数、配对通过率、端到端与 decode-only 吞吐/倍率、TTFT、TPOT 与峰值显存；置信区间以历史原题或独立 prompt 组重抽样，不能将副本或重复视为独立样本。
-- 正式入口要求每个 arm 至少有一次包含全部 `B` 个外部请求的实际循环 forward；候选位置数不是 `B`。记录最大同轮请求数、跨请求 forward 数和候选宽度。不用串行拆批填缺失档；显存超限、数值不一致或算法不支持须单独列明。
+- 正式入口要求每个 arm 至少有一次包含全部 `B` 个外部请求的实际循环 forward；候选位置数不是 `B`。记录最大同轮请求数、跨请求 forward 数和候选宽度。不用串行拆批填缺失档；显存超限、数值不一致或算法不支持须单独列明。`setup.arena` 分别记录映射行数和逻辑 KV 槽数。PackLoop 的候选链不按前向行数重复预留 KV；Huginn 的不同物理层可以重用槽编号，同一 coda 层的不同读出深度仍用不同地址。
 - LoopFill 的 L20X BF16 decode-only 加速比及 SpecBench temperature 1.0 连续吞吐仍是独立复验；PackLoop 的上下文/持续并发、LoopCache 4K+ 和 WFD 强制接受率也单列，不用历史短输入的结果验证其绝对性能。
 
 ## 运行入口
@@ -48,6 +48,10 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=fa
 ```
 
 任务使用历史精度、全循环、种子和上下文，读取冻结 token IDs，并核验 cohort 及 checkpoint 清单。不将 HF 参考的耗时用于倍率。正确性和计时均使用 `bench.recurrent.benchmark`，传 `--a800-assets "$assets" --executor sglang_model_runner --loopfill-index indexed` 和模型、batch、草稿深度、模型根目录、新输出文件；Huginn 加 `--deterministic`。`--workload historical` 不另传参考；`--workload independent` 必须传完整扩样 `--reference`（带 job 清单），逐条核对参考的输入 IDs。
+
+如 SGLang 默认显存规划给出的 KV 池不足，可在独占 GPU 验证工作区余量后设 `--sglang-memory-fraction`，并在该档的正确性和计时使用同一值。该选项只改变 SGLang 的静态显存预算，不改变 batch、KV 精度或分配不足时的失败条件。
+
+2026-11-30 的 Huginn 独立 `B=32` 容量诊断：默认预算只给出 300,716 个槽；`0.86` 给出该矩阵档所需的 368,896 个槽。用最重的冻结请求组各生成 6 token 时，五条路径均真正推进 32 条请求，PyTorch 峰值约 65.85 GiB（含权重和工作区）。LoopFill、LoopCache M3 和固定 PackLoop split 匹配共享 AR；固定 packed 有两条差异。此诊断不是 128-token 正式正确性测试或加速比。
 
 加 `--correctness-only --packloop-calibration "$calibration" --packloop-narrow-at "$threshold"` 检查该档位的全部冻结样本，一组只计算一次共享 AR。该模式覆盖矩阵所有方法，其中 PackLoop 分别检查已校准的 packed 与 split 路径。校准必须匹配实际 GPU 和引擎，并覆盖该档位的上下文长度及宽度。输出 `kind=shared_a800_correctness`：含每请求输入和输出哈希、相对 HF 和共享 AR 的首个差异（从零计数）、完整批次证据及 PackLoop 宽度与准入计数。完整执行后如有 token 差异或未达到完整 `B`，保存 `status=mismatch` 并以状态码 1 退出。
 

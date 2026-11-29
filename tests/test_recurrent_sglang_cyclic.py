@@ -58,6 +58,7 @@ class IndexedCyclicTests(TestCase):
 
         class Worker:
             capacity, depth = 96, 4
+            prelude_timeline = 0
 
             def __init__(self, huginn):
                 self.huginn = huginn
@@ -65,7 +66,7 @@ class IndexedCyclicTests(TestCase):
                 self.bridge = self
                 self.row_ids = torch.arange(24)
                 self.sequences = {}
-                self.coda_group = {4: 5}
+                self.coda_group = {4: 0}
                 self.tags = {}
                 self.reused = False
                 self.mixed = False
@@ -99,7 +100,7 @@ class IndexedCyclicTests(TestCase):
                     self.sequences[req.request_id] = SimpleNamespace(prefix=prefix)
                     timelines = [(1, d) for d in range(4)] + [(2, d) for d in range(4)]
                     if self.huginn:
-                        timelines += [(0, 4), (3, 5)]
+                        timelines += [(0, self.prelude_timeline), (3, self.coda_group[self.depth])]
                     for layer, timeline in timelines:
                         for pos, (slot, token) in enumerate(zip(prefix, req.prompt, strict=True)):
                             self.tags[layer, 1 + timeline * self.capacity + slot] = token, pos

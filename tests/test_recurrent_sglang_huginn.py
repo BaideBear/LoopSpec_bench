@@ -84,8 +84,8 @@ class HuginnTimelineTests(TestCase):
         executor.free = list(range(executor.capacity - 1, -1, -1))
         executor.sequences, executor.request_coda_groups = {}, {}
         executor._partial_prefills = {}
-        executor.coda_group = {d: depth + 1 + i for i, d in enumerate(coda_depths)}
-        executor._slot_ids = list(range(1, (depth + 1 + len(coda_depths)) * capacity + 1))
+        executor.coda_group = {d: i for i, d in enumerate(coda_depths)}
+        executor._slot_ids = list(range(1, depth * capacity + 1))
         executor.bridge = bridge
         executor.pass_timer = None
         return executor
@@ -107,6 +107,9 @@ class HuginnTimelineTests(TestCase):
                                  {executor.coda_group[depth]})
         self.assertFalse(executor.sequences or executor.request_coda_groups)
         self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+        written = executor.bridge.written
+        self.assertTrue(any(("recurrent", slot) in written and ("post", slot) in written
+                            for role, slot in written if role == "pre"))
 
     def test_chunked_prefill_preserves_role_prefixes_and_only_final_logits(self):
         from bench.recurrent.sglang_huginn import TargetLogitAudit

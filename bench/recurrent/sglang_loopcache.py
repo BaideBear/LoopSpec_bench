@@ -55,7 +55,7 @@ class _CyclicBatch:
                 if self.huginn:
                     path = self._logical_path(plan)[:row.position + 1]
                     paths.append(DecodeRow(row.key[0], row.token, row.position,
-                                           self._timeline(self.arena.depth, path)))
+                                           self._timeline(self.arena.prelude_timeline, path)))
         if not fresh:
             return
         if self.huginn:

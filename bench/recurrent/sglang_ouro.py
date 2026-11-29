@@ -32,9 +32,12 @@ class SGLangArena(OuroExecutor):
             raise ValueError("SGLang request pool is too small for the worker's mapping lease")
         try:
             self.bridge = SGLangRecurrentDecode(runner, mapping_rows)
-            physical = runner.token_to_kv_pool_allocator.alloc(timelines * capacity)
+            requested = timelines * capacity
+            allocator = runner.token_to_kv_pool_allocator
+            physical = allocator.alloc(requested)
             if physical is None:
-                raise ValueError("SGLang KV pool is too small for the worker's recurrent arena")
+                raise ValueError(f"SGLang KV pool is too small: need {requested} slots, "
+                                 f"have {allocator.available_size()} available")
         except BaseException:
             for request in self._mapping_requests:
                 runner.req_to_token_pool.free(request)
@@ -164,7 +167,8 @@ class SGLangOuroExecutor(SGLangArena):
         return _readout_batch(logits, lanes)
 
 
-def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048, deterministic=False):
+def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048, deterministic=False,
+                          mem_fraction_static=None):
     """Initialize a dedicated, single-GPU LoopSpec ModelRunner without HTTP."""
     from sglang import bench_one_batch
     from sglang.srt.server_args import PortArgs, ServerArgs
@@ -181,6 +185,7 @@ def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048,
         enable_deterministic_inference=deterministic,
         disable_cuda_graph=True, disable_overlap_schedule=True, disable_radix_cache=True, chunked_prefill_size=-1,
         max_running_requests=max_rows, max_total_tokens=max(4096, slots), random_seed=seed,
+        mem_fraction_static=mem_fraction_static,
     )
     loaded, _ = bench_one_batch.load_model(args, PortArgs.init_new(args), gpu_id=0, tp_rank=0)
     runner = loaded.torch_runner
@@ -188,7 +193,8 @@ def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048,
     return runner, RecurrentState
 
 
-def load_sglang_ouro(path, depth, capacity, max_rows, *, deterministic=False):
+def load_sglang_ouro(path, depth, capacity, max_rows, *, deterministic=False, mem_fraction_static=None):
     runner, make_state = load_recurrent_runner(path, depth * capacity, max_rows,
-                                               dtype="float16", deterministic=deterministic)
+                                               dtype="float16", deterministic=deterministic,
+                                               mem_fraction_static=mem_fraction_static)
     return SGLangOuroExecutor(runner, depth, capacity, max_rows, make_state)

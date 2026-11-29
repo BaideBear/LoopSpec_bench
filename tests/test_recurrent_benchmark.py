@@ -74,6 +74,19 @@ class SharedBenchmarkTests(TestCase):
         with self.assertRaisesRegex(ValueError, "more than one prompt length"):
             fixed_batches({"a": ((1,), ()), "b": ((2,), ())}, 2, "heterogeneous")
 
+    def test_packloop_rows_do_not_add_logical_kv_slots(self):
+        records = {"a": ((1,) * 78, ()), "b": ((1,) * 42, ())}
+        args = dict(batch=2, depth=32, tokens=128, loopfill_nodes=16)
+        geometry = benchmark.arena_geometry
+        cases = [("a", "b")]
+        linear = 78 + 42 + 2 * 128
+        self.assertEqual(geometry(cases, records, methods=benchmark.PACKLOOP_DIAGNOSTICS, **args),
+                         (2 * 127, linear))
+        self.assertEqual(geometry(cases, records, methods=("loopcache3", "packloop_adaptive_packed"), **args),
+                         (2 * 127, linear + 2 * 49))
+        self.assertEqual(geometry(cases, records, methods=("loopfill",), **dict(args, loopfill_nodes=60)),
+                         (2 * 61, linear + 2 * 61))
+
     def test_pair_excludes_differences_from_strict_speedup(self):
         requests = [Request("a", (3, 9), 6), Request("b", (2, 5, 8), 7)]
         targets = []

@@ -128,6 +128,19 @@ def timing_implementations(matrix_methods):
     return {method: ADAPTIVE_PACKLOOP[0] if method == "packloop" else method for method in matrix_methods}
 
 
+def arena_geometry(cases, records, *, batch, depth, tokens, methods, loopfill_nodes):
+    """Plan mapping rows and logical KV slots separately for a fixed cohort."""
+    selected = set(methods)
+    other = selected.difference(PACKLOOP_DIAGNOSTICS)
+    reserve = batch * max(49, loopfill_nodes + 1 if "loopfill" in other else 0) if other else 0
+    # PackLoop's committed prefix and live candidates form one linear chain.
+    # A longer forward does not create additional KV positions.
+    pack_rows = batch * min(depth * 8, tokens - 1) if not selected.isdisjoint(PACKLOOP_DIAGNOSTICS) else 0
+    max_rows = max(batch, reserve, pack_rows)
+    capacity = max(sum(len(records[key][0]) + tokens for key in case) for case in cases) + reserve
+    return max_rows, capacity
+
+
 def method_prefills(methods, draft, depth, budget):
     probe = Request("method-settings", (1,), budget)
     # Cyclic readouts use transient coda slots and only prefill the target coda.
@@ -376,6 +389,8 @@ def main():
     parser.add_argument("--executor", choices=("reference", "sglang_model_runner"), default="reference",
                         help="Use the experimental LoopSpec ModelRunner bridge or the established reference executor")
     parser.add_argument("--deterministic", action="store_true", help="Enable SGLang's batch-invariant operators")
+    parser.add_argument("--sglang-memory-fraction", type=float,
+                        help="Override SGLang static GPU memory fraction (0 < fraction < 1)")
     parser.add_argument("--huginn-backend-root", type=Path, default=ROOT / "local/huginn_backends/loopspec")
     parser.add_argument("--audit-target-logits", action="store_true", help="Huginn diagnosis only; disable speedups")
     parser.add_argument("--loopcache-cyclic-profile", choices=("matrix", "upstream-tuned"),
@@ -485,6 +500,10 @@ def main():
         parser.error("The SGLang ModelRunner requires its native Triton backend")
     if args.deterministic and args.executor != "sglang_model_runner":
         parser.error("--deterministic requires the SGLang ModelRunner")
+    if args.sglang_memory_fraction is not None and (
+        args.executor != "sglang_model_runner" or not 0 < args.sglang_memory_fraction < 1
+    ):
+        parser.error("--sglang-memory-fraction requires the SGLang ModelRunner and a fraction in (0, 1)")
     if (args.loopfill_history == "frozen") != (args.loopfill_frozen_reference is not None):
         parser.error("Frozen history requires exactly one --loopfill-frozen-reference")
     if args.loopfill_history == "online" and args.workload == "historical" and args.batch > 1:
@@ -557,8 +576,8 @@ def main():
 
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin a single GPU for each pair before running")
-    max_rows = args.batch * max(49, args.loopfill_nodes + 1, target_depth * 8 if adaptive else 0)
-    capacity = max(sum(len(records[key][0]) + args.tokens for key in case) for case in cases) + max_rows
+    max_rows, capacity = arena_geometry(cases, records, batch=args.batch, depth=target_depth,
+                                        tokens=args.tokens, methods=args.methods, loopfill_nodes=args.loopfill_nodes)
     backend_manifest = coda_depths = None
     method_settings = method_prefills(args.methods, args.draft, target_depth, args.tokens)
     actual_draft_depths = {method: cfg.draft_depths for method, cfg in method_settings.items()}
@@ -575,7 +594,8 @@ def main():
         try:
             executor = load_sglang_huginn(path, target_depth, capacity, max_rows,
                                          coda_depths=coda_depths, context=context, seed=seed,
-                                         deterministic=args.deterministic)
+                                         deterministic=args.deterministic,
+                                         mem_fraction_static=args.sglang_memory_fraction)
         finally:
             sys.path.pop(0)
         if args.audit_target_logits:
@@ -587,7 +607,8 @@ def main():
         sys.path.insert(0, str(UPSTREAM["loopspec"]))
         try:
             executor = load_sglang_ouro(path, OURO_DEPTH, capacity, max_rows,
-                                        deterministic=args.deterministic)
+                                        deterministic=args.deterministic,
+                                        mem_fraction_static=args.sglang_memory_fraction)
         finally:
             sys.path.pop(0)
         backend = "shared_eager_sglang_model_runner"
@@ -644,6 +665,8 @@ def main():
                  if huginn else None,
                  tokens=args.tokens, repeats=args.repeats,
                  target_depth=target_depth, coda_depths=coda_depths, seed=seed, context=context,
+                 arena=dict(mapping_rows=max_rows, logical_kv_slots=capacity,
+                            sglang_memory_fraction=args.sglang_memory_fraction),
                  audit_target_logits=args.audit_target_logits, deterministic=args.deterministic,
                  initial_state=initial_state, backend_manifest_sha256=backend_manifest,
                  reference_job_sha256=sha256_file(reference_job_path)
