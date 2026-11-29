@@ -51,6 +51,16 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=fa
 
 加 `--correctness-only --packloop-calibration "$calibration" --packloop-narrow-at "$threshold"` 检查该档位的全部冻结样本，一组只计算一次共享 AR。该模式覆盖矩阵所有方法，其中 PackLoop 分别检查已校准的 packed 与 split 路径。校准必须匹配实际 GPU 和引擎，并覆盖该档位的上下文长度及宽度。输出 `kind=shared_a800_correctness`：含每请求输入和输出哈希、相对 HF 和共享 AR 的首个差异（从零计数）、完整批次证据及 PackLoop 宽度与准入计数。完整执行后如有 token 差异或未达到完整 `B`，保存 `status=mismatch` 并以状态码 1 退出。
 
+`bench.recurrent.packloop_calibrate` 生成双布局版本的校准：packed 用 Triton `EXTEND`，split 用 `DECODE`；两臂各自测 pipeline 和深层块的 attention 成本，均读取预初始化的 KV，关闭写回。冻结矩阵拒绝旧版共用 `EXTEND` 成本表。校准示例（Ouro-1.4B、历史 `B<=4`，同一物理卡）：
+
+```bash
+CUDA_VISIBLE_DEVICES="$free_gpu_uuid" "$assets/.venvs/loopspec/bin/python" \
+  -m bench.recurrent.packloop_calibrate --model ouro-1.4b --model-root "$assets/models" \
+  --draft-depth 1 --batches 1 2 4 --contexts 8 64 256 576 --output "$calibration"
+```
+
+其他模型、草稿深度和 GPU 分别标定；更大档位或更长输入须扩展网格。Huginn 加 `--deterministic --huginn-backend-root "$assets/local/huginn_backends/loopspec"`。该 attention-only 校准不选择 `w_n`，也不输出吞吐倍率。
+
 正式计时把 `--correctness-only` 换为 `--verified-correctness "$verified_result"`，其余设置保持不变，另选输出文件。入口核对所有样本与方法、实际完整 `B`、每条 token 哈希、代码和 GPU 身份、校准和调度参数；部分通过不能替代整个档位。PackLoop 正式配对使用 packed，split 仅作正确性对照。PackLoop 阈值随校准固定并记录，调参不得使用正式测评结果；这不等同于复现论文的 `w_n`。测速会重新验证每对输出，保存原始延迟与输出哈希，不生成逐对或通过子集的严格倍率；完整档位才能用于后续聚合。
 
 单个档位可用 `python -m bench.recurrent.a800_summary --assets "$assets" --correctness "$verified_result" --timing "$timing" --output "$summary"` 在 CPU 上汇总。独立扩样另传计时用的 `--reference`。汇总重新核对冻结参考、资格文件和所有重复；缺失配对或 token 不一致时，只报告覆盖数，不给任何该档位的性能数字。完整档位按方法和数据集输出 TTFT、TPOT、峰值显存、整批输出吞吐、decode 吞吐及相对共享 AR 的两种倍率。时间先按请求组取重复中位数；倍率为同一组集的 AR 总时间除以方法总时间。区间按请求组配对重抽样 1000 次，单组不估区间；少数组的区间不宜外推。

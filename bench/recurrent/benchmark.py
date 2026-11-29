@@ -169,9 +169,10 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
 
         if packloop is None or audit is not None or runtime.executor.pass_timer is not None:
             raise ValueError("Adaptive PackLoop requires validated costs and an independent pass timer")
+        packed = arm.endswith("_packed")
         timer = CudaPassTimer.for_device(runtime.executor.device)
-        controller = PackLoopEOQ(target_depth, draft, packloop["costs"],
-                                 narrow_at=packloop["narrow_at"], packed=arm.endswith("_packed"),
+        controller = PackLoopEOQ(target_depth, draft, packloop["costs"]["packed" if packed else "split"],
+                                 narrow_at=packloop["narrow_at"], packed=packed,
                                  screen_all=target_depth != HUGINN_DEPTH, device_pass_times=timer.completed,
                                  on_admission=trace.append if trace_admissions else None)
     options = loopfill if arm == "loopfill" else None
@@ -587,16 +588,22 @@ def main():
     packloop = packloop_setup = None
     if adaptive:
         from .packloop_calibrate import engine_identity
-        from .packloop_calibration import AttentionCosts
+        from .packloop_calibration import LAYOUT_SCHEMA, layout_costs
 
         calibration = args.packloop_calibration
+        calibration_bytes = calibration.read_bytes()
+        artifact = json.loads(calibration_bytes)
         identity = engine_identity(executor, args.model, manifest["manifest_sha256"], backend_manifest)
-        costs = AttentionCosts(read_json(calibration), identity=identity, depth=target_depth,
-                               draft_depth=args.draft, block=8)
+        costs = layout_costs(artifact, identity=identity, depth=target_depth, draft_depth=args.draft,
+                             block=8, require_measured_layouts=matrix is not None)
         lengths = [len(records[key][0]) for case in cases for key in case]
-        costs.require_coverage(args.batch, min(lengths), max(lengths) + args.tokens - 1, (3, 8))
+        for layout in costs.values():
+            layout.require_coverage(args.batch, min(lengths), max(lengths) + args.tokens - 1, (3, 8))
         packloop = dict(costs=costs, narrow_at=args.packloop_narrow_at)
-        packloop_setup = dict(calibration_sha256=sha256_file(calibration), calibration_identity=identity,
+        packloop_setup = dict(calibration_sha256=sha256(calibration_bytes).hexdigest(),
+                              calibration_schema=artifact["schema"], calibration_identity=identity,
+                              attention_costs="per_layout" if artifact["schema"] == LAYOUT_SCHEMA
+                              else "legacy_shared_extend",
                               narrow_at=args.packloop_narrow_at, narrow_width=3, wide_width=8, block=8,
                               admission_clock="per_layout_cuda_pass",
                               comparison="layouts_select_their_own_schedules")

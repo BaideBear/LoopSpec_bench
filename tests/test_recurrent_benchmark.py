@@ -346,11 +346,17 @@ class SharedBenchmarkTests(TestCase):
         executor.device = "test"
         runtime = Runtime(executor, 2, 64)
         timer = SimpleNamespace(completed=lambda: (0.001,), dropped=0)
-        costs = lambda contexts, width: (0.001, 0.0001)
+        costs = {
+            "packed": lambda contexts, width: (0.001, 0.0001),
+            "split": lambda contexts, width: (0.00001, 0.001),
+        }
         with patch("bench.recurrent.packloop_timing.CudaPassTimer.for_device", return_value=timer):
             record = run_pair(runtime, requests, [tuple(i % 7 for i in range(12))] * 2,
                               "packloop_adaptive_packed", 1, 0, lambda: None, lambda: 0, lambda: None,
                               packloop=dict(costs=costs, narrow_at=2), require_full_batch=True)
+            split = run_pair(runtime, requests, [tuple(i % 7 for i in range(12))] * 2,
+                             "packloop_adaptive_split", 1, 0, lambda: None, lambda: 0, lambda: None,
+                             packloop=dict(costs=costs, narrow_at=2), require_full_batch=True)
         self.assertTrue(record["strict_match"])
         self.assertIsNone(record["strict_batch_speedup"])
         self.assertIsNone(executor.pass_timer)
@@ -359,6 +365,10 @@ class SharedBenchmarkTests(TestCase):
         self.assertEqual((trace[0]["active_requests"], trace[0]["width"], trace[0]["mean_pass_seconds"]),
                          (2, 3, None))
         self.assertEqual(trace[1]["mean_pass_seconds"], 0.001)
+        self.assertFalse(trace[1]["pipeline"])
+        split_trace = split["arms"]["packloop_adaptive_split"]["packloop_admission"]["decisions"]
+        self.assertTrue(split["strict_match"])
+        self.assertTrue(split_trace[1]["pipeline"])
 
     def test_frozen_history_rejects_id_and_prompt_leaks(self):
         test = {"test": ((1, 2), (3,))}

@@ -9,11 +9,31 @@ import sys
 from bench.common import MODELS, ROOT, UPSTREAM, git_revision, read_json, write_json
 
 from .matrix import HUGINN_DEPTH, OURO_DEPTH, sha256_file
-from .packloop_calibration import AttentionCosts, SCHEMA, _axis, calibration_rows
+from .packloop_calibration import LAYOUT_SCHEMA, LAYOUTS, _axis, calibration_rows, layout_costs
 
 
-class ExtendAttentionProbe:
-    """Replay the pinned Triton EXTEND implementation without projections or KV writes."""
+def probe_rows(slots, capacity, stride, requests, context, first, end, width, layout):
+    from .sglang_compat import DecodeRow, PackedRow
+
+    if layout not in LAYOUTS:
+        raise ValueError("Unknown PackLoop calibration layout")
+    rows = []
+    for request in range(requests):
+        for loop in range(first, end):
+            base = loop * capacity + request * stride
+            visible = tuple(slots[base:base + context + width])
+            if len(visible) != context + width:
+                raise ValueError("Calibration row exceeds the leased KV arena")
+            if layout == "packed":
+                rows.append(PackedRow((0,) * width, visible[:context], visible[context:]))
+            else:
+                rows.extend(DecodeRow(f"probe-{request}", 0, context + i, visible[:context + i + 1])
+                            for i in range(width))
+    return rows
+
+
+class AttentionProbe:
+    """Replay the native EXTEND and DECODE kernels without projections or KV writes."""
 
     def __init__(self, executor, batch, context, max_width, repeats, seed):
         import torch
@@ -30,7 +50,7 @@ class ExtendAttentionProbe:
         self.capacity, self.max_context, self.max_width = executor.capacity, context, max_width
         if (not self.layers or min(batch, context, max_width, repeats) < 1
                 or self.row_stride * batch > self.capacity
-                or self.bridge.row_ids.numel() < batch * self.depth):
+                or self.bridge.row_ids.numel() < batch * self.depth * max_width):
             raise ValueError("The calibration arena is too small for its declared grid")
         self.slots = executor._slot_ids
         self.dtype = next(executor.model.parameters()).dtype
@@ -62,36 +82,32 @@ class ExtendAttentionProbe:
                                                                       buffer.dtype))
         self.stream.synchronize()
 
-    def __call__(self, n, context, first, end, width):
-        from .sglang_compat import PackedRow
-
+    def __call__(self, n, context, first, end, width, *, layout):
         if not (1 <= n <= self.batch and 1 <= width <= self.max_width and 1 <= context <= self.max_context
                 and 0 <= first < end <= self.depth):
             raise ValueError("Attention probe shape outside its reserved arena")
-        rows = []
-        for request in range(n):
-            for loop in range(first, end):
-                base = loop * self.capacity + request * self.row_stride
-                slots = self.slots[base:base + context + width]
-                rows.append(PackedRow((0,) * width, tuple(slots[:context]), tuple(slots[context:])))
-
+        rows = probe_rows(self.slots, self.capacity, self.row_stride, n, context, first, end, width, layout)
+        packed = layout == "packed"
         torch = self.torch
         pool = self.bridge.runner.token_to_kv_pool
         with torch.cuda.stream(self.stream):
-            batch = self.bridge._stage_extend(rows)
+            batch = self.bridge._stage_extend(rows) if packed else self.bridge._stage(rows)
             self.backend.init_forward_metadata(batch)
-            queries = len(rows) * width
+            queries = n * (end - first) * width
+            forward = self.backend.forward_extend if packed else self.backend.forward_decode
             tensors = []
             for layer in self.layers:
                 q = self._random((queries, layer.tp_q_head_num * layer.qk_head_dim), self.dtype)
-                keys, values = pool.get_kv_buffer(layer.layer_id)
-                k = keys.index_select(0, batch.out_cache_loc)
-                v = values.index_select(0, batch.out_cache_loc)
+                k = v = None
+                if packed:
+                    keys, values = pool.get_kv_buffer(layer.layer_id)
+                    k = keys.index_select(0, batch.out_cache_loc)
+                    v = values.index_select(0, batch.out_cache_loc)
                 tensors.append((q, k, v, layer))
 
             def attend():
                 for q, k, v, layer in tensors:
-                    self.backend.forward_extend(q, k, v, layer, batch, save_kv_cache=False)
+                    forward(q, k, v, layer, batch, save_kv_cache=False)
 
             for _ in range(3):
                 attend()
@@ -174,7 +190,7 @@ def main():
     width = max(*widths, args.block)
     context = contexts[-1] + width
     capacity = sizes[-1] * context
-    max_rows = sizes[-1] * depth
+    max_rows = sizes[-1] * depth * width
     sys.path.insert(0, str(args.huginn_backend_root if huginn else UPSTREAM["loopspec"]))
     try:
         runner, make_state = load_recurrent_runner(
@@ -186,13 +202,17 @@ def main():
     executor = SGLangArena(runner, depth, capacity, max_rows, make_state, timelines=depth)
     identity = engine_identity(executor, args.model, manifest["manifest_sha256"], backend_hash)
     with torch.inference_mode():
-        probe = ExtendAttentionProbe(executor, sizes[-1], contexts[-1], width, args.repeats, args.seed)
-        rows = calibration_rows(sizes, contexts, widths, depth, draft, args.block, probe)
-    artifact = dict(schema=SCHEMA, identity=identity, git_commit=git_revision(ROOT),
+        probe = AttentionProbe(executor, sizes[-1], contexts[-1], width, args.repeats, args.seed)
+        rows = {layout: calibration_rows(
+            sizes, contexts, widths, depth, draft, args.block,
+            lambda *shape, layout=layout: probe(*shape, layout=layout),
+        ) for layout in LAYOUTS}
+    artifact = dict(schema=LAYOUT_SCHEMA, identity=identity, git_commit=git_revision(ROOT),
                     input="synthetic_kv_and_queries", seed=args.seed, repeats=args.repeats,
                     depth=depth, draft_depth=draft, block=args.block,
-                    batches=sizes, contexts=contexts, widths=widths, rows=rows)
-    AttentionCosts(artifact, identity=identity, depth=depth, draft_depth=draft, block=args.block)
+                    batches=sizes, contexts=contexts, widths=widths, rows_by_layout=rows)
+    layout_costs(artifact, identity=identity, depth=depth, draft_depth=draft, block=args.block,
+                 require_measured_layouts=True)
     write_json(args.output, artifact)
 
 

@@ -4,7 +4,9 @@ import sys
 from unittest import TestCase, skipUnless
 
 from bench.common import UPSTREAM
-from bench.recurrent.packloop_calibration import AttentionCosts, SCHEMA, calibration_rows
+from bench.recurrent.packloop_calibration import (
+    AttentionCosts, LAYOUT_SCHEMA, LAYOUTS, SCHEMA, calibration_rows, layout_costs,
+)
 from bench.recurrent.packloop_timing import CudaPassTimer
 
 
@@ -44,6 +46,51 @@ class CalibrationTests(TestCase):
         for contexts, width in (((), 3), ((80,) * 5, 3), ((19,), 3), ((81,), 3), ((20,), 1)):
             with self.subTest(contexts=contexts, width=width), self.assertRaises(ValueError):
                 costs(contexts, width)
+
+    def test_frozen_cell_rejects_legacy_table_and_uses_distinct_layout_costs(self):
+        artifact, _ = self.artifact()
+        kwargs = dict(identity=artifact["identity"], depth=4, draft_depth=1, block=8)
+        with self.assertRaisesRegex(ValueError, "separately measured"):
+            layout_costs(artifact, **kwargs, require_measured_layouts=True)
+        legacy = layout_costs(artifact, **kwargs, require_measured_layouts=False)
+        self.assertIs(legacy["packed"], legacy["split"])
+
+        split_rows = [dict(row, all_seconds=row["all_seconds"] * 3, shallow_seconds=row["shallow_seconds"] * 3,
+                           wide_seconds=row["wide_seconds"] * 3)
+                      for row in artifact["rows"]]
+        two = dict(artifact, schema=LAYOUT_SCHEMA, rows_by_layout={"packed": artifact["rows"], "split": split_rows})
+        costs = layout_costs(two, **kwargs, require_measured_layouts=True)
+        self.assertEqual(costs["split"]((20,), 3), tuple(3 * v for v in costs["packed"]((20,), 3)))
+        with self.assertRaisesRegex(ValueError, "both packed and split"):
+            layout_costs(dict(two, rows_by_layout={"packed": artifact["rows"]}), **kwargs,
+                         require_measured_layouts=True)
+
+    def test_probe_rows_have_identical_physical_prefixes_and_queries(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("requires torch")
+        from bench.recurrent.packloop_calibrate import probe_rows
+        from bench.recurrent.sglang_compat import SGLangRecurrentDecode
+
+        slots = list(range(1, 41))
+        packed, split = [probe_rows(slots, 20, 10, 2, 3, 0, 2, 2, layout) for layout in LAYOUTS]
+        self.assertEqual(len(packed), 4)
+        self.assertEqual(len(split), 8)
+        bridge = SGLangRecurrentDecode.__new__(SGLangRecurrentDecode)
+        bridge.row_ids = torch.arange(8)
+        bridge.mapping = torch.zeros((8, 10), dtype=torch.int32)
+        bridge.kv_capacity = len(slots)
+        bridge.mode, bridge.extend_mode, bridge.capture_mode, bridge.spec_algorithm = "d", "e", None, None
+        bridge.batch_type = dict
+        p = bridge._stage_extend(packed)
+        s = bridge._stage(split)
+        self.assertEqual(p["out_cache_loc"].tolist(), s["out_cache_loc"].tolist())
+        self.assertEqual(p["positions"].tolist(), s["positions"].tolist())
+        self.assertEqual(set(s["seq_lens"].tolist()), {4, 5})
+        self.assertEqual([row.kv_path for row in split], [
+            row.prefix + row.writes[:i] for row in packed for i in range(1, len(row.writes) + 1)
+        ])
 
     def test_refuses_wrong_hardware_wrong_schedule_or_incomplete_artifact(self):
         artifact, _ = self.artifact()
@@ -110,7 +157,7 @@ class CalibrationCUDA(TestCase):
         import torch
 
         from bench.recurrent.packloop import PackLoopEOQ
-        from bench.recurrent.packloop_calibrate import ExtendAttentionProbe
+        from bench.recurrent.packloop_calibrate import AttentionProbe
         from bench.recurrent.policies import GreedyPipeline
         from bench.recurrent.runtime import Request, Runtime
         from bench.recurrent.sglang_ouro import load_sglang_ouro
@@ -123,26 +170,30 @@ class CalibrationCUDA(TestCase):
         finally:
             sys.path.pop(0)
         with torch.inference_mode():
-            probe = ExtendAttentionProbe(executor, 2, 256, 8, 20, 89)
+            probe = AttentionProbe(executor, 2, 256, 8, 20, 89)
             layer = executor.model.attention_layers["recurrent"][0]
             pool = executor.bridge.runner.token_to_kv_pool
             index = torch.tensor(executor._slot_ids, device=executor.device)
             buffers = pool.get_kv_buffer(layer.layer_id)
             original = [buf.index_select(0, index) for buf in buffers]
-            rows = calibration_rows([1, 2], [8, 256], [3, 8], 4, 1, 8, probe)
+            rows = {layout: calibration_rows([1, 2], [8, 256], [3, 8], 4, 1, 8,
+                                            lambda *shape, layout=layout: probe(*shape, layout=layout))
+                    for layout in LAYOUTS}
             for buf, saved in zip(buffers, original, strict=True):
                 self.assertTrue(torch.equal(buf.index_select(0, index), saved))
-        artifact = dict(schema=SCHEMA, identity={}, depth=4, draft_depth=1, block=8,
-                        batches=[1, 2], contexts=[8, 256], widths=[3, 8], rows=rows)
-        costs = AttentionCosts(artifact, identity={}, depth=4, draft_depth=1, block=8)
+        artifact = dict(schema=LAYOUT_SCHEMA, identity={}, depth=4, draft_depth=1, block=8,
+                        batches=[1, 2], contexts=[8, 256], widths=[3, 8], rows_by_layout=rows)
+        costs = layout_costs(artifact, identity={}, depth=4, draft_depth=1, block=8, require_measured_layouts=True)
         runtime = Runtime(executor, 2, 64)
         requests = [Request("a", (2, 3, 4) * 4, 24), Request("b", (10, 11) * 5, 16)]
         ar = runtime.run(requests, lambda r: GreedyPipeline(r, 4))
-        executor.pass_timer = CudaPassTimer.for_device(executor.device)
-        eoq = PackLoopEOQ(4, 1, costs, narrow_at=2, device_pass_times=executor.pass_timer.completed)
-        run = runtime.run(requests, eoq.make_policy, batch_policy=eoq)
-        self.assertEqual(run.max_forward_requests, 2)
-        self.assertGreater(eoq.mean_pass_seconds, 0)
-        for r in requests:
-            self.assertEqual(run.requests[r.request_id].tokens, ar.requests[r.request_id].tokens)
-        self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+        for layout in LAYOUTS:
+            executor.pass_timer = CudaPassTimer.for_device(executor.device)
+            eoq = PackLoopEOQ(4, 1, costs[layout], narrow_at=2, packed=layout == "packed",
+                              device_pass_times=executor.pass_timer.completed)
+            run = runtime.run(requests, eoq.make_policy, batch_policy=eoq)
+            self.assertEqual(run.max_forward_requests, 2)
+            self.assertGreater(eoq.mean_pass_seconds, 0)
+            for r in requests:
+                self.assertEqual(run.requests[r.request_id].tokens, ar.requests[r.request_id].tokens)
+            self.assertEqual(sorted(executor.free), list(range(executor.capacity)))

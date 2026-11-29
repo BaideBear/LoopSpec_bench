@@ -6,6 +6,8 @@ from math import isfinite
 
 
 SCHEMA = "packloop-sglang-extend-attention-v1"
+LAYOUT_SCHEMA = "packloop-sglang-layout-attention-v2"
+LAYOUTS = ("packed", "split")
 
 
 def _axis(values, label):
@@ -109,3 +111,16 @@ class AttentionCosts:
                         total_n += fn * count * b_weight * weight
                         total_w += fw * count * b_weight * weight
         return total_n / len(contexts), total_w / len(contexts)
+
+
+def layout_costs(artifact, *, identity, depth, draft_depth, block, require_measured_layouts):
+    options = dict(identity=identity, depth=depth, draft_depth=draft_depth, block=block)
+    if artifact.get("schema") == LAYOUT_SCHEMA:
+        if artifact["rows_by_layout"].keys() != set(LAYOUTS):
+            raise ValueError("PackLoop calibration requires both packed and split layout grids")
+        return {layout: AttentionCosts(dict(artifact, schema=SCHEMA, rows=artifact["rows_by_layout"][layout]),
+                                       **options) for layout in LAYOUTS}
+    if require_measured_layouts:
+        raise ValueError("Frozen A800 cells require separately measured packed and split calibrations")
+    legacy = AttentionCosts(artifact, **options)
+    return dict.fromkeys(LAYOUTS, legacy)
