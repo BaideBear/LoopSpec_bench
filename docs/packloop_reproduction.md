@@ -2,6 +2,8 @@
 
 以 [arXiv:2611.30205](https://arxiv.org/pdf/2611.30205) §3–5、算法 1、附录 B–E 为准。论文附有待发布声明；未核实到作者实现。本文件不是已有性能结果。
 
+已实现、未对齐与实测证据见 [两篇未发布实现的论文审计](closed_source_fidelity_audit.md#packloop)。
+
 1. **行 vs. 位置。** 以 `(request, loop)` 为单位取连续、同一因果路径的若干位置。线性层只处理实际位置；在同一 attention row 读取共享 prefix，行内保留因果遮罩。不同请求、不同深度的历史 KV 保持独立。[共享桥接层](../bench/recurrent/sglang_compat.py) 已接入 prefix-backed ragged `EXTEND`；一次 `forward` 组批多个请求，每条链传一个前缀索引，加上所有实际 query。已有策略仍使用 `DECODE`。Huginn 暂仅在 recurrent role 打包，prelude/coda decode 沿用独立 KV timeline；这不是 Huginn packed coda 的性能结论。最终需用 profiler 实测 HBM 读取，不能从索引长度推断带宽或加速比。
 2. **浅层行和筛选。** 论文 Ouro 默认在第一循环生成浅草稿，利用最近上下文匹配（后缀长度 1–4）把复制的续写放到同一行，loop 1 当场筛查并仅向后传有效前缀。低负载宽度上限 8，高负载降至 3，负载分界由一次 GPU 小扫选定。每个已执行深度的读出继续筛查；更换下一位置时失效的后代必须回滚，已经提交的目标前缀不能改。只有合法的 full-depth 预测可提交。复制查找可以共享实现，调度和 attention 不能直接复用 CopyLoop 代替。
 3. **深层流水与 EOQ。** 每轮按快照选定位置；一个循环产生的块下一轮才能推进下一循环。pipeline 模式每轮推进有 backlog 的深层；blocks 模式仅首个深层按每请求平均 backlog 比较 `sqrt(2*a*F/(kappa*tau))`，更后层见 backlog 即推进（`Q=8`）。`a/kappa/tau` 分别从推进量、丢弃和执行时间估计；`F` 由引擎一次校准并插值。深层 attention 占比门槛 `0.4` 决定是否累积。需覆盖启动/收尾、无输入可补的尾部、EOS、拒绝后恢复以及独立请求完成；论文未披露的实现选择单列，校准不使用最终测试样本。

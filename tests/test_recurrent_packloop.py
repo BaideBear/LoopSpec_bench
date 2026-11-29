@@ -48,6 +48,31 @@ class PackLoopTests(TestCase):
                            executor.commits, executor.discarded))
         self.assertEqual(*traces)
 
+    def test_deeper_greedy_readout_replaces_wrong_shallow_token_before_target(self):
+        def target(prefix, _):
+            return Readout(prefix[-1] + 1)
+
+        class DepthOracle(OracleExecutor):
+            def advance(self, batch):
+                reads = super().advance(batch)
+                for lane in batch:
+                    if lane.readout == "draft" and lane.loop == 0 and lane.token == 10:
+                        reads[lane.key] = Readout(99)
+                return reads
+
+        req = Request("a", (30, 9), 7)
+        executor = DepthOracle(target)
+        result = Runtime(executor, 1, 32).run(
+            [req], lambda r: PackLoopFixed(r, 4, 1, cadence=1, copy_proposals=False))
+        self.assertEqual(result.requests["a"].tokens, tuple(range(10, 17)))
+        wrong, = [lane for lane in executor.batches[1] if lane.token == 99]
+        self.assertIn(wrong.key, executor.discarded)
+        self.assertEqual(executor.commits[:2], [(), ()])
+        replacement, = [lane for lane in executor.batches[2] if lane.token == 11]
+        self.assertEqual((replacement.position, replacement.loop), (wrong.position, 0))
+        self.assertNotEqual(replacement.key, wrong.key)
+        self.assertFalse(any(lane.key == wrong.key for batch in executor.batches[2:] for lane in batch))
+
     def test_rejections_eos_and_tail_drain_against_independent_ar(self):
         rng = Random(209)
         for case in range(40):

@@ -1,0 +1,42 @@
+# LoopFill / PackLoop 论文行为审计
+
+基线代码：`12964d8`。论文版本：[LoopFill v1](https://arxiv.org/html/2611.19649v1)（2026-11-14）、[PackLoop v1](https://arxiv.org/html/2611.30205v1)（2026-11-23）。未查到可独立核验的作者代码；PackLoop 的 Code Availability 写明待发布。本文核对的是**公开规格、现有代码和可重复证据**，不是对作者内部实现的比对。输出等于 AR、候选轨迹等价、论文性能可比是三个不同的判定。
+
+## LoopFill
+
+**结论：已实现 §3 的 greedy 状态机主体；当前 A800 配置是固定权重、仅本地历史的工程对照，不是论文完整方法或性能复验。**
+
+| 对照项 | 当前实现和证据 | 判定 |
+| --- | --- | --- |
+| §3：双来源共享前缀树 | [策略](../bench/recurrent/policies.py) 用父节点的 token 字典去重；只有父节点及 token 都相同才复用。每个请求独立，候选按位置进同一循环批。 | 符合已披露的 greedy 结构。 |
+| §3：逐长度后缀检索 | [索引与扫描](../bench/recurrent/suffix.py) 分别搜索本地和全局、最多 64 token 的各个后缀，按路径条件频率扩展至 `min(Q,p)` 个节点，选节点累计分最高的一棵。索引是末 token 倒排加精确匹配，不是作者的物理 suffix tree，也不是只取最长匹配。 | 公式和候选选择一致。无后继匹配计入频率分母、平分时优先本地/较短后缀，是本实现约定，作者未披露具体边界。 |
+| §3 式 (2)–(4)：重打分、剪枝、requery | 新检索边为 `min(1,c*q)`，旧边不覆盖；浅层用全词表概率更新 top-k，把其他边归零，根到节点累乘分，保留根和最多 `N` 节点。新浅层候选被保留后触发 requery。当前每个存活节点只在首次被浅层 top-k 提名时标记 requery；同轮多个浅层事件按位置/创建顺序，逐个处理后才处理根提交。 | 核心机制一致。同分、多个浅层事件顺序，以及未来深度是否应对已提名候选再次查找，论文未明确到足以复现逐步轨迹。不要把本选择写成论文唯一行为。 |
+| §3 式 (5)：只由全深度验证提交 | 根命中即提升子节点并保留进度，未命中从 loop 0 开始；已满深度的新根在同一步继续提交。EOS 和长度逐 token 检查。非 greedy 的逐输出位置反 CDF 未实现。 | greedy 一致；采样缺失。 |
+| §5.2/附录 A：参数与历史 | `N=16,k=2,Q=4`；Ouro `T=4,d=1/2`，Huginn `T=32,d=4/8`。`c=0.7` 固定，属于论文的固定权重消融，不是 §5.2 的在线权重更新；正文只说明依据验证命中率更新，没有充分披露更新细节。`online` 历史模式只发布已完成输出，但正式 A800 矩阵锁定 `local-only`。`frozen` 也是控变量模式，当前 CLI 的 [哈希记录](../bench/recurrent/benchmark.py#L291) 还引用了未导入的 `hashlib`，不能把该入口算作已验收。 | 算法参数对齐；当前主协议不包含论文的全局历史和在线权重。`online` 历史与 `online` 权重是不同开关。 |
+| 附录 A.1：执行器与计时 | [槽位接管](../bench/recurrent/ouro.py#L250) 取代物理 KV 拷贝；Huginn [各读出深度的 coda](../bench/recurrent/sglang_huginn.py#L136) 走独立 timeline。共同底座支持实际异长 batch，但 benchmark 是同步固定批及整段 prefill，不是论文的 128-token chunked prefill/持续补位服务过程。 | 状态路由是工程替代；只验证部分硬件轨迹，不推断逐值或性能等价。 |
+| §5/附录 A.4：性能与归因 | 已记 `gamma = T * n / K`、节点循环数/输出 token、端到端与 decode 时间；录入 A800 固定 128-token 样本。未记录论文图 6/10/11 完整的候选首来源、晋升前 `r/T` 和各类丢弃原因；当前 `shallow_seen` 仅是 requery 标记，不是候选来源标签。 | 具备部分可比指标，没有复现 L20X BF16 七任务 decode-only 或 SpecBench 温度 1.0 端到端结果。 |
+
+### LoopFill 验证结果
+
+- [新增图 3 风格测试](../tests/test_recurrent_runtime.py)：使用**真实扫描和索引**、构造的历史 token 和人工 logits，查出匹配长度 `p=3` 的续写。两种检索路径的候选、提交、回收轨迹相同：prefill 后五个 token 用 5 个循环步，第 4 步同时提交三个；关闭 requery 可保持输出，但需要更多步。这独立于旧的 mock 检索测试；两者都不是作者原始输入或 checkpoint 复验。
+- A800 历史固定 `B=4`、每请求 128 输出 token、local-only。Ouro-1.4B FP16（`82927fa`）已完成：LoopFill **50/50 配对**同时通过共享 AR 和独立 HF AR。确定性 Huginn-3.5B BF16（`9ba9648`）尚在运行：已读快照 **9/9 配对**与共享 AR 一致，**0/9 配对**通过双臂独立 HF AR 校验。配对含同一提示的并发副本及重复轮次，并非同等数量的不同样本。不外推到其他 batch、数据集或历史模式。Huginn 小样本的 [同 token 前缀首次 logits 分歧](benchmarks/shared_sglang_20261129/huginn.md) 也不等于证明所有不一致同源。
+
+## PackLoop
+
+**结论：有行内打包、greedy 筛选和深层块推进，但现有入口组合了固定 cadence 和 pack/split 两个消融维度，不是论文 Table 3/4 的某一行，也不具备 §4.3 的完整 PackLoop。**
+
+| 对照项 | 当前实现和证据 | 判定 |
+| --- | --- | --- |
+| 算法 1 / §4.1：请求-循环行 | [桥接](../bench/recurrent/sglang_compat.py#L23) 按 `(request, loop)` 验证单条因果链，用 ragged Triton `EXTEND` 为每条链传一份前缀索引与全部 query；同一调用可含异长请求和不同循环。`split` 调度相同，用单查询 `DECODE`。 | 行布局语义已实现；真实 CUDA 局部差分通过。HBM 流量和长上下文测量未完成。 |
+| §4.2：行内上下文复制 | [固定 cadence 策略](../bench/recurrent/packloop.py) 使用 CopyLoop 的最长 `1..4` 匹配、同长度取最近。把已知起始 token 和续写放在一起；默认总宽 8，因此首 token 占一个位置，常见上限是 7 个复制 token，不是另取 8 个后再保证都执行。论文分别描述提议上限 `m=8` 和总行宽 8/3。 | 核心思想一致；不同后缀长度间的优先级沿用 CopyLoop，属于实现解释。高负载 3 宽和 `w_n` 扫描未实现。 |
+| 算法 1 / §4.4：筛选、提交 | 同一 pass 使用进入该 pass 时的已就绪状态，块下一 pass 才进下层；Ouro 各深度筛选，改写后缀会丢弃依赖工作，只有合法全深度读出可提交。Huginn 深度 8 和目标读出，符合附录 D 的浅层读出选择，但前后角色仍用拆行。 | CPU 证实已有 greedy 机制。论文的固定 Gumbel、adaptive early exit 未实现。 |
+| §4.3 / 附录 C：EOQ 和负载量 | 当前第一深层以**各请求自己的**固定门槛 3 判断，其他深层最多 8。论文在 `F_n/τ̄ < 0.4` 时让有积压的深层以浅层行宽逐轮推进，否则比较**批平均** backlog 和 `sqrt(2aF_w/(κτ̄))`，只对第一深层等待。当前没有这个切换与阈值、在线 `a/κ/τ̄` 或 `F_n/F_w` 的 attention 校准。会单请求尾部排空，但无批级全尾排空和最长等候规则。 | 核心算法缺失。固定参数相同或输出一致，都不能证明复现 EOQ。 |
+| §4.5：引擎与缓存 | 共享 SGLang 的 ragged eager 单调用与论文等宽分组、CUDA Graph 和特定设备内核不同；arena 分配未证明论文的“无额外 KV”结论。框架 `loop_rows` 实际数 token-loop **cells**，不是分组后的 KV rows；索引减少不等于 HBM 读减少。 | 不可替代论文内核、行数或内存证据。 |
+| §5：性能比较 | 正式 `packloop` 尚未注册，`packloop_fixed_*` 禁止出严格加速比，只能检查策略和原始时间。论文主网格为 BF16 Ouro、GSM8K、按 256/1024/4096 上下文和持续并发测吞吐。Huginn 是 trace replay 预测。其 §5.3/Table 7 的 LoopFill-layout 对比控制草稿，不能当成作者 LoopFill 两路检索的直接同条件结果。 | 未复现性能；固定批 A800 统一面板和两个论文性能面板分别报告。 |
+
+### PackLoop 验证与发布门槛
+
+- [CPU 测试](../tests/test_recurrent_packloop.py)：混批 pack/split 执行同一候选轨迹，覆盖两请求同时多位置、随机拒绝、EOS 与尾排空。新增深度敏感 oracle：深层把浅层错误 token 替掉，正确位置从首轮重算，旧节点不会继续推进，最终输出与目标一致。
+- **A800 CUDA 局部差分通过**：GPU 4，Ouro-1.4B FP16，`12964d8` + LoopSpec `41aa710`。两条异长请求合计五个 query，两个循环深度分别比对 packed/split 的所有 logits，均通过 `rtol=0.008, atol=0.12`，argmax 完全相同；Triton `kv_indices` 数量为 `25 → 6`，packed `qo_indptr=[0,3,5]`，测试结束后槽位全部收回。该用例不是 BF16/FP32 的全生成严格性证明，也不测 HBM 字节或耗时。集群日志：`/root/gs/LoopSpec_bench_packloop_12964d8/results/closed_source_audit_20261129/packloop_ouro_cuda_gpu4.sIbqB8.log`。
+- **A800 端到端冒烟通过**：同一版本、同一卡、固定 `B=2`、每请求 128 greedy token。两个 GSM8K 异长批（输入长度 `82/43`、`74/52`），packed 和 split 各 **2/2 配对**同时通过共享 AR 与独立 HF AR；每组实际有两请求同轮推进，两个布局逐请求循环步数相同。诊断记录按规定不生成 `strict_*_speedup`。原始结果：`/root/gs/LoopSpec_bench_packloop_12964d8/results/closed_source_audit_20261129/ouro_b2.SuYIXn/result.json`。
+- 下一验收顺序：CUDA 拒绝后的真实槽复用与长上下文 HBM；跨请求 EOQ trace、负载切换以及独立校准；全样本同后端 AR/独立 HF 核验；最后按既定矩阵测吞吐和延迟。LoopFill 单列在线历史及温度 1.0 实验，固定 `c` 对照和在线更新不能合并统计。

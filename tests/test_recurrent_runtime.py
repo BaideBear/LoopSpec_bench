@@ -200,6 +200,34 @@ class RuntimeTests(TestCase):
         self.assertEqual(eos.requests["a"].tokens, (1, 2, 3, 4))
         self.assertEqual(eos.requests["a"].stop, "eos")
 
+    def test_loopfill_figure_style_trace_uses_real_suffix_retrieval(self):
+        def predict(prefix, kind):
+            token = {9: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6}.get(prefix[-1], 33)
+            return Readout(token, ((token, 0.9), (25, 0.05)) if kind == "draft" else ())
+
+        # The initial root retrieves the wrong suffix. Only the query through
+        # the new shallow child finds the three-node continuation (match p=3).
+        history = ((8, 9, 1, 10, 11), (9, 1, 2, 3, 4, 12))
+        index = SuffixIndex()
+        for sequence in history:
+            index.append_sequence(sequence)
+        req = Request("a", (8, 9), 6)
+        traces = []
+        for indexed, source in ((False, history), (True, index)):
+            executor = OracleExecutor(predict)
+            result = Runtime(executor, 1, 17).run(
+                [req], lambda r: LoopFill(r, 3, (1,), history=source, indexed=indexed))
+            self.assertEqual(result.requests["a"].tokens, (1, 2, 3, 4, 5, 6))
+            self.assertEqual(result.requests["a"].loop_steps, 5)
+            self.assertEqual([lane.token for lane in executor.batches[0]], [1, 10, 11])
+            self.assertEqual(executor.commits[3], (2, 3, 4))
+            traces.append((executor.batches, executor.commits, executor.discarded))
+        self.assertEqual(*traces)
+        without = Runtime(OracleExecutor(predict), 1, 17).run(
+            [req], lambda r: LoopFill(r, 3, (1,), history=history, requery=False))
+        self.assertEqual(without.requests["a"].tokens, (1, 2, 3, 4, 5, 6))
+        self.assertGreater(without.requests["a"].loop_steps, 5)
+
     def test_loopfill_zero_budget_matches_ar_work(self):
         request = Request("a", (2, 1, 2, 1), 8)
         executor = OracleExecutor()
