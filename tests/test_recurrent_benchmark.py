@@ -1,4 +1,5 @@
 from contextlib import redirect_stderr
+from copy import deepcopy
 from dataclasses import replace
 from io import StringIO
 import json
@@ -10,7 +11,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from bench.common import ROOT, digest, job_digest, read_json, write_json
-from bench.recurrent import benchmark
+from bench.recurrent import acceptance, benchmark
 from bench.recurrent.benchmark import LoopFillHistory, fixed_batches, frozen_outputs, load_reference, run_pair
 from bench.recurrent.matrix import (
     CONFIG, HUGINN_INITIAL_STATE, expanded_reference_jobs, independent_batches, planned_cells, sha256_file,
@@ -229,7 +230,7 @@ class SharedBenchmarkTests(TestCase):
                 "--executor", "sglang_model_runner", "--loopfill-index", "indexed",
             ]
             for flags, error in (
-                ([], "A800 formal timing awaits acceptance of: loopcache2, loopcache3, packloop"),
+                ([], "Formal --a800-assets timing requires --verified-correctness"),
                 (["--correctness-only"], "Adaptive PackLoop requires calibration"),
                 (["--correctness-only", "--cases", "1"], "A800 needs all historical cases"),
                 (["--correctness-only", "--repeats", "5"], "requires a full frozen --a800-assets cell and one repeat"),
@@ -239,6 +240,59 @@ class SharedBenchmarkTests(TestCase):
                     benchmark.main()
                 self.assertEqual(raised.exception.code, 2)
                 self.assertIn(error, stderr.getvalue())
+
+    def test_formal_gate_checks_provenance_and_every_request_across_the_full_cell(self):
+        records = {"a": ((6,), (0, 1, 2)), "b": ((3, 6), (0, 1, 2))}
+        cases = [("a", "b"), ("b", "a")]
+        setup = dict(methods=["wavefront"], batch=2, tokens=3, repeats=5, gpu_uuid="gpu-0",
+                     packloop_adaptive=dict(calibration_sha256="abc", narrow_at=4),
+                     code_sha256={"benchmark.py": "def"})
+        runtime = Runtime(OracleExecutor(lambda p, _: Readout((p[-1] + 1) % 7)), 2, 64)
+        report = dict(kind=acceptance.KIND, schema_version=acceptance.SCHEMA_VERSION, status="ok",
+                      setup=acceptance.correctness_setup(setup), cases=[],
+                      passed_cases_by_arm=dict(ar=2, wavefront=2))
+        for case in cases:
+            check = dict(samples=case, arms={})
+            reqs = [Request(f"{key}/{i}", records[key][0], 3) for i, key in enumerate(case)]
+            benchmark.run_correctness_case(runtime, reqs, [records[k][1] for k in case], setup["methods"],
+                                           1, lambda: None, check)
+            report["cases"].append(check)
+        report = json.loads(json.dumps(report))
+        acceptance.verify_correctness(report, setup, cases, records)
+
+        for change, error in (
+            (lambda r: r.update(status="mismatch"), "completed, passing"),
+            (lambda r: r["setup"].update(gpu_uuid="other"), "gpu_uuid"),
+            (lambda r: r["setup"]["packloop_adaptive"].update(narrow_at=8), "packloop_adaptive"),
+            (lambda r: r["setup"]["code_sha256"].update({"benchmark.py": "other"}), "code_sha256"),
+            (lambda r: r["cases"].pop(), "full frozen case list"),
+            (lambda r: r["cases"].reverse(), "case order and membership"),
+            (lambda r: r["cases"][0]["arms"].pop("wavefront"), "Incomplete arm coverage"),
+            (lambda r: r["cases"][0]["arms"]["wavefront"].update(max_forward_requests=1), "full-batch/token"),
+            (lambda r: r["cases"][0]["arms"]["wavefront"]["requests"][1].update(output_sha256="z"),
+             "exact token evidence"),
+        ):
+            dirty = deepcopy(report)
+            change(dirty)
+            with self.assertRaisesRegex(ValueError, error):
+                acceptance.verify_correctness(dirty, setup, cases, records)
+
+    def test_formal_timing_retains_raw_pair_and_not_partial_speedup(self):
+        req = Request("a", (6,), 4)
+        runtime = Runtime(OracleExecutor(lambda p, _: Readout((p[-1] + 1) % 7)), 1, 64)
+        record = run_pair(runtime, [req], [(0, 1, 2, 3)], "wavefront", 1, 1, lambda: None,
+                          lambda: 12, lambda: None, require_full_batch=True, formal=True)
+        self.assertTrue(record["strict_match"])
+        self.assertEqual(record["order"], ("wavefront", "ar"))
+        self.assertIsNone(record["strict_batch_speedup"])
+        self.assertIsNone(record["strict_decode_speedup"])
+        for arm in record["arms"].values():
+            self.assertGreater(arm["batch_seconds"], 0)
+            self.assertEqual(arm["requests"][0]["output_sha256"], digest((0, 1, 2, 3)))
+            self.assertNotIn("token_ids", arm["requests"][0])
+        self.assertEqual(benchmark.timing_implementations(["loopcache3", "packloop"]), {
+            "loopcache3": "loopcache3", "packloop": "packloop_adaptive_packed",
+        })
 
     def test_packloop_diagnostic_keeps_raw_timing_but_never_reports_speedup(self):
         req = Request("a", (3, 6), 12)

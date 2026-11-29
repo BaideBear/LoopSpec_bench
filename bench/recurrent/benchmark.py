@@ -2,7 +2,9 @@
 import argparse
 from collections import Counter
 from dataclasses import asdict
+from hashlib import sha256
 from importlib.metadata import version
+import json
 import os
 from pathlib import Path
 import socket
@@ -11,6 +13,7 @@ import sys
 from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, job_digest, project_path, read_json, write_json
 from bench.latency import latency_fields
 
+from . import acceptance
 from .copyloop import CopyLoop
 from .loopcache import LoopCacheDynamic
 from .loopspec import LoopSpec
@@ -121,6 +124,10 @@ def correctness_methods(matrix_methods):
             for arm in (ADAPTIVE_PACKLOOP if method == "packloop" else (method,))]
 
 
+def timing_implementations(matrix_methods):
+    return {method: ADAPTIVE_PACKLOOP[0] if method == "packloop" else method for method in matrix_methods}
+
+
 def method_prefills(methods, draft, depth, budget):
     probe = Request("method-settings", (1,), budget)
     # Cyclic readouts use transient coda slots and only prefill the target coda.
@@ -152,7 +159,7 @@ def cyclic_options(method, model, draft, profile):
 
 
 def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cyclic=None, packloop=None,
-            target_depth=OURO_DEPTH):
+            target_depth=OURO_DEPTH, trace_admissions=True):
     """Dispatch the same model and scheduling path for correctness and timing."""
     audit = getattr(runtime.executor, "audit", None)
     trace = []
@@ -166,7 +173,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
         controller = PackLoopEOQ(target_depth, draft, packloop["costs"],
                                  narrow_at=packloop["narrow_at"], packed=arm.endswith("_packed"),
                                  screen_all=target_depth != HUGINN_DEPTH, device_pass_times=timer.completed,
-                                 on_admission=trace.append)
+                                 on_admission=trace.append if trace_admissions else None)
     options = loopfill if arm == "loopfill" else None
     if arm == "loopfill" and history is not None:
         options = dict(options or {}, history=history.lookup)
@@ -205,8 +212,9 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     if controller is not None:
         diagnostics["packloop_admission"] = dict(
             dropped_pass_samples=timer.dropped, final_mean_pass_seconds=controller.mean_pass_seconds,
-            decisions=[asdict(decision) for decision in trace],
         )
+        if trace_admissions:
+            diagnostics["packloop_admission"]["decisions"] = [asdict(decision) for decision in trace]
     if audited:
         diagnostics["loopfill_emissions"] = {key: [asdict(event) for event in policy.emissions]
                                               for key, policy in audited.items()}
@@ -215,7 +223,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
              *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
-             require_full_batch=False):
+             require_full_batch=False, formal=False):
     packets, sequences = {}, {}
     sampled = any(r.sampling is not None for r in requests)
     if sampled and (method != "loopfill" or targets is not None
@@ -233,7 +241,8 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
         synchronize()
         reset_peak()
         result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
-                                      cyclic=cyclic, packloop=packloop, target_depth=target_depth)
+                                      cyclic=cyclic, packloop=packloop, target_depth=target_depth,
+                                      trace_admissions=not formal)
         synchronize()
         decoded = 0
         decode = 0.0
@@ -265,6 +274,9 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                             peak_allocated_bytes=peak_memory(), recurrent_forwards=result.forwards,
                             mixed_forwards=result.mixed_forwards, max_width=result.max_width,
                             max_forward_requests=result.max_forward_requests, requests=rows, **diagnostics)
+        if formal:
+            for row in rows:
+                row["output_sha256"] = digest(row.pop("token_ids"))
     first_ar = [first_difference(actual, ar)
                 for actual, ar in zip(sequences[method], sequences["ar"], strict=True)]
     shared_exact = all(d is None for d in first_ar)
@@ -272,7 +284,7 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                     for packet in packets.values() for r in packet["requests"]) if not sampled else None)
     exact = shared_exact and hf_exact is True
     ar, spec = packets["ar"], packets[method]
-    publish_speedup = method not in DIAGNOSTICS and audit is None and not audit_emissions and exact
+    publish_speedup = not formal and method not in DIAGNOSTICS and audit is None and not audit_emissions and exact
     return dict(method=method, repeat=repeat, order=order, arms=packets, strict_match=exact,
                 shared_ar_match=shared_exact, both_arms_hf_match=hf_exact,
                 history_before=history_before, history_after=history.fingerprint() if history is not None else None,
@@ -309,6 +321,7 @@ def run_correctness_case(runtime, requests, targets, methods, draft, synchronize
         rows = []
         for i, (request, tokens, target) in enumerate(zip(requests, actual, targets, strict=True)):
             rows.append(dict(request_id=request.request_id, output_tokens=len(tokens),
+                             input_sha256=digest(request.prompt), output_sha256=digest(tokens),
                              first_hf_ar_difference=token_difference(tokens, target),
                              first_shared_ar_difference=token_difference(tokens, shared_tokens[i])
                              if shared_tokens is not None else None))
@@ -340,6 +353,8 @@ def main():
     parser.add_argument("--a800-assets", type=Path, help="Use the frozen, complete A800 matrix cell")
     parser.add_argument("--correctness-only", action="store_true",
                         help="Check every method on one frozen A800 cell without publishing timing ratios")
+    parser.add_argument("--verified-correctness", type=Path,
+                        help="Require a complete matching correctness result before measuring an A800 cell")
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--methods", nargs="+", choices=METHODS)
     parser.add_argument("--workload", choices=("historical", "heterogeneous", "independent"), required=True)
@@ -375,6 +390,13 @@ def main():
         args.repeats = 1 if args.correctness_only else 5
     if args.correctness_only and (args.a800_assets is None or args.repeats != 1):
         parser.error("--correctness-only requires a full frozen --a800-assets cell and one repeat")
+    formal = args.a800_assets is not None and not args.correctness_only
+    if formal != (args.verified_correctness is not None):
+        parser.error("Formal --a800-assets timing requires --verified-correctness; no other mode accepts it")
+    proof_bytes = args.verified_correctness.read_bytes() if formal else None
+    proof = json.loads(proof_bytes) if proof_bytes is not None else None
+    if formal:
+        acceptance.require_passing_header(proof)
     sampled = args.loopfill_temperature is not None
     if sampled != (args.loopfill_sampling_seed is not None):
         parser.error("Supply both --loopfill-temperature and --loopfill-sampling-seed")
@@ -411,13 +433,7 @@ def main():
                 or (args.loopfill_nodes, args.loopfill_topk, args.loopfill_suffix_budget, args.loopfill_scale)
                 != (16, 2, 4, 0.7) or args.methods is not None):
             parser.error("A800 requires the frozen full matrix settings (including --loopfill-index indexed)")
-        if args.correctness_only:
-            args.methods = correctness_methods(matrix["speculative_methods"])
-        else:
-            pending = sorted(set(matrix["speculative_methods"]) - set(MATRIX_READY_METHODS))
-            if pending:
-                parser.error(f"A800 formal timing awaits acceptance of: {', '.join(pending)}")
-            args.methods = matrix["speculative_methods"]
+        args.methods = correctness_methods(matrix["speculative_methods"])
     else:
         if args.reference is None or args.workload == "independent":
             parser.error("Use --reference for standalone runs or --a800-assets for the independent matrix")
@@ -621,11 +637,10 @@ def main():
         if args.workload == "independent":
             setup["cohort_sha256"] = matrix["independent_cohort_sha256"]
     if args.correctness_only:
-        setup.update(mode="correctness_only", hf_reference_role="independent_token_reference",
-                     shared_ar_runs_per_case=1)
+        setup = acceptance.correctness_setup(setup)
         checked_cases = []
-        report = dict(schema_version=1, kind="shared_a800_correctness", status="running", setup=setup,
-                      cases=checked_cases)
+        report = dict(schema_version=acceptance.SCHEMA_VERSION, kind=acceptance.KIND, status="running",
+                      setup=setup, cases=checked_cases)
         for i, case in enumerate(cases, 1):
             reqs = [Request(f"{key}/{j}", records[key][0], args.tokens) for j, key in enumerate(case)]
             targets = [records[key][1] for key in case]
@@ -656,6 +671,13 @@ def main():
         write_json(args.output, report)
         return 0 if exact else 1
 
+    timed_methods = {method: method for method in args.methods}
+    if formal:
+        acceptance.verify_correctness(proof, setup, cases, records)
+        timed_methods = timing_implementations(matrix["speculative_methods"])
+        setup.update(mode="formal_paired_timing", correctness_sha256=sha256(proof_bytes).hexdigest(),
+                     methods=list(timed_methods), method_implementations=timed_methods)
+
     for case in cases:
         if sampled:
             reqs = sampled_requests(case, records, args.tokens, args.loopfill_temperature, args.loopfill_sampling_seed)
@@ -663,24 +685,34 @@ def main():
         else:
             reqs = [Request(f"{key}/{i}", records[key][0], args.tokens) for i, key in enumerate(case)]
             targets = [records[key][1] for key in case]
-        for method in args.methods:
+        for method in timed_methods.values():
             run_pair(runtime, reqs, targets, method, args.draft, 0, torch.cuda.synchronize,
                      torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
                      loopfill=loopfill, history=new_history() if method == "loopfill" else None,
                      cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
-                     require_full_batch=matrix is not None or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP))
+                     require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP), formal=formal)
         for repeat in range(args.repeats):
-            for method in args.methods:
+            for label, method in timed_methods.items():
                 record = run_pair(runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
                                   torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
                                   loopfill=loopfill, history=histories[repeat] if method == "loopfill" else None,
                                   cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
-                                  require_full_batch=matrix is not None or method in
-                                  (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP))
+                                  require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP),
+                                  formal=formal)
+                if label != method:
+                    record["method"] = label
+                    record["arms"][label] = record["arms"].pop(method)
+                    record["order"] = [label if arm == method else arm for arm in record["order"]]
                 all_pairs.append(dict(samples=case, **record))
-                write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
-                print(method, case, repeat, "strict=" + str(record["strict_match"]), flush=True)
-    write_json(args.output, dict(schema_version=2, status="ok", setup=setup, pairs=all_pairs))
+                if not formal:
+                    write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
+                print(label, case, repeat, "strict=" + str(record["strict_match"]), flush=True)
+        if formal:
+            write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
+    mismatch = formal and not all(pair["strict_match"] for pair in all_pairs)
+    write_json(args.output, dict(schema_version=2, status="mismatch" if mismatch else "ok", setup=setup,
+                                pairs=all_pairs))
+    return 1 if mismatch else 0
 
 
 if __name__ == "__main__":
