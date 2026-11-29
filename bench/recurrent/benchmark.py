@@ -97,6 +97,11 @@ PACKLOOP_DIAGNOSTICS = ("packloop_fixed_packed", "packloop_fixed_split")
 METHODS = (*DEFAULT_METHODS, "loopspec_dual", *PACKLOOP_DIAGNOSTICS)
 
 
+def method_draft_depths(methods, draft, depth, budget):
+    probe = Request("method-settings", (1,), budget)
+    return {method: policy_for(method, draft, depth=depth)(probe).draft_depths for method in methods}
+
+
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
              *, loopfill=None, history=None, target_depth=OURO_DEPTH, require_full_batch=False):
     packets, sequences = {}, {}
@@ -292,7 +297,7 @@ def main():
         holdout = load_reference(args.loopfill_frozen_reference, args.model, manifest["manifest_sha256"], args.tokens,
                                  initial_state=initial_state)
         frozen = frozen_outputs(records, holdout)
-        frozen_sha = hashlib.sha256(args.loopfill_frozen_reference.read_bytes()).hexdigest()
+        frozen_sha = sha256_file(args.loopfill_frozen_reference)
     if args.loopfill_history == "online" and len({prompt for prompt, _ in records.values()}) != len(records):
         parser.error("Online history requires distinct input prompts")
 
@@ -310,6 +315,7 @@ def main():
     max_rows = args.batch * max(49, args.loopfill_nodes + 1)  # CopyLoop needs at most 49 lanes per request.
     capacity = max(sum(len(records[key][0]) + args.tokens for key in case) for case in cases) + max_rows
     backend_manifest = coda_depths = None
+    actual_draft_depths = method_draft_depths(args.methods, args.draft, target_depth, args.tokens)
     if huginn:
         from .sglang_huginn import TargetLogitAudit, load_sglang_huginn, verify_huginn_backend
 
@@ -317,9 +323,7 @@ def main():
             args.huginn_backend_root, loopspec_commit=git_revision(UPSTREAM["loopspec"]),
             copyloop_commit=git_revision(UPSTREAM["copyloop"]),
         )
-        probe = Request("coda-capacity", (1,), args.tokens)
-        coda_depths = sorted({target_depth} | {d for method in args.methods
-                             for d in policy_for(method, args.draft, depth=target_depth)(probe).draft_depths})
+        coda_depths = sorted({target_depth} | {d for depths in actual_draft_depths.values() for d in depths})
         sys.path.insert(0, str(args.huginn_backend_root.resolve()))
         try:
             executor = load_sglang_huginn(path, target_depth, capacity, max_rows,
@@ -357,7 +361,8 @@ def main():
     device = torch.cuda.get_device_properties(0)
     setup = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
                  backend=backend, dtype=dtype, workload=args.workload,
-                 batch=args.batch, draft=args.draft, tokens=args.tokens, repeats=args.repeats,
+                 batch=args.batch, draft=args.draft, method_draft_depths=actual_draft_depths,
+                 tokens=args.tokens, repeats=args.repeats,
                  target_depth=target_depth, coda_depths=coda_depths, seed=seed, context=context,
                  audit_target_logits=args.audit_target_logits, deterministic=args.deterministic,
                  initial_state=initial_state, backend_manifest_sha256=backend_manifest,

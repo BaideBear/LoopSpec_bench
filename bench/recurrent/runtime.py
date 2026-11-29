@@ -84,6 +84,16 @@ class Policy(Protocol):
     def step(self, lanes: tuple[Lane, ...], readouts: Mapping[NodeKey, Readout]) -> Retention: ...
 
 
+class BatchPolicy(Protocol):
+    """A scheduler that admits work against one snapshot of the active batch."""
+
+    def plan(self, policies: tuple[Policy, ...]) -> tuple[tuple[Lane, ...], ...]: ...
+
+    def observe(
+        self, policies: tuple[Policy, ...], groups: tuple[tuple[Lane, ...], ...], elapsed: float,
+    ) -> None: ...
+
+
 @dataclass(frozen=True)
 class RequestResult:
     tokens: tuple[int, ...]
@@ -126,6 +136,7 @@ class Runtime:
     def run(
         self, requests: list[Request], make_policy: Callable[[Request], Policy],
         *, continuous: bool = False, on_complete: Callable[[Request, RequestResult], None] | None = None,
+        batch_policy: BatchPolicy | None = None,
     ) -> RunResult:
         if len({r.request_id for r in requests}) != len(requests):
             raise ValueError("duplicate request ID")
@@ -192,25 +203,42 @@ class Runtime:
                 if not active:
                     continue
 
-                # A frontier is atomic. Unselected requests stay at the front of
-                # the queue, so small frontiers cannot starve a larger request.
                 selected: list[tuple[_Active, tuple[Lane, ...]]] = []
                 lanes: list[Lane] = []
-                while active:
-                    state = active[0]
-                    group = state.policy.plan()
-                    if not group or len(group) > self.max_rows:
-                        raise ValueError("request frontier is empty or exceeds the lane limit")
-                    if len(lanes) + len(group) > self.max_rows:
-                        break
+                if batch_policy is None:
+                    # A frontier is atomic. Unselected requests stay at the front
+                    # of the queue so small frontiers cannot starve a larger one.
+                    while active:
+                        state = active[0]
+                        group = state.policy.plan()
+                        if not group or len(group) > self.max_rows:
+                            raise ValueError("request frontier is empty or exceeds the lane limit")
+                        if len(lanes) + len(group) > self.max_rows:
+                            break
+                        active.popleft()
+                        selected.append((state, group))
+                        lanes.extend(group)
+                else:
+                    pass_started = self.clock()
+                    policies = tuple(state.policy for state in active)
+                    groups = batch_policy.plan(policies)
+                    if len(groups) != len(policies) or not any(groups):
+                        raise ValueError("batch policy must plan one frontier per request and make progress")
+                    for group in groups:
+                        state = active.popleft()
+                        if group:
+                            selected.append((state, group))
+                            lanes.extend(group)
+                        else:
+                            active.append(state)
+                    if len(lanes) > self.max_rows or any(lane.iterations != 1 for lane in lanes):
+                        raise ValueError("batch policy requires one unsplit, single-iteration forward")
+                for state, group in selected:
                     request_id = state.policy.request.request_id
                     if any(lane.key[0] != request_id or
                            (lane.parent is not None and lane.parent[0] != request_id)
                            for lane in group):
                         raise ValueError("request frontier contains a foreign lane or parent")
-                    active.popleft()
-                    selected.append((state, group))
-                    lanes.extend(group)
 
                 if len({lane.key for lane in lanes}) != len(lanes):
                     raise ValueError("duplicate lane in recurrent batch")
@@ -256,6 +284,8 @@ class Runtime:
                     else:
                         completed.append(state)
                 self.executor.retain(Retention(tuple(verified), tuple(discarded)))
+                if batch_policy is not None:
+                    batch_policy.observe(policies, groups, self.clock() - pass_started)
                 for state in completed:
                     p = state.policy
                     finish(p.request, p.stop, p.output, state.steps, state.rows, state.first_at)

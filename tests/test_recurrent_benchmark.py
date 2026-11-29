@@ -1,9 +1,13 @@
 import json
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
 from bench.common import digest, read_json
+from bench.recurrent import benchmark
 from bench.recurrent.benchmark import LoopFillHistory, fixed_batches, frozen_outputs, load_reference, run_pair
 from bench.recurrent.matrix import CONFIG, independent_batches, planned_cells, sha256_file, verify_expanded_inputs
 from bench.recurrent.runtime import Readout, Request, Runtime
@@ -146,6 +150,37 @@ class SharedBenchmarkTests(TestCase):
             with self.assertRaisesRegex(ValueError, "overlaps"):
                 frozen_outputs(test, train)
         self.assertEqual(frozen_outputs(test, {"other": ((2, 1), (4, 5))}), ((4, 5),))
+
+    def test_frozen_history_cli_hashes_reference_before_loading_cuda(self):
+        with TemporaryDirectory() as temp:
+            holdout = Path(temp) / "frozen.jsonl"
+            holdout.write_text("example\n")
+            argv = [
+                "benchmark", "--model", "ouro-1.4b", "--model-root", temp,
+                "--reference", str(Path(temp) / "test.jsonl"), "--output", "results/frozen-cli-test.json",
+                "--workload", "historical", "--batch", "1", "--methods", "loopfill",
+                "--loopfill-history", "frozen", "--loopfill-frozen-reference", str(holdout),
+            ]
+            with (patch.object(sys, "argv", argv),
+                  patch.dict(sys.modules, torch=SimpleNamespace(cuda=SimpleNamespace(device_count=lambda: 0))),
+                  patch.object(benchmark, "read_json", return_value={"weights_verified": True, "manifest_sha256": "test"}),
+                  patch.object(benchmark, "load_reference", side_effect=[
+                      {"test": ((1,), (2,))}, {"holdout": ((3,), (4,))},
+                  ]),
+                  patch.object(benchmark, "sha256_file", wraps=sha256_file) as hashed,
+                  self.assertRaisesRegex(ValueError, "Pin a single GPU")):
+                benchmark.main()
+            hashed.assert_called_once_with(holdout)
+
+    def test_recorded_draft_depths_distinguish_actual_vs_global_setting(self):
+        methods = ("loopspec", "loopspec_dual", "loopfill", "packloop_fixed_packed")
+        for depth, primary, secondary, fill, pack in ((4, 1, 2, (1, 2), (1, 2, 3)),
+                                                       (32, 8, 16, (4, 8), (8,))):
+            for draft in (primary, secondary):
+                self.assertEqual(benchmark.method_draft_depths(methods, draft, depth, 128), dict(
+                    loopspec=(draft,), loopspec_dual=(primary, secondary), loopfill=fill,
+                    packloop_fixed_packed=pack,
+                ))
 
     def test_only_online_loopfill_arm_publishes_and_warmup_has_own_history(self):
         def predict(prefix, kind):

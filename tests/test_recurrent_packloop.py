@@ -1,6 +1,7 @@
 """PackLoop schedule, rejection, and packed/split equivalence."""
 from collections import Counter
 from dataclasses import replace
+from itertools import count
 import os
 from pathlib import Path
 from random import Random
@@ -9,7 +10,7 @@ from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 from bench.common import UPSTREAM
-from bench.recurrent.packloop import PackLoopFixed
+from bench.recurrent.packloop import PackLoopEOQ, PackLoopFixed
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Lane, Prefill, Readout, Request, Runtime
 from test_recurrent_runtime import OracleExecutor
@@ -98,6 +99,125 @@ class PackLoopTests(TestCase):
                     actual, ar = result.requests[r.request_id], expected.requests[r.request_id]
                     self.assertEqual((actual.tokens, actual.stop), (ar.tokens, ar.stop))
             self.assertFalse(executor.prompts or executor.nodes)
+
+
+class PackLoopEOQTests(TestCase):
+    @staticmethod
+    def frontier(scheduler, name, backlog, *, length=32, shallow=True):
+        policy = scheduler.make_policy(Request(name, (1, 2, 3), length))
+        policy.start(4)
+        for _ in range(backlog - 1 + shallow):
+            policy._birth(4, policy.frontier[-1])
+        for cell in policy.frontier[:backlog]:
+            cell.completed = scheduler.draft_depth
+        return policy
+
+    def test_batch_mean_gates_all_requests_with_one_real_threshold(self):
+        costs = [0.4, 0.9375]
+        eoq = PackLoopEOQ(4, 1, lambda contexts, width: tuple(costs), narrow_at=2, copy_proposals=False)
+        a, b = self.frontier(eoq, "a", 4), self.frontier(eoq, "b", 1)
+        eoq.mean_pass_seconds = 1
+        held = eoq.plan((a, b))
+        self.assertFalse(eoq.last.pipeline)
+        self.assertEqual((eoq.last.mean_backlog, eoq.last.width), (2.5, 3))
+        self.assertAlmostEqual(eoq.last.threshold, 2.5)
+        self.assertTrue(eoq.last.admit_first_deep)
+        self.assertEqual([sum(lane.loop == 1 for lane in group) for group in held], [4, 1])
+
+        costs[1] = 1
+        held = eoq.plan((a, b))
+        self.assertEqual(eoq.last.release, "hold")
+        self.assertEqual([[lane.loop for lane in group] for group in held], [[0], [0]])
+
+        costs[0] = 0.399
+        pipeline = eoq.plan((a, b))
+        self.assertEqual(eoq.last.release, "pipeline")
+        self.assertIsNone(eoq.last.threshold)
+        self.assertEqual([sum(lane.loop == 1 for lane in group) for group in pipeline], [3, 1])
+
+    def test_time_guard_tracks_oldest_surviving_ready_cell_and_releases_tail(self):
+        eoq = PackLoopEOQ(3, 1, lambda contexts, width: (1, 1.6), narrow_at=8, copy_proposals=False)
+        eoq.mean_pass_seconds = 1
+        a = self.frontier(eoq, "a", 2)
+        eoq.plan((a,))
+        self.assertEqual(eoq.last.release, "hold")
+        self.assertEqual(list(eoq.ready_since.values()), [0, 0])
+        eoq.tick = 8
+        eoq.plan((a,))
+        self.assertEqual(eoq.last.release, "hold")
+        eoq.tick = 9
+        self.assertTrue(any(lane.loop == 1 for lane in eoq.plan((a,))[0]))
+        self.assertEqual(eoq.last.release, "wait")
+
+        tail = self.frontier(eoq, "tail", 2, length=3, shallow=False)
+        self.assertEqual([lane.loop for lane in eoq.plan((tail,))[0]], [1, 1])
+        self.assertEqual(eoq.last.release, "tail")
+        idle = self.frontier(eoq, "idle", 1, shallow=False)
+        self.assertEqual([lane.loop for lane in eoq.plan((idle,))[0]], [1])
+        self.assertEqual(eoq.last.release, "idle")
+
+    def test_estimators_count_executed_and_rejected_deep_cells(self):
+        eoq = PackLoopEOQ(4, 1, lambda contexts, width: (0, 0), narrow_at=2, copy_proposals=False)
+        a, b = self.frontier(eoq, "a", 2), self.frontier(eoq, "b", 1)
+        a.frontier[0].completed = 2
+        lanes = eoq.plan((a, b))
+        # The depth-3 prediction at a's head replaces two descendants, only
+        # one of which has computed anything on a deep loop this pass.
+        for p, group in zip((a, b), lanes, strict=True):
+            p.step(group, {lane.key: Readout(9 if lane.loop == 2 else 4)
+                           for lane in group if lane.readout is not None})
+        self.assertEqual(a.rejected_depths, (2, 1))
+        eoq.observe((a, b), lanes, 2)
+        self.assertAlmostEqual(eoq.arrival_rate, 1)
+        self.assertEqual(eoq.mean_pass_seconds, 2)
+        self.assertAlmostEqual(eoq.computed[0], 30 * 0.998 + 2)
+        self.assertAlmostEqual(eoq.computed[1], 30 * 0.998 + 1)
+        self.assertAlmostEqual(eoq.rejected[0], 3 * 0.998 + 1)
+        self.assertAlmostEqual(eoq.rejected[1], 3 * 0.998)
+        eoq.observe((a, b), ((), ()), 3)
+        self.assertAlmostEqual(eoq.mean_pass_seconds, 2.05)
+        self.assertAlmostEqual(eoq.arrival_rate, 0.97)
+
+    def test_adaptive_mixed_batches_match_ar_through_load_changes_and_rejections(self):
+        rng = Random(777)
+        decisions = set()
+
+        class TracedEOQ(PackLoopEOQ):
+            def observe(self, policies, groups, elapsed):
+                decisions.add((self.last.release, self.last.width))
+                super().observe(policies, groups, elapsed)
+
+        def predict(prefix, kind):
+            token = (sum(prefix) + prefix[-1] + len(prefix)) % 5
+            return Readout((token + (kind != "target" and sum(prefix) % 4 == 0)) % 5)
+
+        max_mixed = 0
+        for case in range(60):
+            depth = rng.randrange(2, 9)
+            draft = rng.randrange(1, depth)
+            requests = [
+                Request(str(i), tuple(rng.randrange(5) for _ in range(6 + i)),
+                        rng.randrange(2, 25), frozenset({4}) if case % 4 == 1 else frozenset(), i * 2)
+                for i in range(5)
+            ]
+            executor = OracleExecutor(predict)
+            ticks = count()
+            eoq = TracedEOQ(depth, draft, lambda contexts, width: (1, 2), narrow_at=2, block=8,
+                            screen_all=case % 2 == 0)
+            runtime = Runtime(executor, 3, 3 * eoq.max_cells_per_request, clock=lambda: next(ticks) * 0.1)
+            report = runtime.run(requests, eoq.make_policy, batch_policy=eoq, continuous=True)
+            self.assertFalse(executor.prompts or executor.nodes)
+            max_mixed = max(max_mixed, report.max_forward_requests)
+            for r in requests:
+                ar = Runtime(OracleExecutor(predict), 1, 1).run(
+                    [replace(r, arrival_tick=0)], lambda p: GreedyPipeline(p, depth)).requests[r.request_id]
+                actual = report.requests[r.request_id]
+                with self.subTest(case=case, request=r.request_id):
+                    self.assertEqual((actual.tokens, actual.stop), (ar.tokens, ar.stop))
+        self.assertEqual(max_mixed, 3)
+        self.assertIn(("pipeline", 8), decisions)
+        self.assertIn(("hold", 3), decisions)
+        self.assertTrue(any(reason == "tail" for reason, _ in decisions))
 
 
 @skipUnless(os.environ.get("RECURRENT_PACKLOOP_OURO"), "Set RECURRENT_PACKLOOP_OURO for the SGLang CUDA test")

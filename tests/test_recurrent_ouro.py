@@ -1,4 +1,5 @@
 import json
+from itertools import count
 import os
 from pathlib import Path
 import subprocess
@@ -9,6 +10,7 @@ from unittest import TestCase, skipIf, skipUnless
 from bench.recurrent.copyloop import CopyLoop
 from bench.recurrent.loopcache import LoopCacheDynamic
 from bench.recurrent.loopspec import LoopSpec
+from bench.recurrent.packloop import PackLoopEOQ
 from bench.recurrent.policies import GreedyPipeline, LoopFill
 from bench.recurrent.runtime import Lane, Prefill, Request, Retention, Runtime
 from bench.recurrent.wavefront import WaveFront
@@ -109,6 +111,28 @@ class OuroExecutorTests(TestCase):
     def assert_arena_empty(self, executor):
         self.assertFalse(executor.sequences)
         self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+
+    def test_eoq_scheduler_with_real_kv_against_dense_ar(self):
+        requests = [
+            Request("short", (3, 9, 3, 9), 13),
+            Request("long", (5, 4, 2, 5, 4, 2, 5), 19),
+        ]
+        expected = {}
+        for request in requests:
+            prefix = request.prompt
+            for _ in range(request.max_new_tokens):
+                prefix += (self.logits(prefix).argmax().item(),)
+            expected[request.request_id] = prefix[len(request.prompt):]
+
+        eoq = PackLoopEOQ(self.depth, 1, lambda contexts, width: (0.8, 0.95), narrow_at=2, packed=False)
+        executor = OuroExecutor(self.model, self.depth, capacity=64)
+        ticks = count()
+        result = Runtime(executor, 2, 2 * eoq.max_cells_per_request, clock=lambda: next(ticks) * 0.2).run(
+            requests, eoq.make_policy, batch_policy=eoq,
+        )
+        self.assertEqual({key: r.tokens for key, r in result.requests.items()}, expected)
+        self.assertEqual(result.max_forward_requests, 2)
+        self.assert_arena_empty(executor)
 
     @torch.inference_mode() if torch is not None else lambda fn: fn
     def test_tree_kv_and_readout_match_dense_then_reuse_pruned_slot(self):

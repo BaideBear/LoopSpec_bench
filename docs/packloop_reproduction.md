@@ -13,4 +13,10 @@
 
 ## 固定 cadence 诊断
 
-`packloop_fixed_packed` 与 `packloop_fixed_split` 共用同一条候选链、浅层筛选、深层流水、回滚和尾部排空策略；差别只在 recurrent role 使用 `EXTEND` 还是 `DECODE`。固定每请求门槛 3、宽度 8；尚未接入跨请求 backlog 决策、EOQ 或动态宽度。不加入默认方法或正式矩阵，也不产出 `strict_*_speedup`。CPU 对照覆盖异长双请求成块、多位置读出、随机拒绝以及 EOS；实际 Ouro checkpoint 的逐位置 logits 差分和 Triton 元数据验收使用 `RECURRENT_PACKLOOP_OURO`。
+`packloop_fixed_packed` 与 `packloop_fixed_split` 共用同一条候选链、浅层筛选、深层流水、回滚和尾部排空策略；差别只在 recurrent role 使用 `EXTEND` 还是 `DECODE`。固定每请求门槛 3、宽度 8。不加入默认方法或正式矩阵，也不产出 `strict_*_speedup`。CPU 对照覆盖异长双请求成块、多位置读出、随机拒绝以及 EOS，但只比较调度轨迹；实际 Ouro checkpoint 的逐位置 logits 差分和 Triton 元数据验收使用 `RECURRENT_PACKLOOP_OURO`。
+
+## EOQ 调度验收
+
+`PackLoopEOQ` 通过共享 `Runtime` 的批级调度接口按整批快照作决定。空计划表示单个请求在等，不会把整批拆成串行 forward。成本回调以活跃请求的已提交上下文长度和当前浅层宽度为输入，返回这一批的 `F_n/F_w`（秒）。估计量按附录 C 更新；第一个 pass 用 pipeline 建立 `τ̄`，`a` 初始取 1，`κ` 用附录给出的先验。丢弃率按因改写失效的已执行深层 cell 统计。若门槛卡住了整个批、没有别的工作可执行，则强制放行首深层，避免等待一个不可能发生的 pass。上述冷启动和全批停滞保护是实现约定。
+
+CPU 测试注入已知成本，覆盖 0.4 切换、非整数批均值门槛、3/8 行宽变化、超时、全批尾排空和丢弃计量，并与独立 AR 比较输出。小型 Ouro 张量模型另验证实际 KV 槽回收，该测试走拆行参考执行器。尚未接入真实设备成本校准及正式 benchmark；目前 `τ̄` 使用主机侧 pass 时间，未验证对无同步读出的 CUDA pass 是否能准确计时。须在 A800 上实现并验证同后端的 attention-only graph 校准及设备时间，再开放正式入口。
