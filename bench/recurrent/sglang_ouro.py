@@ -1,0 +1,120 @@
+"""Ouro strategies on LoopSpec's native SGLang model, initially eager-only."""
+from array import array
+
+import torch
+
+from .ouro import OuroExecutor, _Sequence, _readout_batch
+from .runtime import Readout
+from .sglang_compat import DecodeRow, SGLangRecurrentDecode
+
+
+class SGLangOuroExecutor(OuroExecutor):
+    """Reuse the reference arena's logical ownership with native P/R/C forwards."""
+
+    def __init__(self, runner, depth, capacity, max_rows, make_state):
+        from sglang.srt.managers.schedule_batch import Req
+        from sglang.srt.sampling.sampling_params import SamplingParams
+
+        self.model = runner.model
+        if self.model.spec.family != "ouro" or any(self.model.attention_layers[r] for r in ("pre", "post")):
+            raise ValueError("Expected LoopSpec's Ouro model with attention-free pre and post")
+        if depth < 1 or capacity < 1 or max_rows < 1:
+            raise ValueError("Depth and arena bounds must be positive")
+        self.device = torch.device(runner.device)
+        self.depth, self.capacity = depth, capacity
+        self.free = list(range(capacity - 1, -1, -1))
+        self.sequences = {}
+        self.make_state = make_state
+
+        options = SamplingParams(temperature=0, max_new_tokens=1)
+        self._mapping_requests = [Req(f"shared-row-{i}", "", array("q"), options) for i in range(max_rows)]
+        mapping_rows = runner.req_to_token_pool.alloc(self._mapping_requests)
+        if mapping_rows is None:
+            raise ValueError("SGLang request pool is too small for the worker's mapping lease")
+        try:
+            self.bridge = SGLangRecurrentDecode(runner, mapping_rows)
+            physical = runner.token_to_kv_pool_allocator.alloc(depth * capacity)
+            if physical is None:
+                raise ValueError("SGLang KV pool is too small for the worker's recurrent arena")
+        except BaseException:
+            for request in self._mapping_requests:
+                runner.req_to_token_pool.free(request)
+            raise
+        self._slot_ids = physical.tolist()
+
+    def _phys(self, logical_path):
+        return tuple(self._slot_ids[slot] for slot in logical_path)
+
+    @torch.inference_mode()
+    def prefill(self, batch):
+        if any(p.total_depth != self.depth for p in batch):
+            raise ValueError("Ouro requires the same target depth for all requests")
+        prompts, prefixes = [], []
+        for p in batch:
+            request = p.request
+            if request.request_id in self.sequences:
+                raise ValueError("Request already owns a KV prefix")
+            prefix = self._allocate(len(request.prompt))
+            self.sequences[request.request_id] = _Sequence(prefix)
+            prompts.append(request.prompt)
+            prefixes.append(prefix)
+        hidden = None
+        for stage in range(self.depth):
+            start = stage * self.capacity
+            paths = [self._phys([start + slot for slot in prefix]) for prefix in prefixes]
+            native = self.bridge.full_prompt(prompts, paths)
+            if hidden is None:
+                hidden = self.model.pre_executor.embed_tokens(native.input_ids)
+            state = self.bridge.core_prefill(native, hidden)
+            hidden = state.hidden
+        logits = self.bridge.readout(state, native)
+        return {p.request.request_id: Readout(token)
+                for p, token in zip(batch, logits.argmax(dim=-1).tolist(), strict=True)}
+
+    @torch.inference_mode()
+    def advance(self, batch):
+        states, paths = self._decode_plan(batch)
+        new = [i for i, state in enumerate(states) if state.hidden is None]
+        if new:
+            embeddings = self.model.pre_executor.embed_tokens(self._indices([batch[i].token for i in new]))
+            for i, embedding in zip(new, embeddings, strict=True):
+                states[i].hidden = embedding
+        hidden = torch.stack([state.hidden for state in states])
+        rows = [DecodeRow(lane.key[0], lane.token, lane.position, self._phys(path))
+                for lane, path in zip(batch, paths, strict=True)]
+        result = self.bridge.core(rows, hidden)
+        for state, row in zip(states, result.hidden, strict=True):
+            state.hidden = row
+            state.completed += 1
+
+        readout_rows = [i for i, lane in enumerate(batch) if lane.readout is not None]
+        if not readout_rows:
+            return {}
+        lanes = [batch[i] for i in readout_rows]
+        post = self.bridge.post_only([lane.token for lane in lanes], [lane.position for lane in lanes])
+        state = self.make_state(hidden=result.hidden.index_select(0, self._indices(readout_rows)),
+                                positions=post.positions)
+        return _readout_batch(self.bridge.readout(state, post), lanes)
+
+
+def load_sglang_ouro(path, depth, capacity, max_rows):
+    """Initialize a dedicated, single-GPU LoopSpec ModelRunner without HTTP."""
+    from sglang import bench_one_batch
+    from sglang.srt.server_args import PortArgs, ServerArgs
+    from sglang_recurrent.integrations.sglang import install_sglang_config_compatibility, register_recurrent_models
+    from sglang_recurrent.modeling.contracts import RecurrentState
+    from sglang_recurrent.server.loopspec_runner import _install_eager_recurrent_state_bridge
+
+    parser = install_sglang_config_compatibility("RecurrentServingModel")
+    register_recurrent_models()
+    args = ServerArgs(
+        model_path=str(path), tokenizer_path=str(path), model_config_parser=parser,
+        trust_remote_code=True, dtype="float16", model_impl="sglang",
+        attention_backend="triton", page_size=1, context_length=2048,
+        disable_cuda_graph=True, disable_overlap_schedule=True, disable_radix_cache=True, chunked_prefill_size=-1,
+        max_running_requests=max_rows, max_total_tokens=max(4096, depth * capacity),
+    )
+    loaded, _ = bench_one_batch.load_model(args, PortArgs.init_new(args), gpu_id=0, tp_rank=0)
+    runner = loaded.torch_runner
+    _install_eager_recurrent_state_bridge(runner)
+    return SGLangOuroExecutor(runner, depth, capacity, max_rows, RecurrentState)

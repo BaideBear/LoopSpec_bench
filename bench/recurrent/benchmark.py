@@ -181,6 +181,8 @@ def main():
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--cases", type=int)
     parser.add_argument("--attention", choices=("sdpa", "sglang_triton"), default="sglang_triton")
+    parser.add_argument("--executor", choices=("reference", "sglang_model_runner"), default="reference",
+                        help="Use the experimental LoopSpec ModelRunner bridge or the established reference executor")
     parser.add_argument("--loopfill-index", choices=("scan", "indexed"), default="scan")
     parser.add_argument("--loopfill-history", choices=("local-only", "online", "frozen"), default="local-only")
     parser.add_argument("--loopfill-frozen-reference", type=Path)
@@ -194,6 +196,8 @@ def main():
         parser.error("Batch, tokens, cases, and repeats must be positive")
     if len(set(args.methods)) != len(args.methods):
         parser.error("Methods must not be repeated")
+    if args.executor == "sglang_model_runner" and args.attention != "sglang_triton":
+        parser.error("The SGLang ModelRunner requires its native Triton backend")
     if (args.loopfill_history == "frozen") != (args.loopfill_frozen_reference is not None):
         parser.error("Frozen history requires exactly one --loopfill-frozen-reference")
     if args.loopfill_history == "online" and args.workload == "historical" and args.batch > 1:
@@ -229,26 +233,37 @@ def main():
         raise ValueError("Input exceeds the fixed benchmark context configuration")
 
     import torch
-    from .ouro import OuroExecutor
 
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin a single GPU for each pair before running")
-    sys.path.insert(0, str(UPSTREAM["wfd"]))
-    try:
-        from src.recursive_models.ouro_wrapper import OuroWrapper
-
-        wrapper = OuroWrapper.from_pretrained(str(path), dtype=torch.float16, attn_implementation="eager")
-    finally:
-        sys.path.pop(0)
-    model = wrapper.model
     max_rows = args.batch * max(49, args.loopfill_nodes + 1)  # CopyLoop needs at most 49 lanes per request.
     capacity = max(sum(len(records[key][0]) + args.tokens for key in case) for case in cases) + max_rows
-    executor = OuroExecutor(model, OURO_DEPTH, capacity, attention=args.attention, max_rows=max_rows)
+    if args.executor == "sglang_model_runner":
+        from .sglang_ouro import load_sglang_ouro
+
+        sys.path.insert(0, str(UPSTREAM["loopspec"]))
+        try:
+            executor = load_sglang_ouro(path, OURO_DEPTH, capacity, max_rows)
+        finally:
+            sys.path.pop(0)
+        backend = "shared_eager_sglang_model_runner"
+    else:
+        from .ouro import OuroExecutor
+
+        sys.path.insert(0, str(UPSTREAM["wfd"]))
+        try:
+            from src.recursive_models.ouro_wrapper import OuroWrapper
+
+            wrapper = OuroWrapper.from_pretrained(str(path), dtype=torch.float16, attn_implementation="eager")
+        finally:
+            sys.path.pop(0)
+        executor = OuroExecutor(wrapper.model, OURO_DEPTH, capacity, attention=args.attention, max_rows=max_rows)
+        backend = f"shared_eager_{args.attention}"
     runtime = Runtime(executor, args.batch, max_rows)
     all_pairs = []
     device = torch.cuda.get_device_properties(0)
     setup = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
-                 backend=f"shared_eager_{args.attention}", dtype="float16", workload=args.workload,
+                 backend=backend, dtype="float16", workload=args.workload,
                  batch=args.batch, draft=args.draft, tokens=args.tokens, repeats=args.repeats,
                  target_depth=OURO_DEPTH, loopfill=dict(**loopfill, draft_depths=(1, 2),
                                                         history=args.loopfill_history, frozen_sha256=frozen_sha),

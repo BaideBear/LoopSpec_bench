@@ -1,5 +1,6 @@
 """Batched recurrent decode bridge for LoopSpec's SGLang ModelRunner."""
 from dataclasses import dataclass
+from itertools import accumulate, chain
 
 import torch
 
@@ -29,7 +30,7 @@ class SGLangRecurrentDecode:
         if runner.decode_cuda_graph_runner is not None:
             raise ValueError("This bridge is eager-only; the single-request graph allocator cannot be reused")
         self.runner, self.batch_type = runner, ForwardBatch
-        self.mode, self.capture_mode = ForwardMode.DECODE, CaptureHiddenMode.NULL
+        self.mode, self.extend_mode, self.capture_mode = ForwardMode.DECODE, ForwardMode.EXTEND, CaptureHiddenMode.NULL
         self.spec_algorithm = SpeculativeAlgorithm.NONE
         self.mapping = runner.req_to_token_pool.req_to_token
         rows = tuple(mapping_rows)
@@ -88,8 +89,74 @@ class SGLangRecurrentDecode:
         if injected is not None and (injected.shape != hidden.shape or injected.device != hidden.device):
             raise ValueError("Injected rows must match hidden rows")
         batch = self._stage(rows)
+        return self._core(batch, hidden, injected)
+
+    def _core(self, batch, hidden, injected):
         # The LoopSpec eager state bridge preserves these role-specific fields.
         batch.recurrent_role = "recurrent"
         batch.hidden_states = hidden
         batch.injected = injected
         return self.runner.forward(batch).logits_output
+
+    def full_prompt(self, prompts, write_paths):
+        """Pack an eager EXTEND with empty prefixes, one row per prompt."""
+        if not 0 < len(prompts) <= self.row_ids.numel() or len(prompts) != len(write_paths):
+            raise ValueError("Prompt batch exceeds the mapping lease or mismatches KV rows")
+        lengths = [len(prompt) for prompt in prompts]
+        if min(lengths) < 1 or max(lengths) > self.mapping.shape[1] or any(
+            len(path) != length for path, length in zip(write_paths, lengths, strict=True)
+        ):
+            raise ValueError("Prompt lengths must match valid empty-prefix EXTEND paths")
+        total = sum(lengths)
+        writes = list(chain.from_iterable(write_paths))
+        if min(writes) < 1 or max(writes) > self.kv_capacity or len(set(writes)) != total:
+            raise ValueError("Invalid or aliased EXTEND write locations")
+        tensors = torch.tensor(
+            [list(chain.from_iterable(prompts)), list(chain.from_iterable(map(range, lengths))), writes],
+            device=self.mapping.device, dtype=torch.int64,
+        )
+        small = torch.tensor(
+            [lengths, [0] * len(lengths), list(accumulate(lengths, initial=0))[:-1]],
+            dtype=torch.int32, device=self.mapping.device,
+        )
+        input_ids, positions, writes = tensors.unbind()
+        seq_lens, zeros, starts = small.unbind()
+        return self.batch_type(
+            forward_mode=self.extend_mode, global_forward_mode=self.extend_mode, batch_size=len(lengths),
+            input_ids=input_ids, positions=positions, out_cache_loc=writes,
+            req_pool_indices=self.row_ids[:len(lengths)], seq_lens=seq_lens, orig_seq_lens=seq_lens,
+            seq_lens_sum=total, seq_lens_cpu=torch.tensor(lengths, dtype=torch.int32),
+            capture_hidden_mode=self.capture_mode, spec_algorithm=self.spec_algorithm,
+            is_extend_in_batch=True, all_extend_in_batch=True,
+            extend_num_tokens=total, extend_seq_lens=seq_lens, extend_prefix_lens=zeros,
+            extend_start_loc=starts, extend_seq_lens_cpu=lengths,
+            extend_prefix_lens_cpu=[0] * len(lengths), extend_logprob_start_lens_cpu=[0] * len(lengths),
+        )
+
+    @torch.inference_mode()
+    def core_prefill(self, batch, hidden):
+        if batch.forward_mode != self.extend_mode or hidden.shape[0] != batch.extend_num_tokens:
+            raise ValueError("Expected packed prompt state for a complete EXTEND")
+        return self._core(batch, hidden, None)
+
+    @torch.inference_mode()
+    def readout(self, state, batch):
+        # Ouro's coda has no attention; use the native logits processor without
+        # building a second attention plan or touching request-to-token rows.
+        model = self.runner.model
+        if model.attention_layers["post"]:
+            raise ValueError("This readout requires an attention-free coda")
+        return model.post_executor(state, batch.input_ids, batch).next_token_logits
+
+    def post_only(self, tokens, positions):
+        n = len(tokens)
+        if not 0 < n <= self.row_ids.numel() or len(positions) != n:
+            raise ValueError("Readout row count exceeds the mapping lease")
+        ids, pos = torch.tensor([tokens, positions], device=self.mapping.device, dtype=torch.long).unbind()
+        return self.batch_type(
+            forward_mode=self.mode, global_forward_mode=self.mode, batch_size=n,
+            input_ids=ids, positions=pos, req_pool_indices=self.row_ids[:n],
+            # These metadata would be required by attention; no attention runs.
+            seq_lens=None, out_cache_loc=None, seq_lens_sum=None,
+            capture_hidden_mode=self.capture_mode, spec_algorithm=self.spec_algorithm,
+        )

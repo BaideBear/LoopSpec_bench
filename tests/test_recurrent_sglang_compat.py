@@ -32,7 +32,7 @@ class SGLangCompatTests(TestCase):
         stubs = {
             f"{srt}.model_executor.forward_batch_info": SimpleNamespace(
                 CaptureHiddenMode=SimpleNamespace(NULL="null"), ForwardBatch=SimpleNamespace,
-                ForwardMode=SimpleNamespace(DECODE="decode"),
+                ForwardMode=SimpleNamespace(DECODE="decode", EXTEND="extend"),
             ),
             f"{srt}.speculative.spec_info": SimpleNamespace(SpeculativeAlgorithm=SimpleNamespace(NONE="none")),
         }
@@ -58,6 +58,21 @@ class SGLangCompatTests(TestCase):
         self.assertEqual(batch.out_cache_loc.tolist(), [8, 31, 26])
         self.assertEqual(self.mapping[[2, 5, 6], :4].tolist(), [[1, 8, 0, 0], [11, 12, 14, 31], [1, 8, 26, 0]])
         self.assertTrue(torch.all(self.mapping[0] == -1))
+
+    def test_full_prompt_is_packed_without_cross_request_padding(self):
+        batch = self.bridge.full_prompt(((1, 2, 3), (8, 9)), ((31, 32, 33), (11, 12)))
+        hidden = torch.zeros((5, 4))
+        self.assertIs(self.bridge.core_prefill(batch, hidden)[0], hidden)
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(batch.input_ids.tolist(), [1, 2, 3, 8, 9])
+        self.assertEqual(batch.positions.tolist(), [0, 1, 2, 0, 1])
+        self.assertEqual(batch.out_cache_loc.tolist(), [31, 32, 33, 11, 12])
+        self.assertEqual(batch.extend_start_loc.tolist(), [0, 3])
+        self.assertEqual(batch.extend_seq_lens_cpu, [3, 2])
+        self.assertEqual(batch.extend_prefix_lens_cpu, [0, 0])
+        self.assertTrue(torch.all(self.mapping == -1))
+        with self.assertRaisesRegex(ValueError, "aliased EXTEND"):
+            self.bridge.full_prompt(((1, 2), (8,)), ((31, 32), (31,)))
 
     def test_rejects_duplicate_writes_and_cross_request_or_branch_reads(self):
         a = self.row("a", 13, 1, (1, 8))
