@@ -373,7 +373,9 @@ def main():
     parser.add_argument("--loopcache-cyclic-profile", choices=("matrix", "upstream-tuned"),
                         default="matrix", help="LoopCache M2/M3 diagnostic settings")
     parser.add_argument("--packloop-calibration", type=Path, help="Device-matched EOQ attention calibration")
-    parser.add_argument("--packloop-narrow-at", type=int, help="Active batch threshold for PackLoop's width 3")
+    width_source = parser.add_mutually_exclusive_group()
+    width_source.add_argument("--packloop-narrow-at", type=int, help="Manual diagnostic threshold for width 3")
+    width_source.add_argument("--packloop-width-sweep", type=Path, help="Held-out, GPU-matched width-sweep artifact")
     parser.add_argument("--loopfill-index", choices=("scan", "indexed"), default="scan")
     parser.add_argument("--loopfill-history", choices=("local-only", "online", "frozen"), default="local-only")
     parser.add_argument("--loopfill-frozen-reference", type=Path)
@@ -450,9 +452,12 @@ def main():
         parser.error("--loopcache-cyclic-profile requires a cyclic LoopCache method")
     adaptive = any(method in ADAPTIVE_PACKLOOP for method in args.methods)
     if adaptive:
-        if args.packloop_calibration is None or (args.packloop_narrow_at or 0) < 1 or args.audit_target_logits:
+        if (args.packloop_calibration is None or
+                (args.packloop_width_sweep is None and (args.packloop_narrow_at or 0) < 1) or args.audit_target_logits):
             parser.error("Adaptive PackLoop requires calibration, a positive narrowing threshold and no logit audit")
-    elif args.packloop_calibration is not None or args.packloop_narrow_at is not None:
+        if formal and args.packloop_width_sweep is None:
+            parser.error("Formal A800 timing requires a held-out --packloop-width-sweep")
+    elif any(x is not None for x in (args.packloop_calibration, args.packloop_narrow_at, args.packloop_width_sweep)):
         parser.error("PackLoop calibration options require an adaptive PackLoop method")
     if huginn and args.executor != "sglang_model_runner":
         parser.error("Huginn requires --executor sglang_model_runner")
@@ -599,12 +604,21 @@ def main():
         lengths = [len(records[key][0]) for case in cases for key in case]
         for layout in costs.values():
             layout.require_coverage(args.batch, min(lengths), max(lengths) + args.tokens - 1, (3, 8))
-        packloop = dict(costs=costs, narrow_at=args.packloop_narrow_at)
+        narrow_at, sweep_sha = args.packloop_narrow_at, None
+        if args.packloop_width_sweep is not None:
+            from .packloop_width import verify_width_artifact
+
+            sweep_bytes = args.packloop_width_sweep.read_bytes()
+            width_config = matrix if matrix is not None else read_json(CONFIG)
+            required_batch = max(width_config["batch_sizes"]) if formal else args.batch
+            narrow_at = verify_width_artifact(json.loads(sweep_bytes), identity, required_batch, width_config)
+            sweep_sha = sha256(sweep_bytes).hexdigest()
+        packloop = dict(costs=costs, narrow_at=narrow_at)
         packloop_setup = dict(calibration_sha256=sha256(calibration_bytes).hexdigest(),
                               calibration_schema=artifact["schema"], calibration_identity=identity,
                               attention_costs="per_layout" if artifact["schema"] == LAYOUT_SCHEMA
                               else "legacy_shared_extend",
-                              narrow_at=args.packloop_narrow_at, narrow_width=3, wide_width=8, block=8,
+                              narrow_at=narrow_at, width_sweep_sha256=sweep_sha, narrow_width=3, wide_width=8, block=8,
                               admission_clock="per_layout_cuda_pass",
                               comparison="layouts_select_their_own_schedules")
     all_pairs = []

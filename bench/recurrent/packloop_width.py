@@ -1,0 +1,196 @@
+"""Select a device's PackLoop width cutoff on held-out, fixed-batch Ouro prompts."""
+import argparse
+from hashlib import sha256
+from itertools import product
+import json
+from math import isfinite
+from pathlib import Path
+from statistics import median
+import sys
+
+from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, project_path, read_json, write_json
+
+from .matrix import CONFIG, DATASET_FILES, OURO_DEPTH, sha256_file
+from .packloop_calibration import _axis, layout_costs
+
+
+SCHEMA = "packloop-shared-a800-width-v1"
+CALIBRATION_MODEL = "ouro-1.4b"
+WIDTHS = (3, 8)
+BUDGET = 32
+CONTEXTS = (256, 1024)
+HARDWARE_FIELDS = ("gpu_uuid", "capability", "cuda", "torch", "triton", "sglang",
+                   "backend_sha256", "attention_backend", "page_size", "loopspec_commit")
+
+
+def select_cutoff(batches, contexts, repeats, rows):
+    batches, contexts = _axis(batches, "Batches"), _axis(contexts, "Contexts")
+    if batches[0] != 1 or type(repeats) is not int or repeats < 3:
+        raise ValueError("Width sweep requires batch 1 and at least three repeats")
+    grid = {}
+    for row in rows:
+        key = row["batch"], row["context"], row["repeat"]
+        if key in grid or row["shared_ar_match"] is not True or row["max_forward_requests"] != row["batch"]:
+            raise ValueError("Width sweep has duplicate, token-divergent or split samples")
+        if any(not isfinite(row[f"width_{width}_seconds"]) or row[f"width_{width}_seconds"] <= 0
+               for width in WIDTHS):
+            raise ValueError("Width sweep times must be positive and finite")
+        grid[key] = row
+    if grid.keys() != set(product(batches, contexts, range(repeats))):
+        raise ValueError("Width sweep is missing a batch, context or repeat")
+    wins = {batch: all(
+        median(grid[batch, context, i]["width_3_seconds"] / grid[batch, context, i]["width_8_seconds"]
+               for i in range(repeats)) < 1.0
+        for context in contexts
+    ) for batch in batches}
+    return next((batch for i, batch in enumerate(batches) if all(wins[b] for b in batches[i:])),
+                batches[-1] + 1)
+
+
+def heldout_prompts(assets, config, encode, count):
+    path = assets / DATASET_FILES["math500"]
+    canonical = assets / config["canonical"]["path"]
+    if sha256_file(canonical) != config["canonical"]["sha256"]:
+        raise ValueError("Canonical matrix file differs")
+    source = sha256_file(path)
+    if source != read_json(canonical)["sources"]["math500"]["file_sha256"]:
+        raise ValueError("MATH-500 source differs from the frozen matrix")
+    problems = [json.loads(line)["problem"].strip() for line in path.read_text().splitlines() if line.strip()]
+    start = config["independent_samples_per_dataset"]
+    evaluation = set(problems[:start])
+    padding, candidates = problems[start:start + 16], problems[start + 16:]
+    if len(padding) != 16 or evaluation.intersection(padding):
+        raise ValueError("Development context filler overlaps the matrix")
+    filler = tuple(encode("\n\n".join(padding) + "\n\n", False))
+    seen, suffixes = set(), []
+    for index, q in enumerate(candidates, start + 16):
+        if q in evaluation or q in padding:
+            continue
+        ids = tuple(encode(f"Solve the following math problem step by step.\n\nQuestion: {q}\nAnswer:", False))
+        if 0 < len(ids) < min(CONTEXTS) and ids not in seen:
+            suffixes.append((f"math500-dev:{index}", ids))
+            seen.add(ids)
+        if len(suffixes) == count:
+            break
+    if not filler or len(suffixes) != count:
+        raise ValueError("Not enough disjoint development prompts fit both context lengths")
+    return start, source, {
+        context: [(key, (filler * (context // len(filler) + 1))[-(context - len(q)):] + q) for key, q in suffixes]
+        for context in CONTEXTS
+    }
+
+
+def verify_width_artifact(artifact, identity, required_batch, config):
+    if (artifact.get("schema"), artifact.get("status"), artifact.get("model"),
+            tuple(artifact.get("contexts", ())), artifact.get("tokens"), artifact.get("matrix_sha256")) != (
+                SCHEMA, "ok", CALIBRATION_MODEL, CONTEXTS, BUDGET, sha256_file(CONFIG),
+            ):
+        raise ValueError("Expected a complete held-out PackLoop width sweep for this matrix")
+    if any(identity[field] != artifact["identity"][field] for field in HARDWARE_FIELDS):
+        raise ValueError("PackLoop width sweep was measured on a different GPU or engine")
+    batches = artifact["batches"]
+    if (not batches or batches != [batch for batch in config["batch_sizes"] if batch <= batches[-1]]
+            or required_batch > batches[-1] or artifact["heldout_start"] != config["independent_samples_per_dataset"]):
+        raise ValueError("PackLoop width sweep does not cover this batch or held-out panel")
+    selected = select_cutoff(batches, CONTEXTS, artifact["repeats"], artifact["measurements"])
+    if (artifact["narrow_at"], artifact["crossover_observed"]) != (selected, selected <= batches[-1]):
+        raise ValueError("PackLoop width cutoff does not match the held-out measurements")
+    return selected
+
+
+def run_sweep(runtime, prompts, batches, costs, repeats, synchronize, run_arm):
+    from .runtime import Request
+
+    rows = []
+    for batch, context in product(batches, CONTEXTS):
+        requests = [Request(key, ids, BUDGET) for key, ids in prompts[context][:batch]]
+        if len(requests) != batch or any(len(r.prompt) != context for r in requests):
+            raise ValueError(f"Development panel cannot form batch {batch} at context {context}")
+
+        def run(arm, width=None):
+            options = None if width is None else dict(costs=costs, narrow_at=1 if width == 3 else batch + 1)
+            synchronize()
+            result, _ = run_arm(runtime, requests, arm, 1, packloop=options, trace_admissions=False)
+            synchronize()
+            if result.max_forward_requests != batch:
+                raise ValueError("Width sweep requires a full fixed-batch forward")
+            tokens = [result.requests[r.request_id].tokens for r in requests]
+            if any(len(seq) != BUDGET for seq in tokens):
+                raise ValueError("Width sweep used a different output budget")
+            return result.elapsed_seconds, tokens
+
+        _, target = run("ar")
+        for width in WIDTHS:
+            if run("packloop_adaptive_packed", width)[1] != target:
+                raise ValueError(f"Width {width} warmup differs from shared AR at B={batch}, context={context}")
+        for repeat in range(repeats):
+            timings = {}
+            for width in WIDTHS[::1 if repeat % 2 == 0 else -1]:
+                elapsed, tokens = run("packloop_adaptive_packed", width)
+                if tokens != target:
+                    raise ValueError(f"Width {width} differs from shared AR at B={batch}, context={context}")
+                timings[f"width_{width}_seconds"] = elapsed
+            rows.append(dict(batch=batch, context=context, repeat=repeat, shared_ar_match=True,
+                             max_forward_requests=batch, **timings))
+        print(f"PackLoop width sweep B={batch} context={context} checked", flush=True)
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--calibration", type=Path, required=True, help="Ouro-1.4B depth-1 two-layout costs")
+    parser.add_argument("--max-batch", type=int, required=True)
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--output", type=project_path, required=True)
+    args = parser.parse_args()
+    config = read_json(CONFIG)
+    if (args.output.exists() or args.max_batch not in config["batch_sizes"] or args.repeats < 3):
+        parser.error("Choose a new output, a matrix batch size, and at least three repeats")
+    batches = [batch for batch in config["batch_sizes"] if batch <= args.max_batch]
+    artifact_bytes = args.calibration.read_bytes()
+    artifact = json.loads(artifact_bytes)
+    model_path = args.assets / "models" / MODELS[CALIBRATION_MODEL]
+    manifest = read_json(model_path / "benchmark_manifest.json")
+    if not manifest["weights_verified"]:
+        raise ValueError("Width sweep requires a verified model manifest")
+
+    import torch
+    from transformers import AutoTokenizer
+
+    from .benchmark import run_arm
+    from .packloop_calibrate import engine_identity
+    from .runtime import Runtime
+    from .sglang_ouro import load_sglang_ouro
+
+    if torch.cuda.device_count() != 1:
+        raise ValueError("Pin one physical GPU for width sweep")
+    tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True, trust_remote_code=True)
+    start, dataset_hash, prompts = heldout_prompts(
+        args.assets, config, lambda text, special: tokenizer.encode(text, add_special_tokens=special), args.max_batch,
+    )
+    rows = args.max_batch * OURO_DEPTH * max(WIDTHS)
+    capacity = args.max_batch * (max(CONTEXTS) + BUDGET) + rows
+    sys.path.insert(0, str(UPSTREAM["loopspec"]))
+    try:
+        executor = load_sglang_ouro(model_path, OURO_DEPTH, capacity, rows)
+    finally:
+        sys.path.pop(0)
+    identity = engine_identity(executor, CALIBRATION_MODEL, manifest["manifest_sha256"], None)
+    costs = layout_costs(artifact, identity=identity, depth=OURO_DEPTH, draft_depth=1, block=8,
+                         require_measured_layouts=True)
+    costs["packed"].require_coverage(args.max_batch, min(CONTEXTS), max(CONTEXTS) + BUDGET - 1, WIDTHS)
+    results = run_sweep(Runtime(executor, args.max_batch, rows), prompts, batches, costs, args.repeats,
+                        torch.cuda.synchronize, run_arm)
+    selected = select_cutoff(batches, CONTEXTS, args.repeats, results)
+    write_json(args.output, dict(
+        schema=SCHEMA, status="ok", model=CALIBRATION_MODEL, identity=identity, batches=batches, contexts=CONTEXTS,
+        tokens=BUDGET, repeats=args.repeats, narrow_at=selected, crossover_observed=selected <= batches[-1],
+        matrix_sha256=sha256_file(CONFIG), calibration_sha256=sha256(artifact_bytes).hexdigest(),
+        dataset_sha256=dataset_hash, heldout_start=start, heldout_inputs_sha256=digest(prompts),
+        git_commit=git_revision(ROOT), measurements=results,
+    ))
+
+
+if __name__ == "__main__":
+    main()
