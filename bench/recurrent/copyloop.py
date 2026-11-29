@@ -1,0 +1,160 @@
+"""Resumable greedy CopyLoop with grouped, same-iteration lookup chains."""
+from dataclasses import dataclass
+
+from .runtime import Lane, NodeKey, Request, Retention
+
+_NATIVE_SINGLE_ADMISSION_CAP = 80
+
+
+def lookup_continuation(context, limit):
+    """Copy after the latest occurrence of the longest suffix of width 1..4."""
+    for width in range(min(4, len(context)), 0, -1):
+        suffix = context[-width:]
+        for start in range(len(context) - width - 1, -1, -1):
+            end = start + width
+            if context[start:end] == suffix:
+                return context[end:end + limit]
+    return ()
+
+
+@dataclass(slots=True)
+class _CopyRow:
+    key: NodeKey
+    parent: NodeKey | None
+    token: int
+    q1: int | None = None
+
+
+@dataclass(slots=True)
+class _Chain:
+    identity: int
+    parent: int | None
+    prefix: tuple[int, ...]
+    rows: list[_CopyRow]
+    depth: int = 0
+
+
+class CopyLoop:
+    def __init__(self, request: Request, depth: int, stride: int, second_step: int | None = None,
+                 *, chain_k: int = 6, width_cap: int = 80, shallow_truncate: bool = True):
+        if not 1 <= stride <= depth or depth % stride:
+            raise ValueError("CopyLoop stride must be a positive divisor of target depth")
+        if second_step is not None and not 1 < second_step < depth // stride:
+            raise ValueError("CopyLoop q2 must be between q1 and the target")
+        if chain_k < 1 or width_cap < 1:
+            raise ValueError("CopyLoop requires positive chain and width limits")
+        self.request, self.depth, self.stride = request, depth, stride
+        self.second_depth = stride * second_step if second_step is not None else None
+        self.draft_depths = tuple(d for d in (stride, self.second_depth) if d is not None and d < depth)
+        self.chain_k, self.width_cap, self.shallow_truncate = chain_k, width_cap, shallow_truncate
+        self.output: list[int] = []
+        self.stop: str | None = None
+        self.groups: list[_Chain] = []
+        self._next_row = self._next_group = 0
+        self.truncations = self.overflow_events = 0
+
+    def _append(self, token):
+        self.output.append(token)
+        if token in self.request.eos_ids:
+            self.stop = "eos"
+        elif len(self.output) == self.request.max_new_tokens:
+            self.stop = "length"
+
+    def _birth(self, prefix, token, parent=None, parent_group=None, live=0):
+        context = self.request.prompt + prefix + (token,)
+        tokens = ((token,) + lookup_continuation(context, self.chain_k))[:self.request.max_new_tokens - len(prefix)]
+        cap = _NATIVE_SINGLE_ADMISSION_CAP if self.second_depth is None else self.width_cap
+        if (self.second_depth is None or self.shallow_truncate) and live + len(tokens) > cap:
+            if self.second_depth is None and live >= cap:
+                raise RuntimeError("no room for mandatory CopyLoop draft row")
+            self.overflow_events += 1
+            tokens = tokens[:1]
+        rows = []
+        for value in tokens:
+            key = self.request.request_id, self._next_row
+            self._next_row += 1
+            rows.append(_CopyRow(key, parent, value))
+            parent = key
+        chain = _Chain(self._next_group, parent_group, prefix, rows)
+        self._next_group += 1
+        return chain
+
+    def start(self, first_token):
+        if self.output or not self.request.max_new_tokens:
+            raise ValueError("CopyLoop requires a fresh request with output budget")
+        self._append(first_token)
+        if self.stop is None:
+            self.groups = [self._birth((), first_token)]
+
+    def plan(self):
+        lanes = []
+        for group in self.groups:
+            end = group.depth + self.stride
+            role = "target" if end == self.depth else "draft" if end in self.draft_depths else None
+            position = len(self.request.prompt) + len(group.prefix)
+            lanes.extend(Lane(row.key, row.parent, position + index, row.token, group.depth,
+                              role, topk=0, iterations=self.stride)
+                         for index, row in enumerate(group.rows))
+        return tuple(lanes)
+
+    def step(self, lanes, readouts):
+        old = {lane.key for lane in lanes}
+        following, children, verified = [], [], []
+        terminal = None
+        for group in self.groups:
+            group.depth += self.stride
+            if group.depth == self.depth:
+                if terminal is not None:
+                    raise RuntimeError("multiple CopyLoop chains reached target depth")
+                terminal = group
+                continue
+            if group.depth in self.draft_depths:
+                if self.shallow_truncate and group.depth == self.stride:
+                    keep = next((i + 1 for i, (left, right) in enumerate(zip(group.rows, group.rows[1:]))
+                                 if readouts[left.key].token != right.token), len(group.rows))
+                    group.rows = group.rows[:keep]
+                    self.truncations += 1
+                last = group.rows[-1]
+                token = readouts[last.key].token
+                if group.depth == self.stride or token != last.q1:
+                    if group.depth == self.stride:
+                        last.q1 = token
+                    prefix = group.prefix + tuple(row.token for row in group.rows)
+                    if len(prefix) < self.request.max_new_tokens:
+                        live = (sum(len(active.rows) for active in self.groups if active.depth < self.depth) +
+                                sum(len(child.rows) for child in children))
+                        children.append(self._birth(prefix, token, last.key, group.identity, live))
+            following.append(group)
+        following.extend(children)
+
+        if terminal is not None:
+            if len(terminal.prefix) + 1 != len(self.output):
+                raise RuntimeError("CopyLoop attempted to commit out of order")
+            mismatch = False
+            for index, row in enumerate(terminal.rows):
+                token = readouts[row.key].token
+                verified.append(row.key)
+                self._append(token)
+                mismatch = index + 1 < len(terminal.rows) and token != terminal.rows[index + 1].token
+                if self.stop is not None or mismatch:
+                    break
+            if self.stop is not None:
+                following = []
+            else:
+                selected = None if mismatch else next(
+                    (child for child in following
+                     if child.parent == terminal.identity and child.rows[0].token == token), None,
+                )
+                if selected is None:
+                    live = sum(len(active.rows) for active in following) if self.second_depth is not None else 0
+                    selected = self._birth(tuple(self.output[:-1]), token, row.key, terminal.identity, live)
+                    following.append(selected)
+                live_groups = {selected.identity}
+                # Chains are stored in birth order, so parents precede descendants.
+                for child in following:
+                    if child.parent in live_groups:
+                        live_groups.add(child.identity)
+                following = [child for child in following if child.identity in live_groups]
+        self.groups = following
+        discarded = old.difference(verified, (row.key for group in following for row in group.rows))
+        return Retention(tuple(verified), tuple(sorted(discarded)))

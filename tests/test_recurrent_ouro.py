@@ -6,9 +6,12 @@ import sys
 from types import SimpleNamespace
 from unittest import TestCase, skipIf, skipUnless
 
+from bench.recurrent.copyloop import CopyLoop
+from bench.recurrent.loopcache import LoopCacheDynamic
 from bench.recurrent.loopspec import LoopSpec
 from bench.recurrent.policies import GreedyPipeline, LoopFill
 from bench.recurrent.runtime import Lane, Prefill, Request, Retention, Runtime
+from bench.recurrent.wavefront import WaveFront
 
 try:
     import torch
@@ -17,7 +20,7 @@ except ImportError:
     torch = None
 
 if torch is not None:
-    from bench.recurrent.ouro import OuroExecutor
+    from bench.recurrent.ouro import OuroExecutor, _readout_batch
 
 
 def tiny_ouro():
@@ -222,6 +225,22 @@ class OuroExecutorTests(TestCase):
                 self.assertEqual(len(out.requests["reuse"].tokens), 2)
                 self.assert_arena_empty(executor)
 
+    def test_mixed_batched_readout_keeps_probabilities_and_margin(self):
+        logits = torch.tensor([[1, 3, 2, -2], [2, 1, 3, 0], [0, 1, 4, 3], [-1, 5, 2, 4]], dtype=torch.float16)
+        lanes = [
+            Lane(("r", 0), None, 0, 0, 0, "draft", topk=2),
+            Lane(("r", 1), None, 0, 0, 0, "target"),
+            Lane(("s", 0), None, 0, 0, 0, "draft", topk=1, compare_token=3),
+            Lane(("s", 1), None, 0, 0, 0, "draft", topk=0, compare_token=0),
+        ]
+        reads = _readout_batch(logits, lanes)
+        self.assertEqual([reads[lane.key].token for lane in lanes], [1, 2, 2, 1])
+        self.assertEqual([reads[lane.key].advantage for lane in lanes], [None, None, 1.0, 6.0])
+        for i, k in ((0, 2), (2, 1)):
+            p, ids = logits[i].float().softmax(dim=-1).topk(k)
+            self.assertEqual(reads[lanes[i].key].top, tuple(zip(ids.tolist(), p.tolist())))
+        self.assertFalse(reads[lanes[1].key].top or reads[lanes[3].key].top)
+
 
 @skipUnless(os.environ.get("RECURRENT_OURO_CHECKPOINT"), "Set RECURRENT_OURO_CHECKPOINT for the CUDA smoke test")
 class OuroCheckpointTests(TestCase):
@@ -265,13 +284,19 @@ class OuroCheckpointTests(TestCase):
         ]
         self.assertEqual(len({len(req.prompt) for req in requests}), len(requests))
         expected = {r.request_id: tuple(ids) for r, ids in zip(requests, targets, strict=True)}
-        capacity = sum(len(r.prompt) + budget + 16 for r in requests)
-        rows = len(requests) * 17
+        rows = len(requests) * 28
+        capacity = sum(len(r.prompt) + budget for r in requests) + rows
         executor = OuroExecutor(model, depth, capacity, attention=attention, max_rows=rows)
         policies = (
             ("shared_ar", lambda r: GreedyPipeline(r, depth)),
             ("loopspec_single", lambda r: LoopSpec(r, depth, stride=2)),
             ("loopspec_dual", lambda r: LoopSpec(r, depth, stride=1, second_step=2)),
+            ("copyloop_depth1", lambda r: CopyLoop(r, depth, stride=1)),
+            ("copyloop_depth2", lambda r: CopyLoop(r, depth, stride=2)),
+            ("wavefront_depth1", lambda r: WaveFront(r, depth, draft_depth=1)),
+            ("wavefront_depth2", lambda r: WaveFront(r, depth, draft_depth=2)),
+            ("loopcache_method1_depth1", lambda r: LoopCacheDynamic(r, depth, draft_depth=1)),
+            ("loopcache_method1_depth2", lambda r: LoopCacheDynamic(r, depth, draft_depth=2)),
             ("loopfill_reference", lambda r: LoopFill(r, depth, (1, 2))),
         )
         for name, policy in policies:

@@ -1,6 +1,6 @@
 # 基于 LoopSpec / SGLang 的统一组批执行设计
 
-状态：共享调度、greedy LoopSpec 单/双提议、LoopFill 参考策略和 Ouro 索引式 Triton 解码已通过 A800 冒烟测试。当前仍是 eager 执行，完整性能后端和五方法加速比尚未完成。范围：AR、WaveFront（WFD）、LoopSpec、CopyLoop、LoopCache、LoopFill。在同一模型实例上运行异长固定批和连续批；不同算法的结果在独立运行中测量。原生实现及历史数据不改动。
+状态：共享调度在 Ouro 上已组批执行 AR、greedy WaveFront、LoopSpec、CopyLoop、LoopCache Method 1 和 LoopFill 参考策略，通过了 A800 冒烟测试。当前使用 eager 调度和索引式 Triton 解码；LoopCache Methods 2/3、Huginn、完整性能后端和五方法加速比尚未完成。目标是在同一模型实例上运行异长固定批和连续批；不同算法的结果在独立运行中测量。原生实现及历史数据不改动。
 
 ## 1. 基座选择和源码边界
 
@@ -59,7 +59,7 @@ RequestQueue -> Admission + Prefill -> Ready request cycles
 
 ### Ouro 正确性冒烟测试
 
-`python -m unittest discover -s tests -p 'test_recurrent*.py' -v` 在 CPU 上用独立的全前缀实现对照逐循环 hidden、KV 和生成结果，并与固定上游 `continue_pipelined` 比较 LoopSpec 计划轨迹。设定 `RECURRENT_OURO_CHECKPOINT` 为本地 Ouro-1.4B/2.6B 权重目录后，同一命令还会运行 GPU 测试：三个异长请求、FP16、greedy、每请求固定 24 个输出 token，分别核对共享 AR、LoopSpec 单/双提议和 LoopFill 参考策略与原始 HF AR 的序列一致性。
+`python -m unittest discover -s tests -p 'test_recurrent*.py' -v` 在 CPU 上用独立的全前缀实现对照逐循环 hidden、KV 和生成结果，并与固定上游比较 LoopSpec、WaveFront、CopyLoop、LoopCache Method 1 的计划轨迹。设定 `RECURRENT_OURO_CHECKPOINT` 为本地 Ouro-1.4B/2.6B 权重目录后，同一命令还会运行 GPU 测试：三个异长请求、FP16、greedy、每请求固定 24 个输出 token，核对共享 AR、LoopSpec 单/双提议、WaveFront、CopyLoop、LoopCache Method 1 和 LoopFill 参考策略与原始 HF AR 的序列一致性。WaveFront、CopyLoop 和 LoopCache Method 1 均测草稿深度 1/2；Method 1 使用固定上游的 Ouro `0.125` logit margin。
 
 在 A800 隔离工作目录 `~/gs/LoopSpec_bench` 内复用已有模型和环境，例如：
 
@@ -72,7 +72,7 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" \
 "$assets/.venvs/loopspec/bin/python" -m unittest discover -s tests -p 'test_recurrent*.py' -v
 ```
 
-先检查卡是否空闲并设置 `free_gpu_uuid`。Ouro-1.4B 和 2.6B 分别在 A800 GPU 4 和 5 上通过了该入口的全部 15 项测试。参考 token 由 WFD 环境下原始 checkpoint 的 HF eager AR 独立生成；被测端使用 SGLang 0.5.14 的原地 KV 索引解码 kernel，覆盖非连续槽位、异长请求和多个 KV split。这个入口不测性能，也不代替 E1 的完整正确性矩阵。分块 prefill、融合投影、图重放及 Huginn 尚待接入。
+先检查卡是否空闲并设置 `free_gpu_uuid`。Ouro-1.4B 和 2.6B 分别在 A800 GPU 4 和 5 上通过了该入口的全部 21 项测试。参考 token 由 WFD 环境下原始 checkpoint 的 HF eager AR 独立生成；被测端使用 SGLang 0.5.14 的原地 KV 索引解码 kernel，覆盖非连续槽位、异长请求和多个 KV split。草稿 top-k、logit margin 与贪心 ID 在一个读出批内合并传回 CPU。这个入口不测性能，也不代替 E1 的完整正确性矩阵。分块 prefill、融合投影、图重放及 Huginn 尚待接入。
 
 ## 4. 实施顺序
 

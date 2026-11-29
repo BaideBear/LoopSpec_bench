@@ -43,12 +43,14 @@ class Lane:
     # A policy may advance an atomic cycle of several iterations. Executors
     # receive one-iteration lanes; readout is attached only to the final one.
     iterations: int = 1
+    compare_token: int | None = None
 
 
 @dataclass(frozen=True)
 class Readout:
     token: int
     top: tuple[tuple[int, float], ...] = ()
+    advantage: float | None = None
 
 
 @dataclass(frozen=True)

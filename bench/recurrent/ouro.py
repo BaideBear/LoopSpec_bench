@@ -40,6 +40,46 @@ def _sdpa(q, k, v, *, causal=False, mask=None):
     return output.transpose(1, 2)
 
 
+def _readout_batch(logits, lanes):
+    choices = logits.argmax(dim=-1, keepdim=True)
+    topks = [min(lane.topk, logits.shape[-1]) if lane.readout == "draft" else 0 for lane in lanes]
+    compares = [lane.compare_token for lane in lanes]
+    have_gains = any(token is not None for token in compares)
+    max_k = max(topks)
+    if not have_gains and not max_k:
+        return {lane.key: Readout(token) for lane, token in zip(lanes, choices.flatten().tolist(), strict=True)}
+
+    columns = [choices.int()]
+    gains_col = ids_col = probs_col = None
+    if have_gains:
+        cols = torch.tensor([[token if token is not None else 0] for token in compares],
+                            dtype=torch.long, device=logits.device)
+        gains = logits.gather(1, choices).float() - logits.gather(1, cols).float()
+        gains_col = 1
+        columns.append(gains.view(torch.int32))
+    if max_k:
+        draft_rows = torch.tensor([i for i, k in enumerate(topks) if k], dtype=torch.long, device=logits.device)
+        scores = logits.index_select(0, draft_rows).float().softmax(dim=-1)
+        values, ids = scores.topk(max_k, dim=-1)
+        layout = torch.empty((len(lanes), 2 * max_k), dtype=torch.int32, device=logits.device)
+        layout.index_copy_(0, draft_rows, torch.cat((ids.int(), values.view(torch.int32)), dim=1))
+        ids_col = 1 + int(have_gains)
+        probs_col = ids_col + max_k
+        columns.append(layout)
+    # Preserve float probability/gain bits alongside integer IDs without an
+    # FP cast of token IDs or a synchronization for each candidate row.
+    host = torch.cat(columns, dim=1).cpu()
+    tokens = host[:, 0].tolist()
+    gains = host[:, gains_col].contiguous().view(torch.float32).tolist() if have_gains else ()
+    ids = host[:, ids_col:probs_col].tolist() if max_k else ()
+    probs = host[:, probs_col:].contiguous().view(torch.float32).tolist() if max_k else ()
+    return {
+        lane.key: Readout(tokens[i], tuple(zip(ids[i][:k], probs[i][:k])) if k else (),
+                          gains[i] if compares[i] is not None else None)
+        for i, (lane, k) in enumerate(zip(lanes, topks, strict=True))
+    }
+
+
 class OuroExecutor:
     def __init__(self, model, depth: int, capacity: int, *, attention="sdpa", max_rows=None):
         """Use the checkpoint's weights and norm/MLP modules in an indexed R loop."""
@@ -204,20 +244,7 @@ class OuroExecutor:
         if not rows:
             return {}
         logits = self.model.lm_head(x.index_select(0, self._indices(rows)))
-        tokens = logits.argmax(dim=-1).tolist()
-        topks = [batch[i].topk if batch[i].readout == "draft" else 0 for i in rows]
-        result = {}
-        for i, row in enumerate(rows):
-            k = topks[i]
-            if k:
-                # Diagnostic reference path, not the final GPU decision/readback.
-                probs = logits[i].float().softmax(dim=-1)
-                values, ids = probs.topk(min(k, logits.shape[-1]))
-                top = tuple(zip(ids.tolist(), values.tolist()))
-            else:
-                top = ()
-            result[batch[row].key] = Readout(tokens[i], top)
-        return result
+        return _readout_batch(logits, [batch[i] for i in rows])
 
     def retain(self, retention):
         for key in retention.verified:
