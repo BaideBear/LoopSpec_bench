@@ -13,6 +13,7 @@ from bench.recurrent.loopspec import LoopSpec
 from bench.recurrent.packloop import PackLoopEOQ
 from bench.recurrent.policies import GreedyPipeline, LoopFill
 from bench.recurrent.runtime import Lane, Prefill, Request, Retention, Runtime
+from bench.recurrent.sampling import PositionSampling
 from bench.recurrent.wavefront import WaveFront
 
 try:
@@ -133,6 +134,38 @@ class OuroExecutorTests(TestCase):
         self.assertEqual({key: r.tokens for key, r in result.requests.items()}, expected)
         self.assertEqual(result.max_forward_requests, 2)
         self.assert_arena_empty(executor)
+
+    def test_sampled_loopfill_and_shared_ar_match_independent_dense_cdf(self):
+        from math import exp
+
+        requests = [
+            Request("a", (3, 9, 3, 9), 14, sampling=PositionSampling(1, 8713, "a")),
+            Request("b", (5, 4, 2, 5, 4, 2, 5), 19, sampling=PositionSampling(1, 8713, "b")),
+        ]
+        expected = {}
+        for request in requests:
+            prefix = request.prompt
+            for i in range(request.max_new_tokens):
+                logits = self.logits(prefix).tolist()
+                peak = max(logits)
+                weights = [exp(x - peak) for x in logits]
+                cutoff = request.sampling.draw(i).uniform * sum(weights)
+                for token, weight in enumerate(weights):
+                    cutoff -= weight
+                    if cutoff < 0:
+                        prefix += (token,)
+                        break
+                else:
+                    self.fail("Independent CDF did not select a token")
+            expected[request.request_id] = prefix[len(request.prompt):]
+        executor = OuroExecutor(self.model, self.depth, capacity=96)
+        runtime = Runtime(executor, 2, 34)
+        for policy, order in ((lambda r: GreedyPipeline(r, self.depth), requests),
+                              (lambda r: LoopFill(r, self.depth, (1, 2), indexed=True), requests[::-1])):
+            result = runtime.run(order, policy)
+            self.assertEqual({key: r.tokens for key, r in result.requests.items()}, expected)
+            self.assertEqual(result.max_forward_requests, 2)
+            self.assert_arena_empty(executor)
 
     @torch.inference_mode() if torch is not None else lambda fn: fn
     def test_tree_kv_and_readout_match_dense_then_reuse_pruned_slot(self):

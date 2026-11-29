@@ -19,6 +19,21 @@ class _Node:
     weight: float = 1.0
     shallow_seen: bool = False
     children: dict[int, NodeKey] = field(default_factory=dict)
+    origin: tuple[str, int | None, int | None] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class LoopFillEmission:
+    output_index: int
+    step: int
+    token: int
+    matched_node: int | None
+    source: str
+    shallow_depth: int | None
+    shallow_rank: int | None
+    completed_loops: int
+    target_depth: int
+    has_next_input: bool
 
 
 class GreedyPipeline:
@@ -37,6 +52,11 @@ class GreedyPipeline:
         self.nodes: dict[NodeKey, _Node] = {}
         self.root: NodeKey | None = None
         self._next_node = 0
+        self._commit_hook = None
+
+    @property
+    def supports_position_sampling(self):
+        return not self.draft_depths
 
     def start(self, first_token: int) -> None:
         if self.output or self.request.max_new_tokens < 1:
@@ -53,13 +73,14 @@ class GreedyPipeline:
         elif len(self.output) >= self.request.max_new_tokens:
             self.stop = "length"
 
-    def _new(self, token: int, parent: _Node | None, weight: float = 1.0) -> _Node:
+    def _new(self, token: int, parent: _Node | None, weight: float = 1.0, *, origin=None) -> _Node:
         if parent is not None and token in parent.children:
             return self.nodes[parent.children[token]]
         key = self.request.request_id, self._next_node
         self._next_node += 1
         node = _Node(key, None if parent is None else parent.key,
-                     len(self.request.prompt) if parent is None else parent.position + 1, token, weight=weight)
+                     len(self.request.prompt) if parent is None else parent.position + 1, token,
+                     weight=weight, origin=origin)
         self.nodes[key] = node
         if parent is not None:
             parent.children[token] = key
@@ -101,8 +122,11 @@ class GreedyPipeline:
                 continue
             end = node.completed + 1
             readout = "target" if end == self.depth else "draft" if end in self.draft_depths else None
+            sampling = self.request.sampling
+            draw = (sampling.draw(node.position + 1 - len(self.request.prompt))
+                    if sampling is not None and readout == "target" else None)
             lanes.append(Lane(node.key, node.parent, node.position, node.token, node.completed,
-                              readout, self.topk if readout == "draft" else 1))
+                              readout, self.topk if readout == "draft" else 1, sample=draw))
         return tuple(lanes)
 
     def step(self, lanes, readouts) -> Retention:
@@ -119,6 +143,8 @@ class GreedyPipeline:
             root = self.nodes[self.root]
             token = root.target
             verified.append(root.key)
+            if self._commit_hook is not None:
+                self._commit_hook(root, token)
             self._append(token)
             if self.stop is not None:
                 self.root = None
@@ -133,10 +159,12 @@ class GreedyPipeline:
 
 
 class LoopFill(GreedyPipeline):
+    supports_position_sampling = True
+
     def __init__(
         self, request: Request, depth: int, draft_depths: tuple[int, ...],
         *, topk: int = 2, nodes: int = 16, suffix_budget: int = 4, scale: float = 0.7,
-        history=(), requery: bool = True, indexed: bool = False,
+        history=(), requery: bool = True, indexed: bool = False, audit_emissions=False,
     ):
         super().__init__(request, depth, draft_depths)
         if topk < 1 or nodes < 0 or suffix_budget < 0 or not math.isfinite(scale) or scale < 0:
@@ -144,6 +172,25 @@ class LoopFill(GreedyPipeline):
         self.topk, self.budget, self.suffix_budget, self.scale = topk, nodes, suffix_budget, scale
         self.history, self.requery = history, requery
         self.local_index = LocalSuffixIndex(request.prompt) if indexed else None
+        self.emissions: list[LoopFillEmission] | None = [] if audit_emissions else None
+        self._audit_step = 0
+        if audit_emissions:
+            self._commit_hook = self._record_emission
+
+    def step(self, lanes, readouts):
+        if self.emissions is not None:
+            self._audit_step += 1
+        return super().step(lanes, readouts)
+
+    def _record_emission(self, root, token):
+        match = self.nodes.get(root.children.get(token))
+        origin = match.origin if match is not None else None
+        source, depth, rank = origin if origin is not None else ("none", None, None)
+        self.emissions.append(LoopFillEmission(
+            len(self.output), self._audit_step, token, match.key[1] if match is not None else None,
+            source, depth, rank, match.completed if match is not None else 0, self.depth,
+            len(self.output) + 1 < self.request.max_new_tokens and token not in self.request.eos_ids,
+        ))
 
     def _append(self, token: int):
         super()._append(token)
@@ -164,10 +211,12 @@ class LoopFill(GreedyPipeline):
         local = self.request.prompt + tuple(self.output)
         tree = best_suffix_tree(local + path, self.local_index or local, self.history, self.suffix_budget)
         added = {(): node}
+        origin = ("suffix", None, None) if self.emissions is not None else None
         for edge in tree:
             parent = added.get(edge.path[:-1])
             if parent is not None and self._candidate_allowed(parent):
-                added[edge.path] = self._new(edge.path[-1], parent, min(1.0, self.scale * edge.probability))
+                added[edge.path] = self._new(edge.path[-1], parent, min(1.0, self.scale * edge.probability),
+                                             origin=origin)
 
     def _on_root(self):
         self._retrieve(self.nodes[self.root])
@@ -184,8 +233,9 @@ class LoopFill(GreedyPipeline):
         for token, key in node.children.items():
             self.nodes[key].weight = top.get(token, 0.0)
         new_shallow = []
-        for token, probability in readout.top:
-            child = self._new(token, node, probability)
+        for rank, (token, probability) in enumerate(readout.top, 1):
+            origin = ("shallow", node.completed, rank) if self.emissions is not None else None
+            child = self._new(token, node, probability, origin=origin)
             if not child.shallow_seen:
                 child.shallow_seen = True
                 new_shallow.append(child.key)

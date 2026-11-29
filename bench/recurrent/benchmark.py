@@ -1,5 +1,7 @@
 """Paired fixed-batch timing for the shared recurrent runtime."""
 import argparse
+from collections import Counter
+from dataclasses import asdict
 from importlib.metadata import version
 import os
 from pathlib import Path
@@ -19,6 +21,7 @@ from .matrix import (
 from .packloop import PackLoopFixed
 from .policies import GreedyPipeline, LoopFill
 from .runtime import Prefill, Request, Runtime
+from .sampling import PositionSampling, SAMPLING_PROTOCOL
 from .suffix import SuffixIndex
 from .wavefront import WaveFront
 
@@ -40,6 +43,17 @@ def first_difference(actual, expected):
         if a != b:
             return index
     return min(len(actual), len(expected)) if len(actual) != len(expected) else None
+
+
+def sampled_requests(case, records, budget, temperature, seed):
+    replicas = Counter()
+    requests = []
+    for key in case:
+        stable_id = f"{key}/{replicas[key]}"
+        replicas[key] += 1
+        requests.append(Request(stable_id, records[key][0], budget,
+                                sampling=PositionSampling(temperature, seed, stable_id)))
+    return requests
 
 
 class LoopFillHistory:
@@ -105,11 +119,18 @@ def method_prefills(methods, draft, depth, budget):
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
              *, loopfill=None, history=None, target_depth=OURO_DEPTH, require_full_batch=False):
     packets, sequences = {}, {}
+    sampled = any(r.sampling is not None for r in requests)
+    if sampled and (method != "loopfill" or targets is not None
+                    or any(r.sampling is None for r in requests)):
+        raise ValueError("Sampled diagnostics require LoopFill, coupled draws, and no greedy AR reference")
+    if not sampled and targets is None:
+        raise ValueError("Greedy comparisons require the independent AR reference")
     order = ("ar", method) if repeat % 2 == 0 else (method, "ar")
     if history is not None and method != "loopfill":
         raise ValueError("Only LoopFill may publish suffix history")
     history_before = history.fingerprint() if history is not None else None
     audit = getattr(runtime.executor, "audit", None)
+    audit_emissions = method == "loopfill" and bool((loopfill or {}).get("audit_emissions"))
     for arm in order:
         synchronize()
         reset_peak()
@@ -118,15 +139,25 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
             options = dict(options or {}, history=history.lookup)
         if audit is not None:
             audit.begin()
+        make_policy = policy_for(arm, draft, options, depth=target_depth)
+        audited = {}
+        if audit_emissions and arm == "loopfill":
+            def track_policy(request):
+                policy = make_policy(request)
+                audited[request.request_id] = policy
+                return policy
+        else:
+            track_policy = make_policy
         result = runtime.run(
-            requests, policy_for(arm, draft, options, depth=target_depth),
+            requests, track_policy,
             on_complete=history.complete if arm == "loopfill" and history is not None else None,
         )
         synchronize()
         decoded = 0
         decode = 0.0
         rows = []
-        for request, expected in zip(requests, targets, strict=True):
+        for request, expected in zip(requests, targets if targets is not None else [None] * len(requests),
+                                     strict=True):
             r = result.requests[request.request_id]
             if len(r.tokens) != request.max_new_tokens:
                 raise RuntimeError("Unexpected fixed-budget output length")
@@ -135,7 +166,8 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
             rows.append(dict(request_id=request.request_id, input_tokens=len(request.prompt),
                              input_sha256=digest(request.prompt), token_ids=r.tokens,
                              loop_steps=r.loop_steps, loop_rows=r.loop_rows,
-                             first_hf_ar_difference=first_difference(r.tokens, expected),
+                             first_hf_ar_difference=first_difference(r.tokens, expected)
+                             if expected is not None else None,
                              **latency_fields(r.request_seconds, r.ttft_seconds, len(r.tokens), "shared_engine")))
         if len(requests) > 1 and decoded and not result.mixed_forwards:
             raise RuntimeError("No real mixed-request forwards in the fixed batch")
@@ -153,14 +185,17 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                             max_forward_requests=result.max_forward_requests, requests=rows)
         if audit is not None:
             packets[arm]["target_logit_audit"] = audit.events
+        if audited:
+            packets[arm]["loopfill_emissions"] = {key: [asdict(event) for event in policy.emissions]
+                                                  for key, policy in audited.items()}
     first_ar = [first_difference(actual, ar)
                 for actual, ar in zip(sequences[method], sequences["ar"], strict=True)]
     shared_exact = all(d is None for d in first_ar)
-    hf_exact = all(r["first_hf_ar_difference"] is None
-                   for packet in packets.values() for r in packet["requests"])
-    exact = shared_exact and hf_exact
+    hf_exact = (all(r["first_hf_ar_difference"] is None
+                    for packet in packets.values() for r in packet["requests"]) if not sampled else None)
+    exact = shared_exact and hf_exact is True
     ar, spec = packets["ar"], packets[method]
-    publish_speedup = method not in PACKLOOP_DIAGNOSTICS and audit is None and exact
+    publish_speedup = method not in PACKLOOP_DIAGNOSTICS and audit is None and not audit_emissions and exact
     return dict(method=method, repeat=repeat, order=order, arms=packets, strict_match=exact,
                 shared_ar_match=shared_exact, both_arms_hf_match=hf_exact,
                 history_before=history_before, history_after=history.fingerprint() if history is not None else None,
@@ -198,7 +233,23 @@ def main():
     parser.add_argument("--loopfill-suffix-budget", type=int, default=4)
     parser.add_argument("--loopfill-scale", type=float, default=0.7)
     parser.add_argument("--loopfill-no-requery", action="store_true")
+    parser.add_argument("--loopfill-temperature", type=float, help="Sampled shared-AR correctness diagnostic")
+    parser.add_argument("--loopfill-sampling-seed", type=int)
+    parser.add_argument("--loopfill-audit-emissions", action="store_true",
+                        help="Record LoopFill source and precomputed loops; disable its speedups")
     args = parser.parse_args()
+    sampled = args.loopfill_temperature is not None
+    if sampled != (args.loopfill_sampling_seed is not None):
+        parser.error("Supply both --loopfill-temperature and --loopfill-sampling-seed")
+    if sampled:
+        try:
+            PositionSampling(args.loopfill_temperature, args.loopfill_sampling_seed, "validate-cli")
+        except ValueError as error:
+            parser.error(str(error))
+        if (args.a800_assets or args.audit_target_logits or args.loopfill_history == "frozen"
+                or args.methods not in (None, ["loopfill"])):
+            parser.error("Sampled diagnostics require LoopFill alone, outside the formal matrix")
+        args.methods = ["loopfill"]
     huginn = args.model == "huginn-3.5b"
     target_depth, dtype, draft_choices = (HUGINN_DEPTH, "bfloat16", (8, 16)) if huginn else (
         OURO_DEPTH, "float16", (1, 2)
@@ -216,7 +267,7 @@ def main():
         if (args.batch not in matrix["batch_sizes"] or args.draft not in model_spec["draft_depths"]
                 or (args.tokens, args.repeats, args.executor, args.deterministic)
                 != (matrix["tokens"], matrix["repeats"], matrix["executor"], model_spec["deterministic"])
-                or args.audit_target_logits or args.loopfill_history != "local-only"
+                or args.audit_target_logits or args.loopfill_audit_emissions or args.loopfill_history != "local-only"
                 or args.loopfill_index != "indexed" or args.loopfill_no_requery
                 or (args.loopfill_nodes, args.loopfill_topk, args.loopfill_suffix_budget, args.loopfill_scale)
                 != (16, 2, 4, 0.7) or args.methods is not None):
@@ -291,6 +342,10 @@ def main():
     loopfill = dict(indexed=args.loopfill_index == "indexed", nodes=args.loopfill_nodes,
                     topk=args.loopfill_topk, suffix_budget=args.loopfill_suffix_budget,
                     scale=args.loopfill_scale, requery=not args.loopfill_no_requery)
+    if args.loopfill_audit_emissions:
+        if "loopfill" not in args.methods:
+            parser.error("--loopfill-audit-emissions requires LoopFill")
+        loopfill["audit_emissions"] = True
     frozen = ()
     frozen_sha = None
     if args.loopfill_frozen_reference is not None:
@@ -379,6 +434,10 @@ def main():
                  if args.reference is not None else None,
                  runtime={pkg: version(pkg) for pkg in ("torch", "triton", "transformers", "sglang")},
                  code_sha256={p.name: sha256_file(p) for p in sorted(Path(__file__).parent.glob("*.py"))})
+    if sampled:
+        setup.update(reference_role="prompt_only", diagnostic="loopfill_sampled_shared_ar",
+                     sampling=dict(protocol=SAMPLING_PROTOCOL, temperature=args.loopfill_temperature,
+                                   seed=args.loopfill_sampling_seed))
     if matrix is not None:
         setup.update(comparison=matrix["comparison"], matrix_sha256=sha256_file(CONFIG),
                      historical_references=model_spec["references"], canonical=matrix["canonical"],
@@ -386,8 +445,12 @@ def main():
         if args.workload == "independent":
             setup["cohort_sha256"] = matrix["independent_cohort_sha256"]
     for case in cases:
-        reqs = [Request(f"{key}/{i}", records[key][0], args.tokens) for i, key in enumerate(case)]
-        targets = [records[key][1] for key in case]
+        if sampled:
+            reqs = sampled_requests(case, records, args.tokens, args.loopfill_temperature, args.loopfill_sampling_seed)
+            targets = None
+        else:
+            reqs = [Request(f"{key}/{i}", records[key][0], args.tokens) for i, key in enumerate(case)]
+            targets = [records[key][1] for key in case]
         for method in args.methods:
             run_pair(runtime, reqs, targets, method, args.draft, 0, torch.cuda.synchronize,
                      torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,

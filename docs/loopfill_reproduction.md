@@ -64,3 +64,21 @@ while not stopped:
 论文 Table 2/8 的 greedy 指标是在 L20X、BF16、并发 1 上做的 **decode-only** 七数据集算术平均；按 Ouro-1.4B / Ouro-2.6B / Huginn-3.5B，LoopFill 的 `η` 是 5.47× / 5.85× / 5.13×，`γ` 是 6.67 / 6.97 / 7.45。单独的 SpecBench 端到端吞吐比较使用温度 1.0；同样模型顺序下并发 16 的吞吐比是 2.50× / 2.81× / 2.67×。计时包括 CPU 调度与后缀操作。A800 历史输入、Ouro FP16 的配对只做工程回归，不与这些论文数字直接比较。
 
 先对齐 `γ` 和每输出 token 的计算行数，再比较 GPU 执行和 CPU 查找：如果 `γ` 已接近而时间加速仍低，优先核对图重放、投影、KV 映射和后缀开销；如果 `γ` 本身低，先排查 N、浅层提议、requery、历史生命周期和输入分布，不靠更慢的 AR 分母抬倍率。对 `N` 的选择分开做低并发解码和高并发吞吐验证，最终设置用独立开发轨迹固定。
+
+## 采样与来源诊断入口
+
+[目标采样](../bench/recurrent/sampling.py) 已用于 Ouro、SGLang Ouro 和 SGLang Huginn 的 prefill 与全深度读出。共享 AR 和 LoopFill 以 `sha256-position-u24-inverse-cdf-fp32-v1` 复用 `(seed, 稳定请求 ID, 输出位置)` 的均匀值。prefill 使用位置 `0`；decode 读出预测位置是 `lane.position + 1 - len(prompt)`。每个候选分支使用自己的全词表 CDF；浅层概率不消耗随机数。CPU 对照覆盖 CDF 边界、越过浅层 top-k 的真实输出、EOS 前的连续提交、拒绝与批次重排；小型 Ouro 张量模型另与不共享 KV 与采样实现的密集 AR 比较。
+
+```bash
+CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
+"$assets/.venvs/loopspec/bin/python" -m bench.recurrent.benchmark \
+  --executor sglang_model_runner --model ouro-1.4b --model-root "$assets/models" \
+  --reference "$ouro14_greedy_jsonl" --workload heterogeneous --batch 2 \
+  --tokens 128 --cases 1 --repeats 1 --loopfill-index indexed \
+  --loopfill-temperature 1 --loopfill-sampling-seed 20261125 --loopfill-audit-emissions \
+  --output results/loopfill_sampled/ouro14_b2.json
+```
+
+此模式只用原有独立 greedy 文件的输入，不使用其中的输出做温度采样校验，`both_arms_hf_match` 留空；只看 `shared_ar_match` 和首个分歧，不报告严格加速比。它是固定批正确性入口，不是论文的连续组批吞吐实验。仍需实机验证、独立采样 HF AR、分块 prefill 和独立 SpecBench 轨迹；主 A800 矩阵保持 greedy。
+
+`--loopfill-audit-emissions` 记录每个 post-prefill 输出的首次候选来源、浅层读出深度和 rank、匹配子节点 ID，以及晋升前的 `r` 和 `T`。同一节点的首来源不会被重打分覆盖；无匹配与匹配但 `r=0` 的节点可区分。最后一个输出的 `has_next_input=false`，没有下一次预测可加速。开启记录时不发布 LoopFill 的严格加速比。该记录尚不包含被剪枝候选的完整生命周期，不能单凭它区分迟提议和早提议后被剪枝。

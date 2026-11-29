@@ -3,8 +3,7 @@ from array import array
 
 import torch
 
-from .ouro import OuroExecutor, _Sequence, _readout_batch
-from .runtime import Readout
+from .ouro import OuroExecutor, _Sequence, _prefill_readouts, _readout_batch
 from .sglang_compat import DecodeRow, SGLangRecurrentDecode
 
 
@@ -81,8 +80,7 @@ class SGLangOuroExecutor(SGLangArena):
             state = self.bridge.core_prefill(native, hidden)
             hidden = state.hidden
         logits = self.bridge.readout(state, native)
-        return {p.request.request_id: Readout(token)
-                for p, token in zip(batch, logits.argmax(dim=-1).tolist(), strict=True)}
+        return _prefill_readouts(logits, batch)
 
     @torch.inference_mode()
     def advance(self, batch):

@@ -215,18 +215,44 @@ class RuntimeTests(TestCase):
         traces = []
         for indexed, source in ((False, history), (True, index)):
             executor = OracleExecutor(predict)
-            result = Runtime(executor, 1, 17).run(
-                [req], lambda r: LoopFill(r, 3, (1,), history=source, indexed=indexed))
+            policy = LoopFill(req, 3, (1,), history=source, indexed=indexed, audit_emissions=True)
+            result = Runtime(executor, 1, 17).run([req], lambda r: policy)
             self.assertEqual(result.requests["a"].tokens, (1, 2, 3, 4, 5, 6))
             self.assertEqual(result.requests["a"].loop_steps, 5)
             self.assertEqual([lane.token for lane in executor.batches[0]], [1, 10, 11])
             self.assertEqual(executor.commits[3], (2, 3, 4))
-            traces.append((executor.batches, executor.commits, executor.discarded))
+            self.assertEqual([event.output_index for event in policy.emissions], list(range(1, 6)))
+            self.assertEqual([(e.source, e.shallow_depth, e.shallow_rank, e.completed_loops)
+                              for e in policy.emissions],
+                             [("shallow", 1, 1, 2), ("suffix", None, None, 3), ("suffix", None, None, 3),
+                              ("shallow", 1, 1, 2), ("none", None, None, 0)])
+            self.assertEqual([e.step for e in policy.emissions], [3, 4, 4, 4, 5])
+            self.assertFalse(policy.emissions[-1].has_next_input)
+            self.assertIsNone(policy.emissions[-1].matched_node)
+            self.assertEqual(result.requests["a"].loop_steps,
+                             3 + sum(3 - event.completed_loops for event in policy.emissions[:-1]))
+            traces.append((executor.batches, executor.commits, executor.discarded, policy.emissions))
         self.assertEqual(*traces)
-        without = Runtime(OracleExecutor(predict), 1, 17).run(
-            [req], lambda r: LoopFill(r, 3, (1,), history=history, requery=False))
+        no_requery = LoopFill(req, 3, (1,), history=history, requery=False, audit_emissions=True)
+        without = Runtime(OracleExecutor(predict), 1, 17).run([req], lambda r: no_requery)
         self.assertEqual(without.requests["a"].tokens, (1, 2, 3, 4, 5, 6))
         self.assertGreater(without.requests["a"].loop_steps, 5)
+        self.assertEqual([e.completed_loops for e in no_requery.emissions], [2, 2, 2, 2, 0])
+
+    def test_loopfill_emission_preserves_suffix_origin_on_shallow_rescore_and_eos(self):
+        request = Request("a", (8, 9), 8, frozenset({2}))
+        policy = LoopFill(request, 3, (1, 2), history=((9, 1, 2, 5),), audit_emissions=True)
+
+        def predict(prefix, kind):
+            token = {9: 1, 1: 2}.get(prefix[-1], 5)
+            return Readout(token, ((token, 0.9), (25, 0.05)) if kind == "draft" else ())
+
+        actual = Runtime(OracleExecutor(predict), 1, 17).run([request], lambda r: policy)
+        self.assertEqual(actual.requests["a"].tokens, (1, 2))
+        event, = policy.emissions
+        self.assertEqual((event.source, event.completed_loops, event.step), ("suffix", 3, 3))
+        self.assertIsNotNone(event.matched_node)
+        self.assertFalse(event.has_next_input)
 
     def test_loopfill_zero_budget_matches_ar_work(self):
         request = Request("a", (2, 1, 2, 1), 8)

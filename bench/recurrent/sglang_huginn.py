@@ -7,8 +7,7 @@ import torch
 from bench.common import digest, read_json
 from bench.huginn_state import state_bank
 
-from .ouro import _readout_batch
-from .runtime import Readout
+from .ouro import _prefill_readouts, _readout_batch
 from .sglang_compat import DecodeRow
 from .sglang_ouro import SGLangArena, load_recurrent_runner
 
@@ -117,8 +116,7 @@ class SGLangHuginnExecutor(SGLangArena):
                 logits = self.bridge.coda(active, batch=post)
         if audit is not None:
             audit.record([p.request.request_id for p in batch], prefixes, logits)
-        return {p.request.request_id: Readout(token)
-                for p, token in zip(batch, logits.argmax(dim=-1).tolist(), strict=True)}
+        return _prefill_readouts(logits, batch)
 
     @torch.inference_mode()
     def advance(self, batch):

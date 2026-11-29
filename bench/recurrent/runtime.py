@@ -5,6 +5,8 @@ from collections import deque
 from dataclasses import dataclass, replace
 from typing import Callable, Mapping, Protocol
 
+from .sampling import PositionSampling, SampleDraw
+
 
 NodeKey = tuple[str, int]
 
@@ -16,6 +18,7 @@ class Request:
     max_new_tokens: int
     eos_ids: frozenset[int] = frozenset()
     arrival_tick: int = 0
+    sampling: PositionSampling | None = None
 
     def __post_init__(self):
         if not self.request_id or not self.prompt:
@@ -57,6 +60,7 @@ class Lane:
     iterations: int = 1
     compare_token: int | None = None
     pack: bool = False
+    sample: SampleDraw | None = None
 
 
 @dataclass(frozen=True)
@@ -195,6 +199,11 @@ class Runtime:
                     policy = make_policy(r)
                     if policy.request != r:
                         raise ValueError("policy belongs to a different request")
+                    if r.sampling is not None and (
+                        not getattr(policy, "supports_position_sampling", False)
+                        or not getattr(self.executor, "supports_position_sampling", False)
+                    ):
+                        raise ValueError("Position sampling requires a compatible policy and executor")
                     admitted.append(policy)
 
                 if admitted:
@@ -266,7 +275,8 @@ class Runtime:
                     else:
                         batch = tuple(
                             replace(lane, loop=lane.loop + offset, iterations=1,
-                                    readout=lane.readout if offset + 1 == lane.iterations else None)
+                                    readout=lane.readout if offset + 1 == lane.iterations else None,
+                                    sample=lane.sample if offset + 1 == lane.iterations else None)
                             for lane in lanes if offset < lane.iterations
                         )
                     result = self.executor.advance(batch)

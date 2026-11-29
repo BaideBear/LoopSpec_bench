@@ -10,6 +10,7 @@ import torch
 from torch.nn import functional as F
 
 from .runtime import NodeKey, Readout
+from .sampling import select_tokens
 
 
 @dataclass
@@ -41,8 +42,15 @@ def _sdpa(q, k, v, *, causal=False, mask=None):
     return output.transpose(1, 2)
 
 
+def _prefill_readouts(logits, batch):
+    choices = select_tokens(logits, (p.request.sampling.draw(0) if p.request.sampling is not None else None
+                                    for p in batch))
+    return {p.request.request_id: Readout(token)
+            for p, token in zip(batch, choices.flatten().tolist(), strict=True)}
+
+
 def _readout_batch(logits, lanes):
-    choices = logits.argmax(dim=-1, keepdim=True)
+    choices = select_tokens(logits, (lane.sample for lane in lanes))
     topks = [min(lane.topk, logits.shape[-1]) if lane.readout == "draft" else 0 for lane in lanes]
     compares = [lane.compare_token for lane in lanes]
     have_gains = any(token is not None for token in compares)
@@ -82,6 +90,8 @@ def _readout_batch(logits, lanes):
 
 
 class OuroExecutor:
+    supports_position_sampling = True
+
     def __init__(self, model, depth: int, capacity: int, *, attention="sdpa", max_rows=None):
         """Use the checkpoint's weights and norm/MLP modules in an indexed R loop."""
         if capacity < 1 or depth < 1:
@@ -166,8 +176,7 @@ class OuroExecutor:
                 x = self._finish_layer(layer, x, _sdpa(q, k, v, causal=True))
             x = self.inner.norm(x)
         last = x[torch.arange(len(batch), device=self.device), self._indices([n - 1 for n in lengths])]
-        return {p.request.request_id: Readout(tok)
-                for p, tok in zip(batch, self.model.lm_head(last).argmax(dim=-1).tolist())}
+        return _prefill_readouts(self.model.lm_head(last), batch)
 
     def _decode_plan(self, batch):
         # Reserve all destinations first, so a child can read an ancestor's
