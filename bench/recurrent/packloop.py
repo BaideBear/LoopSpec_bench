@@ -166,6 +166,10 @@ class Admission:
     threshold: float | None
     admit_first_deep: bool
     release: str
+    active_requests: int
+    fn_seconds: float
+    fw_seconds: float
+    mean_pass_seconds: float | None
 
 
 class PackLoopEOQ:
@@ -182,6 +186,7 @@ class PackLoopEOQ:
         *, narrow_at: int, wide_width: int = 8, narrow_width: int = 3, block: int = 8,
         packed: bool = True, copy_proposals: bool = True, screen_all: bool = True,
         device_pass_times: Callable[[], tuple[float, ...]] | None = None,
+        on_admission: Callable[[Admission], None] | None = None,
     ):
         if not 1 <= draft_depth < depth or not 1 <= narrow_width <= wide_width or min(narrow_at, block) < 1:
             raise ValueError("Invalid PackLoop EOQ schedule")
@@ -189,6 +194,7 @@ class PackLoopEOQ:
         self.narrow_at, self.wide_width, self.narrow_width, self.block = narrow_at, wide_width, narrow_width, block
         self.packed, self.copy_proposals, self.screen_all = packed, copy_proposals, screen_all
         self.device_pass_times = device_pass_times
+        self.on_admission = on_admission
         self.tick = 0
         self.arrival_rate = 1.0
         self.mean_pass_seconds = None
@@ -243,7 +249,9 @@ class PackLoopEOQ:
             # No pass can elapse while every request is waiting at the gate.
             admit, release = True, "idle"
             groups = tuple(p.plan_admitted(width, deep_width, True) for p in policies)
-        self.last = Admission(pipeline, width, backlog, threshold, admit, release)
+        self.last = Admission(pipeline, width, backlog, threshold, admit, release, len(policies), fn, fw, tau)
+        if self.on_admission is not None:
+            self.on_admission(self.last)
         return groups
 
     def observe(self, policies, groups, elapsed):

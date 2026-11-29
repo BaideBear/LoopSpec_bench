@@ -10,6 +10,7 @@ CONFIG = ROOT / "configs/shared_a800_matrix.json"
 OURO_DEPTH = 4
 HUGINN_DEPTH = 32
 HUGINN_INITIAL_STATE = "position_bank_fp32_truncated_then_cast"
+EXPANDED_REFERENCE_PROTOCOL = "shared-a800-expanded-reference-v1"
 DATASET_FILES = {
     "gsm8k": "data/gsm8k/main/test-00000-of-00001.parquet",
     "math500": "data/math500/test.jsonl",
@@ -188,11 +189,44 @@ def planned_cells(config):
     ]
 
 
+def expanded_reference_jobs(config, assets, cohort, output, validated):
+    """Build resumable HF AR jobs against the exact frozen prompt cohort."""
+    cohort, output = cohort.resolve(), project_path(output)
+    _check_hash(cohort, config["independent_cohort_sha256"])
+    jobs = {}
+    for model, spec in config["models"].items():
+        matched = validated[model]
+        name = f"reference_{model}_expanded"
+        job = dict(schema_version=1, reference_protocol=EXPANDED_REFERENCE_PROTOCOL,
+                   id=name, method="reference", model=model, dtype=spec["dtype"], mode="greedy",
+                   draft_depth=spec["draft_depths"][0], batch_size=1, fixed_tokens=True,
+                   max_new_tokens=config["tokens"], total_depth=HUGINN_DEPTH if model == "huginn-3.5b" else OURO_DEPTH,
+                   max_context_tokens=matched["context"], seed=matched["seed"], repeats=1, warmup=1,
+                   datasets=config["datasets"], samples_per_dataset=config["independent_samples_per_dataset"],
+                   canonical_input_ids=True, samples=str(cohort), model_root=str((assets / "models").resolve()),
+                   expected_samples_sha256=config["independent_cohort_sha256"],
+                   expected_model_manifest_sha256=matched["manifest_sha256"],
+                   output=str(output / f"{name}.jsonl"), server_log=str(output / f"{name}.server.log"))
+        if model == "huginn-3.5b":
+            job["initial_state"] = HUGINN_INITIAL_STATE
+        job["config_hash"] = job_digest(job)
+        jobs[output / f"{name}.job.json"] = job
+    return jobs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--write-cohort", type=project_path, help="Prepare new canonical inputs with no GPU work")
+    parser.add_argument("--cohort", type=Path, help="Frozen cohort used to prepare independent reference jobs")
+    parser.add_argument("--write-reference-jobs", type=project_path, help="Write resumable jobs, without running them")
     args = parser.parse_args()
+    if args.cohort is not None and args.write_cohort is not None:
+        parser.error("Supply only one cohort path")
+    if args.cohort is not None and args.write_reference_jobs is None:
+        parser.error("--cohort requires --write-reference-jobs")
+    if args.write_reference_jobs is not None and not (args.cohort or args.write_cohort):
+        parser.error("--write-reference-jobs requires --cohort or --write-cohort")
     config = read_json(CONFIG)
     validated = {}
     for model in config["models"]:
@@ -218,6 +252,15 @@ def main():
         _check_hash(args.write_cohort, config["independent_cohort_sha256"])
         report["expanded_cohort"] = dict(path=str(args.write_cohort), samples=len(panel["records"]),
                                          sha256=sha256_file(args.write_cohort))
+    if args.write_reference_jobs is not None:
+        jobs = expanded_reference_jobs(config, args.assets, args.cohort or args.write_cohort,
+                                       args.write_reference_jobs, validated)
+        if any(path.exists() and read_json(path) != job for path, job in jobs.items()):
+            raise ValueError("Choose a new directory for changed reference jobs")
+        for path, job in jobs.items():
+            if not path.exists():
+                write_json(path, job)
+        report["expanded_reference_jobs"] = [str(path) for path in jobs]
     print(json.dumps(report, indent=2))
 
 

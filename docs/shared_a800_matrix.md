@@ -2,7 +2,7 @@
 
 **状态：** 历史输入预检和矩阵已实现；正式计时留待 PackLoop、LoopCache Method 2/3 和六种算法的正确性门槛全部通过。旧的原生、共享工程试跑和 LoopFill 论文数字均不进入这张表。
 
-PackLoop 的跨请求 EOQ 调度、attention 校准表和非阻塞设备计时已通过本地逻辑对照；[校准和 adaptive packed CUDA 测试](packloop_reproduction.md#设备校准与验收) 尚未在 A800 执行，正式入口未开放。新输出的 `setup.method_draft_depths` 记录各方法真正的草稿读出点；`setup.draft` 仍表示矩阵选择的档位。
+LoopCache M2/M3 和校准后的 PackLoop packed/split 已接入同一配对入口。2026-11-30 在 A800 GPU 4 上，两组 Ouro-1.4B `B=4` 异长输入各生成 32 token：四种诊断均真正同轮推进 4 条请求，合计 8 个配对匹配共享与独立 AR。Huginn-3.5B 的两组 `B=2`、32-token 输入，M2/M3 共 4 个配对匹配共享 AR，2 个配对通过双 AR；另两对均因共享 AR 在 `gsm8k:0` 的第 21 个 token 与 HF AR 不同而失败。原始诊断在集群 `/gx/LoopSpec_bench_pairs.fTU29LM5/repo/results/paired_diagnostics/`。诊断不发布严格倍率，不纳入正式矩阵。`setup.method_draft_depths` 记录各方法实际草稿深度；`setup.draft` 是矩阵选定的档位。
 
 ## 档位与输入
 
@@ -26,7 +26,7 @@ PackLoop 的跨请求 EOQ 调度、attention 校准表和非阻塞设备计时�
 
 ## 运行入口
 
-从 A800 `~/gs` 下新建并固定提交的工作树运行只读预检。历史源来自旧项目，只读，不修改其数据、环境或结果：
+从 A800 `/gx` 下新建并固定提交的工作树运行只读预检。历史源来自旧项目，只读，不修改其数据、环境或结果：
 
 ```bash
 assets=/data0/bjh/LoopSpec_bench
@@ -37,4 +37,16 @@ HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES="" "$assets/.venvs/wfd/bin/python" -m benc
 
 预检校验 canonical 样本文件、五个 reference 文件及其 job 清单的 SHA-256、checkpoint 标识、上下文、种子和原始 input IDs；输出两个面板共 84 个计划单元，不启动 CUDA。`--write-cohort` 还会核对原始数据文件、扩样哈希以及每个模型逐数据集的 prompt 去重与上下文上限。
 
-独立 AR 输出沿用 `bench.worker` 的 `reference`；以历史 reference job 的精度、循环数、种子和上下文为模板，使用生成的 `cohort.json`、三个数据集及 `canonical_input_ids=true`。正式入口复用 `bench.recurrent.benchmark`，传 `--a800-assets "$assets" --executor sglang_model_runner --loopfill-index indexed` 和模型、batch、草稿深度、模型根目录、新输出文件；Huginn 加 `--deterministic`。`--workload historical` 不另传参考；`--workload independent` 必须传完整扩样 `--reference`（带 job 清单），逐条核对 reference 使用的 IDs 与冻结扩样完全一致。支持范围未齐时入口直接拒绝正式运行。诊断继续用原独立入口，不记作正式矩阵。
+独立 AR 输出沿用 `bench.worker` 的 `reference`。可用已冻结的 cohort 生成三个可续跑任务：
+
+```bash
+"$assets/.venvs/loopspec/bin/python" -m bench.recurrent.matrix --assets "$assets" \
+  --cohort "$cohort" --write-reference-jobs results/shared_a800_references
+CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false \
+  OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 "$assets/.venvs/wfd/bin/python" -m bench.worker \
+  --job results/shared_a800_references/reference_ouro-1.4b_expanded.job.json
+```
+
+任务使用历史精度、全循环、种子和上下文，读取冻结 token IDs，并核验 cohort 及 checkpoint 清单。不将 HF 参考的耗时用于倍率。正式入口复用 `bench.recurrent.benchmark`，传 `--a800-assets "$assets" --executor sglang_model_runner --loopfill-index indexed` 和模型、batch、草稿深度、模型根目录、新输出文件；Huginn 加 `--deterministic`。`--workload historical` 不另传参考；`--workload independent` 必须传完整扩样 `--reference`（带 job 清单），逐条核对参考的输入 IDs。方法未通过验收时，正式入口拒绝计时。
+
+独立诊断用 `--methods loopcache2 loopcache3`；默认 `--loopcache-cyclic-profile matrix` 采用本矩阵的草稿档位，`upstream-tuned` 采用原实现选定的模型参数。输出明确标记 `fixed_active_compaction`，不能直接当作原生固定形状 Graph 的速度。PackLoop 独立诊断用 `--methods packloop_adaptive_packed packloop_adaptive_split --packloop-calibration "$calibration" --packloop-narrow-at 4`。两种布局按自身轮时作 EOQ 决策，配对结果记录校准和准入轨迹；诊断阈值不是论文 `w_n` 的校准结果。

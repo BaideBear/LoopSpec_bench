@@ -1,10 +1,11 @@
 """Opt-in fixed-batch LoopCache M2/M3 diagnostic on the shared SGLang arena."""
 from dataclasses import dataclass, field
+from time import perf_counter
 
 import torch
 
 from .loopcache_cyclic import LoopCacheCyclic, CyclicReadout, coda_views, core_views
-from .runtime import Prefill
+from .runtime import Prefill, RequestResult, RunResult
 from .sglang_compat import DecodeRow
 from .sglang_cyclic import IndexedLayer, lower_cyclic_layer
 
@@ -18,15 +19,6 @@ class _State:
     spec: torch.Tensor | None = None
     private_slot: int | None = None
     private_loops: set[int] = field(default_factory=set)
-
-
-@dataclass(frozen=True, slots=True)
-class CyclicBatchResult:
-    tokens: dict[str, tuple[int, ...]]
-    stops: dict[str, str]
-    phase_calls: int
-    max_batched_requests: int
-    token_loop_cells: int
 
 
 class _CyclicBatch:
@@ -205,8 +197,8 @@ class _CyclicBatch:
 
 @torch.inference_mode()
 def run_cyclic_sglang(executor, requests, *, draft_depth, width, interval, policy, margin, work_penalty,
-                      draft_gates=()):
-    """Run an isolated greedy diagnostic; does not publish speedups or substitute for the matrix."""
+                      draft_gates=(), max_rows=None, clock=perf_counter):
+    """Run one fixed-admission greedy cohort; finished requests leave subsequent phases."""
     requests, draft_gates = tuple(requests), tuple(tuple(gate) for gate in draft_gates)
     n_layers = len(executor.model.attention_layers["recurrent"])
     if (not requests or executor.sequences or len({r.request_id for r in requests}) != len(requests)
@@ -216,28 +208,53 @@ def run_cyclic_sglang(executor, requests, *, draft_depth, width, interval, polic
     schedulers = [LoopCacheCyclic(r, executor.depth, draft_depth, width=width, interval=interval,
                                   policy=policy, margin=margin, work_penalty=work_penalty) for r in requests]
     runner = _CyclicBatch(executor, draft_gates + (None,) * (n_layers - len(draft_gates)))
-    phase_calls = max_batched = cells = 0
+    if max_rows is not None and max_rows < 1:
+        raise ValueError("The recurrent row limit must be positive")
+    forwards = mixed = max_width = max_batched = 0
+    results = {}
+    steps = dict.fromkeys((r.request_id for r in requests), 0)
+    cells = steps.copy()
+    started = clock()
+    arrived = {r.request_id: clock() for r in requests}
+
+    def finish(scheduler):
+        rid = scheduler.request.request_id
+        now = clock()
+        results[rid] = RequestResult(tuple(scheduler.output), scheduler.stop, steps[rid], cells[rid],
+                                     first_at - arrived[rid], now - arrived[rid])
+        executor.close(rid)
+
     try:
         first = executor.prefill(tuple(Prefill(r, executor.depth, ()) for r in requests))
+        first_at = clock()
+        if first.keys() != arrived.keys():
+            raise ValueError("Executor returned the wrong cyclic prefill results")
         for scheduler in schedulers:
             request_id = scheduler.request.request_id
             scheduler.start(first[request_id].token)
             if scheduler.stop is not None:
-                executor.close(request_id)
+                finish(scheduler)
         while active := [scheduler for scheduler in schedulers if scheduler.stop is None]:
             plans = tuple(scheduler.plan() for scheduler in active)
+            width_now = sum(len(plan.rows) for plan in plans)
+            if max_rows is not None and width_now > max_rows:
+                raise ValueError("Cyclic phase exceeds the shared recurrent row limit")
             readouts = runner.advance(plans)
-            phase_calls += 1
+            forwards += 1
+            mixed += len(plans) > 1
+            max_width = max(max_width, width_now)
             max_batched = max(max_batched, len(plans))
-            cells += sum(len(plan.rows) for plan in plans)
             for scheduler, plan in zip(active, plans, strict=True):
+                rid = scheduler.request.request_id
+                steps[rid] += 1
+                cells[rid] += len(plan.rows)
                 retention = scheduler.step(plan, {r.id: readouts[r.id] for r in plan.rows if r.readout})
-                runner.retain(scheduler.request.request_id, retention)
+                runner.retain(rid, retention)
+            for scheduler in active:
                 if scheduler.stop is not None:
-                    executor.close(scheduler.request.request_id)
-        return CyclicBatchResult({s.request.request_id: tuple(s.output) for s in schedulers},
-                                 {s.request.request_id: s.stop for s in schedulers}, phase_calls, max_batched, cells)
+                    finish(scheduler)
     finally:
         runner.close()
         for request in requests:
             executor.close(request.request_id)
+    return RunResult(results, clock() - started, forwards, mixed, max_width, max_batched)

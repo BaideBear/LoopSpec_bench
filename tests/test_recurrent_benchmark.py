@@ -6,15 +6,43 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from bench.common import digest, read_json
+from bench.common import ROOT, digest, job_digest, read_json, write_json
 from bench.recurrent import benchmark
 from bench.recurrent.benchmark import LoopFillHistory, fixed_batches, frozen_outputs, load_reference, run_pair
-from bench.recurrent.matrix import CONFIG, independent_batches, planned_cells, sha256_file, verify_expanded_inputs
+from bench.recurrent.matrix import (
+    CONFIG, HUGINN_INITIAL_STATE, expanded_reference_jobs, independent_batches, planned_cells, sha256_file,
+    verify_expanded_inputs, verify_reference_job,
+)
 from bench.recurrent.runtime import Readout, Request, Runtime
 from test_recurrent_runtime import OracleExecutor
 
 
 class SharedBenchmarkTests(TestCase):
+    def test_reference_planner_binds_outputs_to_frozen_cohort(self):
+        config = read_json(CONFIG)
+        validated = {name: dict(context=2048, seed=20261125, manifest_sha256=name)
+                     for name in config["models"]}
+        with TemporaryDirectory(dir=ROOT) as temp:
+            root = Path(temp)
+            cohort = root / "cohort.json"
+            write_json(cohort, {"records": []})
+            config["independent_cohort_sha256"] = sha256_file(cohort)
+            jobs = expanded_reference_jobs(config, root / "assets", cohort, root / "outputs", validated)
+            self.assertEqual(len(jobs), 3)
+            for path, job in jobs.items():
+                write_json(path, job)
+                checked = verify_reference_job(Path(job["output"]), job["model"], job["dtype"], 128)
+                self.assertEqual(checked, job)
+                self.assertEqual(job["config_hash"], job_digest(job))
+                self.assertTrue(job["canonical_input_ids"])
+                self.assertEqual(job["expected_samples_sha256"], config["independent_cohort_sha256"])
+                self.assertEqual(job["expected_model_manifest_sha256"], job["model"])
+                self.assertEqual(job.get("initial_state"),
+                                 HUGINN_INITIAL_STATE if job["model"] == "huginn-3.5b" else None)
+            write_json(cohort, {"records": [], "modified": True})
+            with self.assertRaisesRegex(ValueError, "asset hash differs"):
+                expanded_reference_jobs(config, root, cohort, root / "outputs", validated)
+
     def test_reference_requires_input_hash_and_checkpoint_manifest(self):
         record = dict(model="ouro-1.4b", model_manifest_sha256="manifest", method="reference",
                       mode="greedy", reference_only=True, batch_size=1, sample_id="gsm8k:0",
@@ -143,6 +171,61 @@ class SharedBenchmarkTests(TestCase):
             self.assertGreater(result["arms"][method]["batch_seconds"], 0)
             self.assertIsNone(result["strict_batch_speedup"])
             self.assertIsNone(result["strict_decode_speedup"])
+
+    def test_cyclic_uses_shared_pair_checks_and_does_not_publish_speedup(self):
+        requests = [Request("a", (3, 6), 8), Request("b", (4, 1, 6), 8)]
+        executor = OracleExecutor(lambda p, _: Readout((p[-1] + 1) % 7))
+        runtime = Runtime(executor, 2, 16)
+        targets = [tuple(i % 7 for i in range(8))] * 2
+        options = benchmark.cyclic_options("loopcache3", "ouro-2.6b", 2, "matrix")
+        from bench.recurrent.sglang_loopcache import run_cyclic_sglang
+
+        def simulated(worker, requests, *, clock, max_rows, **cfg):
+            self.assertIs(worker, executor)
+            self.assertIs(clock, runtime.clock)
+            self.assertEqual(max_rows, runtime.max_rows)
+            self.assertEqual(cfg, options)
+            return runtime.run(requests, benchmark.policy_for("ar", 2))
+
+        with patch(f"{run_cyclic_sglang.__module__}.run_cyclic_sglang", side_effect=simulated):
+            record = run_pair(runtime, requests, targets, "loopcache3", 2, 1, lambda: None,
+                              lambda: 0, lambda: None, cyclic=options, require_full_batch=True)
+        self.assertTrue(record["strict_match"])
+        self.assertEqual(record["arms"]["loopcache3"]["max_forward_requests"], 2)
+        self.assertIsNone(record["strict_batch_speedup"])
+        self.assertIsNone(record["strict_decode_speedup"])
+        self.assertNotIn("loopcache3", benchmark.MATRIX_READY_METHODS)
+
+    def test_cyclic_profiles_keep_paper_study_separate_from_tuned_defaults(self):
+        tuned = benchmark.cyclic_options("loopcache3", "huginn-3.5b", 16, "upstream-tuned")
+        study = benchmark.cyclic_options("loopcache3", "huginn-3.5b", 16, "matrix")
+        self.assertEqual((tuned["draft_depth"], tuned["policy"], tuned["draft_gates"]),
+                         (4, "cost", ((1, 1),)))
+        self.assertEqual((study["draft_depth"], study["policy"], study["draft_gates"]),
+                         (16, "confidence", ((1, 1), (1, 1))))
+        self.assertEqual(benchmark.cyclic_options("loopcache3", "ouro-2.6b", 2,
+                                                "upstream-tuned")["draft_gates"], ((0, 1), (0, 2)))
+
+    def test_adaptive_packloop_records_real_pass_samples_only_for_its_arm(self):
+        requests = [Request("a", (3, 6), 12), Request("b", (4, 1, 6), 12)]
+        executor = OracleExecutor(lambda p, _: Readout((p[-1] + 1) % 7))
+        executor.pass_timer = None
+        executor.device = "test"
+        runtime = Runtime(executor, 2, 64)
+        timer = SimpleNamespace(completed=lambda: (0.001,), dropped=0)
+        costs = lambda contexts, width: (0.001, 0.0001)
+        with patch("bench.recurrent.packloop_timing.CudaPassTimer.for_device", return_value=timer):
+            record = run_pair(runtime, requests, [tuple(i % 7 for i in range(12))] * 2,
+                              "packloop_adaptive_packed", 1, 0, lambda: None, lambda: 0, lambda: None,
+                              packloop=dict(costs=costs, narrow_at=2), require_full_batch=True)
+        self.assertTrue(record["strict_match"])
+        self.assertIsNone(record["strict_batch_speedup"])
+        self.assertIsNone(executor.pass_timer)
+        self.assertNotIn("packloop_admission", record["arms"]["ar"])
+        trace = record["arms"]["packloop_adaptive_packed"]["packloop_admission"]["decisions"]
+        self.assertEqual((trace[0]["active_requests"], trace[0]["width"], trace[0]["mean_pass_seconds"]),
+                         (2, 3, None))
+        self.assertEqual(trace[1]["mean_pass_seconds"], 0.001)
 
     def test_frozen_history_rejects_id_and_prompt_leaks(self):
         test = {"test": ((1, 2), (3,))}

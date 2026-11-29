@@ -18,7 +18,7 @@ from .matrix import (
     CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, historical_records, independent_batches,
     load_reference, sha256_file, verify_expanded_inputs, verify_reference_job,
 )
-from .packloop import PackLoopFixed
+from .packloop import PackLoopEOQ, PackLoopFixed
 from .policies import GreedyPipeline, LoopFill
 from .runtime import Prefill, Request, Runtime
 from .sampling import PositionSampling, SAMPLING_PROTOCOL
@@ -107,17 +107,47 @@ def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
 
 
 DEFAULT_METHODS = ("wavefront", "loopspec", "copyloop", "loopcache1", "loopfill")
-PACKLOOP_DIAGNOSTICS = ("packloop_fixed_packed", "packloop_fixed_split")
-METHODS = (*DEFAULT_METHODS, "loopspec_dual", *PACKLOOP_DIAGNOSTICS)
+ADAPTIVE_PACKLOOP = ("packloop_adaptive_packed", "packloop_adaptive_split")
+PACKLOOP_DIAGNOSTICS = ("packloop_fixed_packed", "packloop_fixed_split", *ADAPTIVE_PACKLOOP)
+CYCLIC_DIAGNOSTICS = ("loopcache2", "loopcache3")
+DIAGNOSTICS = (*PACKLOOP_DIAGNOSTICS, *CYCLIC_DIAGNOSTICS)
+MATRIX_READY_METHODS = (*DEFAULT_METHODS, "loopspec_dual")
+METHODS = (*MATRIX_READY_METHODS, *DIAGNOSTICS)
 
 
 def method_prefills(methods, draft, depth, budget):
     probe = Request("method-settings", (1,), budget)
-    return {method: Prefill.for_policy(policy_for(method, draft, depth=depth)(probe)) for method in methods}
+    # Cyclic readouts use transient coda slots and only prefill the target coda.
+    adaptive_depths = (draft,) if depth == HUGINN_DEPTH else tuple(range(draft, depth))
+    return {method: Prefill(probe, depth, ()) if method in CYCLIC_DIAGNOSTICS else
+            Prefill(probe, depth, adaptive_depths) if method in ADAPTIVE_PACKLOOP else
+            Prefill.for_policy(policy_for(method, draft, depth=depth)(probe)) for method in methods}
+
+
+def cyclic_options(method, model, draft, profile):
+    """Translate pinned LoopCache presets into the shared cyclic driver."""
+    if method not in CYCLIC_DIAGNOSTICS or profile not in ("matrix", "upstream-tuned"):
+        raise ValueError("Unknown cyclic LoopCache method or profile")
+    huginn = model == "huginn-3.5b"
+    tuned = profile == "upstream-tuned"
+    confidence = not (tuned and huginn)
+    gates = ()
+    if method == "loopcache3":
+        if not tuned:
+            gates = ((1, 1), (1, 1))
+        elif huginn:
+            gates = ((1, 1),)
+        else:
+            gates = ((0, 1), (0, 2 if model == "ouro-2.6b" else 1))
+    return dict(draft_depth=(4 if huginn else 1) if tuned else draft, width=16 if huginn else 5,
+                interval=4 if huginn else 1, policy="confidence" if confidence else "cost",
+                margin=0.0 if tuned else 0.125, work_penalty=0.0 if confidence else 0.1,
+                draft_gates=gates)
 
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
-             *, loopfill=None, history=None, target_depth=OURO_DEPTH, require_full_batch=False):
+             *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
+             require_full_batch=False):
     packets, sequences = {}, {}
     sampled = any(r.sampling is not None for r in requests)
     if sampled and (method != "loopfill" or targets is not None
@@ -132,6 +162,18 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
     audit = getattr(runtime.executor, "audit", None)
     audit_emissions = method == "loopfill" and bool((loopfill or {}).get("audit_emissions"))
     for arm in order:
+        trace = []
+        controller = timer = None
+        if arm in ADAPTIVE_PACKLOOP:
+            from .packloop_timing import CudaPassTimer
+
+            if packloop is None or audit is not None or runtime.executor.pass_timer is not None:
+                raise ValueError("Adaptive PackLoop requires validated costs and an independent pass timer")
+            timer = CudaPassTimer.for_device(runtime.executor.device)
+            controller = PackLoopEOQ(target_depth, draft, packloop["costs"],
+                                     narrow_at=packloop["narrow_at"], packed=arm.endswith("_packed"),
+                                     screen_all=target_depth != HUGINN_DEPTH, device_pass_times=timer.completed,
+                                     on_admission=trace.append)
         synchronize()
         reset_peak()
         options = loopfill if arm == "loopfill" else None
@@ -139,19 +181,33 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
             options = dict(options or {}, history=history.lookup)
         if audit is not None:
             audit.begin()
-        make_policy = policy_for(arm, draft, options, depth=target_depth)
         audited = {}
-        if audit_emissions and arm == "loopfill":
-            def track_policy(request):
-                policy = make_policy(request)
-                audited[request.request_id] = policy
-                return policy
+        if arm in CYCLIC_DIAGNOSTICS:
+            from .sglang_loopcache import run_cyclic_sglang
+
+            if cyclic is None or audit is not None or len(requests) > runtime.max_active:
+                raise ValueError("Cyclic LoopCache requires an explicit profile, fixed batch and no logit audit")
+            result = run_cyclic_sglang(runtime.executor, requests, clock=runtime.clock,
+                                       max_rows=runtime.max_rows, **cyclic)
+        elif controller is not None:
+            runtime.executor.pass_timer = timer
+            try:
+                result = runtime.run(requests, controller.make_policy, batch_policy=controller)
+            finally:
+                runtime.executor.pass_timer = None
         else:
-            track_policy = make_policy
-        result = runtime.run(
-            requests, track_policy,
-            on_complete=history.complete if arm == "loopfill" and history is not None else None,
-        )
+            make_policy = policy_for(arm, draft, options, depth=target_depth)
+            if audit_emissions and arm == "loopfill":
+                def track_policy(request):
+                    policy = make_policy(request)
+                    audited[request.request_id] = policy
+                    return policy
+            else:
+                track_policy = make_policy
+            result = runtime.run(
+                requests, track_policy,
+                on_complete=history.complete if arm == "loopfill" and history is not None else None,
+            )
         synchronize()
         decoded = 0
         decode = 0.0
@@ -185,6 +241,11 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                             max_forward_requests=result.max_forward_requests, requests=rows)
         if audit is not None:
             packets[arm]["target_logit_audit"] = audit.events
+        if controller is not None:
+            packets[arm]["packloop_admission"] = dict(
+                dropped_pass_samples=timer.dropped, final_mean_pass_seconds=controller.mean_pass_seconds,
+                decisions=[asdict(decision) for decision in trace],
+            )
         if audited:
             packets[arm]["loopfill_emissions"] = {key: [asdict(event) for event in policy.emissions]
                                                   for key, policy in audited.items()}
@@ -195,7 +256,7 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                     for packet in packets.values() for r in packet["requests"]) if not sampled else None)
     exact = shared_exact and hf_exact is True
     ar, spec = packets["ar"], packets[method]
-    publish_speedup = method not in PACKLOOP_DIAGNOSTICS and audit is None and not audit_emissions and exact
+    publish_speedup = method not in DIAGNOSTICS and audit is None and not audit_emissions and exact
     return dict(method=method, repeat=repeat, order=order, arms=packets, strict_match=exact,
                 shared_ar_match=shared_exact, both_arms_hf_match=hf_exact,
                 history_before=history_before, history_after=history.fingerprint() if history is not None else None,
@@ -225,6 +286,10 @@ def main():
     parser.add_argument("--deterministic", action="store_true", help="Enable SGLang's batch-invariant operators")
     parser.add_argument("--huginn-backend-root", type=Path, default=ROOT / "local/huginn_backends/loopspec")
     parser.add_argument("--audit-target-logits", action="store_true", help="Huginn diagnosis only; disable speedups")
+    parser.add_argument("--loopcache-cyclic-profile", choices=("matrix", "upstream-tuned"),
+                        default="matrix", help="LoopCache M2/M3 diagnostic settings")
+    parser.add_argument("--packloop-calibration", type=Path, help="Device-matched EOQ attention calibration")
+    parser.add_argument("--packloop-narrow-at", type=int, help="Active batch threshold for PackLoop's width 3")
     parser.add_argument("--loopfill-index", choices=("scan", "indexed"), default="scan")
     parser.add_argument("--loopfill-history", choices=("local-only", "online", "frozen"), default="local-only")
     parser.add_argument("--loopfill-frozen-reference", type=Path)
@@ -272,7 +337,7 @@ def main():
                 or (args.loopfill_nodes, args.loopfill_topk, args.loopfill_suffix_budget, args.loopfill_scale)
                 != (16, 2, 4, 0.7) or args.methods is not None):
             parser.error("A800 requires the frozen full matrix settings (including --loopfill-index indexed)")
-        pending = sorted(set(matrix["speculative_methods"]) - set(METHODS))
+        pending = sorted(set(matrix["speculative_methods"]) - set(MATRIX_READY_METHODS))
         if pending:
             parser.error(f"A800 formal timing awaits shared implementations: {', '.join(pending)}")
         args.methods = matrix["speculative_methods"]
@@ -281,8 +346,20 @@ def main():
             parser.error("Use --reference for standalone runs or --a800-assets for the independent matrix")
         if args.methods is None:
             args.methods = DEFAULT_METHODS
-    if any(method in PACKLOOP_DIAGNOSTICS for method in args.methods) and args.executor != "sglang_model_runner":
-        parser.error("PackLoop diagnostics require the SGLang ModelRunner")
+    if any(method in DIAGNOSTICS for method in args.methods) and args.executor != "sglang_model_runner":
+        parser.error("PackLoop and cyclic LoopCache diagnostics require the SGLang ModelRunner")
+    cyclic = {method: cyclic_options(method, args.model, args.draft, args.loopcache_cyclic_profile)
+              for method in args.methods if method in CYCLIC_DIAGNOSTICS}
+    if cyclic and args.audit_target_logits:
+        parser.error("Target logit audit does not currently instrument cyclic LoopCache")
+    if not cyclic and args.loopcache_cyclic_profile != "matrix":
+        parser.error("--loopcache-cyclic-profile requires a cyclic LoopCache method")
+    adaptive = any(method in ADAPTIVE_PACKLOOP for method in args.methods)
+    if adaptive:
+        if args.packloop_calibration is None or (args.packloop_narrow_at or 0) < 1 or args.audit_target_logits:
+            parser.error("Adaptive PackLoop requires calibration, a positive narrowing threshold and no logit audit")
+    elif args.packloop_calibration is not None or args.packloop_narrow_at is not None:
+        parser.error("PackLoop calibration options require an adaptive PackLoop method")
     if huginn and args.executor != "sglang_model_runner":
         parser.error("Huginn requires --executor sglang_model_runner")
     if args.audit_target_logits and not huginn:
@@ -367,11 +444,12 @@ def main():
 
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin a single GPU for each pair before running")
-    max_rows = args.batch * max(49, args.loopfill_nodes + 1)  # CopyLoop needs at most 49 lanes per request.
+    max_rows = args.batch * max(49, args.loopfill_nodes + 1, target_depth * 8 if adaptive else 0)
     capacity = max(sum(len(records[key][0]) + args.tokens for key in case) for case in cases) + max_rows
     backend_manifest = coda_depths = None
     method_settings = method_prefills(args.methods, args.draft, target_depth, args.tokens)
     actual_draft_depths = {method: cfg.draft_depths for method, cfg in method_settings.items()}
+    actual_draft_depths.update((method, (cfg["draft_depth"],)) for method, cfg in cyclic.items())
     if huginn:
         from .sglang_huginn import TargetLogitAudit, load_sglang_huginn, verify_huginn_backend
 
@@ -413,6 +491,22 @@ def main():
         executor = OuroExecutor(wrapper.model, OURO_DEPTH, capacity, attention=args.attention, max_rows=max_rows)
         backend = f"shared_eager_{args.attention}"
     runtime = Runtime(executor, args.batch, max_rows)
+    packloop = packloop_setup = None
+    if adaptive:
+        from .packloop_calibrate import engine_identity
+        from .packloop_calibration import AttentionCosts
+
+        calibration = args.packloop_calibration
+        identity = engine_identity(executor, args.model, manifest["manifest_sha256"], backend_manifest)
+        costs = AttentionCosts(read_json(calibration), identity=identity, depth=target_depth,
+                               draft_depth=args.draft, block=8)
+        lengths = [len(records[key][0]) for case in cases for key in case]
+        costs.require_coverage(args.batch, min(lengths), max(lengths) + args.tokens - 1, (3, 8))
+        packloop = dict(costs=costs, narrow_at=args.packloop_narrow_at)
+        packloop_setup = dict(calibration_sha256=sha256_file(calibration), calibration_identity=identity,
+                              narrow_at=args.packloop_narrow_at, narrow_width=3, wide_width=8, block=8,
+                              admission_clock="per_layout_cuda_pass",
+                              comparison="layouts_select_their_own_schedules")
     all_pairs = []
     device = torch.cuda.get_device_properties(0)
     setup = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
@@ -434,6 +528,11 @@ def main():
                  if args.reference is not None else None,
                  runtime={pkg: version(pkg) for pkg in ("torch", "triton", "transformers", "sglang")},
                  code_sha256={p.name: sha256_file(p) for p in sorted(Path(__file__).parent.glob("*.py"))})
+    if cyclic:
+        setup["loopcache_cyclic"] = dict(profile=args.loopcache_cyclic_profile, admission="fixed_active_compaction",
+                                         methods=cyclic)
+    if adaptive:
+        setup["packloop_adaptive"] = packloop_setup
     if sampled:
         setup.update(reference_role="prompt_only", diagnostic="loopfill_sampled_shared_ar",
                      sampling=dict(protocol=SAMPLING_PROTOCOL, temperature=args.loopfill_temperature,
@@ -455,13 +554,16 @@ def main():
             run_pair(runtime, reqs, targets, method, args.draft, 0, torch.cuda.synchronize,
                      torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
                      loopfill=loopfill, history=new_history() if method == "loopfill" else None,
-                     target_depth=target_depth, require_full_batch=matrix is not None)
+                     cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
+                     require_full_batch=matrix is not None or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP))
         for repeat in range(args.repeats):
             for method in args.methods:
                 record = run_pair(runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
                                   torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
                                   loopfill=loopfill, history=histories[repeat] if method == "loopfill" else None,
-                                  target_depth=target_depth, require_full_batch=matrix is not None)
+                                  cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
+                                  require_full_batch=matrix is not None or method in
+                                  (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP))
                 all_pairs.append(dict(samples=case, **record))
                 write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
                 print(method, case, repeat, "strict=" + str(record["strict_match"]), flush=True)

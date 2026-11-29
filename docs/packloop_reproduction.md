@@ -35,4 +35,4 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
 
 [校准表](../bench/recurrent/packloop_calibration.py) 验证模型清单、物理 GPU、精度、后端与调度参数，插值严格限制在已测范围。异长请求以同 batch 的各长度估计取平均，是待在独立异长批上验证的近似。设备计时的 `τ̄` 从前向开始记录到 logits 准备好、不含主机采样回传；事件按顺序非阻塞读取，CUDA 未完成的轮次不混入宿主机耗时。历史端到端计时仍用宿主机墙钟。
 
-本地已验证公式、插值、校准表校验和事件队列。`RECURRENT_PACKLOOP_CALIBRATION_OURO` GPU 测试将用真实模型验证 CUDA Graph 不写 KV，并以校准表和设备计时驱动 adaptive packed EOQ，与共享 AR 对比。正式入口仍关闭，待 A800 实跑、独立负载扫描 `w_n`、记录准入轨迹，以及完整的 packed/split 和独立 HF AR 核验。
+本地已验证公式、插值、校准表校验和事件队列。2026-11-30，A800 GPU 4 的 `RECURRENT_PACKLOOP_CALIBRATION_OURO` 测试验证了 CUDA Graph 不写 KV，adaptive packed EOQ 两请求的输出与共享 AR 匹配。随后独立生成 `B=1/2/4`、前缀 `8/64/256/512` 的校准表；统一配对诊断中，packed/split 各通过两组异长 `B=4`、32-token 输入，每组同时匹配共享和 HF AR。试跑只触发 `pipeline`，未在真实 GPU 观察 EOQ 阻塞或超时释放。两种布局使用各自实测轮时，不是锁定准入轨迹的布局消融。正式入口仍关闭，待独立负载扫描 `w_n`、覆盖更多准入机制和完整 A800 档位。

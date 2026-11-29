@@ -160,12 +160,13 @@ class IndexedCyclicTests(TestCase):
                         for pos in range(len(req.prompt) - 1, len(req.prompt) - 1 + req.max_new_tokens):
                             token = gold(token, pos)
                             output.append(token)
-                        self.assertEqual(result.tokens[req.request_id], tuple(output))
-                    self.assertEqual(result.max_batched_requests, 2)
+                        self.assertEqual(result.requests[req.request_id].tokens, tuple(output))
+                    self.assertEqual(result.max_forward_requests, 2)
+                    self.assertGreater(result.mixed_forwards, 0)
                     self.assertTrue(worker.mixed)
                     self.assertTrue(worker.reused)
                     self.assertEqual(worker.routed_layers, bool(gates))
-                    self.assertGreater(result.token_loop_cells, result.phase_calls * 2)
+                    self.assertGreater(sum(r.loop_rows for r in result.requests.values()), result.forwards * 2)
                     self.assertFalse(worker.sequences)
                     self.assertEqual(sorted(worker.free), list(range(worker.capacity)))
 
@@ -194,7 +195,7 @@ class IndexedCyclicTests(TestCase):
         self.assertEqual(sorted(worker.free), list(range(worker.capacity)))
         self.assertEqual(run_cyclic_sglang(worker, requests, draft_depth=1, width=5, interval=1,
                                           policy="spec", margin=.125, work_penalty=0.,
-                                          draft_gates=((1, 1),)).max_batched_requests, 2)
+                                          draft_gates=((1, 1),)).max_forward_requests, 2)
 
     def test_multirequest_routing_matches_independent_dense_attention(self):
         from bench.recurrent.sglang_cyclic import (
@@ -417,7 +418,9 @@ def _assert_cyclic_ar(test, executor, requests, *, draft_depth, width, interval)
         with test.subTest(width=w, gates=gates):
             result = run_cyclic_sglang(executor, requests, draft_depth=draft_depth, width=w, interval=interval,
                                        policy="confidence", margin=.125, work_penalty=0, draft_gates=gates)
-            test.assertEqual(result.max_batched_requests, len(requests))
-            test.assertEqual(result.tokens, {rid: ref.tokens for rid, ref in ar.items()})
-            test.assertEqual(result.stops, {rid: ref.stop for rid, ref in ar.items()})
+            test.assertEqual(result.max_forward_requests, len(requests))
+            test.assertEqual({rid: r.tokens for rid, r in result.requests.items()},
+                             {rid: ref.tokens for rid, ref in ar.items()})
+            test.assertEqual({rid: r.stop for rid, r in result.requests.items()},
+                             {rid: ref.stop for rid, ref in ar.items()})
             test.assertEqual(sorted(executor.free), list(range(executor.capacity)))

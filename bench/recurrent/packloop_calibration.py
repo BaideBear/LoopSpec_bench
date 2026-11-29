@@ -86,6 +86,15 @@ class AttentionCosts:
             raise ValueError("PackLoop calibration must contain a complete batch/context/width grid")
         self._grid = grid
 
+    def require_coverage(self, batch, min_context, max_context, widths):
+        """Require coverage as a fixed batch drains and its prompts grow."""
+        for n in (1, batch):
+            _segment(self.batches, n)
+        for context in (min_context, max_context):
+            _segment(self.contexts, context)
+        if not set(widths) <= set(self.widths):
+            raise ValueError("PackLoop shallow widths were not calibrated")
+
     def __call__(self, contexts: tuple[int, ...], width: int) -> tuple[float, float]:
         if type(width) is not int or width not in self.widths:
             raise ValueError("PackLoop shallow width was not calibrated")

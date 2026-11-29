@@ -420,8 +420,22 @@ def run_job(job):
                         gpu=torch.cuda.get_device_name(), capability=torch.cuda.get_device_capability(),
                         baseline_available=job["method"] not in ("loopcache", "reference"), dtype=job.get("dtype", "float16"))
         directory = job.get("model_directories", {}).get(job["model"], MODELS[job["model"]])
-        model_path = project_path(Path(job["model_root"]) / directory)
+        model_path = Path(job["model_root"]) / directory
+        frozen_reference = job.get("reference_protocol") is not None
+        if frozen_reference:
+            from .recurrent.matrix import EXPANDED_REFERENCE_PROTOCOL, sha256_file, verify_reference_job
+
+            if (job["reference_protocol"] != EXPANDED_REFERENCE_PROTOCOL or not job.get("canonical_input_ids")
+                    or job.get("model_directories") or not job.get("expected_model_manifest_sha256")
+                    or verify_reference_job(output, job["model"], job["dtype"], job["max_new_tokens"]) != job
+                    or sha256_file(Path(job["samples"])) != job["expected_samples_sha256"]):
+                raise ValueError("Expanded reference job does not match the frozen inputs")
+            model_path = model_path.resolve()  # Read-only external checkpoint, verified below.
+        else:
+            model_path = project_path(model_path)
         metadata["model_identity"] = read_json(model_path / "benchmark_manifest.json")
+        if frozen_reference and metadata["model_identity"]["manifest_sha256"] != job["expected_model_manifest_sha256"]:
+            raise ValueError("Expanded reference model manifest differs")
         if job["model"] == "huginn-3.5b":
             import hashlib
             metadata["comparison_adapters"] = {
