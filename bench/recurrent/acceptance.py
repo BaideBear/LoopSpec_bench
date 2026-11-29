@@ -18,6 +18,17 @@ def require_passing_header(report):
         raise ValueError("Formal timing requires a completed, passing A800 correctness artifact")
 
 
+def expected_prompt_kv_reuse(setup, case, records):
+    if not setup.get("arena", {}).get("shared_prompt_kv", False):
+        return None
+    return len(case) - len({records[key][0] for key in case})
+
+
+def matches_prompt_kv_proof(arm, expected):
+    observed = arm.get("reused_prompt_kv_requests")
+    return observed is None if expected is None else type(observed) is int and observed == expected
+
+
 def verify_correctness(report, setup, cases, records):
     require_passing_header(report)
     expected = correctness_setup(setup)
@@ -41,7 +52,10 @@ def verify_correctness(report, setup, cases, records):
             raise ValueError(f"Incomplete arm coverage for {case}")
         targets = [(f"{key}/{i}", digest(records[key][0]), digest(records[key][1]))
                    for i, key in enumerate(case)]
+        reused = expected_prompt_kv_reuse(setup, case, records)
         for arm, result in arms.items():
+            if not matches_prompt_kv_proof(result, reused):
+                raise ValueError(f"{arm} lacks the expected prompt KV reuse proof for {case}")
             rows = result.get("requests", ())
             if (any(result.get(field) is not True for field in ("full_batch", "hf_ar_match", "shared_ar_match",
                                                                  "strict_match"))

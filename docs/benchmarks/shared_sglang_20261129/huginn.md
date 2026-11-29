@@ -77,3 +77,5 @@ hf=results/huginn_ar_probe/gsm8k_0_hf_b1.json
 - **QKV**：在相同 checkpoint 权重及 RMSNorm 输出上，用同一 PyTorch 2.11.0 环境比较两种投影。SGLang batch-invariant 线性在 `B=1/4/32` 与实际共享前向逐元素一致，但在 `B=1` 与 HF 相差 5,214/15,840 个值，最大绝对误差 `0.0078125`。取消全局覆写后的原生 `linear` 在 `B=1/4` 匹配 HF，在 `B=32` 又不匹配；不能直接取代共享线性算子。
 
 复测 QKV 时，在共享环境中先独立执行 `--backend hf --stage-index 20`，确认 21 个输出仍与历史 HF 匹配。然后以相同 GPU 运行 `--backend sglang --batch 1 --deterministic --stage-index 20 --qkv-replay --compare-hf "$hf"`，使用另一输出路径。该开关不改变正式运行时。RMSNorm 和 QKV 原始诊断记录的 SHA-256 分别为 `6f4ec410b14d835c6d527d0cc0dbe153b6272adbf10307094f37c49e7069ac16`、`3e2a81b320451f86cd79bed358b5fb39e6ee6314729d1e1b547d6f6b3dbcb2d6`。
+
+GPU 5 的同输入复验显示，关闭 PyTorch BF16 低精度归约，或改用最高精度 FP32 矩阵乘再转回 BF16，都不能复现这一处 HF QKV。用零步长权重视图一次执行 strided batched GEMV，行向量与列向量两种布局均仅在 `B=1` 匹配，在 `B=4/8/32/64` 无匹配行。这两个候选均未接入运行时。原始诊断记录 SHA-256 分别为 `c19f0d663e5a5487d439fad81ce90b8c5ff880baee07a5ca721fd8bf010c9e7c`、`5b685fd99b86e38d7534ce3017cf764ab57b6b28f84d011076f9dcfe10a5d276`。

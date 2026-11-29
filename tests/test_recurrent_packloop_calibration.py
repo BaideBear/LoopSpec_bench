@@ -65,6 +65,19 @@ class CalibrationTests(TestCase):
             layout_costs(dict(two, rows_by_layout={"packed": artifact["rows"]}), **kwargs,
                          require_measured_layouts=True)
 
+    def test_role_compact_calibration_is_not_interchangeable_with_rectangular(self):
+        artifact, _ = self.artifact()
+        square = artifact["identity"]
+        compact = dict(square, kv_layout="huginn_role_compact")
+        table = dict(artifact, schema=LAYOUT_SCHEMA,
+                     rows_by_layout={layout: artifact["rows"] for layout in LAYOUTS})
+        for measured, requested in ((square, compact), (compact, square)):
+            with self.assertRaisesRegex(ValueError, "does not match this engine"):
+                layout_costs(dict(table, identity=measured), identity=requested, depth=4, draft_depth=1,
+                             block=8, require_measured_layouts=True)
+        self.assertEqual(set(layout_costs(dict(table, identity=compact), identity=compact, depth=4, draft_depth=1,
+                                         block=8, require_measured_layouts=True)), set(LAYOUTS))
+
     def test_probe_rows_have_identical_physical_prefixes_and_queries(self):
         try:
             import torch
@@ -157,16 +170,19 @@ class CalibrationCUDA(TestCase):
         import torch
 
         from bench.recurrent.packloop import PackLoopEOQ
-        from bench.recurrent.packloop_calibrate import AttentionProbe
+        from bench.recurrent.packloop_attention_replay import replay_attention
+        from bench.recurrent.packloop_calibrate import AttentionProbe, probe_rows
         from bench.recurrent.policies import GreedyPipeline
         from bench.recurrent.runtime import Request, Runtime
         from bench.recurrent.sglang_ouro import load_sglang_ouro
 
         self.assertEqual(torch.cuda.device_count(), 1)
+        unified = os.environ.get("RECURRENT_PACKLOOP_UNIFIED") == "1"
         sys.path.insert(0, os.environ.get("RECURRENT_LOOPSPEC_REPO", str(UPSTREAM["loopspec"])))
         try:
             model = Path(os.environ["RECURRENT_PACKLOOP_CALIBRATION_OURO"])
-            executor = load_sglang_ouro(model, 4, 2 * (256 + 8), 64)
+            executor = load_sglang_ouro(model, 4, 2 * (256 + 8), 64,
+                                        deterministic=unified, unified_decode=unified)
         finally:
             sys.path.pop(0)
         with torch.inference_mode():
@@ -179,6 +195,19 @@ class CalibrationCUDA(TestCase):
             rows = {layout: calibration_rows([1, 2], [8, 256], [3, 8], 4, 1, 8,
                                             lambda *shape, layout=layout: probe(*shape, layout=layout))
                     for layout in LAYOUTS}
+            packed = probe_rows(executor._slot_ids, executor.capacity, probe.row_stride, 2, 64, 0, 2, 3,
+                                "packed")
+            bridge = executor.bridge
+            batch = bridge._stage_extend(packed)
+            probe.backend.init_forward_metadata(batch)
+            q = probe._random((batch.extend_num_tokens, layer.tp_q_head_num * layer.qk_head_dim), probe.dtype)
+            k, v = [buf.index_select(0, batch.out_cache_loc) for buf in buffers]
+            captured = probe.backend.forward_extend(q, k, v, layer, batch, save_kv_cache=False)
+            replay = replay_attention(bridge, packed, [(layer, q, captured)], [0, 7, 11])[layer.layer_id]
+            self.assertEqual(replay["packed_extend"], {"changed": [0, 0, 0], "max_abs": [0, 0, 0]})
+            self.assertEqual(set(replay), {"decode_flat", "decode_by_offset", "singleton_extend", "packed_extend"})
+            if unified:
+                self.assertTrue(all(row == replay["packed_extend"] for row in replay.values()))
             for buf, saved in zip(buffers, original, strict=True):
                 self.assertTrue(torch.equal(buf.index_select(0, index), saved))
         artifact = dict(schema=LAYOUT_SCHEMA, identity={}, depth=4, draft_depth=1, block=8,

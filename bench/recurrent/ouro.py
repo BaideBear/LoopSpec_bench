@@ -42,15 +42,15 @@ def _sdpa(q, k, v, *, causal=False, mask=None):
     return output.transpose(1, 2)
 
 
-def _prefill_readouts(logits, batch):
+def _prefill_readouts(logits, batch, *, intervals=None):
     choices = select_tokens(logits, (p.request.sampling.draw(0) if p.request.sampling is not None else None
-                                    for p in batch))
+                                    for p in batch), intervals=intervals)
     return {p.request.request_id: Readout(token)
             for p, token in zip(batch, choices.flatten().tolist(), strict=True)}
 
 
-def _readout_batch(logits, lanes):
-    choices = select_tokens(logits, (lane.sample for lane in lanes))
+def _readout_batch(logits, lanes, *, intervals=None):
+    choices = select_tokens(logits, (lane.sample for lane in lanes), intervals=intervals)
     topks = [min(lane.topk, logits.shape[-1]) if lane.readout == "draft" else 0 for lane in lanes]
     compares = [lane.compare_token for lane in lanes]
     have_gains = any(token is not None for token in compares)
@@ -178,7 +178,7 @@ class OuroExecutor:
         last = x[torch.arange(len(batch), device=self.device), self._indices([n - 1 for n in lengths])]
         return _prefill_readouts(self.model.lm_head(last), batch)
 
-    def _decode_plan(self, batch):
+    def _decode_routes(self, batch):
         # Reserve all destinations first, so a child can read an ancestor's
         # same-iteration KV without waiting for a distinct recurrent call.
         planned = {lane.key: lane for lane in batch}
@@ -194,7 +194,7 @@ class OuroExecutor:
                 raise ValueError("lane state, iteration or ancestry mismatch")
             states.append(state)
 
-        keys = []
+        routes = []
         for lane, state in zip(batch, states):
             seq = self.sequences[lane.key[0]]
             parent = state.parent
@@ -209,10 +209,17 @@ class OuroExecutor:
                     raise ValueError("causal ancestor has not reached this iteration")
                 chain.append(ancestor.slot)
                 parent = ancestor.parent
-            visible = seq.prefix + chain[::-1]
-            if len(visible) != lane.position + 1:
+            if len(seq.prefix) + len(chain) != lane.position + 1:
                 raise ValueError("lane position differs from its causal prefix")
-            keys.append([lane.loop * self.capacity + slot for slot in visible])
+            routes.append((seq.prefix, tuple(reversed(chain))))
+        return states, routes
+
+    def _decode_plan(self, batch):
+        states, routes = self._decode_routes(batch)
+        keys = []
+        for lane, (prefix, suffix) in zip(batch, routes, strict=True):
+            offset = lane.loop * self.capacity
+            keys.append([offset + slot for slot in prefix] + [offset + slot for slot in suffix])
         return states, keys
 
     @torch.inference_mode()

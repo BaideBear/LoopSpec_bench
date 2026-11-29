@@ -24,6 +24,7 @@ class SGLangArena(OuroExecutor):
         self._partial_prefills = {}
         self.make_state = make_state
         self.pass_timer = None
+        self.audit = None
 
         options = SamplingParams(temperature=0, max_new_tokens=1)
         self._mapping_requests = [Req(f"shared-row-{i}", "", array("q"), options) for i in range(max_rows)]
@@ -38,14 +39,30 @@ class SGLangArena(OuroExecutor):
             if physical is None:
                 raise ValueError(f"SGLang KV pool is too small: need {requested} slots, "
                                  f"have {allocator.available_size()} available")
+            self._slot_ids = physical.tolist()
+            if (getattr(runner, "compact_layer_slots", None) is not None
+                    and any(slot != i for i, slot in enumerate(self._slot_ids, 1))):
+                allocator.free(physical)
+                raise ValueError("Compact KV requires the worker's initial contiguous lease")
         except BaseException:
             for request in self._mapping_requests:
                 runner.req_to_token_pool.free(request)
             raise
-        self._slot_ids = physical.tolist()
 
     def _phys(self, logical_path):
         return tuple(self._slot_ids[slot] for slot in logical_path)
+
+    def _physical_row(self, lane, route, physical_prefixes, *, timeline=None):
+        # Scoped to one advance; retain() can extend the prefix afterwards.
+        prefix, suffix = route
+        timeline = lane.loop if timeline is None else timeline
+        base = timeline * self.capacity
+        key = lane.key[0], timeline
+        physical = physical_prefixes.get(key)
+        if physical is None:
+            physical = physical_prefixes[key] = self._phys(base + slot for slot in prefix)
+        path = physical + self._phys(base + slot for slot in suffix)
+        return DecodeRow(lane.key[0], lane.token, lane.position, path)
 
     def _open_prompts(self, batch):
         if any(p.total_depth != self.depth for p in batch):
@@ -94,7 +111,41 @@ class SGLangArena(OuroExecutor):
     def _prefill_selected(self, logits, batch, indices):
         if len(indices) != len(batch):
             logits = logits.index_select(0, self._indices(indices))
-        return _prefill_readouts(logits, [batch[i] for i in indices])
+        selected = [batch[i] for i in indices]
+        audit = getattr(self, "audit", None)
+        if audit is None:
+            return _prefill_readouts(logits, selected)
+        intervals = {}
+        output = _prefill_readouts(logits, selected, intervals=intervals)
+        ids = [item.request.request_id for item in selected]
+        audit.record(ids, [self.sequences[rid].prefix for rid in ids], logits,
+                     samples=[intervals.get(i) for i in range(len(ids))])
+        return output
+
+    def _audit_prompt_writes(self, prompts, prefixes):
+        audit = getattr(self, "audit", None)
+        if audit is not None:
+            for prefix, prompt in zip(prefixes, prompts, strict=True):
+                audit.write(prefix[-len(prompt):], prompt)
+
+    def _audit_decode_writes(self, batch, states):
+        audit = getattr(self, "audit", None)
+        if audit is not None:
+            audit.write([state.slot for state in states], [lane.token for lane in batch])
+
+    def _readout_selected(self, logits, lanes, routes, selected):
+        audit = getattr(self, "audit", None)
+        if audit is None:
+            return _readout_batch(logits, lanes)
+        intervals = {}
+        output = _readout_batch(logits, lanes, intervals=intervals)
+        final = [i for i, lane in enumerate(lanes) if lane.readout == "target"]
+        if final:
+            audit.record([lanes[i].key[0] for i in final],
+                         [(*routes[selected[i]][0], *routes[selected[i]][1]) for i in final],
+                         logits.index_select(0, self._indices(final)),
+                         samples=[intervals.get(i) for i in final])
+        return output
 
     def close(self, request_id):
         partial = getattr(self, "_partial_prefills", None)
@@ -124,6 +175,7 @@ class SGLangOuroExecutor(SGLangArena):
                                          [c.start for c in chunks], [i for i, c in enumerate(chunks) if c.final])
 
     def _prefill_prompt_rows(self, batch, prompts, prefixes, offsets, selected):
+        self._audit_prompt_writes(prompts, prefixes)
         hidden = None
         for stage in range(self.depth):
             native = self._prompt(prompts, prefixes, stage, offsets)
@@ -135,7 +187,8 @@ class SGLangOuroExecutor(SGLangArena):
 
     @torch.inference_mode()
     def advance(self, batch):
-        states, paths = self._decode_plan(batch)
+        states, routes = self._decode_routes(batch)
+        self._audit_decode_writes(batch, states)
         timer = self.pass_timer
         if timer is not None:
             timer.begin()
@@ -145,8 +198,9 @@ class SGLangOuroExecutor(SGLangArena):
             for i, embedding in zip(new, embeddings, strict=True):
                 states[i].hidden = embedding
         hidden = torch.stack([state.hidden for state in states])
-        rows = [DecodeRow(lane.key[0], lane.token, lane.position, self._phys(path))
-                for lane, path in zip(batch, paths, strict=True)]
+        physical_prefixes = {}
+        rows = [self._physical_row(lane, route, physical_prefixes)
+                for lane, route in zip(batch, routes, strict=True)]
         result = self.bridge.core_lanes(batch, rows, hidden)
         for state, row in zip(states, result.hidden, strict=True):
             state.hidden = row
@@ -164,12 +218,17 @@ class SGLangOuroExecutor(SGLangArena):
         logits = self.bridge.readout(state, post)
         if timer is not None:
             timer.end()
-        return _readout_batch(logits, lanes)
+        return self._readout_selected(logits, lanes, routes, readout_rows)
 
 
 def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048, deterministic=False,
-                          mem_fraction_static=None):
+                          mem_fraction_static=None, compact_huginn_layout=None, unified_decode=False,
+                          native_packloop=False):
     """Initialize a dedicated, single-GPU LoopSpec ModelRunner without HTTP."""
+    if unified_decode and not deterministic:
+        raise ValueError("Unified decode requires batch-invariant SGLang operators")
+    if native_packloop and (not deterministic or unified_decode):
+        raise ValueError("Native PackLoop requires deterministic, unmodified DECODE")
     from sglang import bench_one_batch
     from sglang.srt.server_args import PortArgs, ServerArgs
     from sglang_recurrent.integrations.sglang import install_sglang_config_compatibility, register_recurrent_models
@@ -187,14 +246,30 @@ def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048,
         max_running_requests=max_rows, max_total_tokens=max(4096, slots), random_seed=seed,
         mem_fraction_static=mem_fraction_static,
     )
-    loaded, _ = bench_one_batch.load_model(args, PortArgs.init_new(args), gpu_id=0, tp_rank=0)
-    runner = loaded.torch_runner
+    ports = PortArgs.init_new(args)
+    if compact_huginn_layout is None:
+        loaded, _ = bench_one_batch.load_model(args, ports, gpu_id=0, tp_rank=0)
+        runner = loaded.torch_runner
+    else:
+        from .sglang_compact_kv import load_compact_huginn_runner
+
+        runner = load_compact_huginn_runner(args, ports, compact_huginn_layout)
     _install_eager_recurrent_state_bridge(runner)
+    if unified_decode:
+        from .sglang_unified_decode import install_unified_decode
+
+        install_unified_decode(runner, max_rows)
+    if native_packloop:
+        from .sglang_native_packloop import install_native_packloop
+
+        install_native_packloop(runner)
     return runner, RecurrentState
 
 
-def load_sglang_ouro(path, depth, capacity, max_rows, *, deterministic=False, mem_fraction_static=None):
+def load_sglang_ouro(path, depth, capacity, max_rows, *, deterministic=False, mem_fraction_static=None,
+                     unified_decode=False, native_packloop=False):
     runner, make_state = load_recurrent_runner(path, depth * capacity, max_rows,
                                                dtype="float16", deterministic=deterministic,
-                                               mem_fraction_static=mem_fraction_static)
+                                               mem_fraction_static=mem_fraction_static,
+                                               unified_decode=unified_decode, native_packloop=native_packloop)
     return SGLangOuroExecutor(runner, depth, capacity, max_rows, make_state)

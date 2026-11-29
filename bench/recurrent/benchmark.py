@@ -1,6 +1,7 @@
 """Fixed-batch correctness and paired timing for the shared recurrent runtime."""
 import argparse
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import asdict
 from hashlib import sha256
 from importlib.metadata import version
@@ -14,6 +15,7 @@ from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, job_diges
 from bench.latency import latency_fields
 
 from . import acceptance
+from .cell_checkpoint import CellCheckpoint
 from .copyloop import CopyLoop
 from .loopcache import LoopCacheDynamic
 from .loopspec import LoopSpec
@@ -128,7 +130,7 @@ def timing_implementations(matrix_methods):
     return {method: ADAPTIVE_PACKLOOP[0] if method == "packloop" else method for method in matrix_methods}
 
 
-def arena_geometry(cases, records, *, batch, depth, tokens, methods, loopfill_nodes):
+def arena_geometry(cases, records, *, batch, depth, tokens, methods, loopfill_nodes, share_prompt_kv=False):
     """Plan mapping rows and logical KV slots separately for a fixed cohort."""
     selected = set(methods)
     other = selected.difference(PACKLOOP_DIAGNOSTICS)
@@ -137,7 +139,13 @@ def arena_geometry(cases, records, *, batch, depth, tokens, methods, loopfill_no
     # A longer forward does not create additional KV positions.
     pack_rows = batch * min(depth * 8, tokens - 1) if not selected.isdisjoint(PACKLOOP_DIAGNOSTICS) else 0
     max_rows = max(batch, reserve, pack_rows)
-    capacity = max(sum(len(records[key][0]) + tokens for key in case) for case in cases) + reserve
+    def case_slots(case):
+        prompts = [records[key][0] for key in case]
+        # Within each benchmark arm every request has the same readout layout.
+        prompt_slots = sum(map(len, set(prompts) if share_prompt_kv else prompts))
+        return prompt_slots + len(case) * tokens
+
+    capacity = max(map(case_slots, cases)) + reserve
     return max_rows, capacity
 
 
@@ -175,6 +183,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             target_depth=OURO_DEPTH, trace_admissions=True, prefill_chunk_tokens=None):
     """Dispatch the same model and scheduling path for correctness and timing."""
     audit = getattr(runtime.executor, "audit", None)
+    reused_before = getattr(runtime.executor, "reused_prompt_requests", None)
     if prefill_chunk_tokens is not None and arm not in ("ar", "loopfill"):
         raise ValueError("Chunked prefill is currently a shared AR / LoopFill diagnostic")
     trace = []
@@ -224,6 +233,12 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if reused_before is not None:
+        reused = runtime.executor.reused_prompt_requests - reused_before
+        expected = len(requests) - len({request.prompt for request in requests})
+        if reused != expected:
+            raise ValueError(f"Expected {expected} prompt KV aliases, observed {reused}")
+        diagnostics["reused_prompt_kv_requests"] = reused
     if audit is not None:
         diagnostics["target_logit_audit"] = audit.events
     if controller is not None:
@@ -307,13 +322,21 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
     ar, spec = packets["ar"], packets[method]
     publish_speedup = (not formal and prefill_chunk_tokens is None and method not in DIAGNOSTICS
                        and audit is None and not audit_emissions and exact)
+    trace = {}
+    if sampled and audit is not None:
+        from .logit_audit import sampled_divergences
+
+        trace["sampled_divergences"] = sampled_divergences(
+            requests, sequences["ar"], sequences[method], first_ar,
+            ar["target_logit_audit"], spec["target_logit_audit"],
+        )
     return dict(method=method, repeat=repeat, order=order, arms=packets, strict_match=exact,
                 shared_ar_match=shared_exact, both_arms_hf_match=hf_exact,
                 history_before=history_before, history_after=history.fingerprint() if history is not None else None,
                 strict_decode_speedup=ar["decode_seconds"] / spec["decode_seconds"]
                 if publish_speedup and min(ar["decode_seconds"], spec["decode_seconds"]) > 0 else None,
                 first_shared_ar_difference=first_ar, strict_batch_speedup=(
-                    ar["batch_seconds"] / spec["batch_seconds"] if publish_speedup else None))
+                    ar["batch_seconds"] / spec["batch_seconds"] if publish_speedup else None), **trace)
 
 
 def token_difference(actual, expected):
@@ -373,11 +396,15 @@ def main():
     parser.add_argument("--model-root", type=Path, required=True)
     parser.add_argument("--reference", type=Path, help="Independent HF AR tokens; required for expanded cohorts")
     parser.add_argument("--a800-assets", type=Path, help="Use the frozen, complete A800 matrix cell")
-    parser.add_argument("--correctness-only", action="store_true",
-                        help="Check every method on one frozen A800 cell without publishing timing ratios")
+    verification = parser.add_mutually_exclusive_group()
+    verification.add_argument("--correctness-only", action="store_true",
+                              help="Check every method on a frozen A800 cell without publishing timing ratios")
+    verification.add_argument("--a800-ar-preflight", action="store_true",
+                              help="Check only shared AR on a frozen cell; cannot authorize timing")
     parser.add_argument("--verified-correctness", type=Path,
                         help="Require a complete matching correctness result before measuring an A800 cell")
     parser.add_argument("--output", type=project_path, required=True)
+    parser.add_argument("--resume", action="store_true", help="Resume a frozen cell with the same output and provenance")
     parser.add_argument("--methods", nargs="+", choices=METHODS)
     parser.add_argument("--workload", choices=("historical", "heterogeneous", "independent"), required=True)
     parser.add_argument("--batch", type=int, required=True)
@@ -389,10 +416,20 @@ def main():
     parser.add_argument("--executor", choices=("reference", "sglang_model_runner"), default="reference",
                         help="Use the experimental LoopSpec ModelRunner bridge or the established reference executor")
     parser.add_argument("--deterministic", action="store_true", help="Enable SGLang's batch-invariant operators")
+    attention = parser.add_mutually_exclusive_group()
+    attention.add_argument("--unified-decode-attention", action="store_true",
+                           help="Use the same Triton attention reduction for DECODE and packed EXTEND")
+    attention.add_argument("--native-packloop-attention", action="store_true",
+                           help="Pack with deterministic native DECODE arithmetic and leave AR unchanged")
     parser.add_argument("--sglang-memory-fraction", type=float,
                         help="Override SGLang static GPU memory fraction (0 < fraction < 1)")
+    parser.add_argument("--huginn-compact-kv", action="store_true",
+                        help="Allocate KV by physical layer role for Huginn instead of a rectangular pool")
+    parser.add_argument("--huginn-share-prompt-kv", action="store_true",
+                        help="Reuse identical prompt KV within a fixed historical Huginn batch")
     parser.add_argument("--huginn-backend-root", type=Path, default=ROOT / "local/huginn_backends/loopspec")
-    parser.add_argument("--audit-target-logits", action="store_true", help="Huginn diagnosis only; disable speedups")
+    parser.add_argument("--audit-target-logits", action="store_true",
+                        help="Record ModelRunner target logits and sampled intervals; disable speedups")
     parser.add_argument("--loopcache-cyclic-profile", choices=("matrix", "upstream-tuned"),
                         default="matrix", help="LoopCache M2/M3 diagnostic settings")
     parser.add_argument("--packloop-calibration", type=Path, help="Device-matched EOQ attention calibration")
@@ -413,11 +450,14 @@ def main():
     parser.add_argument("--loopfill-audit-emissions", action="store_true",
                         help="Record LoopFill source and precomputed loops; disable its speedups")
     args = parser.parse_args()
+    verifying = args.correctness_only or args.a800_ar_preflight
     if args.repeats is None:
-        args.repeats = 1 if args.correctness_only else 5
-    if args.correctness_only and (args.a800_assets is None or args.repeats != 1):
-        parser.error("--correctness-only requires a full frozen --a800-assets cell and one repeat")
-    formal = args.a800_assets is not None and not args.correctness_only
+        args.repeats = 1 if verifying else 5
+    if verifying and (args.a800_assets is None or args.repeats != 1):
+        parser.error("A800 verification requires a full frozen --a800-assets cell and one repeat")
+    formal = args.a800_assets is not None and not verifying
+    if args.resume and args.a800_assets is None:
+        parser.error("--resume is only supported for frozen --a800-assets cells")
     if formal != (args.verified_correctness is not None):
         parser.error("Formal --a800-assets timing requires --verified-correctness; no other mode accepts it")
     proof_bytes = args.verified_correctness.read_bytes() if formal else None
@@ -432,7 +472,7 @@ def main():
             PositionSampling(args.loopfill_temperature, args.loopfill_sampling_seed, "validate-cli")
         except ValueError as error:
             parser.error(str(error))
-        if (args.a800_assets or args.audit_target_logits or args.loopfill_history == "frozen"
+        if (args.a800_assets or args.loopfill_history == "frozen"
                 or args.methods not in (None, ["loopfill"])):
             parser.error("Sampled diagnostics require LoopFill alone, outside the formal matrix")
         args.methods = ["loopfill"]
@@ -447,13 +487,14 @@ def main():
     matrix = read_json(CONFIG) if args.a800_assets else None
     if matrix is not None:
         model_spec = matrix["models"][args.model]
-        expected_repeats = 1 if args.correctness_only else matrix["repeats"]
+        expected_repeats = 1 if verifying else matrix["repeats"]
         if (args.workload not in ("historical", "independent") or args.cases is not None
                 or (args.reference is not None) != (args.workload == "independent")):
             parser.error("A800 needs all historical cases or a full --reference for the independent cohort")
         if (args.batch not in matrix["batch_sizes"] or args.draft not in model_spec["draft_depths"]
                 or (args.tokens, args.repeats, args.executor, args.deterministic)
-                != (matrix["tokens"], expected_repeats, matrix["executor"], model_spec["deterministic"])
+                != (matrix["tokens"], expected_repeats, matrix["executor"],
+                    model_spec["deterministic"] or args.unified_decode_attention or args.native_packloop_attention)
                 or args.audit_target_logits or args.loopfill_audit_emissions or args.loopfill_history != "local-only"
                 or args.loopfill_index != "indexed" or args.loopfill_no_requery
                 or args.loopcache_cyclic_profile != "matrix"
@@ -479,7 +520,10 @@ def main():
         parser.error("Target logit audit does not currently instrument cyclic LoopCache")
     if not cyclic and args.loopcache_cyclic_profile != "matrix":
         parser.error("--loopcache-cyclic-profile requires a cyclic LoopCache method")
-    adaptive = any(method in ADAPTIVE_PACKLOOP for method in args.methods)
+    # Reserve the full cell's arena and coda routes for preflight too; only the
+    # executed arms differ. AR itself has no use for PackLoop calibration.
+    executed_methods = [] if args.a800_ar_preflight else args.methods
+    adaptive = any(method in ADAPTIVE_PACKLOOP for method in executed_methods)
     if adaptive:
         if (args.packloop_calibration is None or
                 (args.packloop_width_sweep is None and (args.packloop_narrow_at or 0) < 1) or args.audit_target_logits):
@@ -490,8 +534,8 @@ def main():
         parser.error("PackLoop calibration options require an adaptive PackLoop method")
     if huginn and args.executor != "sglang_model_runner":
         parser.error("Huginn requires --executor sglang_model_runner")
-    if args.audit_target_logits and not huginn:
-        parser.error("Target logit diagnosis is currently Huginn-only")
+    if args.audit_target_logits and args.executor != "sglang_model_runner":
+        parser.error("Target logit diagnosis requires the SGLang ModelRunner")
     if min(args.batch, args.tokens, args.repeats, args.cases if args.cases is not None else 1) < 1:
         parser.error("Batch, tokens, cases, and repeats must be positive")
     if len(set(args.methods)) != len(args.methods):
@@ -500,10 +544,23 @@ def main():
         parser.error("The SGLang ModelRunner requires its native Triton backend")
     if args.deterministic and args.executor != "sglang_model_runner":
         parser.error("--deterministic requires the SGLang ModelRunner")
+    if args.unified_decode_attention and not args.deterministic:
+        parser.error("--unified-decode-attention requires --deterministic")
+    if args.native_packloop_attention and (
+        not args.deterministic or not any(method in PACKLOOP_DIAGNOSTICS for method in args.methods)
+    ):
+        parser.error("--native-packloop-attention requires --deterministic and a PackLoop method")
     if args.sglang_memory_fraction is not None and (
         args.executor != "sglang_model_runner" or not 0 < args.sglang_memory_fraction < 1
     ):
         parser.error("--sglang-memory-fraction requires the SGLang ModelRunner and a fraction in (0, 1)")
+    if args.huginn_compact_kv and not (huginn and args.executor == "sglang_model_runner"):
+        parser.error("--huginn-compact-kv requires the Huginn SGLang ModelRunner")
+    if args.huginn_share_prompt_kv and (
+        not huginn or args.executor != "sglang_model_runner" or not args.deterministic
+        or args.workload != "historical" or sampled or args.audit_target_logits or args.prefill_chunk_tokens is not None
+    ):
+        parser.error("--huginn-share-prompt-kv requires deterministic historical Huginn with greedy full prefill")
     if (args.loopfill_history == "frozen") != (args.loopfill_frozen_reference is not None):
         parser.error("Frozen history requires exactly one --loopfill-frozen-reference")
     if args.loopfill_history == "online" and args.workload == "historical" and args.batch > 1:
@@ -511,7 +568,9 @@ def main():
     if (min(args.loopfill_nodes, args.loopfill_suffix_budget) < 0 or args.loopfill_topk < 1
             or not 0 <= args.loopfill_scale <= 1):
         parser.error("Invalid LoopFill candidate bounds")
-    if args.output.exists():
+    if args.resume and not args.output.is_file():
+        parser.error("--resume requires the interrupted cell's existing output file")
+    if not args.resume and args.output.exists():
         parser.error("Choose a new output path")
     path = args.model_root.resolve() / MODELS[args.model]
     manifest = read_json(path / "benchmark_manifest.json")
@@ -576,14 +635,16 @@ def main():
 
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin a single GPU for each pair before running")
-    max_rows, capacity = arena_geometry(cases, records, batch=args.batch, depth=target_depth,
-                                        tokens=args.tokens, methods=args.methods, loopfill_nodes=args.loopfill_nodes)
+    max_rows, capacity = arena_geometry(
+        cases, records, batch=args.batch, depth=target_depth, tokens=args.tokens, methods=args.methods,
+        loopfill_nodes=args.loopfill_nodes, share_prompt_kv=args.huginn_share_prompt_kv,
+    )
     backend_manifest = coda_depths = None
     method_settings = method_prefills(args.methods, args.draft, target_depth, args.tokens)
     actual_draft_depths = {method: cfg.draft_depths for method, cfg in method_settings.items()}
     actual_draft_depths.update((method, (cfg["draft_depth"],)) for method, cfg in cyclic.items())
     if huginn:
-        from .sglang_huginn import TargetLogitAudit, load_sglang_huginn, verify_huginn_backend
+        from .sglang_huginn import load_sglang_huginn, verify_huginn_backend
 
         backend_manifest = verify_huginn_backend(
             args.huginn_backend_root, loopspec_commit=git_revision(UPSTREAM["loopspec"]),
@@ -595,11 +656,13 @@ def main():
             executor = load_sglang_huginn(path, target_depth, capacity, max_rows,
                                          coda_depths=coda_depths, context=context, seed=seed,
                                          deterministic=args.deterministic,
-                                         mem_fraction_static=args.sglang_memory_fraction)
+                                         mem_fraction_static=args.sglang_memory_fraction,
+                                         compact_kv=args.huginn_compact_kv,
+                                         share_prompt_kv=args.huginn_share_prompt_kv,
+                                         unified_decode=args.unified_decode_attention,
+                                         native_packloop=args.native_packloop_attention)
         finally:
             sys.path.pop(0)
-        if args.audit_target_logits:
-            executor.audit = TargetLogitAudit()
         backend = "shared_eager_sglang_model_runner"
     elif args.executor == "sglang_model_runner":
         from .sglang_ouro import load_sglang_ouro
@@ -608,7 +671,9 @@ def main():
         try:
             executor = load_sglang_ouro(path, OURO_DEPTH, capacity, max_rows,
                                         deterministic=args.deterministic,
-                                        mem_fraction_static=args.sglang_memory_fraction)
+                                        mem_fraction_static=args.sglang_memory_fraction,
+                                        unified_decode=args.unified_decode_attention,
+                                        native_packloop=args.native_packloop_attention)
         finally:
             sys.path.pop(0)
         backend = "shared_eager_sglang_model_runner"
@@ -624,6 +689,10 @@ def main():
             sys.path.pop(0)
         executor = OuroExecutor(wrapper.model, OURO_DEPTH, capacity, attention=args.attention, max_rows=max_rows)
         backend = f"shared_eager_{args.attention}"
+    if args.audit_target_logits:
+        from .logit_audit import TargetLogitAudit
+
+        executor.audit = TargetLogitAudit()
     runtime = Runtime(executor, args.batch, max_rows)
     packloop = packloop_setup = None
     if adaptive:
@@ -656,7 +725,6 @@ def main():
                               narrow_at=narrow_at, width_sweep_sha256=sweep_sha, narrow_width=3, wide_width=8, block=8,
                               admission_clock="per_layout_cuda_pass",
                               comparison="layouts_select_their_own_schedules")
-    all_pairs = []
     device = torch.cuda.get_device_properties(0)
     setup = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
                  backend=backend, dtype=dtype, workload=args.workload,
@@ -666,7 +734,9 @@ def main():
                  tokens=args.tokens, repeats=args.repeats,
                  target_depth=target_depth, coda_depths=coda_depths, seed=seed, context=context,
                  arena=dict(mapping_rows=max_rows, logical_kv_slots=capacity,
-                            sglang_memory_fraction=args.sglang_memory_fraction),
+                            sglang_memory_fraction=args.sglang_memory_fraction,
+                            shared_prompt_kv=args.huginn_share_prompt_kv,
+                            layout="huginn_role_compact" if args.huginn_compact_kv else "rectangular"),
                  audit_target_logits=args.audit_target_logits, deterministic=args.deterministic,
                  initial_state=initial_state, backend_manifest_sha256=backend_manifest,
                  reference_job_sha256=sha256_file(reference_job_path)
@@ -682,6 +752,10 @@ def main():
     if cyclic:
         setup["loopcache_cyclic"] = dict(profile=args.loopcache_cyclic_profile, admission="fixed_active_compaction",
                                          methods=cyclic)
+    if args.unified_decode_attention:
+        setup["unified_decode_attention"] = True
+    if args.native_packloop_attention:
+        setup["native_packloop_attention"] = True
     if adaptive:
         setup["packloop_adaptive"] = packloop_setup
     if args.prefill_chunk_tokens is not None:
@@ -696,83 +770,94 @@ def main():
                      methods=args.methods, cases_sha256=digest(cases), case_count=len(cases))
         if args.workload == "independent":
             setup["cohort_sha256"] = matrix["independent_cohort_sha256"]
-    if args.correctness_only:
+    if verifying:
         setup = acceptance.correctness_setup(setup)
-        checked_cases = []
-        report = dict(schema_version=acceptance.SCHEMA_VERSION, kind=acceptance.KIND, status="running",
-                      setup=setup, cases=checked_cases)
-        for i, case in enumerate(cases, 1):
-            reqs = [Request(f"{key}/{j}", records[key][0], args.tokens) for j, key in enumerate(case)]
-            targets = [records[key][1] for key in case]
-            checked = dict(samples=case, arms={})
-            checked_cases.append(checked)
-            try:
-                run_correctness_case(
-                    runtime, reqs, targets, args.methods, args.draft, torch.cuda.synchronize, checked,
-                    loopfill=loopfill, history=histories[0] if histories else None, cyclic=cyclic,
-                    packloop=packloop, target_depth=target_depth,
-                )
-            except Exception as error:
-                report.update(status="failed", failure=dict(case=i, arm=checked.get("active_arm"),
-                                                            type=type(error).__name__, message=str(error)))
-                write_json(args.output, report)
-                raise
-            if i == 1 or i % 8 == 0:
-                write_json(args.output, report)
-            failures = [arm for arm, data in checked["arms"].items() if not data["strict_match"]]
-            print(f"correctness {i}/{len(cases)} failures={','.join(failures) or '-'}", flush=True)
+        kind = acceptance.KIND
+        if args.a800_ar_preflight:
+            kind = "shared_a800_ar_preflight"
+            setup.update(mode="ar_preflight", planned_methods=args.methods, methods=executed_methods)
+        header = dict(schema_version=acceptance.SCHEMA_VERSION, kind=kind, setup=setup)
+        with CellCheckpoint(args.output, header, cases, timing=False, resume=args.resume).open() as checkpoint:
+            start = checkpoint.completed_cases
+            for i, case in enumerate(cases[start:], start + 1):
+                reqs = [Request(f"{key}/{j}", records[key][0], args.tokens) for j, key in enumerate(case)]
+                targets = [records[key][1] for key in case]
+                checked = dict(samples=case, arms={})
+                try:
+                    run_correctness_case(
+                        runtime, reqs, targets, executed_methods, args.draft, torch.cuda.synchronize, checked,
+                        loopfill=loopfill, history=histories[0] if histories else None, cyclic=cyclic,
+                        packloop=packloop, target_depth=target_depth,
+                    )
+                except Exception as error:
+                    checkpoint.fail(case=i, arm=checked.get("active_arm"), type=type(error).__name__,
+                                    message=str(error))
+                    raise
+                checkpoint.append([checked])
+                failures = [arm for arm, data in checked["arms"].items() if not data["strict_match"]]
+                print(f"correctness {i}/{len(cases)} failures={','.join(failures) or '-'}", flush=True)
 
-        report["passed_cases_by_arm"] = {
-            arm: sum(case["arms"][arm]["strict_match"] for case in checked_cases)
-            for arm in ("ar", *args.methods)
-        }
-        exact = all(passed == len(cases) for passed in report["passed_cases_by_arm"].values())
-        report["status"] = "ok" if exact else "mismatch"
-        write_json(args.output, report)
+            counts = {arm: sum(case["arms"][arm]["strict_match"] for case in checkpoint.rows)
+                      for arm in ("ar", *executed_methods)}
+            exact = all(passed == len(cases) for passed in counts.values())
+            checkpoint.finish("ok" if exact else "mismatch", passed_cases_by_arm=counts)
         return 0 if exact else 1
 
     timed_methods = {method: method for method in args.methods}
+    session = nullcontext()
     if formal:
         acceptance.verify_correctness(proof, setup, cases, records)
         timed_methods = timing_implementations(matrix["speculative_methods"])
         setup.update(mode="formal_paired_timing", correctness_sha256=sha256(proof_bytes).hexdigest(),
                      methods=list(timed_methods), method_implementations=timed_methods)
+        session = CellCheckpoint(args.output, dict(schema_version=2, setup=setup), cases,
+                                 timing=True, resume=args.resume).open()
 
-    for case in cases:
-        if sampled:
-            reqs = sampled_requests(case, records, args.tokens, args.loopfill_temperature, args.loopfill_sampling_seed)
-            targets = None
+    def measure(reqs, targets, method, repeat, history):
+        return run_pair(
+            runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
+            torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
+            loopfill=loopfill, history=history, cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
+            require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP), formal=formal,
+            prefill_chunk_tokens=args.prefill_chunk_tokens,
+        )
+
+    with session as checkpoint:
+        start = checkpoint.completed_cases if checkpoint is not None else 0
+        all_pairs = checkpoint.rows if checkpoint is not None else []
+        for case in cases[start:]:
+            if sampled:
+                reqs = sampled_requests(case, records, args.tokens, args.loopfill_temperature,
+                                        args.loopfill_sampling_seed)
+                targets = None
+            else:
+                reqs = [Request(f"{key}/{i}", records[key][0], args.tokens) for i, key in enumerate(case)]
+                targets = [records[key][1] for key in case]
+            for method in timed_methods.values():
+                measure(reqs, targets, method, 0, new_history() if method == "loopfill" else None)
+            case_pairs = []
+            for repeat in range(args.repeats):
+                for label, method in timed_methods.items():
+                    record = measure(reqs, targets, method, repeat, histories[repeat] if method == "loopfill" else None)
+                    if label != method:
+                        record["method"] = label
+                        record["arms"][label] = record["arms"].pop(method)
+                        record["order"] = [label if arm == method else arm for arm in record["order"]]
+                    pair = dict(samples=case, **record)
+                    if checkpoint is not None:
+                        case_pairs.append(pair)
+                    else:
+                        all_pairs.append(pair)
+                        write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
+                    print(label, case, repeat, "strict=" + str(record["strict_match"]), flush=True)
+            if checkpoint is not None:
+                checkpoint.append(case_pairs)
+        mismatch = formal and not all(pair["strict_match"] for pair in all_pairs)
+        status = "mismatch" if mismatch else "ok"
+        if checkpoint is not None:
+            checkpoint.finish(status)
         else:
-            reqs = [Request(f"{key}/{i}", records[key][0], args.tokens) for i, key in enumerate(case)]
-            targets = [records[key][1] for key in case]
-        for method in timed_methods.values():
-            run_pair(runtime, reqs, targets, method, args.draft, 0, torch.cuda.synchronize,
-                     torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
-                     loopfill=loopfill, history=new_history() if method == "loopfill" else None,
-                     cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
-                     require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP), formal=formal,
-                     prefill_chunk_tokens=args.prefill_chunk_tokens)
-        for repeat in range(args.repeats):
-            for label, method in timed_methods.items():
-                record = run_pair(runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
-                                  torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
-                                  loopfill=loopfill, history=histories[repeat] if method == "loopfill" else None,
-                                  cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
-                                  require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP),
-                                  formal=formal, prefill_chunk_tokens=args.prefill_chunk_tokens)
-                if label != method:
-                    record["method"] = label
-                    record["arms"][label] = record["arms"].pop(method)
-                    record["order"] = [label if arm == method else arm for arm in record["order"]]
-                all_pairs.append(dict(samples=case, **record))
-                if not formal:
-                    write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
-                print(label, case, repeat, "strict=" + str(record["strict_match"]), flush=True)
-        if formal:
-            write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
-    mismatch = formal and not all(pair["strict_match"] for pair in all_pairs)
-    write_json(args.output, dict(schema_version=2, status="mismatch" if mismatch else "ok", setup=setup,
-                                pairs=all_pairs))
+            write_json(args.output, dict(schema_version=2, status=status, setup=setup, pairs=all_pairs))
     return 1 if mismatch else 0
 
 

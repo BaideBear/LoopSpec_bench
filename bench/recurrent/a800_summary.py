@@ -11,7 +11,7 @@ from statistics import mean, median
 
 from bench.common import digest, project_path, read_json, write_json
 
-from .acceptance import verify_correctness
+from .acceptance import expected_prompt_kv_reuse, matches_prompt_kv_proof, verify_correctness
 from .benchmark import correctness_methods, fixed_batches, timing_implementations
 from .matrix import (
     CONFIG, HUGINN_INITIAL_STATE, historical_records, independent_batches, load_reference, sha256_file,
@@ -133,6 +133,7 @@ def summarize_cell(timing, proof, proof_sha, cases, records, methods, datasets, 
         raise ValueError("Formal timing needs at least one repeat")
     expected = {case: [(f"{key}/{i}", digest(records[key][0]), digest(records[key][1]))
                        for i, key in enumerate(case)] for case in cases}
+    reused_by_case = {case: expected_prompt_kv_reuse(setup, case, records) for case in cases}
     pairs, passing = {}, set()
     for pair in timing["pairs"]:
         method, case, repeat = pair["method"], tuple(pair["samples"]), pair["repeat"]
@@ -142,6 +143,8 @@ def summarize_cell(timing, proof, proof_sha, cases, records, methods, datasets, 
         if (set(pair["arms"]) != {"ar", method}
                 or list(pair["order"]) != (["ar", method] if repeat % 2 == 0 else [method, "ar"])):
             raise ValueError("Timed pair does not alternate the shared AR and method")
+        if not all(matches_prompt_kv_proof(arm, reused_by_case[case]) for arm in pair["arms"].values()):
+            raise ValueError(f"Timed pair lacks the expected prompt KV reuse proof for {case}")
         ar_exact, method_exact = (_arm_valid(pair["arms"][arm], expected[case], setup["tokens"])
                                   for arm in ("ar", method))
         if (ar_exact and method_exact and pair["strict_match"] is True and pair["shared_ar_match"] is True
@@ -173,10 +176,15 @@ def summarize_cell(timing, proof, proof_sha, cases, records, methods, datasets, 
 def load_cell(config, setup, assets, reference):
     model, workload, batch, draft = (setup[k] for k in ("model", "workload", "batch", "draft"))
     spec = config["models"][model]
+    unified = setup.get("unified_decode_attention", False)
+    native_packloop = setup.get("native_packloop_attention", False)
     if (setup["matrix_sha256"] != sha256_file(CONFIG) or batch not in config["batch_sizes"]
             or draft not in spec["draft_depths"] or (setup["tokens"], setup["repeats"]) !=
             (config["tokens"], config["repeats"]) or setup["dtype"] != spec["dtype"]
-            or setup["deterministic"] != spec["deterministic"]
+            or unified and native_packloop
+            or setup["deterministic"] != (spec["deterministic"] or unified or native_packloop)
+            or native_packloop != bool(setup.get("packloop_adaptive", {}).get("calibration_identity", {})
+                                       .get("native_packloop_sha256"))
             or setup["backend"] != "shared_eager_sglang_model_runner"
             or setup["canonical"] != config["canonical"] or setup["historical_references"] != spec["references"]):
         raise ValueError("Timing cell differs from the checked-in matrix")

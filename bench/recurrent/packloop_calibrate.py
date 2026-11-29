@@ -1,12 +1,13 @@
 """Build an independent, synthetic PackLoop attention timing artifact on CUDA."""
 import argparse
+from contextlib import nullcontext
 from importlib.metadata import version
 from inspect import getfile
 from itertools import islice
 from pathlib import Path
 import sys
 
-from bench.common import MODELS, ROOT, UPSTREAM, git_revision, read_json, write_json
+from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, read_json, write_json
 
 from .matrix import HUGINN_DEPTH, OURO_DEPTH, sha256_file
 from .packloop_calibration import LAYOUT_SCHEMA, LAYOUTS, _axis, calibration_rows, layout_costs
@@ -95,19 +96,22 @@ class AttentionProbe:
             self.backend.init_forward_metadata(batch)
             queries = n * (end - first) * width
             forward = self.backend.forward_extend if packed else self.backend.forward_decode
+            adapter = getattr(self.backend, "native_packloop", None) if packed else None
+            plan = adapter.prepare(rows, self.device) if adapter is not None else None
             tensors = []
             for layer in self.layers:
                 q = self._random((queries, layer.tp_q_head_num * layer.qk_head_dim), self.dtype)
                 k = v = None
-                if packed:
+                if packed and adapter is None:
                     keys, values = pool.get_kv_buffer(layer.layer_id)
                     k = keys.index_select(0, batch.out_cache_loc)
                     v = values.index_select(0, batch.out_cache_loc)
                 tensors.append((q, k, v, layer))
 
             def attend():
-                for q, k, v, layer in tensors:
-                    forward(q, k, v, layer, batch, save_kv_cache=False)
+                with adapter.scope(plan, expected_calls=len(tensors)) if adapter is not None else nullcontext():
+                    for q, k, v, layer in tensors:
+                        forward(q, k, v, layer, batch, save_kv_cache=False)
 
             for _ in range(3):
                 attend()
@@ -133,16 +137,31 @@ def engine_identity(executor, model, manifest_hash, huginn_backend_hash):
 
     runner = executor.bridge.runner
     device = torch.cuda.get_device_properties(executor.device)
-    return dict(model=model, model_manifest_sha256=manifest_hash, gpu=device.name,
-                gpu_uuid=str(device.uuid), capability=[device.major, device.minor],
-                dtype=str(next(executor.model.parameters()).dtype),
-                cuda=torch.version.cuda, torch=version("torch"), triton=version("triton"),
-                sglang=version("sglang"), attention_backend=runner.server_args.attention_backend,
-                page_size=runner.server_args.page_size,
-                deterministic=runner.server_args.enable_deterministic_inference,
-                backend_sha256=sha256_file(Path(getfile(type(runner.attn_backend)))),
-                loopspec_commit=git_revision(UPSTREAM["loopspec"]),
-                huginn_backend_sha256=huginn_backend_hash)
+    identity = dict(model=model, model_manifest_sha256=manifest_hash, gpu=device.name,
+                    gpu_uuid=str(device.uuid), capability=[device.major, device.minor],
+                    dtype=str(next(executor.model.parameters()).dtype),
+                    cuda=torch.version.cuda, torch=version("torch"), triton=version("triton"),
+                    sglang=version("sglang"), attention_backend=runner.server_args.attention_backend,
+                    page_size=runner.server_args.page_size,
+                    deterministic=runner.server_args.enable_deterministic_inference,
+                    backend_sha256=sha256_file(Path(getfile(type(runner.attn_backend)))),
+                    loopspec_commit=git_revision(UPSTREAM["loopspec"]),
+                    huginn_backend_sha256=huginn_backend_hash)
+    if getattr(runner, "compact_layer_slots", None) is not None:
+        identity["kv_layout"] = "huginn_role_compact"
+    if unified := getattr(runner.attn_backend, "unified_decode", None):
+        from sglang.srt.layers.attention.triton_ops.extend_attention import extend_attention_fwd_unified
+
+        identity["unified_decode_sha256"] = digest([
+            sha256_file(Path(getfile(obj))) for obj in (type(unified), extend_attention_fwd_unified)
+        ])
+    if adapter := getattr(runner.attn_backend, "native_packloop", None):
+        from sglang.srt.layers.attention.triton_ops.decode_attention import decode_attention_fwd_normal
+
+        identity["native_packloop_sha256"] = digest([
+            sha256_file(Path(getfile(obj))) for obj in (type(adapter), adapter.launch, decode_attention_fwd_normal)
+        ])
+    return identity
 
 
 def main():
@@ -158,6 +177,11 @@ def main():
     parser.add_argument("--repeats", type=int, default=20)
     parser.add_argument("--seed", type=int, default=20261125)
     parser.add_argument("--deterministic", action="store_true")
+    attention = parser.add_mutually_exclusive_group()
+    attention.add_argument("--unified-decode-attention", action="store_true")
+    attention.add_argument("--native-packloop-attention", action="store_true")
+    parser.add_argument("--huginn-compact-kv", action="store_true")
+    parser.add_argument("--sglang-memory-fraction", type=float)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     sizes, contexts, widths = (_axis(values, label) for values, label in
@@ -169,6 +193,12 @@ def main():
         parser.error("Invalid draft depth, block or repeat count")
     if huginn and args.huginn_backend_root is None:
         parser.error("Huginn calibration requires --huginn-backend-root")
+    if args.huginn_compact_kv and not huginn:
+        parser.error("--huginn-compact-kv requires Huginn")
+    if (args.unified_decode_attention or args.native_packloop_attention) and not args.deterministic:
+        parser.error("Alternative attention profiles require --deterministic")
+    if args.sglang_memory_fraction is not None and not 0 < args.sglang_memory_fraction < 1:
+        parser.error("--sglang-memory-fraction requires a fraction in (0, 1)")
     path = args.model_root / MODELS[args.model]
     manifest = read_json(path / "benchmark_manifest.json")
     if not manifest["weights_verified"]:
@@ -191,11 +221,19 @@ def main():
     context = contexts[-1] + width
     capacity = sizes[-1] * context
     max_rows = sizes[-1] * depth * width
+    compact = None
+    if args.huginn_compact_kv:
+        from .sglang_compact_kv import HuginnKVLayout
+
+        # The attention probe only touches recurrent layers; coda is idle.
+        compact = HuginnKVLayout(depth, capacity, ())
     sys.path.insert(0, str(args.huginn_backend_root if huginn else UPSTREAM["loopspec"]))
     try:
         runner, make_state = load_recurrent_runner(
             path, depth * capacity, max_rows, dtype="bfloat16" if huginn else "float16",
             seed=args.seed, context=context, deterministic=args.deterministic,
+            mem_fraction_static=args.sglang_memory_fraction, compact_huginn_layout=compact,
+            unified_decode=args.unified_decode_attention, native_packloop=args.native_packloop_attention,
         )
     finally:
         sys.path.pop(0)
@@ -203,12 +241,18 @@ def main():
     identity = engine_identity(executor, args.model, manifest["manifest_sha256"], backend_hash)
     with torch.inference_mode():
         probe = AttentionProbe(executor, sizes[-1], contexts[-1], width, args.repeats, args.seed)
-        rows = {layout: calibration_rows(
-            sizes, contexts, widths, depth, draft, args.block,
-            lambda *shape, layout=layout: probe(*shape, layout=layout),
-        ) for layout in LAYOUTS}
+        rows = {}
+        for layout in LAYOUTS:
+            try:
+                rows[layout] = calibration_rows(
+                    sizes, contexts, widths, depth, draft, args.block,
+                    lambda *shape: probe(*shape, layout=layout),
+                )
+            except ValueError as exc:
+                raise ValueError(f"{layout} attention calibration failed: {exc}") from exc
     artifact = dict(schema=LAYOUT_SCHEMA, identity=identity, git_commit=git_revision(ROOT),
                     input="synthetic_kv_and_queries", seed=args.seed, repeats=args.repeats,
+                    sglang_memory_fraction=args.sglang_memory_fraction,
                     depth=depth, draft_depth=draft, block=args.block,
                     batches=sizes, contexts=contexts, widths=widths, rows_by_layout=rows)
     layout_costs(artifact, identity=identity, depth=depth, draft_depth=draft, block=args.block,

@@ -47,7 +47,13 @@ def calibration_rows(sizes, contexts, widths, depth, draft_depth, block, measure
         for width in widths:
             all_loops = measure(batch, context, 0, depth, width)
             shallow = measure(batch, context, 0, draft_depth, width)
-            _costs(all_loops, shallow, wide)
+            try:
+                _costs(all_loops, shallow, wide)
+            except ValueError as exc:
+                raise ValueError(
+                    f"{exc} (B={batch}, context={context}, width={width}, "
+                    f"all={all_loops:.7g}s, shallow={shallow:.7g}s, deep={wide:.7g}s)"
+                ) from exc
             rows.append(dict(batch=batch, context=context, width=width, all_seconds=all_loops,
                              shallow_seconds=shallow, wide_seconds=wide))
     return rows

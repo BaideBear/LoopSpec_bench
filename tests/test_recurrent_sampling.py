@@ -1,7 +1,9 @@
 from dataclasses import replace
 from unittest import TestCase, skipIf
 
+from bench.common import digest
 from bench.recurrent.benchmark import run_pair, sampled_requests
+from bench.recurrent.logit_audit import sampled_divergences
 from bench.recurrent.policies import GreedyPipeline, LoopFill
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
@@ -14,6 +16,24 @@ except ImportError:
 
 
 class StreamTests(TestCase):
+    def test_first_divergence_uses_prefix_and_actual_emitted_choice(self):
+        request = Request("a", (3, 4), 2, sampling=PositionSampling(0.7, 8, "a"))
+        draw = request.sampling.draw(1)
+        prefix_hash = digest((3, 4, 5))
+
+        def event(prefix, draw, sampled_token):
+            return dict(request_id="a", prefix_sha256=prefix, prefix_tokens=3,
+                        sample=dict(uniform=draw.uniform, temperature=draw.temperature, token=sampled_token))
+
+        ar_events = [event(prefix_hash, draw, 6)]
+        spec_events = [event(digest((3, 4, 9)), draw, 7), event(prefix_hash, draw, 8),
+                       event(prefix_hash, request.sampling.draw(0), 7)]
+        got, = sampled_divergences([request], [(5, 6)], [(5, 7)], [1], ar_events, spec_events)
+        self.assertEqual((got["index"], got["prefix_sha256"]), (1, prefix_hash))
+        self.assertTrue(got["ar"]["emitted_with_expected_draw"])
+        self.assertFalse(got["loopfill"]["emitted_with_expected_draw"])
+        self.assertEqual(got["loopfill"]["readouts"], spec_events[1:])
+
     def test_stream_ids_survive_batch_reorder_and_distinguish_replicas(self):
         records = {"one": ((1, 2), ()), "two": ((3,), ())}
         first = sampled_requests(("one", "two", "one"), records, 5, 1.0, 812)
@@ -44,7 +64,17 @@ class SamplingTests(TestCase):
         logits = torch.tensor([[z, 0, z, 0, z]] * 5 + [[log(3), 0, z, z, z]] * 2)
         draws = (SampleDraw(1, 0), SampleDraw(1, 0.5 - 2**-24), SampleDraw(1, 0.5),
                  SampleDraw(1, 1 - 2**-24), None, SampleDraw(0.5, 0.75), SampleDraw(2, 0.75))
-        self.assertEqual(select_tokens(logits, draws).flatten().tolist(), [1, 1, 3, 3, 1, 0, 1])
+        expected = [1, 1, 3, 3, 1, 0, 1]
+        self.assertEqual(select_tokens(logits, draws).flatten().tolist(), expected)
+        intervals = {}
+        self.assertEqual(select_tokens(logits, draws, intervals=intervals).flatten().tolist(), expected)
+        self.assertEqual(set(intervals), {0, 1, 2, 3, 5, 6})
+        self.assertEqual(intervals[2], dict(temperature=1, uniform=0.5, token=3, target_mass=1.0,
+                                            lower_mass=1.0, upper_mass=2.0, total_mass=2.0))
+        self.assertEqual(intervals[5]["lower_mass"], 0.0)
+        for event in intervals.values():
+            self.assertLessEqual(event["lower_mass"], event["target_mass"])
+            self.assertLess(event["target_mass"], event["upper_mass"])
 
     def test_rejection_burst_and_output_index_with_real_readout(self):
         from bench.recurrent.ouro import _prefill_readouts, _readout_batch

@@ -81,6 +81,8 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
 
 此模式只用原有独立 greedy 文件的输入，不使用其中的输出做温度采样校验，`both_arms_hf_match` 留空；只看 `shared_ar_match` 和首个分歧，不报告严格加速比。它是固定批正确性入口，不是论文的连续组批吞吐实验。
 
+加 `--audit-target-logits` 可在首个采样分歧处按请求和实际可见 token 前缀对齐两臂。`sampled_divergences` 记录同一输出位置的预期随机数、两臂实际提交 token，以及匹配前缀读出的实际随机数与 CDF 区间。区间直接取自选择该 token 的 FP32 CDF，不另算一遍；无匹配前缀或无匹配的提交记录时，不把它归因为单纯的数值误差。审计运行不作性能比较。
+
 独立诊断可加 `--prefill-chunk-tokens 128`。共享 AR 和 LoopFill 使用同一预算，调度器每轮最多提交 128 个新 prompt token，然后推进已有请求的 decode。每块使用原 token 位置及已写入的 KV；首 token 只在 prompt 完成后才提交。结果记录 `steps`、`interleaved_steps` 和 `max_prompt_tokens`。本实现的预填和解码仍是独立 role forward，只验证交错和因果性，不等同于作者引擎的内核融合或 SpecBench 请求到达协议。仍需实机验证、独立采样 HF AR 及完整 SpecBench 到达轨迹；主 A800 矩阵保持 greedy、不启用此诊断。
 
 `--loopfill-audit-emissions` 记录每个 post-prefill 输出的首次候选来源、浅层读出深度和 rank、匹配子节点 ID，以及晋升前的 `r` 和 `T`。同一节点的首来源不会被重打分覆盖；无匹配与匹配但 `r=0` 的节点可区分。最后一个输出的 `has_next_input=false`，没有下一次预测可加速。开启记录时不发布 LoopFill 的严格加速比。该记录尚不包含被剪枝候选的完整生命周期，不能单凭它区分迟提议和早提议后被剪枝。

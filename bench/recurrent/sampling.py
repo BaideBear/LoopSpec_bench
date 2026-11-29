@@ -33,7 +33,7 @@ class PositionSampling:
         return SampleDraw(self.temperature, u24 / 2**24)
 
 
-def select_tokens(logits, draws):
+def select_tokens(logits, draws, *, intervals=None):
     """Return [rows, 1] token IDs; only explicitly sampled rows materialize a CDF."""
     import torch
 
@@ -56,4 +56,13 @@ def select_tokens(logits, draws):
         target = torch.minimum(total * uniform[:, None], torch.nextafter(total, torch.zeros_like(total)))
         sample = torch.searchsorted(cdf, target, right=True)
         choices.index_copy_(0, indices, sample)
+        if intervals is not None:
+            lower = cdf.gather(1, (sample - 1).clamp_min(0)).masked_fill(sample == 0, 0)
+            upper = cdf.gather(1, sample)
+            bounds = torch.cat((target, lower, upper, total), dim=1).tolist()
+            for row, temp, u, token, (cut, low, high, mass) in zip(
+                rows, temperatures, uniforms, sample.flatten().tolist(), bounds, strict=True,
+            ):
+                intervals[row] = dict(temperature=temp, uniform=u, token=token, target_mass=cut,
+                                      lower_mass=low, upper_mass=high, total_mass=mass)
     return choices

@@ -1,5 +1,6 @@
 """Exercise Huginn's role routing without CUDA, with an explicit KV oracle."""
 from collections import defaultdict
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest import TestCase, skipIf, skipUnless
 
@@ -8,10 +9,12 @@ try:
 except ImportError:
     torch = None
 
-from bench.recurrent.benchmark import HUGINN_DEPTH, policy_for
+from bench.common import digest
+from bench.recurrent.benchmark import HUGINN_DEPTH, arena_geometry, policy_for, run_arm
 from bench.recurrent.loopcache import LoopCacheDynamic
 from bench.recurrent.policies import GreedyPipeline
-from bench.recurrent.runtime import Request, Runtime
+from bench.recurrent.runtime import Lane, Prefill, Request, Runtime
+from bench.recurrent.sampling import PositionSampling
 from test_recurrent_loopcache import NATIVE, load_dynamic_decoder
 
 
@@ -75,7 +78,7 @@ class _RecordingBridge:
 @skipIf(torch is None, "Huginn routing requires PyTorch")
 class HuginnTimelineTests(TestCase):
     @staticmethod
-    def executor(depth, capacity, coda_depths, bridge):
+    def executor(depth, capacity, coda_depths, bridge, *, share_prompt_kv=False):
         from bench.recurrent.sglang_huginn import SGLangHuginnExecutor
 
         executor = object.__new__(SGLangHuginnExecutor)
@@ -88,7 +91,103 @@ class HuginnTimelineTests(TestCase):
         executor._slot_ids = list(range(1, depth * capacity + 1))
         executor.bridge = bridge
         executor.pass_timer = None
+        executor.audit = None
+        executor._prompt_leases = {} if share_prompt_kv else None
+        executor.reused_prompt_requests = 0 if share_prompt_kv else None
         return executor
+
+    def test_physical_prefix_memo_is_per_request_and_timeline(self):
+        executor = self.executor(4, 16, (1, 4), _RecordingBridge(self))
+        executor._slot_ids = [3 + 2 * ((17 * i) % 64) for i in range(64)]
+        prefixes = {}
+        calls = []
+        physical = executor._phys
+
+        def counted(path):
+            indices = tuple(path)
+            calls.append(indices)
+            return physical(indices)
+
+        executor._phys = counted
+        prefix_a, prefix_b = [1, 4, 8], [1, 4, 11]
+        rows = [
+            (Lane(("a", 0), None, 3, 9, 1), (prefix_a, (12,)), None),
+            (Lane(("a", 1), ("a", 0), 4, 7, 1), (prefix_a, (12, 13)), None),
+            (Lane(("a", 2), ("a", 0), 4, 4, 1), (prefix_a, (12, 14)), None),
+            (Lane(("b", 0), None, 3, 9, 1), (prefix_b, (15,)), None),
+            (Lane(("a", 0), None, 3, 9, 1), (prefix_a, (12,)), 0),
+        ]
+        for lane, (prefix, suffix), timeline in rows:
+            offset = (lane.loop if timeline is None else timeline) * executor.capacity
+            actual = executor._physical_row(lane, (prefix, suffix), prefixes, timeline=timeline)
+            expected = tuple(executor._slot_ids[offset + slot] for slot in prefix + list(suffix))
+            self.assertEqual((actual.request_id, actual.token, actual.position, actual.kv_path),
+                             (lane.key[0], lane.token, lane.position, expected))
+        self.assertEqual([path for path in calls if len(path) == 3], [(17, 20, 24), (17, 20, 27), (1, 4, 8)])
+        prefix_a.append(12)
+        lane = Lane(("a", 1), ("a", 0), 4, 7, 1)
+        next_forward = executor._physical_row(lane, (prefix_a, (13,)), {})
+        self.assertEqual(next_forward.kv_path, physical([17, 20, 24, 28, 29]))
+
+    def test_prompt_aliases_are_read_only_and_alive_after_early_completion(self):
+        class LeaseBridge(_RecordingBridge):
+            prefilled = 0
+
+            def prelude(self, *, rows=None, batch=None):
+                if batch is not None:
+                    self.prefilled += len(batch)
+                    if self.prefilled == 1:
+                        self.first_prompt = batch[0][1]
+                    else:
+                        for _, path in batch:
+                            self.test.assertFalse(set(path).intersection(self.first_prompt))
+                else:
+                    writes = [row.kv_path[-1] for row in rows]
+                    self.test.assertEqual(len(set(writes)), len(writes))
+                    self.test.assertFalse(set(writes).intersection(self.first_prompt))
+                return super().prelude(rows=rows, batch=batch)
+
+        bridge = LeaseBridge(self)
+        executor = self.executor(4, 32, (1, 4), bridge, share_prompt_kv=True)
+        a = Request("a", (1, 2, 3), 1)
+        b = Request("b", a.prompt, 8)
+        late = Request("later", (7, 6), 4, arrival_tick=1)
+        result = Runtime(executor, 2, 16).run(
+            [a, b, late], lambda request: GreedyPipeline(request, 4, (1,)), continuous=True,
+        )
+        self.assertEqual(bridge.prefilled, 2)
+        self.assertEqual(executor.reused_prompt_requests, 1)
+        self.assertGreater(result.mixed_forwards, 0)
+        self.assertEqual(result.requests["b"].tokens, tuple(range(4, 10)) + (0, 1))
+        self.assertFalse(executor.sequences or executor.request_coda_groups or executor._prompt_leases)
+        self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+
+    def test_aliasing_requires_identical_coda_layout_and_proves_reuse_per_arm(self):
+        requests = [Request(k, (1, 2, 3), 6) for k in "abcd"]
+        rows, capacity = arena_geometry(
+            [tuple(r.request_id for r in requests)], {r.request_id: (r.prompt, ()) for r in requests},
+            batch=4, depth=4, tokens=6, methods=("loopfill",), loopfill_nodes=16, share_prompt_kv=True,
+        )
+        executor = self.executor(4, capacity, (1, 2, 4), _RecordingBridge(self), share_prompt_kv=True)
+        a, b, c, d = requests
+        executor.prefill((Prefill(a, 4, (1,)), Prefill(b, 4, (1,)), Prefill(c, 4, (2,)),
+                          Prefill(d, 4, (1,), share_readout_cache=True)))
+        prefixes = {key: seq.prefix for key, seq in executor.sequences.items()}
+        self.assertEqual(prefixes["a"], prefixes["b"])
+        self.assertIsNot(prefixes["a"], prefixes["b"])
+        for key in "cd":
+            self.assertFalse(set(prefixes[key]).intersection(prefixes["a"]))
+        for request in (b, a, d, c):
+            executor.close(request.request_id)
+        self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+
+        runtime = Runtime(executor, 4, rows)
+        for arm in ("ar", "loopfill"):
+            result, diag = run_arm(runtime, requests, arm, 1, target_depth=4)
+            self.assertEqual(result.max_forward_requests, 4)
+            self.assertEqual(diag["reused_prompt_kv_requests"], 3)
+            self.assertEqual({row.tokens for row in result.requests.values()}, {tuple(range(4, 10))})
+            self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
 
     def test_distinct_coda_depths_work_across_requests_and_reused_slots(self):
         executor = self.executor(3, 32, (1, 2, 3), _RecordingBridge(self))
@@ -156,6 +255,20 @@ class HuginnTimelineTests(TestCase):
             self.assertTrue(all(e["prefix_tokens"] >= len(r.prompt) for e in events))
         self.assertFalse(executor._partial_prefills or executor.sequences or executor.request_coda_groups)
         self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+
+        sampled = [replace(r, sampling=PositionSampling(0.7, 123, r.request_id)) for r in requests]
+        result, diagnostics = run_arm(Runtime(executor, 2, 18), sampled, "ar", 1,
+                                      target_depth=4, prefill_chunk_tokens=3)
+        for r in sampled:
+            expected = result.requests[r.request_id].tokens
+            events = [e for e in diagnostics["target_logit_audit"] if e["request_id"] == r.request_id]
+            self.assertEqual(len(events), r.max_new_tokens)
+            for i, (event, token) in enumerate(zip(events, expected, strict=True)):
+                sample = event["sample"]
+                self.assertEqual(event["prefix_sha256"], digest((*r.prompt, *expected[:i])))
+                self.assertEqual((sample["token"], sample["uniform"]), (token, r.sampling.draw(i).uniform))
+                self.assertLessEqual(sample["lower_mass"], sample["target_mass"])
+                self.assertLess(sample["target_mass"], sample["upper_mass"])
 
     @skipUnless((NATIVE / "dynamic.py").is_file(), "Requires the pinned LoopCache submodule")
     def test_m1_shared_coda_matches_native_position_cache_each_cycle(self):

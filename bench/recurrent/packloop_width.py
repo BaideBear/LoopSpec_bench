@@ -21,6 +21,7 @@ BUDGET = 32
 CONTEXTS = (256, 1024)
 HARDWARE_FIELDS = ("gpu_uuid", "capability", "cuda", "torch", "triton", "sglang",
                    "backend_sha256", "attention_backend", "page_size", "loopspec_commit")
+ATTENTION_PROFILE_FIELDS = ("unified_decode_sha256", "native_packloop_sha256")
 
 
 class WidthSweepMismatch(ValueError):
@@ -95,7 +96,8 @@ def verify_width_artifact(artifact, identity, required_batch, config):
                 SCHEMA, "ok", CALIBRATION_MODEL, CONTEXTS, BUDGET, sha256_file(CONFIG),
             ):
         raise ValueError("Expected a complete held-out PackLoop width sweep for this matrix")
-    if any(identity[field] != artifact["identity"][field] for field in HARDWARE_FIELDS):
+    if (any(identity[field] != artifact["identity"][field] for field in HARDWARE_FIELDS)
+            or any(identity.get(field) != artifact["identity"].get(field) for field in ATTENTION_PROFILE_FIELDS)):
         raise ValueError("PackLoop width sweep was measured on a different GPU or engine")
     batches = artifact["batches"]
     if (not batches or batches != [batch for batch in config["batch_sizes"] if batch <= batches[-1]]
@@ -165,6 +167,11 @@ def main():
     parser.add_argument("--calibration", type=Path, required=True, help="Ouro-1.4B depth-1 two-layout costs")
     parser.add_argument("--max-batch", type=int, required=True)
     parser.add_argument("--repeats", type=int, default=3)
+    attention = parser.add_mutually_exclusive_group()
+    attention.add_argument("--unified-decode-attention", action="store_true",
+                           help="Use the calibrated deterministic common reduction for both AR and PackLoop")
+    attention.add_argument("--native-packloop-attention", action="store_true",
+                           help="Pack with deterministic native DECODE arithmetic and leave AR unchanged")
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
     config = read_json(CONFIG)
@@ -196,7 +203,10 @@ def main():
     capacity = args.max_batch * (max(CONTEXTS) + BUDGET) + rows
     sys.path.insert(0, str(UPSTREAM["loopspec"]))
     try:
-        executor = load_sglang_ouro(model_path, OURO_DEPTH, capacity, rows)
+        executor = load_sglang_ouro(model_path, OURO_DEPTH, capacity, rows,
+                                    deterministic=args.unified_decode_attention or args.native_packloop_attention,
+                                    unified_decode=args.unified_decode_attention,
+                                    native_packloop=args.native_packloop_attention)
     finally:
         sys.path.pop(0)
     identity = engine_identity(executor, CALIBRATION_MODEL, manifest["manifest_sha256"], None)

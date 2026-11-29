@@ -239,7 +239,14 @@ class SGLangRecurrentDecode:
             return self.core(rows, hidden, injected)
         if not all(lane.pack for lane in lanes):
             raise ValueError("Mixed packed/unpacked lane policies are unsupported")
-        return self.core_prefill(self._stage_extend(pack_causal_lanes(lanes, rows)), hidden, injected)
+        chains = pack_causal_lanes(lanes, rows)
+        batch = self._stage_extend(chains)
+        adapter = getattr(getattr(self.runner, "attn_backend", None), "native_packloop", None)
+        if adapter is None:
+            return self.core_prefill(batch, hidden, injected)
+        plan = adapter.prepare(chains, self.mapping.device)
+        with adapter.scope(plan, expected_calls=len(self.runner.model.attention_layers["recurrent"])):
+            return self.core_prefill(batch, hidden, injected)
 
     @torch.inference_mode()
     def core_prefill(self, batch, hidden, injected=None):

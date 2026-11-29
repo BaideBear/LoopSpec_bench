@@ -43,6 +43,14 @@ class PackLoopWidthTests(TestCase):
         self.assertEqual(width.verify_width_artifact(report, identity, 4, config), 5)
         with self.assertRaisesRegex(ValueError, "different GPU"):
             width.verify_width_artifact(report, dict(identity, gpu_uuid="different"), 4, config)
+        unified = dict(identity, unified_decode_sha256="adapter-and-kernel")
+        with self.assertRaisesRegex(ValueError, "different GPU or engine"):
+            width.verify_width_artifact(report, unified, 4, config)
+        self.assertEqual(width.verify_width_artifact(dict(report, identity=unified), unified, 4, config), 5)
+        native = dict(identity, native_packloop_sha256="native-adapter-and-kernel")
+        with self.assertRaisesRegex(ValueError, "different GPU or engine"):
+            width.verify_width_artifact(dict(report, identity=unified), native, 4, config)
+        self.assertEqual(width.verify_width_artifact(dict(report, identity=native), native, 4, config), 5)
         with self.assertRaisesRegex(ValueError, "does not cover"):
             width.verify_width_artifact(report, identity, 8, config)
         with self.assertRaisesRegex(ValueError, "does not match the held-out"):

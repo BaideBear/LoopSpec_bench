@@ -22,6 +22,44 @@ from test_recurrent_runtime import OracleExecutor
 
 
 class SharedBenchmarkTests(TestCase):
+    def test_a800_ar_preflight_validates_frozen_settings_without_packloop_calibration(self):
+        config = read_json(CONFIG)
+        with TemporaryDirectory(dir=ROOT) as temp:
+            argv = [
+                "benchmark", "--model", "huginn-3.5b", "--model-root", temp, "--a800-assets", temp,
+                "--output", str(Path(temp) / "output.json"), "--workload", "historical", "--batch", "4",
+                "--executor", "sglang_model_runner", "--loopfill-index", "indexed", "--deterministic",
+                "--huginn-compact-kv", "--a800-ar-preflight",
+            ]
+            with (patch.object(sys, "argv", argv),
+                  patch.object(benchmark, "read_json", side_effect=(config, RuntimeError("load manifest"))),
+                  self.assertRaisesRegex(RuntimeError, "load manifest")):
+                benchmark.main()
+            for forbidden in (["--correctness-only"], ["--repeats", "5"],
+                              ["--packloop-calibration", str(Path(temp) / "calibration.json")],
+                              ["--verified-correctness", str(Path(temp) / "proof.json")]):
+                with (patch.object(sys, "argv", [*argv, *forbidden]),
+                      redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error):
+                    benchmark.main()
+                self.assertEqual(error.exception.code, 2)
+        with self.assertRaisesRegex(ValueError, "completed, passing A800 correctness"):
+            acceptance.require_passing_header(dict(schema_version=acceptance.SCHEMA_VERSION,
+                                                   kind="shared_a800_ar_preflight", status="ok"))
+
+    def test_standalone_sampled_loopfill_allows_logit_audit(self):
+        with TemporaryDirectory(dir=ROOT) as temp:
+            argv = [
+                "benchmark", "--model", "ouro-1.4b", "--model-root", temp,
+                "--reference", str(Path(temp) / "reference.jsonl"),
+                "--output", str(Path(temp) / "output.json"), "--workload", "heterogeneous", "--batch", "4",
+                "--executor", "sglang_model_runner", "--loopfill-index", "indexed", "--prefill-chunk-tokens", "64",
+                "--loopfill-temperature", "0.7", "--loopfill-sampling-seed", "20261130", "--audit-target-logits",
+            ]
+            with (patch.object(sys, "argv", argv),
+                  patch.object(benchmark, "read_json", side_effect=RuntimeError("validated CLI")),
+                  self.assertRaisesRegex(RuntimeError, "validated CLI")):
+                benchmark.main()
+
     def test_reference_planner_binds_outputs_to_frozen_cohort(self):
         config = read_json(CONFIG)
         validated = {name: dict(context=2048, seed=20261125, manifest_sha256=name)
@@ -86,6 +124,11 @@ class SharedBenchmarkTests(TestCase):
                          (2 * 127, linear + 2 * 49))
         self.assertEqual(geometry(cases, records, methods=("loopfill",), **dict(args, loopfill_nodes=60)),
                          (2 * 61, linear + 2 * 61))
+        self.assertEqual(geometry([("a", "a")], records, methods=("loopfill",),
+                                  **dict(args, share_prompt_kv=True)),
+                         (2 * 49, 78 + 2 * 128 + 2 * 49))
+        self.assertEqual(geometry(cases, records, methods=("loopfill",), **dict(args, share_prompt_kv=True)),
+                         (2 * 49, linear + 2 * 49))
 
     def test_pair_excludes_differences_from_strict_speedup(self):
         requests = [Request("a", (3, 9), 6), Request("b", (2, 5, 8), 7)]
