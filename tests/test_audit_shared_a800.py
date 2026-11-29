@@ -30,7 +30,9 @@ class A800MatrixAuditTests(TestCase):
         proof, timing = deepcopy(self.proof), deepcopy(self.timing)
         common = dict(workload="historical", model="ouro-1.4b", draft=1, gpu=A800,
                       native_packloop_attention=True, model_manifest_sha256="checkpoint",
-                      runtime={"sglang": "pinned"}, git_commit="commit")
+                      runtime={"sglang": "pinned"}, git_commit="commit",
+                      code_sha256={"benchmark.py": "1" * 64, "sglang_compat.py": "2" * 64,
+                                   "a800_summary.py": "3" * 64})
         common.update(overrides)
         proof["setup"].update(common)
         timing["setup"].update(common)
@@ -84,6 +86,21 @@ class A800MatrixAuditTests(TestCase):
         partial = self.bundle("partial", workload="independent")
         with self.assertRaisesRegex(ValueError, "exact correctness artifact"):
             self.run_audit((full[0], partial[1]))
+
+    def test_execution_fingerprint_ignores_only_the_summary_source(self):
+        full = self.bundle("full")
+        source = read_json(full[0])["setup"]["code_sha256"]
+        summary_only = self.bundle("summary-only", workload="independent",
+                                   code_sha256=dict(source, **{"a800_summary.py": "0" * 64}))
+        both, _ = self.run_audit(full, summary_only)
+        self.assertEqual(both["counts"]["ok"], 2)
+        changed = self.bundle("changed", workload="independent",
+                              code_sha256=dict(source, **{"sglang_compat.py": "7" * 64}))
+        with self.assertRaisesRegex(ValueError, "execution source differs"):
+            self.run_audit(full, changed)
+        missing = self.bundle("missing", workload="independent", code_sha256={})
+        with self.assertRaisesRegex(ValueError, "execution source fingerprints"):
+            self.run_audit(full, missing)
 
     def preflight(self, name="ar", *, running=False):
         proof = read_json(self.bundle(name, workload="independent")[0])

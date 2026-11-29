@@ -95,6 +95,6 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" "$assets/.venvs/loopspec/bin/python" \
 
 单个档位可用 `python -m bench.recurrent.a800_summary --assets "$assets" --correctness "$verified_result" --timing "$timing" --output "$summary"` 在 CPU 上汇总。独立扩样另传计时用的 `--reference`。汇总重新核对冻结参考、资格文件和所有重复；缺失配对或 token 不一致时，只报告覆盖数，不给任何该档位的性能数字。完整档位按方法和数据集输出 TTFT、TPOT、峰值显存、整批输出吞吐、decode 吞吐及相对共享 AR 的两种倍率。时间先按请求组取重复中位数；倍率为同一组集的 AR 总时间除以方法总时间。区间按请求组配对重抽样 1000 次，单组不估区间；少数组的区间不宜外推。
 
-总表覆盖率可用 `scripts/audit_shared_a800.py` 核对。每档传一份证据：用 `--cell CORRECTNESS TIMING` 核对计时配对；尚未计时时，用 `--check RESULT` 核对共享 AR 预检或多方法正确性文件。独立扩样另传 `--reference MODEL HF_JSONL`；每次审计只接受 `--profile` 指定的数值配置。`ar_mismatch` 表示共享 AR 本身未达门槛，`timing_ready` 表示所有方法都通过正确性检查但尚无完整计时；两者都不计为已完成档位。
+总表覆盖率可用 `scripts/audit_shared_a800.py` 核对。每档传一份证据：用 `--cell CORRECTNESS TIMING` 核对计时配对；尚未计时时，用 `--check RESULT` 核对共享 AR 预检或多方法正确性文件。独立扩样另传 `--reference MODEL HF_JSONL`；每次审计只接受 `--profile` 指定的数值配置。同一模型还须使用相同的执行源码指纹；允许仅改汇总工具，不混入更换运行时版本后的数据。`ar_mismatch` 表示共享 AR 本身未达门槛，`timing_ready` 表示所有方法都通过正确性检查但尚无完整计时；两者都不计为已完成档位。
 
 独立诊断用 `--methods loopcache2 loopcache3`；默认 `--loopcache-cyclic-profile matrix` 采用本矩阵的草稿档位，`upstream-tuned` 采用原实现选定的模型参数。输出明确标记 `fixed_active_compaction`，不能直接当作原生固定形状 Graph 的速度。PackLoop 独立诊断用 `--methods packloop_adaptive_packed packloop_adaptive_split --packloop-calibration "$calibration" --packloop-narrow-at 4`。两种布局按自身轮时作 EOQ 决策，配对结果记录校准和准入轨迹；诊断阈值不是论文 `w_n` 的校准结果。

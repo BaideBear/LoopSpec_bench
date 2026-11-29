@@ -38,6 +38,15 @@ def _profile(setup):
     return "native-packloop" if native else "unified-decode" if unified else "default"
 
 
+def _execution_source(setup):
+    source = setup.get("code_sha256")
+    if (not isinstance(source, dict) or not {"benchmark.py", "sglang_compat.py"} <= source.keys()
+            or any(not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value)
+                   for value in source.values())):
+        raise ValueError("Missing or invalid execution source fingerprints")
+    return digest({k: v for k, v in source.items() if k != "a800_summary.py"})
+
+
 def _load_artifacts(proof_path, timing_path):
     proof_bytes, timing_bytes = (path.read_bytes() for path in (proof_path, timing_path))
     proof_sha, timing_sha = (sha256(data).hexdigest() for data in (proof_bytes, timing_bytes))
@@ -124,6 +133,7 @@ def _verified_checks(report, setup, cases, records):
 def audit(config, assets, bundles, references, *, profile, checks=()):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
+    model_sources = {}
     def locate(setup):
         key = _key(setup)
         if key not in planned or planned[key]["status"] != "missing":
@@ -140,6 +150,9 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
         ))
         if model_signatures.setdefault(model, signature) != signature:
             raise ValueError(f"{key}: model checkpoint, runtime versions, or arithmetic differs across cells")
+        source = _execution_source(setup)
+        if model_sources.setdefault(model, source) != source:
+            raise ValueError(f"{key}: execution source differs across cells")
         return key, reference
 
     for proof_path, timing_path in bundles:
@@ -184,7 +197,8 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
                             **coverage)
     counts = Counter(cell["status"] for cell in planned.values())
     return dict(schema_version=2, kind="shared_a800_matrix_coverage", matrix_sha256=sha256_file(CONFIG),
-                attention_profile=profile, status="ok" if counts["ok"] == len(planned) else "incomplete",
+                attention_profile=profile, execution_source_by_model=model_sources,
+                status="ok" if counts["ok"] == len(planned) else "incomplete",
                 counts={state: counts[state] for state in STATUSES},
                 cells=list(planned.values()))
 
