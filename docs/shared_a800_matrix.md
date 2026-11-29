@@ -2,7 +2,7 @@
 
 **状态：** 历史输入预检和矩阵已实现；正式计时留待 PackLoop、LoopCache Method 2/3 和六种算法的正确性门槛全部通过。旧的原生、共享工程试跑和 LoopFill 论文数字均不进入这张表。
 
-PackLoop 的跨请求 EOQ 调度已通过本地 CPU 对照；A800 attention 代价校准与正式入口未验收。新输出的 `setup.method_draft_depths` 记录各方法真正的草稿读出点；`setup.draft` 仍表示矩阵选择的档位。
+PackLoop 的跨请求 EOQ 调度、attention 校准表和非阻塞设备计时已通过本地逻辑对照；[校准和 adaptive packed CUDA 测试](packloop_reproduction.md#设备校准与验收) 尚未在 A800 执行，正式入口未开放。新输出的 `setup.method_draft_depths` 记录各方法真正的草稿读出点；`setup.draft` 仍表示矩阵选择的档位。
 
 ## 档位与输入
 

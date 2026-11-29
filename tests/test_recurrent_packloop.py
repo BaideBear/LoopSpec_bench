@@ -178,6 +178,21 @@ class PackLoopEOQTests(TestCase):
         self.assertAlmostEqual(eoq.mean_pass_seconds, 2.05)
         self.assertAlmostEqual(eoq.arrival_rate, 0.97)
 
+    def test_device_samples_never_mix_with_host_pass_times(self):
+        samples = iter(((), (2, 4), ()))
+        eoq = PackLoopEOQ(4, 1, lambda contexts, width: (0.8, 1.0), narrow_at=2,
+                          device_pass_times=lambda: next(samples))
+        a = self.frontier(eoq, "a", 1)
+        eoq.observe((a,), ((),), 100)
+        self.assertIsNone(eoq.mean_pass_seconds)
+        eoq.plan((a,))
+        self.assertTrue(eoq.last.pipeline)
+        eoq.observe((a,), ((),), 100)
+        self.assertAlmostEqual(eoq.mean_pass_seconds, 2.10)
+        eoq.observe((a,), ((),), 0)
+        self.assertAlmostEqual(eoq.mean_pass_seconds, 2.10)
+        self.assertEqual(eoq.tick, 3)
+
     def test_adaptive_mixed_batches_match_ar_through_load_changes_and_rejections(self):
         rng = Random(777)
         decisions = set()

@@ -23,6 +23,7 @@ class SGLangArena(OuroExecutor):
         self.free = list(range(capacity - 1, -1, -1))
         self.sequences = {}
         self.make_state = make_state
+        self.pass_timer = None
 
         options = SamplingParams(temperature=0, max_new_tokens=1)
         self._mapping_requests = [Req(f"shared-row-{i}", "", array("q"), options) for i in range(max_rows)]
@@ -86,6 +87,9 @@ class SGLangOuroExecutor(SGLangArena):
     @torch.inference_mode()
     def advance(self, batch):
         states, paths = self._decode_plan(batch)
+        timer = self.pass_timer
+        if timer is not None:
+            timer.begin()
         new = [i for i, state in enumerate(states) if state.hidden is None]
         if new:
             embeddings = self.model.pre_executor.embed_tokens(self._indices([batch[i].token for i in new]))
@@ -101,12 +105,17 @@ class SGLangOuroExecutor(SGLangArena):
 
         readout_rows = [i for i, lane in enumerate(batch) if lane.readout is not None]
         if not readout_rows:
+            if timer is not None:
+                timer.end()
             return {}
         lanes = [batch[i] for i in readout_rows]
         post = self.bridge.post_only([lane.token for lane in lanes], [lane.position for lane in lanes])
         state = self.make_state(hidden=result.hidden.index_select(0, self._indices(readout_rows)),
                                 positions=post.positions)
-        return _readout_batch(self.bridge.readout(state, post), lanes)
+        logits = self.bridge.readout(state, post)
+        if timer is not None:
+            timer.end()
+        return _readout_batch(logits, lanes)
 
 
 def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048, deterministic=False):

@@ -19,4 +19,20 @@
 
 `PackLoopEOQ` 通过共享 `Runtime` 的批级调度接口按整批快照作决定。空计划表示单个请求在等，不会把整批拆成串行 forward。成本回调以活跃请求的已提交上下文长度和当前浅层宽度为输入，返回这一批的 `F_n/F_w`（秒）。估计量按附录 C 更新；第一个 pass 用 pipeline 建立 `τ̄`，`a` 初始取 1，`κ` 用附录给出的先验。丢弃率按因改写失效的已执行深层 cell 统计。若门槛卡住了整个批、没有别的工作可执行，则强制放行首深层，避免等待一个不可能发生的 pass。上述冷启动和全批停滞保护是实现约定。
 
-CPU 测试注入已知成本，覆盖 0.4 切换、非整数批均值门槛、3/8 行宽变化、超时、全批尾排空和丢弃计量，并与独立 AR 比较输出。小型 Ouro 张量模型另验证实际 KV 槽回收，该测试走拆行参考执行器。尚未接入真实设备成本校准及正式 benchmark；目前 `τ̄` 使用主机侧 pass 时间，未验证对无同步读出的 CUDA pass 是否能准确计时。须在 A800 上实现并验证同后端的 attention-only graph 校准及设备时间，再开放正式入口。
+CPU 测试注入已知成本，覆盖 0.4 切换、非整数批均值门槛、3/8 行宽变化、超时、全批尾排空和丢弃计量，并与独立 AR 比较输出。小型 Ouro 张量模型另验证实际 KV 槽回收，该测试走拆行参考执行器。
+
+### 设备校准与验收
+
+[校准入口](../bench/recurrent/packloop_calibrate.py) 使用独立 `ModelRunner`、合成 KV 和 query。按固定布局构建异长 EXTEND 同款 Triton metadata 后，捕获整个循环块的 attention；绕过投影且禁用写 KV。每个布局默认回放 20 次，记录全循环、浅层和宽块三个原始时间。`F_n` 为全循环减浅层，`F_w` 为 `Q` 宽的深层耗时。`d>1` 诊断将首 `d` 轮视为浅层，不宣称是论文 Ouro 的 `d=1` 校准。
+
+```bash
+CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
+"$assets/.venvs/loopspec/bin/python" -m bench.recurrent.packloop_calibrate \
+  --model ouro-1.4b --model-root "$assets/models" \
+  --batches 1 2 4 --contexts 1 128 256 512 --widths 3 8 --block 8 \
+  --output results/packloop_calibration/ouro14_fp16_smoke.json
+```
+
+[校准表](../bench/recurrent/packloop_calibration.py) 验证模型清单、物理 GPU、精度、后端与调度参数，插值严格限制在已测范围。异长请求以同 batch 的各长度估计取平均，是待在独立异长批上验证的近似。设备计时的 `τ̄` 从前向开始记录到 logits 准备好、不含主机采样回传；事件按顺序非阻塞读取，CUDA 未完成的轮次不混入宿主机耗时。历史端到端计时仍用宿主机墙钟。
+
+本地已验证公式、插值、校准表校验和事件队列。`RECURRENT_PACKLOOP_CALIBRATION_OURO` GPU 测试将用真实模型验证 CUDA Graph 不写 KV，并以校准表和设备计时驱动 adaptive packed EOQ，与共享 AR 对比。正式入口仍关闭，待 A800 实跑、独立负载扫描 `w_n`、记录准入轨迹，以及完整的 packed/split 和独立 HF AR 核验。

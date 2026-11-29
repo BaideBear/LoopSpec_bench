@@ -126,6 +126,9 @@ class SGLangHuginnExecutor(SGLangArena):
         audit = getattr(self, "audit", None)
         if audit is not None:
             audit.write([state.slot for state in states], [lane.token for lane in batch])
+        timer = self.pass_timer
+        if timer is not None:
+            timer.begin()
         new = [i for i, state in enumerate(states) if state.hidden is None]
         if new:
             pre = self.bridge.prelude(rows=[self._row(batch[i], paths[i], self.depth) for i in new])
@@ -153,9 +156,13 @@ class SGLangHuginnExecutor(SGLangArena):
             elif lane.readout is not None:
                 raise ValueError("Readout is missing its coda timeline")
         if not coda_indices:
+            if timer is not None:
+                timer.end()
             return {}
         hidden = core.hidden if len(coda_indices) == len(batch) else core.hidden.index_select(0, self._indices(coda_indices))
         logits = self.bridge.coda(hidden, rows=coda_rows)
+        if timer is not None:
+            timer.end()
         if not readout_indices:
             return {}
         if len(readout_indices) != len(coda_indices):

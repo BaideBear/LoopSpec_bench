@@ -169,22 +169,26 @@ class Admission:
 
 
 class PackLoopEOQ:
-    """Algorithm 1, with attention costs supplied by the execution backend.
+    """Algorithm 1, with offline attention costs for the execution backend.
 
-    The cost function receives the active context lengths and current narrow
-    row width. It returns (F_n, F_w) for the whole batch, in seconds.
+    The cost function receives the active context lengths and current shallow
+    row width. It returns (F_n, F_w) for the whole batch, in seconds, without
+    doing GPU work in plan(). With a device sample source, host wall time is
+    never used for tau, including while waiting for the first GPU sample.
     """
 
     def __init__(
         self, depth: int, draft_depth: int, attention_cost: Callable[[tuple[int, ...], int], tuple[float, float]],
         *, narrow_at: int, wide_width: int = 8, narrow_width: int = 3, block: int = 8,
         packed: bool = True, copy_proposals: bool = True, screen_all: bool = True,
+        device_pass_times: Callable[[], tuple[float, ...]] | None = None,
     ):
         if not 1 <= draft_depth < depth or not 1 <= narrow_width <= wide_width or min(narrow_at, block) < 1:
             raise ValueError("Invalid PackLoop EOQ schedule")
         self.depth, self.draft_depth, self.attention_cost = depth, draft_depth, attention_cost
         self.narrow_at, self.wide_width, self.narrow_width, self.block = narrow_at, wide_width, narrow_width, block
         self.packed, self.copy_proposals, self.screen_all = packed, copy_proposals, screen_all
+        self.device_pass_times = device_pass_times
         self.tick = 0
         self.arrival_rate = 1.0
         self.mean_pass_seconds = None
@@ -243,7 +247,8 @@ class PackLoopEOQ:
         return groups
 
     def observe(self, policies, groups, elapsed):
-        if not isfinite(elapsed) or elapsed <= 0:
+        samples = (elapsed,) if self.device_pass_times is None else self.device_pass_times()
+        if any(not isfinite(sample) or sample <= 0 for sample in samples):
             raise ValueError("PackLoop pass time must be finite and positive")
         first = self.draft_depth
         computed = [0] * len(self.computed)
@@ -261,6 +266,7 @@ class PackLoopEOQ:
         for i, (n, lost) in enumerate(zip(computed, rejected, strict=True)):
             self.computed[i] = 0.998 * self.computed[i] + n
             self.rejected[i] = 0.998 * self.rejected[i] + lost
-        tau = self.mean_pass_seconds
-        self.mean_pass_seconds = elapsed if tau is None else 0.95 * tau + 0.05 * elapsed
+        for sample in samples:
+            tau = self.mean_pass_seconds
+            self.mean_pass_seconds = sample if tau is None else 0.95 * tau + 0.05 * sample
         self.tick += 1

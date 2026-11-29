@@ -86,6 +86,7 @@ class HuginnTimelineTests(TestCase):
         executor.coda_group = {d: depth + 1 + i for i, d in enumerate(coda_depths)}
         executor._slot_ids = list(range(1, (depth + 1 + len(coda_depths)) * capacity + 1))
         executor.bridge = bridge
+        executor.pass_timer = None
         return executor
 
     def test_distinct_coda_depths_work_across_requests_and_reused_slots(self):
