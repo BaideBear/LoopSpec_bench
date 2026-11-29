@@ -2,6 +2,21 @@
 
 状态：共享调度在 Ouro 上已组批执行 AR、greedy WaveFront、LoopSpec、CopyLoop、LoopCache Method 1 和 LoopFill 参考策略，通过了 A800 冒烟测试。当前使用 eager 调度和索引式 Triton 解码；LoopCache Methods 2/3、Huginn、完整性能后端和五方法加速比尚未完成。目标是在同一模型实例上运行异长固定批和连续批；不同算法的结果在独立运行中测量。原生实现及历史数据不改动。
 
+## 项目结构
+
+| 位置 | 职责与边界 |
+| --- | --- |
+| `third_party/` | 固定的作者实现。作为原生性能和调度轨迹的对照，不写入统一框架的补丁。 |
+| `bench/worker.py`、`bench/run.py`、`configs/native_matrix.json` | 保留原生 A800 复验入口和实验协议；不靠替换这里的实现来产生“历史复测”。 |
+| `bench/recurrent/runtime.py` | 共享请求、组批、推进与资源释放协议。仅依赖策略和执行器接口，不 import 任一算法或 GPU 库。 |
+| `bench/recurrent/{policies,wavefront,loopspec,copyloop,loopcache,suffix}.py` | 各方法的提议、验证、保留、回滚和检索；策略不直接操作 CUDA 或物理 KV 槽。AR 和 LoopFill 暂共用 `policies.py`。 |
+| `bench/recurrent/{ouro,sglang_attention}.py` | checkpoint 的实际前向、物理 KV 槽和 attention；同一读出和执行路径供所有算法及共享 AR 使用。新增 Huginn、图重放时在这一层扩展，不改策略含义。 |
+| `bench/recurrent/benchmark.py` | 新框架固定批计时入口。读取历史参考记录中的输入和独立 AR token，同卡配对测共享 AR 和各策略，对不一致样本保留诊断但不报严格加速比。 |
+| `tests/test_recurrent_*.py` | 上游轨迹对照、独立数值对照和真实 checkpoint 冒烟；不把这些测试的耗时当成性能结果。 |
+| `results/`、`docs/benchmarks/` | 原始结果按协议、运行标识单独放在 Git 忽略的 `results/`；只有可审计摘要进入 `docs/benchmarks/` 的新目录。旧报告和数据文件不覆盖。 |
+
+运行依赖方向为「实验入口 → 共享调度和组装 → 策略接口／模型执行器」。原生运行与共享运行不得合并结果：前者回答同原生设置是否复现，后者回答同一底座下策略差多少。A800 的统一框架工作副本固定在 `~/gs/LoopSpec_bench`；已有仓库、模型和环境只作为来源使用。
+
 ## 1. 基座选择和源码边界
 
 **选择仓库固定的 LoopSpec 作为模型执行基座、第一条移植策略和性能回归基线。** 从 [锁定的环境](../configs/environments/loopspec.txt) 起步。保留其 `P/R/C` 模型接口（prelude、一次共享循环、coda/读出）、SGLang 的模型权重加载和 Triton attention、`ForwardBatch`、持久化状态行与按角色捕获的图。CopyLoop 与它共享这套接口和依赖，适合借用链式映射，不需要把 CopyLoop 的调度规则变成公共规则。
@@ -73,6 +88,22 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" \
 ```
 
 先检查卡是否空闲并设置 `free_gpu_uuid`。Ouro-1.4B 和 2.6B 分别在 A800 GPU 4 和 5 上通过了该入口的全部 21 项测试。参考 token 由 WFD 环境下原始 checkpoint 的 HF eager AR 独立生成；被测端使用 SGLang 0.5.14 的原地 KV 索引解码 kernel，覆盖非连续槽位、异长请求和多个 KV split。草稿 top-k、logit margin 与贪心 ID 在一个读出批内合并传回 CPU。这个入口不测性能，也不代替 E1 的完整正确性矩阵。分块 prefill、融合投影、图重放及 Huginn 尚待接入。
+
+### 共享计时试跑
+
+在同一张 GPU 上交替执行 AR 和待测策略，分别记录总时间、TTFT、TPOT、实际 decode token 数、显存和真实跨请求 forward 数；只有同时与共享 AR 和独立 HF AR 一致的配对才填 `strict_batch_speedup`。`--workload historical` 复用固定样本，每组复制同一 prompt；`heterogeneous` 按参考文件顺序取不重叠的完整小组，要求变长。两种负载使用不同结果文件，不混在历史报告中。
+
+```bash
+assets=/data0/bjh/LoopSpec_bench
+CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
+"$assets/.venvs/loopspec/bin/python" -m bench.recurrent.benchmark \
+  --model ouro-1.4b --model-root "$assets/models" \
+  --reference "$assets/results/a800_20261125/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl" \
+  --workload heterogeneous --batch 4 --tokens 24 --repeats 2 --cases 1 \
+  --output results/shared_runtime_pilot/heterogeneous_b4_rerun.json
+```
+
+原始试跑记录位于 A800 工作副本的 `results/shared_runtime_pilot/`。Ouro-1.4B 固定 24 token：异长 `B=4`（输入长度 82/43/74/52）与同题副本 `B=2` 各 10 个配对，20 个均严格一致。这是协议和数据通路抓错用的试跑，不是历史 128-token 矩阵，不替换任何正式吞吐或加速比。
 
 ## 4. 实施顺序
 
