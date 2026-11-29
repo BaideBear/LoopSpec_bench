@@ -93,6 +93,62 @@ class RuntimeTests(TestCase):
         self.assertIsNone(actual.requests["zero"].ttft_seconds)
         self.assertGreater(actual.mixed_forwards, 2)
 
+    def test_chunked_prefill_interleaves_without_admitting_unready_requests(self):
+        class ChunkOracle(OracleExecutor):
+            def __init__(self):
+                super().__init__(self.scored_prediction)
+                self.partial = {}
+                self.trace = []
+
+            @staticmethod
+            def scored_prediction(prefix, kind):
+                token = OracleExecutor.default_prediction(prefix, kind).token
+                return Readout(token, ((token, 0.6), ((token + 1) % 67, 0.2)) if kind == "draft" else ())
+
+            def prefill_chunks(self, chunks):
+                readouts = {}
+                self.trace.append(("prefill", tuple((c.prefill.request.request_id, c.start, c.stop) for c in chunks)))
+                for c in chunks:
+                    request = c.prefill.request
+                    rid = request.request_id
+                    assert self.partial.get(rid, 0) == c.start
+                    if c.final:
+                        self.partial.pop(rid, None)
+                        readouts.update(self.prefill((c.prefill,)))
+                    else:
+                        self.partial[rid] = c.stop
+                return readouts
+
+            def advance(self, batch):
+                self.trace.append(("decode", tuple(lane.key[0] for lane in batch)))
+                assert not any(lane.key[0] in self.partial for lane in batch)
+                return super().advance(batch)
+
+        requests = [
+            Request("short", (2, 7), 5),
+            Request("long", tuple(range(11)), 6),
+            Request("later", (8, 4, 1), 3, arrival_tick=1),
+        ]
+        executor = ChunkOracle()
+        result = Runtime(executor, 2, 64).run(requests, lambda r: LoopFill(r, 4, (1, 2)),
+                                             continuous=True, prefill_chunk_tokens=4)
+        self.assertEqual(executor.trace[:3], [
+            ("prefill", (("short", 0, 2), ("long", 0, 2))),
+            ("decode", ("short",)),
+            ("prefill", (("long", 2, 6),)),
+        ])
+        kind, decoded = executor.trace[3]
+        self.assertEqual((kind, set(decoded)), ("decode", {"short"}))
+        self.assertEqual(result.max_prefill_tokens, 4)
+        self.assertEqual(result.prefill_steps, 5)
+        self.assertGreaterEqual(result.interleaved_prefill_steps, 3)
+        self.assertEqual(result.max_forward_requests, 2)
+        for r in requests:
+            reference = Request(r.request_id, r.prompt, r.max_new_tokens)
+            expected = Runtime(OracleExecutor(), 1, 1).run([reference], lambda req: GreedyPipeline(req, 4))
+            self.assertEqual(result.requests[r.request_id].tokens, expected.requests[r.request_id].tokens)
+        self.assertFalse(executor.partial or executor.nodes or executor.prompts)
+
     def test_atomic_frontier_limit_and_error_cleanup(self):
         requests = [Request("a", (2,), 8), Request("b", (4,), 8)]
         executor = OracleExecutor()

@@ -7,7 +7,7 @@ import torch
 from bench.common import digest, read_json
 from bench.huginn_state import state_bank
 
-from .ouro import _prefill_readouts, _readout_batch
+from .ouro import _readout_batch
 from .sglang_compat import DecodeRow
 from .sglang_ouro import SGLangArena, load_recurrent_runner
 
@@ -71,11 +71,6 @@ class SGLangHuginnExecutor(SGLangArena):
         pre._bench_state_bank = state_bank(context, model.config.hidden_size, pre.init_std,
                                            pre.embed_scale, seed, self.device, parameter.dtype)
 
-    def _prompt(self, prompts, prefixes, timeline):
-        offset = timeline * self.capacity
-        return self.bridge.full_prompt(prompts,
-                                       [self._phys([offset + slot for slot in prefix]) for prefix in prefixes])
-
     def _row(self, lane, path, timeline=None):
         if timeline is not None:
             offset = timeline * self.capacity
@@ -85,10 +80,19 @@ class SGLangHuginnExecutor(SGLangArena):
     @torch.inference_mode()
     def prefill(self, batch):
         prompts, prefixes = self._open_prompts(batch)
+        return self._prefill_prompt_rows(batch, prompts, prefixes, None, list(range(len(batch))))
+
+    @torch.inference_mode()
+    def prefill_chunks(self, chunks):
+        prompts, prefixes = self._open_chunks(chunks)
+        return self._prefill_prompt_rows([c.prefill for c in chunks], prompts, prefixes,
+                                         [c.start for c in chunks], [i for i, c in enumerate(chunks) if c.final])
+
+    def _prefill_prompt_rows(self, batch, prompts, prefixes, offsets, finalized):
         audit = getattr(self, "audit", None)
         if audit is not None:
             for prefix, prompt in zip(prefixes, prompts, strict=True):
-                audit.write(prefix, prompt)
+                audit.write(prefix[-len(prompt):], prompt)
         buckets = {}
         for i, p in enumerate(batch):
             depths = (*p.draft_depths, self.depth)
@@ -101,26 +105,29 @@ class SGLangHuginnExecutor(SGLangArena):
             for depth in stored:
                 buckets.setdefault(depth, []).append(i)
 
-        pre = self.bridge.prelude(batch=self._prompt(prompts, prefixes, self.depth))
+        pre = self.bridge.prelude(batch=self._prompt(prompts, prefixes, self.depth, offsets))
         hidden, injected = pre.hidden, pre.injected
         starts = [0]
         for prompt in prompts:
             starts.append(starts[-1] + len(prompt))
         for stage in range(self.depth):
-            core = self._prompt(prompts, prefixes, stage)
+            core = self._prompt(prompts, prefixes, stage, offsets)
             hidden = self.bridge.core_prefill(core, hidden, injected).hidden
             depth = stage + 1
             if depth in buckets:
                 selected = buckets[depth]
                 post = self._prompt([prompts[i] for i in selected], [prefixes[i] for i in selected],
-                                    self.coda_group[depth])
+                                    self.coda_group[depth], [offsets[i] for i in selected] if offsets is not None else None)
                 active = hidden if len(selected) == len(batch) else torch.cat(
                     [hidden[starts[i]:starts[i + 1]] for i in selected]
                 )
                 logits = self.bridge.coda(active, batch=post)
+        if not finalized:
+            return {}
         if audit is not None:
-            audit.record([p.request.request_id for p in batch], prefixes, logits)
-        return _prefill_readouts(logits, batch)
+            audit.record([batch[i].request.request_id for i in finalized], [prefixes[i] for i in finalized],
+                         logits if len(finalized) == len(batch) else logits.index_select(0, self._indices(finalized)))
+        return self._prefill_selected(logits, batch, finalized)
 
     @torch.inference_mode()
     def advance(self, batch):

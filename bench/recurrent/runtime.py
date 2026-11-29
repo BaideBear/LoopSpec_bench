@@ -47,6 +47,17 @@ class Prefill:
 
 
 @dataclass(frozen=True)
+class PromptChunk:
+    prefill: Prefill
+    start: int
+    stop: int
+
+    @property
+    def final(self):
+        return self.stop == len(self.prefill.request.prompt)
+
+
+@dataclass(frozen=True)
 class Lane:
     key: NodeKey
     parent: NodeKey | None
@@ -128,6 +139,9 @@ class RunResult:
     mixed_forwards: int
     max_width: int
     max_forward_requests: int
+    prefill_steps: int = 0
+    interleaved_prefill_steps: int = 0
+    max_prefill_tokens: int = 0
 
 
 @dataclass
@@ -152,19 +166,26 @@ class Runtime:
     def run(
         self, requests: list[Request], make_policy: Callable[[Request], Policy],
         *, continuous: bool = False, on_complete: Callable[[Request, RequestResult], None] | None = None,
-        batch_policy: BatchPolicy | None = None,
+        batch_policy: BatchPolicy | None = None, prefill_chunk_tokens: int | None = None,
     ) -> RunResult:
         if len({r.request_id for r in requests}) != len(requests):
             raise ValueError("duplicate request ID")
         if not continuous and (len(requests) > self.max_active or any(r.arrival_tick for r in requests)):
             raise ValueError("a fixed batch must fit max_active and arrive at tick zero")
+        chunk_prefill = None
+        if prefill_chunk_tokens is not None:
+            chunk_prefill = getattr(self.executor, "prefill_chunks", None)
+            if type(prefill_chunk_tokens) is not int or prefill_chunk_tokens < 1 or chunk_prefill is None:
+                raise ValueError("Chunked prefill needs a positive token budget and a compatible executor")
         pending = deque(sorted(requests, key=lambda r: r.arrival_tick))
         active: deque[_Active] = deque()
+        prefilling: deque[tuple[Policy, Prefill, int]] = deque()
         opened: set[str] = set()
         arrived: dict[str, float] = {}
         results: dict[str, RequestResult] = {}
         started = self.clock()
         tick = forwards = mixed = max_width = max_forward_requests = 0
+        prefill_steps = interleaved = max_prefill = 0
 
         def finish(r, reason, tokens=(), steps=0, rows=0, first_at=None):
             now = self.clock()
@@ -179,8 +200,8 @@ class Runtime:
                 on_complete(r, result)
 
         try:
-            while pending or active:
-                if not active and pending:
+            while pending or active or prefilling:
+                if not active and not prefilling and pending:
                     tick = max(tick, pending[0].arrival_tick)
                 for r in pending:
                     if r.arrival_tick > tick:
@@ -189,7 +210,7 @@ class Runtime:
                         arrived[r.request_id] = self.clock()
 
                 admitted = []
-                while pending and len(active) + len(admitted) < self.max_active:
+                while pending and len(active) + len(admitted) + len(prefilling) < self.max_active:
                     if pending[0].arrival_tick > tick:
                         break
                     r = pending.popleft()
@@ -206,15 +227,36 @@ class Runtime:
                         raise ValueError("Position sampling requires a compatible policy and executor")
                     admitted.append(policy)
 
-                if admitted:
+                ready = admitted
+                readouts = None
+                if chunk_prefill is not None:
+                    prefilling.extend((p, Prefill.for_policy(p), 0) for p in admitted)
+                    remaining, chunks, ready = prefill_chunk_tokens, [], []
+                    while prefilling and remaining:
+                        p, prefill, start = prefilling.popleft()
+                        stop = min(len(p.request.prompt), start + remaining)
+                        remaining -= stop - start
+                        chunk = PromptChunk(prefill, start, stop)
+                        chunks.append(chunk)
+                        if chunk.final:
+                            ready.append(p)
+                        else:
+                            prefilling.appendleft((p, prefill, stop))
+                    if chunks:
+                        opened.update(c.prefill.request.request_id for c in chunks)
+                        readouts = chunk_prefill(tuple(chunks))
+                        prefill_steps += 1
+                        interleaved += bool(active)
+                        max_prefill = max(max_prefill, prefill_chunk_tokens - remaining)
+                elif admitted:
                     prefills = tuple(Prefill.for_policy(p) for p in admitted)
-                    ids = {p.request.request_id for p in prefills}
-                    opened.update(ids)
+                    opened.update(p.request.request_id for p in prefills)
                     readouts = self.executor.prefill(prefills)
-                    if readouts.keys() != ids:
+                if readouts is not None:
+                    if readouts.keys() != {p.request.request_id for p in ready}:
                         raise ValueError("executor returned the wrong prefill results")
                     first_at = self.clock()
-                    for p in admitted:
+                    for p in ready:
                         p.start(readouts[p.request.request_id].token)
                         if p.stop is None:
                             active.append(_Active(p, first_at))
@@ -222,6 +264,8 @@ class Runtime:
                             finish(p.request, p.stop, p.output, first_at=first_at)
 
                 if not active:
+                    if prefilling:
+                        tick += 1
                     continue
 
                 selected: list[tuple[_Active, tuple[Lane, ...]]] = []
@@ -315,4 +359,5 @@ class Runtime:
         finally:
             for request_id in sorted(opened):
                 self.executor.close(request_id)
-        return RunResult(results, self.clock() - started, forwards, mixed, max_width, max_forward_requests)
+        return RunResult(results, self.clock() - started, forwards, mixed, max_width, max_forward_requests,
+                         prefill_steps, interleaved, max_prefill)

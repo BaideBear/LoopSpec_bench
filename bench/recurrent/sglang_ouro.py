@@ -4,7 +4,7 @@ from array import array
 import torch
 
 from .ouro import OuroExecutor, _Sequence, _prefill_readouts, _readout_batch
-from .sglang_compat import DecodeRow, SGLangRecurrentDecode
+from .sglang_compat import DecodeRow, PackedRow, SGLangRecurrentDecode
 
 
 class SGLangArena(OuroExecutor):
@@ -21,6 +21,7 @@ class SGLangArena(OuroExecutor):
         self.depth, self.capacity = depth, capacity
         self.free = list(range(capacity - 1, -1, -1))
         self.sequences = {}
+        self._partial_prefills = {}
         self.make_state = make_state
         self.pass_timer = None
 
@@ -57,6 +58,47 @@ class SGLangArena(OuroExecutor):
             prefixes.append(prefix)
         return prompts, prefixes
 
+    def _open_chunks(self, chunks):
+        prompts, prefixes = [], []
+        for chunk in chunks:
+            p, start, stop = chunk.prefill, chunk.start, chunk.stop
+            request = p.request
+            rid = request.request_id
+            if not 0 <= start < stop <= len(request.prompt):
+                raise ValueError("Invalid prefill chunk position")
+            if not start:
+                self._open_prompts((p,))
+            elif self._partial_prefills.get(rid) != (p, start):
+                raise ValueError("Prefill chunk must extend the preceding chunk for this request")
+            if chunk.final:
+                self._partial_prefills.pop(rid, None)
+            else:
+                self._partial_prefills[rid] = (p, stop)
+            prompts.append(request.prompt[start:stop])
+            prefixes.append(self.sequences[rid].prefix[:stop])
+        return prompts, prefixes
+
+    def _prompt(self, prompts, paths, timeline, offsets=None):
+        base = timeline * self.capacity
+        physical = [self._phys([base + slot for slot in path]) for path in paths]
+        if offsets is None:
+            return self.bridge.full_prompt(prompts, physical)
+        return self.bridge._stage_extend([
+            PackedRow(tokens, path[:i], path[i:])
+            for tokens, path, i in zip(prompts, physical, offsets, strict=True)
+        ])
+
+    def _prefill_selected(self, logits, batch, indices):
+        if len(indices) != len(batch):
+            logits = logits.index_select(0, self._indices(indices))
+        return _prefill_readouts(logits, [batch[i] for i in indices])
+
+    def close(self, request_id):
+        partial = getattr(self, "_partial_prefills", None)
+        if partial is not None:
+            partial.pop(request_id, None)
+        super().close(request_id)
+
 
 class SGLangOuroExecutor(SGLangArena):
     """Ouro uses attention-free prelude and readout."""
@@ -70,17 +112,23 @@ class SGLangOuroExecutor(SGLangArena):
     @torch.inference_mode()
     def prefill(self, batch):
         prompts, prefixes = self._open_prompts(batch)
+        return self._prefill_prompt_rows(batch, prompts, prefixes, None, list(range(len(batch))))
+
+    @torch.inference_mode()
+    def prefill_chunks(self, chunks):
+        prompts, prefixes = self._open_chunks(chunks)
+        return self._prefill_prompt_rows([c.prefill for c in chunks], prompts, prefixes,
+                                         [c.start for c in chunks], [i for i, c in enumerate(chunks) if c.final])
+
+    def _prefill_prompt_rows(self, batch, prompts, prefixes, offsets, selected):
         hidden = None
         for stage in range(self.depth):
-            start = stage * self.capacity
-            paths = [self._phys([start + slot for slot in prefix]) for prefix in prefixes]
-            native = self.bridge.full_prompt(prompts, paths)
+            native = self._prompt(prompts, prefixes, stage, offsets)
             if hidden is None:
                 hidden = self.model.pre_executor.embed_tokens(native.input_ids)
             state = self.bridge.core_prefill(native, hidden)
             hidden = state.hidden
-        logits = self.bridge.readout(state, native)
-        return _prefill_readouts(logits, batch)
+        return self._prefill_selected(self.bridge.readout(state, native), batch, selected) if selected else {}
 
     @torch.inference_mode()
     def advance(self, batch):

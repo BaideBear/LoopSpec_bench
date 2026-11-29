@@ -159,9 +159,11 @@ def cyclic_options(method, model, draft, profile):
 
 
 def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cyclic=None, packloop=None,
-            target_depth=OURO_DEPTH, trace_admissions=True):
+            target_depth=OURO_DEPTH, trace_admissions=True, prefill_chunk_tokens=None):
     """Dispatch the same model and scheduling path for correctness and timing."""
     audit = getattr(runtime.executor, "audit", None)
+    if prefill_chunk_tokens is not None and arm not in ("ar", "loopfill"):
+        raise ValueError("Chunked prefill is currently a shared AR / LoopFill diagnostic")
     trace = []
     controller = timer = None
     if arm in ADAPTIVE_PACKLOOP:
@@ -203,9 +205,10 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
                 return policy
         else:
             track_policy = make_policy
+        chunk_options = {} if prefill_chunk_tokens is None else dict(prefill_chunk_tokens=prefill_chunk_tokens)
         result = runtime.run(
-            requests, track_policy,
-            on_complete=history.complete if arm == "loopfill" and history is not None else None,
+            requests, track_policy, on_complete=history.complete if arm == "loopfill" and history is not None else None,
+            **chunk_options,
         )
     diagnostics = {}
     if audit is not None:
@@ -219,12 +222,16 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     if audited:
         diagnostics["loopfill_emissions"] = {key: [asdict(event) for event in policy.emissions]
                                               for key, policy in audited.items()}
+    if prefill_chunk_tokens is not None:
+        diagnostics["chunked_prefill"] = dict(steps=result.prefill_steps,
+                                              interleaved_steps=result.interleaved_prefill_steps,
+                                              max_prompt_tokens=result.max_prefill_tokens)
     return result, diagnostics
 
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
              *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
-             require_full_batch=False, formal=False):
+             require_full_batch=False, formal=False, prefill_chunk_tokens=None):
     packets, sequences = {}, {}
     sampled = any(r.sampling is not None for r in requests)
     if sampled and (method != "loopfill" or targets is not None
@@ -243,7 +250,7 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
         reset_peak()
         result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
                                       cyclic=cyclic, packloop=packloop, target_depth=target_depth,
-                                      trace_admissions=not formal)
+                                      trace_admissions=not formal, prefill_chunk_tokens=prefill_chunk_tokens)
         synchronize()
         decoded = 0
         decode = 0.0
@@ -261,7 +268,7 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                              first_hf_ar_difference=first_difference(r.tokens, expected)
                              if expected is not None else None,
                              **latency_fields(r.request_seconds, r.ttft_seconds, len(r.tokens), "shared_engine")))
-        if len(requests) > 1 and decoded and not result.mixed_forwards:
+        if prefill_chunk_tokens is None and len(requests) > 1 and decoded and not result.mixed_forwards:
             raise RuntimeError("No real mixed-request forwards in the fixed batch")
         if require_full_batch and decoded and result.max_forward_requests != len(requests):
             raise RuntimeError(f"{arm} never advanced all {len(requests)} requests in one forward")
@@ -285,7 +292,8 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                     for packet in packets.values() for r in packet["requests"]) if not sampled else None)
     exact = shared_exact and hf_exact is True
     ar, spec = packets["ar"], packets[method]
-    publish_speedup = not formal and method not in DIAGNOSTICS and audit is None and not audit_emissions and exact
+    publish_speedup = (not formal and prefill_chunk_tokens is None and method not in DIAGNOSTICS
+                       and audit is None and not audit_emissions and exact)
     return dict(method=method, repeat=repeat, order=order, arms=packets, strict_match=exact,
                 shared_ar_match=shared_exact, both_arms_hf_match=hf_exact,
                 history_before=history_before, history_after=history.fingerprint() if history is not None else None,
@@ -384,6 +392,7 @@ def main():
     parser.add_argument("--loopfill-suffix-budget", type=int, default=4)
     parser.add_argument("--loopfill-scale", type=float, default=0.7)
     parser.add_argument("--loopfill-no-requery", action="store_true")
+    parser.add_argument("--prefill-chunk-tokens", type=int, help="Shared AR/LoopFill prefill budget per scheduler tick")
     parser.add_argument("--loopfill-temperature", type=float, help="Sampled shared-AR correctness diagnostic")
     parser.add_argument("--loopfill-sampling-seed", type=int)
     parser.add_argument("--loopfill-audit-emissions", action="store_true",
@@ -444,6 +453,11 @@ def main():
             args.methods = DEFAULT_METHODS
     if any(method in DIAGNOSTICS for method in args.methods) and args.executor != "sglang_model_runner":
         parser.error("PackLoop and cyclic LoopCache diagnostics require the SGLang ModelRunner")
+    if args.prefill_chunk_tokens is not None and (
+        matrix is not None or args.executor != "sglang_model_runner" or args.methods != ["loopfill"]
+        or args.prefill_chunk_tokens < 1
+    ):
+        parser.error("Chunked prefill requires standalone LoopFill, ModelRunner and a positive token budget")
     cyclic = {method: cyclic_options(method, args.model, args.draft, args.loopcache_cyclic_profile)
               for method in args.methods if method in CYCLIC_DIAGNOSTICS}
     if cyclic and args.audit_target_logits:
@@ -647,6 +661,8 @@ def main():
                                          methods=cyclic)
     if adaptive:
         setup["packloop_adaptive"] = packloop_setup
+    if args.prefill_chunk_tokens is not None:
+        setup["prefill_chunk_tokens"] = args.prefill_chunk_tokens
     if sampled:
         setup.update(reference_role="prompt_only", diagnostic="loopfill_sampled_shared_ar",
                      sampling=dict(protocol=SAMPLING_PROTOCOL, temperature=args.loopfill_temperature,
@@ -711,7 +727,8 @@ def main():
                      torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
                      loopfill=loopfill, history=new_history() if method == "loopfill" else None,
                      cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
-                     require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP), formal=formal)
+                     require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP), formal=formal,
+                     prefill_chunk_tokens=args.prefill_chunk_tokens)
         for repeat in range(args.repeats):
             for label, method in timed_methods.items():
                 record = run_pair(runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
@@ -719,7 +736,7 @@ def main():
                                   loopfill=loopfill, history=histories[repeat] if method == "loopfill" else None,
                                   cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
                                   require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP),
-                                  formal=formal)
+                                  formal=formal, prefill_chunk_tokens=args.prefill_chunk_tokens)
                 if label != method:
                     record["method"] = label
                     record["arms"][label] = record["arms"].pop(method)

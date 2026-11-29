@@ -83,6 +83,7 @@ class HuginnTimelineTests(TestCase):
         executor.depth, executor.capacity = depth, capacity
         executor.free = list(range(executor.capacity - 1, -1, -1))
         executor.sequences, executor.request_coda_groups = {}, {}
+        executor._partial_prefills = {}
         executor.coda_group = {d: depth + 1 + i for i, d in enumerate(coda_depths)}
         executor._slot_ids = list(range(1, (depth + 1 + len(coda_depths)) * capacity + 1))
         executor.bridge = bridge
@@ -105,6 +106,52 @@ class HuginnTimelineTests(TestCase):
                 self.assertEqual({(s - 1) // executor.capacity for s in row.kv_path},
                                  {executor.coda_group[depth]})
         self.assertFalse(executor.sequences or executor.request_coda_groups)
+        self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+
+    def test_chunked_prefill_preserves_role_prefixes_and_only_final_logits(self):
+        from bench.recurrent.sglang_huginn import TargetLogitAudit
+
+        class ChunkBridge(_RecordingBridge):
+            @staticmethod
+            def _stage_extend(rows):
+                return rows
+
+            def _chunk(self, role, rows):
+                for row in rows:
+                    for i, slot in enumerate(row.prefix):
+                        self.test.assertEqual(self.written[role, slot][0], i)
+                    for i, (token, slot) in enumerate(zip(row.tokens, row.writes, strict=True), len(row.prefix)):
+                        self.written[role, slot] = (i, token)
+
+            def prelude(self, *, rows=None, batch=None):
+                if batch is None:
+                    return super().prelude(rows=rows)
+                self._chunk("pre", batch)
+                return self._state([row.tokens for row in batch])
+
+            def core_prefill(self, batch, hidden, injected):
+                self._chunk("recurrent", batch)
+                return SimpleNamespace(hidden=hidden + 10)
+
+            def coda(self, hidden, *, rows=None, batch=None):
+                if batch is None:
+                    return super().coda(hidden, rows=rows)
+                self._chunk("post", batch)
+                return torch.nn.functional.one_hot(torch.tensor([(row.tokens[-1] + 1) % 10 for row in batch]), 10).float()
+
+        executor = self.executor(4, 64, (1, 2, 4), ChunkBridge(self))
+        executor.audit = TargetLogitAudit()
+        executor.audit.begin()
+        requests = [Request("a", (1, 3), 5), Request("b", (7, 5, 3, 2, 8, 6, 4), 4)]
+        result = Runtime(executor, 2, 18).run(requests, lambda r: GreedyPipeline(r, 4, (1, 2)),
+                                             prefill_chunk_tokens=3)
+        self.assertEqual((result.prefill_steps, result.interleaved_prefill_steps), (3, 2))
+        for r in requests:
+            expected = tuple((r.prompt[-1] + i + 1) % 10 for i in range(r.max_new_tokens))
+            self.assertEqual(result.requests[r.request_id].tokens, expected)
+            events = [e for e in executor.audit.events if e["request_id"] == r.request_id]
+            self.assertTrue(all(e["prefix_tokens"] >= len(r.prompt) for e in events))
+        self.assertFalse(executor._partial_prefills or executor.sequences or executor.request_coda_groups)
         self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
 
     @skipUnless((NATIVE / "dynamic.py").is_file(), "Requires the pinned LoopCache submodule")
