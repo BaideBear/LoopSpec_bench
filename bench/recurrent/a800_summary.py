@@ -173,18 +173,20 @@ def summarize_cell(timing, proof, proof_sha, cases, records, methods, datasets, 
                 strict_pairs=len(passing), bootstrap=dict(unit="frozen_case", draws=draws, seed=seed), results=rows)
 
 
-def load_cell(config, setup, assets, reference):
+def load_cell(config, setup, assets, reference, *, ar_preflight=False):
     model, workload, batch, draft = (setup[k] for k in ("model", "workload", "batch", "draft"))
     spec = config["models"][model]
     unified = setup.get("unified_decode_attention", False)
     native_packloop = setup.get("native_packloop_attention", False)
+    calibration = setup.get("packloop_adaptive", {}).get("calibration_identity", {})
+    calibration_matches = ("packloop_adaptive" not in setup if ar_preflight else
+                           native_packloop == bool(calibration.get("native_packloop_sha256")))
     if (setup["matrix_sha256"] != sha256_file(CONFIG) or batch not in config["batch_sizes"]
             or draft not in spec["draft_depths"] or (setup["tokens"], setup["repeats"]) !=
             (config["tokens"], config["repeats"]) or setup["dtype"] != spec["dtype"]
             or unified and native_packloop
             or setup["deterministic"] != (spec["deterministic"] or unified or native_packloop)
-            or native_packloop != bool(setup.get("packloop_adaptive", {}).get("calibration_identity", {})
-                                       .get("native_packloop_sha256"))
+            or not calibration_matches
             or setup["backend"] != "shared_eager_sglang_model_runner"
             or setup["canonical"] != config["canonical"] or setup["historical_references"] != spec["references"]):
         raise ValueError("Timing cell differs from the checked-in matrix")

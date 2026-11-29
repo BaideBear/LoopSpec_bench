@@ -9,14 +9,20 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.common import project_path, read_json, write_json
+from bench.common import digest, project_path, read_json, write_json
 from bench.recurrent.a800_summary import load_cell, require_formal_timing, summarize_cell
+from bench.recurrent.acceptance import KIND, SCHEMA_VERSION, expected_prompt_kv_reuse, matches_prompt_kv_proof, verify_correctness
+from bench.recurrent.benchmark import correctness_methods
+from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG, planned_cells, sha256_file
 
 
 PROFILES = ("native-packloop", "unified-decode", "default")
 CELL_FIELDS = ("workload", "model", "draft", "batch")
 A800 = "NVIDIA A800-SXM4-80GB"
+PREFLIGHT = "shared_a800_ar_preflight"
+STATUSES = ("ok", "incomplete", "mismatch", "timing_ready", "correctness_running", "correctness_failed",
+            "correctness_mismatch", "ar_passed", "ar_running", "ar_failed", "ar_mismatch", "missing")
 
 
 def _key(setup):
@@ -39,31 +45,111 @@ def _load_artifacts(proof_path, timing_path):
     return timing, proof, proof_sha, timing_sha
 
 
-def audit(config, assets, bundles, references, *, profile):
+def _token_match(row, field, same_hash, output_count, expected_count, expected=None):
+    if field not in row:
+        raise ValueError("Missing first token difference evidence")
+    difference = row[field]
+    if difference is None:
+        if not same_hash or output_count != expected_count:
+            raise ValueError("Token hash or count contradicts exact token match")
+        return True
+    index, actual, target = (difference[k] for k in ("index", "actual", "expected"))
+    if (same_hash or type(index) is not int or not 0 <= index < max(output_count, expected_count)
+            or actual == target or (actual is None) != (index >= output_count)
+            or (target is None) != (index >= expected_count)
+            or any(v is not None and (type(v) is not int or v < 0) for v in (actual, target))
+            or (expected is not None and index < expected_count and target != expected[index])):
+        raise ValueError("Invalid first token difference evidence")
+    return False
+
+
+def _verified_checks(report, setup, cases, records):
+    status = report["status"]
+    checked = report["cases"]
+    arms = ("ar", *setup["methods"])
+    if (not cases or len(checked) > len(cases)
+            or (setup["cases_sha256"], setup["case_count"]) != (digest(cases), len(cases))):
+        raise ValueError("Incorrect frozen correctness case coverage")
+    if status in ("running", "failed"):
+        payload = {key: value for key, value in report.items() if key != "checkpoint_sha256"}
+        if (report.get("checkpoint_sha256") != _payload_digest(payload)
+                or report.get("completed_cases") != len(checked)):
+            raise ValueError("Corrupt correctness checkpoint")
+    elif status not in ("ok", "mismatch") or len(checked) != len(cases):
+        raise ValueError("Invalid terminal correctness artifact")
+
+    passed = dict.fromkeys(arms, 0)
+    hf_differences = dict.fromkeys(arms, 0)
+    for case, group in zip(cases[:len(checked)], checked, strict=True):
+        if tuple(group["samples"]) != case or set(group["arms"]) != set(arms) or "active_arm" in group:
+            raise ValueError("Correctness checkpoint has unexpected case membership or arms")
+        ar = group["arms"]["ar"]
+        reused = expected_prompt_kv_reuse(setup, case, records)
+        ar_strict = False
+        for name in arms:
+            result = group["arms"][name]
+            if not matches_prompt_kv_proof(result, reused):
+                raise ValueError("Incorrect prompt KV reuse evidence")
+            hf_exact, ar_exact = True, True
+            for i, (key, row, baseline) in enumerate(zip(case, result["requests"], ar["requests"], strict=True)):
+                prompt, target = records[key]
+                count, out = row["output_tokens"], row["output_sha256"]
+                if ((row["request_id"], row["input_sha256"]) != (f"{key}/{i}", digest(prompt))
+                        or type(count) is not int or not 0 <= count <= setup["tokens"]
+                        or not isinstance(out, str) or len(out) != 64 or any(c not in "0123456789abcdef" for c in out)):
+                    raise ValueError(f"Invalid correctness row for {key}")
+                hf_match = _token_match(row, "first_hf_ar_difference", out == digest(target), count, len(target), target)
+                hf_exact &= hf_match
+                hf_differences[name] += not hf_match
+                ar_exact &= _token_match(row, "first_shared_ar_difference", out == baseline["output_sha256"],
+                                         count, baseline["output_tokens"])
+            full_batch = (result["max_forward_requests"] == setup["batch"] and result["recurrent_forwards"] > 0
+                          and (setup["batch"] == 1 or result["mixed_forwards"] > 0))
+            strict = full_batch and hf_exact and ar_exact and (name == "ar" or ar_strict)
+            for field, expected in (("full_batch", full_batch), ("hf_ar_match", hf_exact),
+                                    ("shared_ar_match", ar_exact), ("strict_match", strict)):
+                if result[field] is not expected:
+                    raise ValueError(f"Inconsistent {field} evidence for {name}")
+            if name == "ar":
+                ar_strict = strict
+            passed[name] += strict
+    if status in ("ok", "mismatch") and (
+        report["passed_cases_by_arm"] != passed or (status == "ok") != all(n == len(cases) for n in passed.values())
+    ):
+        raise ValueError("Terminal correctness status contradicts verified cases")
+    return dict(expected_cases=len(cases), observed_cases=len(checked),
+                passed_cases_by_arm=passed, hf_differing_requests_by_arm=hf_differences)
+
+
+def audit(config, assets, bundles, references, *, profile, checks=()):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
-    for proof_path, timing_path in bundles:
-        timing, proof, proof_sha, timing_sha = _load_artifacts(proof_path, timing_path)
-        setup = require_formal_timing(timing, proof_sha)
+    def locate(setup):
         key = _key(setup)
         if key not in planned or planned[key]["status"] != "missing":
             raise ValueError(f"Unknown or duplicate frozen matrix cell: {key}")
         if _profile(setup) != profile:
             raise ValueError(f"{key}: attention profile differs from {profile}")
         if setup["gpu"] != A800:
-            raise ValueError(f"{key}: timing artifact was not produced on an {A800}")
+            raise ValueError(f"{key}: artifact was not produced on an {A800}")
         workload, model, _, _ = key
         reference = references.get(model) if workload == "independent" else None
-        cases, records = load_cell(config, setup, assets, reference)
-        summary = summarize_cell(
-            timing, proof, proof_sha, cases, records, config["speculative_methods"], config["datasets"],
-        )
         signature = tuple(setup.get(name) for name in (
             "model_manifest_sha256", "backend_manifest_sha256", "dtype", "deterministic", "runtime",
             "ouro_checkpoint_rmsnorm_sha256",
         ))
         if model_signatures.setdefault(model, signature) != signature:
             raise ValueError(f"{key}: model checkpoint, runtime versions, or arithmetic differs across cells")
+        return key, reference
+
+    for proof_path, timing_path in bundles:
+        timing, proof, proof_sha, timing_sha = _load_artifacts(proof_path, timing_path)
+        setup = require_formal_timing(timing, proof_sha)
+        key, reference = locate(setup)
+        cases, records = load_cell(config, setup, assets, reference)
+        summary = summarize_cell(
+            timing, proof, proof_sha, cases, records, config["speculative_methods"], config["datasets"],
+        )
         planned[key].update(
             status=summary["status"], expected_pairs=summary["expected_pairs"],
             observed_pairs=summary["observed_pairs"], strict_pairs=summary["strict_pairs"],
@@ -71,10 +157,35 @@ def audit(config, assets, bundles, references, *, profile):
             correctness=dict(path=str(proof_path), sha256=proof_sha),
             timing=dict(path=str(timing_path), sha256=timing_sha),
         )
+    for path in checks:
+        payload = path.read_bytes()
+        proof = json.loads(payload)
+        setup = proof["setup"]
+        ar_only = proof["kind"] == PREFLIGHT
+        methods = correctness_methods(config["speculative_methods"])
+        if (proof["kind"] not in (PREFLIGHT, KIND) or proof["schema_version"] != SCHEMA_VERSION
+                or setup["mode"] != ("ar_preflight" if ar_only else "correctness_only")
+                or setup["repeats"] != 1 or setup["shared_ar_runs_per_case"] != 1
+                or setup["hf_reference_role"] != "independent_token_reference"
+                or setup["comparison"] != config["comparison"]
+                or setup["methods"] != ([] if ar_only else methods)
+                or ar_only and setup["planned_methods"] != methods):
+            raise ValueError("Expected frozen AR or full-method correctness evidence")
+        key, reference = locate(setup)
+        cases, records = load_cell(config, dict(setup, repeats=config["repeats"]), assets, reference,
+                                   ar_preflight=ar_only)
+        coverage = _verified_checks(proof, setup, cases, records)
+        if proof["status"] == "ok" and not ar_only:
+            verify_correctness(proof, setup, cases, records)
+        prefix = "ar" if ar_only else "correctness"
+        status = ("ar_passed" if ar_only else "timing_ready") if proof["status"] == "ok" else f"{prefix}_{proof['status']}"
+        planned[key].update(status=status, gpu_uuid=setup["gpu_uuid"], commit=setup["git_commit"],
+                            evidence=dict(kind=proof["kind"], path=str(path), sha256=sha256(payload).hexdigest()),
+                            **coverage)
     counts = Counter(cell["status"] for cell in planned.values())
-    return dict(schema_version=1, kind="shared_a800_matrix_coverage", matrix_sha256=sha256_file(CONFIG),
+    return dict(schema_version=2, kind="shared_a800_matrix_coverage", matrix_sha256=sha256_file(CONFIG),
                 attention_profile=profile, status="ok" if counts["ok"] == len(planned) else "incomplete",
-                counts={state: counts[state] for state in ("ok", "incomplete", "mismatch", "missing")},
+                counts={state: counts[state] for state in STATUSES},
                 cells=list(planned.values()))
 
 
@@ -83,6 +194,8 @@ def main():
     parser.add_argument("--assets", required=True, type=Path)
     parser.add_argument("--profile", required=True, choices=PROFILES)
     parser.add_argument("--cell", action="append", nargs=2, metavar=("CORRECTNESS", "TIMING"), default=[])
+    parser.add_argument("--check", action="append", type=Path, default=[],
+                        help="AR preflight or correctness artifact for a cell without a timing bundle")
     parser.add_argument("--reference", action="append", nargs=2, metavar=("MODEL", "HF_JSONL"), default=[])
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
@@ -94,7 +207,8 @@ def main():
         parser.error("Use at most one independent reference per configured model")
     bundles = [(Path(proof).resolve(), Path(timing).resolve()) for proof, timing in args.cell]
     try:
-        report = audit(config, args.assets, bundles, reference_paths, profile=args.profile)
+        report = audit(config, args.assets, bundles, reference_paths, profile=args.profile,
+                       checks=[path.resolve() for path in args.check])
     except (KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"Matrix audit rejected an artifact: {error}\n")
     write_json(args.output, report)

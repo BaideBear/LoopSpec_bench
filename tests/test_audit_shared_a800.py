@@ -6,7 +6,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from bench.common import ROOT, read_json
+from bench.common import ROOT, digest, read_json
+from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG
 from scripts.audit_shared_a800 import A800, audit
 import test_recurrent_a800_summary as summary_tests
@@ -44,9 +45,9 @@ class A800MatrixAuditTests(TestCase):
         timing_path.write_text(json.dumps(timing))
         return proof_path, timing_path
 
-    def run_audit(self, *bundles, references=None, profile="native-packloop"):
+    def run_audit(self, *bundles, references=None, profile="native-packloop", checks=()):
         with patch("scripts.audit_shared_a800.load_cell", return_value=(self.cases, self.records)) as load:
-            report = audit(self.config, ROOT, bundles, references or {}, profile=profile)
+            report = audit(self.config, ROOT, bundles, references or {}, profile=profile, checks=checks)
         return report, load
 
     def test_empty_matrix_reports_all_84_missing(self):
@@ -59,7 +60,7 @@ class A800MatrixAuditTests(TestCase):
         partial = self.bundle("partial", workload="independent", complete=False)
         reference = self.root / "expanded.jsonl"
         report, load = self.run_audit(full, partial, references={"ouro-1.4b": reference})
-        self.assertEqual(report["counts"], {"ok": 1, "incomplete": 1, "mismatch": 0, "missing": 82})
+        self.assertEqual({k: v for k, v in report["counts"].items() if v}, {"ok": 1, "incomplete": 1, "missing": 82})
         self.assertEqual([call.args[-1] for call in load.call_args_list], [None, reference])
         complete, pending = [cell for cell in report["cells"] if cell["status"] != "missing"]
         self.assertEqual((complete["strict_pairs"], pending["strict_pairs"]), (9, 3))
@@ -83,3 +84,56 @@ class A800MatrixAuditTests(TestCase):
         partial = self.bundle("partial", workload="independent")
         with self.assertRaisesRegex(ValueError, "exact correctness artifact"):
             self.run_audit((full[0], partial[1]))
+
+    def preflight(self, name="ar", *, running=False):
+        proof = read_json(self.bundle(name, workload="independent")[0])
+        proof["kind"] = "shared_a800_ar_preflight"
+        proof["setup"].update(mode="ar_preflight", planned_methods=["wavefront"], methods=[])
+        for group in proof["cases"]:
+            group["arms"].pop("wavefront")
+        arm = proof["cases"][0]["arms"]["ar"]
+        arm.update(hf_ar_match=False, strict_match=False)
+        arm["requests"][0].update(output_sha256=digest((0, 9, 2)),
+                                  first_hf_ar_difference={"index": 1, "actual": 9, "expected": 1})
+        proof.update(status="mismatch", passed_cases_by_arm={"ar": 2})
+        if running:
+            proof.update(status="running", completed_cases=1, cases=proof["cases"][:1])
+            del proof["passed_cases_by_arm"]
+            proof["checkpoint_sha256"] = _payload_digest(proof)
+        path = self.root / f"{name}-preflight.json"
+        path.write_text(json.dumps(proof))
+        return path
+
+    def test_reports_standalone_ready_cell_and_terminal_ar_mismatch(self):
+        good = self.bundle("ready")[0]
+        bad = self.preflight()
+        report, load = self.run_audit(checks=(good, bad), references={"ouro-1.4b": self.root / "ref.jsonl"})
+        self.assertEqual(report["counts"]["ar_mismatch"], 1)
+        self.assertEqual(report["counts"]["timing_ready"], 1)
+        self.assertEqual(report["counts"]["missing"], 82)
+        self.assertEqual([call.kwargs["ar_preflight"] for call in load.call_args_list], [False, True])
+        row, = (c for c in report["cells"] if c["status"] == "ar_mismatch")
+        self.assertEqual(row["passed_cases_by_arm"], {"ar": 2})
+        self.assertEqual(row["hf_differing_requests_by_arm"], {"ar": 1})
+
+    def test_running_checkpoint_cannot_be_relabelled_into_terminal_evidence(self):
+        path = self.preflight(running=True)
+        report, _ = self.run_audit(checks=(path,))
+        self.assertEqual(report["counts"]["ar_running"], 1)
+        captured = read_json(path)
+        captured["cases"][0]["arms"]["ar"]["hf_ar_match"] = True
+        path.write_text(json.dumps(captured))
+        with self.assertRaisesRegex(ValueError, "Corrupt correctness checkpoint"):
+            self.run_audit(checks=(path,))
+        captured["status"] = "mismatch"
+        path.write_text(json.dumps(captured))
+        with self.assertRaisesRegex(ValueError, "Invalid terminal"):
+            self.run_audit(checks=(path,))
+
+    def test_rejects_altered_token_evidence_even_with_unmodified_terminal_status(self):
+        path = self.preflight()
+        captured = read_json(path)
+        captured["cases"][0]["arms"]["ar"]["requests"][0]["first_hf_ar_difference"]["expected"] = 8
+        path.write_text(json.dumps(captured))
+        with self.assertRaisesRegex(ValueError, "Invalid first token difference"):
+            self.run_audit(checks=(path,))
