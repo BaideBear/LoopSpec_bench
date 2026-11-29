@@ -37,12 +37,16 @@ class TargetLogitAudit:
         self.tokens.update(zip(slots, tokens, strict=True))
 
     def record(self, request_ids, paths, logits):
+        self.record_prefixes(request_ids, ([self.tokens[slot] for slot in path] for path in paths), logits)
+
+    def record_prefixes(self, request_ids, prefixes, logits):
         best = logits.argmax(dim=-1).tolist()
         ids = logits.float().argsort(descending=True, stable=True)[:, :4]
         candidates = ids.tolist()
         values = logits.gather(1, ids).float().tolist()
-        for request, path, token, top_ids, top_values in zip(request_ids, paths, best, candidates, values, strict=True):
-            prefix = [self.tokens[slot] for slot in path]
+        for request, prefix, token, top_ids, top_values in zip(
+            request_ids, prefixes, best, candidates, values, strict=True,
+        ):
             self.events.append(dict(request_id=request, prefix_tokens=len(prefix), prefix_sha256=digest(prefix),
                                     argmax=token, top=list(zip(top_ids, top_values, strict=True))))
 

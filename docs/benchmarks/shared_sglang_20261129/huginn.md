@@ -50,3 +50,21 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 "$assets/.venvs/loopspec/bin/python" \
 - `huginn_b4_run0.json`: `c0f57572ec01572f9b92fbf7b1de921c340914cb4d8bbe4812f7056037f81435`
 - `huginn_b4_audit1.json`: `a20aca18234c126ddec6e800511e3c2377b5afac3e721d2e2c6645aef8be28bf`
 - `huginn_b4_deterministic1.json`（`--cases 1 --deterministic`）: `1228a9affeecfaa710e8b893932623427497f3c40bac2de048d05060b1ac2ca1`
+
+### 共享 AR 与独立 HF AR
+
+使用相同物理 GPU 和冻结输入，先在历史 HF 环境重跑，再在共享引擎对照。`--tokens 21` 仅覆盖 `gsm8k:0` 已知的首次分歧窗口；改用 `--batch 1` 和另一输出文件可检查该差异是否需要组批才出现。
+
+```bash
+assets=/data0/bjh/LoopSpec_bench
+export CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+hf=results/huginn_ar_probe/gsm8k_0_hf_b1.json
+"$assets/.venvs/wfd/bin/python" -m bench.recurrent.huginn_ar_probe \
+  --assets "$assets" --sample gsm8k:0 --backend hf --tokens 21 --output "$hf"
+"$assets/.venvs/loopspec/bin/python" -m bench.recurrent.huginn_ar_probe \
+  --assets "$assets" --sample gsm8k:0 --backend sglang --batch 4 --deterministic --tokens 21 \
+  --compare-hf "$hf" --output results/huginn_ar_probe/gsm8k_0_shared_b4.json
+```
+
+探针先校验 HF 重跑与历史参考一致，再按实际前缀逐个比较 argmax。在首次分歧处保留双方的前四候选和 logits。分歧后两边的输入已不同，不再直接比较；本工具不给出性能数字，也不以相近 logits 替代严格 token 一致。

@@ -198,7 +198,7 @@ class ReferenceRuntime:
         else:
             self.model.model.total_ut_steps = 4
 
-    def generate(self, ids, baseline=False, budget=None):
+    def generate(self, ids, baseline=False, budget=None, *, on_logits=None):
         import torch
         from transformers import DynamicCache
         inputs = torch.tensor([ids], device="cuda")
@@ -215,6 +215,8 @@ class ReferenceRuntime:
                     cache_position=torch.arange(position, position + length, device="cuda"),
                     input_states=self.initial_bank[:, position:position + length].clone())
                 token = result.logits[:, -1].argmax(-1)
+                if on_logits is not None:
+                    on_logits(result.logits[:, -1])
                 tokens.append(int(token))
                 inputs = token.reshape(1, 1)
                 position += length
@@ -227,6 +229,8 @@ class ReferenceRuntime:
             result = self.model(input_ids=inputs, past_key_values=cache, use_cache=True,
                                 exit_at_step=3, logits_to_keep=1)
             token = result.logits[:, -1].argmax(-1)
+            if on_logits is not None:
+                on_logits(result.logits[:, -1])
             tokens.append(int(token))
             inputs = token.reshape(1, 1)
             cache = result.past_key_values
