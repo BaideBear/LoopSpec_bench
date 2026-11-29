@@ -53,4 +53,6 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=fa
 
 正式计时把 `--correctness-only` 换为 `--verified-correctness "$verified_result"`，其余设置保持不变，另选输出文件。入口核对所有样本与方法、实际完整 `B`、每条 token 哈希、代码和 GPU 身份、校准和调度参数；部分通过不能替代整个档位。PackLoop 正式配对使用 packed，split 仅作正确性对照。PackLoop 阈值随校准固定并记录，调参不得使用正式测评结果；这不等同于复现论文的 `w_n`。测速会重新验证每对输出，保存原始延迟与输出哈希，不生成逐对或通过子集的严格倍率；完整档位才能用于后续聚合。
 
+单个档位可用 `python -m bench.recurrent.a800_summary --assets "$assets" --correctness "$verified_result" --timing "$timing" --output "$summary"` 在 CPU 上汇总。独立扩样另传计时用的 `--reference`。汇总重新核对冻结参考、资格文件和所有重复；缺失配对或 token 不一致时，只报告覆盖数，不给任何该档位的性能数字。完整档位按方法和数据集输出 TTFT、TPOT、峰值显存、整批输出吞吐、decode 吞吐及相对共享 AR 的两种倍率。时间先按请求组取重复中位数；倍率为同一组集的 AR 总时间除以方法总时间。区间按请求组配对重抽样 1000 次，单组不估区间；少数组的区间不宜外推。
+
 独立诊断用 `--methods loopcache2 loopcache3`；默认 `--loopcache-cyclic-profile matrix` 采用本矩阵的草稿档位，`upstream-tuned` 采用原实现选定的模型参数。输出明确标记 `fixed_active_compaction`，不能直接当作原生固定形状 Graph 的速度。PackLoop 独立诊断用 `--methods packloop_adaptive_packed packloop_adaptive_split --packloop-calibration "$calibration" --packloop-narrow-at 4`。两种布局按自身轮时作 EOQ 决策，配对结果记录校准和准入轨迹；诊断阈值不是论文 `w_n` 的校准结果。
