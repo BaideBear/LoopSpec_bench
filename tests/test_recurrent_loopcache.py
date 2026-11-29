@@ -23,7 +23,7 @@ def decision(token, position, age, depth):
     return candidate, (0.065 if position % 2 else 0.3)
 
 
-def load_dynamic_decoder():
+def load_pinned_decoder(module, symbol, *, shared_prefix=None):
     package = ModuleType("_pinned_loopcache_batching")
     package.__path__ = [str(NATIVE)]
     attention = ModuleType(package.__name__ + ".attention")
@@ -33,9 +33,18 @@ def load_dynamic_decoder():
         raise AssertionError("Unexpected tensor-backend call in the scheduler control")
 
     attention.indexed_batch_attention = attention.periodic_attention = routing.RoutedKV = unexpected
+    modules = [package, attention, routing]
+    if shared_prefix is not None:
+        prefix = ModuleType(package.__name__ + ".shared_prefix")
+        prefix.shared_prefix_batch = shared_prefix
+        modules = [package, attention, prefix]
     with (patch.object(sys, "dont_write_bytecode", True),
-          patch.dict(sys.modules, {m.__name__: m for m in (package, attention, routing)})):
-        return import_module(package.__name__ + ".dynamic").DynamicDecoder
+          patch.dict(sys.modules, {m.__name__: m for m in modules})):
+        return getattr(import_module(package.__name__ + "." + module), symbol)
+
+
+def load_dynamic_decoder():
+    return load_pinned_decoder("dynamic", "DynamicDecoder")
 
 
 @skipUnless(torch is not None and (NATIVE / "dynamic.py").is_file(),
