@@ -50,8 +50,20 @@ math500:4 的第 9 个 token：AR 对 token 1742 与 56690 都给出 13.6875，a
 
 - [组批入口](../third_party/loopcache/loopcache/batching/__init__.py#L82) 对 M2/M3 用 `CyclicDecoder`，而[单请求入口](../third_party/loopcache/loopcache/runtime.py#L92) 用 `CyclicDeviceEngine`；两者调用同一份[配置解析](../third_party/loopcache/loopcache/config.py#L87)，Huginn 默认 `readout_interval=4`。统一 A800 档位覆盖 `draft_depth` 时跟现有 native driver 一样显式覆盖，并把实际策略和读出间隔记入元数据。论文 §5.3 的 margin `0.125`、两层拆分、gap `1` 作为另一个 profile，不冒充原生 tuned 默认。
 - M2 的 oracle 要对比每个 phase 的 `trusted_active`、`merged`、`spec_depth`、缓存写权限、前缀末端和临时尾部可见性。组批实现中只有 trusted 分支写周期 KV；[Huginn coda](../third_party/loopcache/loopcache/batching/decoder.py#L223) 在读出 tick 可以临时使用候选 K/V，但只有最终 phase 的 trusted 行写持久 coda，不能复用 M1 的写入语义。最终提交只来自连续的 trusted 验证前缀，按首次失配、EOS 和预算截断。
-- M3 仅为选中的**物理循环块层**补充读路由，而不是拆分前几个循环。对照 [RoutedKV](../third_party/loopcache/loopcache/batching/routing.py)：检查深度差门槛、临时尾部 fallback、逐位置标签及拒绝后失效。共享桥目前一次 core 调用只能传一套 `kv_path`，所以需支持分层路径，不能把 M1 重命名为 M2/M3。正式注册前，至少覆盖一组异长请求跨完整周期，发生替换、分支合并和槽位复用，并与上游逐 phase 对照，再过 `shared_ar` 和独立 HF AR。
+- M3 仅为选中的**物理循环块层**补充读路由，而不是拆分前几个循环。对照 [RoutedKV](../third_party/loopcache/loopcache/batching/routing.py)：检查深度差门槛、临时尾部 fallback、逐位置标签及拒绝后失效。普通 `kv_path` 无法表达分层路由，不能把 M1 重命名为 M2/M3。正式注册前，至少覆盖一组异长请求跨完整周期，发生替换、分支合并和槽位复用，并与上游逐 phase 对照，再过 `shared_ar` 和独立 HF AR。
 
 [周期调度与路由](../bench/recurrent/loopcache_cyclic.py) 已实现上述双分支状态机。一个位置可同时有 trusted 和 spec 两行；两行独立保存进度和读出，只有最终 phase 的 trusted 结果能提交。M2 按周期选持久前缀、临时草稿尾部不写持久 KV；M3 在指定物理层按距离切换前缀，私有尾部用节点身份和循环深度区分，不能被同位置替换节点继承。组内的公共前缀只描述一次，短尾部掩码保留每行差异。
 
-[CPU 差分](../tests/test_recurrent_loopcache_cyclic.py) 对照锁定的上游组批代码：三条异长请求、七个调度配置逐 phase 比较 active 行、深度、掩码、候选替换、连续提交和 EOS；M3 调用原 `RoutedKV` 对照私有和 fallback 尾部在失效前后的读集合。测试使用人工 logits 或 KV 值，**不是**实际 SGLang 前向。当前尚未把这组布局降到 SGLang 物理槽与注意力内核，也未向正式矩阵注册 M2/M3。GPU 验收必须再测真实 checkpoint 的同前缀 logits、共享 AR 与独立 HF AR，并用 profiler 验证长前缀读量。
+[CPU 差分](../tests/test_recurrent_loopcache_cyclic.py) 对照锁定的上游组批代码：三条异长请求、七个调度配置逐 phase 比较 active 行、深度、掩码、候选替换、连续提交和 EOS；M3 调用原 `RoutedKV` 对照私有和 fallback 尾部在失效前后的读集合。测试使用人工 logits 或 KV 值，**不是**实际 SGLang 前向。
+
+### 共享 SGLang 诊断路径
+
+[固定批执行器](../bench/recurrent/sglang_loopcache.py) 现已把 M2/M3 的异长请求放入同一次 core 调用。它复用 LoopSpec 的模型角色和 SGLang KV 池，针对循环分支使用[分层索引路由](../bench/recurrent/sglang_cyclic.py)：相同路由的物理层共享元数据，同层先写再读，共享前缀索引只传一次，短尾掩码在设备上扩为原生 Triton 接口需要的全掩码。Huginn 的新节点只跑一次 prelude；只有最终可信 coda 的 KV 可随 token 提交。M3 的私有槽由节点身份和循环深度区分，释放旧节点后，不读取其残留数据。
+
+[新增测试](../tests/test_recurrent_sglang_cyclic.py) 在 CPU 上对照逐 query 稠密注意力，并通过模拟模型验证两条异长请求的输出、分层路由、槽位复用和回收。复验时，在两个独立进程分别设置 `RECURRENT_CYCLIC_OURO` 或 `RECURRENT_CYCLIC_HUGINN` 指向 checkpoint，再运行 `python -m unittest discover -s tests -p test_recurrent_sglang_cyclic.py -v`；Huginn 可用 `RECURRENT_HUGINN_BACKEND_REPO` 指定已准备的 LoopSpec 后端。
+
+2026-11-30，A800 GPU 4（`GPU-deacbfb9-4b41-7164-082e-5cf5961071d8`）：Ouro-1.4B FP16 的 4 个循环通过与原生 decode 的 logits 对照（`rtol=0.008, atol=0.12`，argmax 一致）；Ouro 和 Huginn-3.5B BF16 的两条异长请求均通过宽度 1、M2 和 M3 的同后端 AR 逐 token 对照。
+
+Huginn 最初把可信和草稿 query 都送入 grouped `EXTEND`，M3 一条请求第 7 个输出选了 `123`。同前缀 AR 的 `40/123` 两项都是 `13.5625`，Grouped M3 为 `13.5625/13.625`，相差一个 BF16 刻度。确定性模式现在让可信 core 与最终可信 coda 采用原生 `DECODE`，草稿 query 仍用 grouped `EXTEND`；两组共用同一次模型角色前向并先写齐各层 KV，不重复计算 query。复跑恢复了该位置的并列和 AR 的 token。保留原始记录于 `/root/gs/LoopSpec_bench_cyclic.KsycugRa/repo/results/cyclic_smoke/`：`huginn_probe_gpu4.log`、`huginn_native_partition_gpu4.log`、`ouro_partition_gpu4.log`。
+
+这些是冒烟结果，不代表独立 HF AR 或全矩阵已通过。该诊断允许已完成请求退出后续批，与原生 LoopCache 固定形状的 CUDA Graph 不同；两者的耗时不可直接比较。GPU 仍需覆盖拒绝后的真实槽位复用、长上下文和大批。设备全掩码大小随前缀和 query 数增加，索引压缩不等于 HBM 读量下降。M2/M3 未向正式矩阵注册。

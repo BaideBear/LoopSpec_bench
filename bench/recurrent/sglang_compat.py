@@ -69,6 +69,7 @@ class SGLangRecurrentDecode:
             raise ValueError("Mapping rows must be a nonempty, unique, in-bounds worker lease")
         self.row_ids = torch.tensor(rows, dtype=torch.int64, device=self.mapping.device)
         self.kv_capacity = runner.token_to_kv_pool_allocator.size
+        self.cyclic_native_verifier = getattr(runner.server_args, "enable_deterministic_inference", False)
 
     def _stage(self, rows):
         if not 0 < len(rows) <= self.row_ids.numel():
@@ -131,6 +132,55 @@ class SGLangRecurrentDecode:
         batch.hidden_states = hidden
         batch.injected = injected
         return self.runner.forward(batch).logits_output
+
+    @torch.inference_mode()
+    def cyclic_role(self, role, tokens, positions, layers, hidden=None, injected=None, *, native_rows=()):
+        """Run native model modules with physical-layer-specific cyclic attention."""
+        from sglang.srt.layers.attention.triton_ops.extend_attention import extend_attention_fwd_unified
+        from sglang.srt.model_executor.forward_context import ForwardContext, forward_context
+
+        from .sglang_cyclic import CyclicTritonAttention, stage_indexed_layer
+
+        model = self.runner.model
+        if (role not in ("pre", "recurrent", "post")
+                or set(layers) != {layer.layer_id for layer in model.attention_layers[role]}
+                or any(len(plan.writes) != len(tokens) for plan in layers.values())
+                or any(not 0 <= pos < self.mapping.shape[1] for pos in positions)
+                or (role != "pre") != (hidden is not None)
+                or any(t.ndim != 2 or len(t) != len(tokens) or t.device != self.mapping.device
+                       for t in (hidden, injected) if t is not None)):
+            raise ValueError("Cyclic role metadata must match the active model role and rows")
+        batch = self.post_only(tokens, positions)
+        batch.recurrent_role, batch.hidden_states, batch.injected = role, hidden, injected
+        default = self.runner.attn_backend
+        staged = {}
+        by_plan = {}
+        native = None
+        if native_rows:
+            rows = dict(native_rows)
+            ids = sorted(rows)
+            if not layers or len(rows) != len(native_rows) or min(ids) < 0 or max(ids) >= len(tokens):
+                raise ValueError("Invalid native cyclic verifier rows")
+            plans = {id(plan): plan for plan in layers.values()}
+            paths_by_plan = [plan.paths(rows.keys()) for plan in plans.values()]
+            paths = paths_by_plan[0]
+            if paths.keys() != rows.keys() or any(path != paths for path in paths_by_plan):
+                raise ValueError("Trusted paths must be identical across physical layers")
+            exact = self._stage([DecodeRow(rows[i], tokens[i], positions[i], paths[i]) for i in ids])
+            default.init_forward_metadata(exact)
+            native = default, exact, torch.tensor(ids, dtype=torch.long, device=self.mapping.device)
+        selected = frozenset(i for i, _ in native_rows)
+        for layer_id, plan in layers.items():
+            # Reuse the metadata across layers sharing the same route object.
+            if id(plan) not in by_plan:
+                by_plan[id(plan)] = stage_indexed_layer(plan, self.mapping.device, self.kv_capacity, native_rows=selected)
+            staged[layer_id] = by_plan[id(plan)]
+        backend = CyclicTritonAttention(default.token_to_kv_pool, default.req_to_token_pool,
+                                      staged, extend_attention_fwd_unified, native=native)
+        # ModelRunner.forward would replace the context and initialize ordinary
+        # decode metadata. The native modules need neither for these indexed calls.
+        with forward_context(ForwardContext(attn_backend=backend)):
+            return model(batch.input_ids, batch.positions, batch)
 
     def full_prompt(self, prompts, write_paths):
         """Pack an eager EXTEND with empty prefixes, one row per prompt."""
