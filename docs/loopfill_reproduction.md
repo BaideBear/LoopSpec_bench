@@ -65,6 +65,20 @@ while not stopped:
 
 先对齐 `γ` 和每输出 token 的计算行数，再比较 GPU 执行和 CPU 查找：如果 `γ` 已接近而时间加速仍低，优先核对图重放、投影、KV 映射和后缀开销；如果 `γ` 本身低，先排查 N、浅层提议、requery、历史生命周期和输入分布，不靠更慢的 AR 分母抬倍率。对 `N` 的选择分开做低并发解码和高并发吞吐验证，最终设置用独立开发轨迹固定。
 
+### SpecBench 输入准备
+
+`scripts/freeze_specbench_inputs.py` 校验上游题集的字节摘要和 480 个问题的覆盖率，以固定顺序用三套 checkpoint 原生聊天模板编码首轮用户消息：
+
+```bash
+python scripts/freeze_specbench_inputs.py \
+  --source "$specbench_question_jsonl" --model-root "$assets/models" \
+  --output results/specbench_first_turn/cohort.json
+```
+
+输出包含源版本、模型与模板摘要、逐请求 token 和整个有序请求集摘要。A800 上冻结结果 `6d6e757726315540c057cbe90075d8e914b91b89c3c3ab92de104e455e4bca58` 中，Ouro-1.4B/2.6B 输入长度是 29–1588，Huginn-3.5B 是 20–1577。这是首轮固定输入，可用于同一请求流的工程对照。论文含多轮对话；上游 80 个两轮问题的后续 prompt 要在其第一轮生成完成后按模板构造，不能把这个首轮产物当作论文吞吐追踪。论文是否复用前一轮 KV 在此处不作假设。
+
+`SpecBenchTurns` 校验原始题集顺序、首轮文本摘要和 checkpoint 模板，再用每一臂实际生成的第一轮回答构造后续请求。`Runtime.run(..., continuous=True, on_followup=...)` 在第一轮关闭 KV 后释放后续轮；新请求优先使用空位，其 prefill 仍受同一分块预算限制。第二轮采用独立请求 ID 与位置采样流。这个实现会重新预填对话上下文，不复用第一轮 KV；输入超出上下文时显式失败，不截断。它是共享运行时的工程协议，尚未跑完 GPU 端的 560 轮对话与吞吐验证。
+
 ## 采样与来源诊断入口
 
 [目标采样](../bench/recurrent/sampling.py) 已用于 Ouro、SGLang Ouro 和 SGLang Huginn 的 prefill 与全深度读出。共享 AR 和 LoopFill 以 `sha256-position-u24-inverse-cdf-fp32-v1` 复用 `(seed, 稳定请求 ID, 输出位置)` 的均匀值。prefill 使用位置 `0`；decode 读出预测位置是 `lane.position + 1 - len(prompt)`。每个候选分支使用自己的全词表 CDF；浅层概率不消耗随机数。CPU 对照覆盖 CDF 边界、越过浅层 top-k 的真实输出、EOS 前的连续提交、拒绝与批次重排；小型 Ouro 张量模型另与不共享 KV 与采样实现的密集 AR 比较。

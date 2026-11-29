@@ -166,10 +166,15 @@ class Runtime:
     def run(
         self, requests: list[Request], make_policy: Callable[[Request], Policy],
         *, continuous: bool = False, on_complete: Callable[[Request, RequestResult], None] | None = None,
+        on_followup: Callable[[Request, RequestResult], Request | None] | None = None,
         batch_policy: BatchPolicy | None = None, prefill_chunk_tokens: int | None = None,
     ) -> RunResult:
-        if len({r.request_id for r in requests}) != len(requests):
+        """Queue completion-dependent turns ahead of unopened conversations."""
+        seen_ids = {r.request_id for r in requests}
+        if len(seen_ids) != len(requests):
             raise ValueError("duplicate request ID")
+        if on_followup is not None and not continuous:
+            raise ValueError("Completion-dependent turns require continuous scheduling")
         if not continuous and (len(requests) > self.max_active or any(r.arrival_tick for r in requests)):
             raise ValueError("a fixed batch must fit max_active and arrive at tick zero")
         chunk_prefill = None
@@ -178,6 +183,7 @@ class Runtime:
             if type(prefill_chunk_tokens) is not int or prefill_chunk_tokens < 1 or chunk_prefill is None:
                 raise ValueError("Chunked prefill needs a positive token budget and a compatible executor")
         pending = deque(sorted(requests, key=lambda r: r.arrival_tick))
+        followups: deque[Request] = deque()
         active: deque[_Active] = deque()
         prefilling: deque[tuple[Policy, Prefill, int]] = deque()
         opened: set[str] = set()
@@ -198,10 +204,19 @@ class Runtime:
                 opened.remove(r.request_id)
             if on_complete is not None:
                 on_complete(r, result)
+            if on_followup is not None:
+                later = on_followup(r, result)
+                if later is not None:
+                    if (not isinstance(later, Request) or later.request_id in seen_ids
+                            or later.arrival_tick or not later.max_new_tokens):
+                        raise ValueError("A follow-up needs a new ID, positive token budget and immediate arrival")
+                    seen_ids.add(later.request_id)
+                    arrived[later.request_id] = now
+                    followups.append(later)
 
         try:
-            while pending or active or prefilling:
-                if not active and not prefilling and pending:
+            while pending or followups or active or prefilling:
+                if not active and not prefilling and not followups and pending:
                     tick = max(tick, pending[0].arrival_tick)
                 for r in pending:
                     if r.arrival_tick > tick:
@@ -210,10 +225,13 @@ class Runtime:
                         arrived[r.request_id] = self.clock()
 
                 admitted = []
-                while pending and len(active) + len(admitted) + len(prefilling) < self.max_active:
-                    if pending[0].arrival_tick > tick:
-                        break
-                    r = pending.popleft()
+                while (pending or followups) and len(active) + len(admitted) + len(prefilling) < self.max_active:
+                    if followups:
+                        r = followups.popleft()
+                    else:
+                        if pending[0].arrival_tick > tick:
+                            break
+                        r = pending.popleft()
                     if not r.max_new_tokens:
                         finish(r, "length")
                         continue

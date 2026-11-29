@@ -93,6 +93,49 @@ class RuntimeTests(TestCase):
         self.assertIsNone(actual.requests["zero"].ttft_seconds)
         self.assertGreater(actual.mixed_forwards, 2)
 
+    def test_followup_uses_actual_completion_and_priority_with_chunked_prefill(self):
+        class ChunkOracle(OracleExecutor):
+            def prefill_chunks(self, chunks):
+                assert sum(c.stop - c.start for c in chunks) <= 2
+                return self.prefill(tuple(c.prefill for c in chunks if c.final))
+
+        executor = ChunkOracle()
+        runtime = Runtime(executor, 2, 2)
+        first = Request("question/0", (1,), 1)
+        requests = [first, Request("long", (7,), 6), Request("waiting", (11,), 1)]
+        continuations = []
+
+        def followup(request, result):
+            if request == first:
+                self.assertNotIn(first.request_id, executor.prompts)
+                continuations.append(Request("question/1", (1, *result.tokens, 9), 2))
+                return continuations[-1]
+            return None
+
+        result = runtime.run(requests, lambda r: GreedyPipeline(r, 2), continuous=True,
+                             on_followup=followup, prefill_chunk_tokens=2)
+        second, = continuations
+        self.assertEqual(second.prompt[1:2], result.requests[first.request_id].tokens)
+        self.assertEqual([rid for batch in executor.admissions for rid in batch],
+                         ["question/0", "long", "question/1", "waiting"])
+        self.assertGreater(result.interleaved_prefill_steps, 0)
+        expected = Runtime(OracleExecutor(), 1, 1).run([second], lambda r: GreedyPipeline(r, 2))
+        self.assertEqual(result.requests[second.request_id].tokens, expected.requests[second.request_id].tokens)
+        self.assertFalse(executor.nodes or executor.prompts)
+
+    def test_followup_cannot_reuse_any_request_id_or_run_in_fixed_batch(self):
+        first = Request("first", (1,), 1)
+        duplicate = Request("second", (2,), 1)
+        executor = OracleExecutor()
+        runtime = Runtime(executor, 2, 2)
+        policy = lambda r: GreedyPipeline(r, 2)
+        callback = lambda r, result: duplicate
+        with self.assertRaisesRegex(ValueError, "continuous scheduling"):
+            runtime.run([first], policy, on_followup=callback)
+        with self.assertRaisesRegex(ValueError, "new ID"):
+            runtime.run([first, duplicate], policy, continuous=True, on_followup=callback)
+        self.assertFalse(executor.nodes or executor.prompts)
+
     def test_chunked_prefill_interleaves_without_admitting_unready_requests(self):
         class ChunkOracle(OracleExecutor):
             def __init__(self):
