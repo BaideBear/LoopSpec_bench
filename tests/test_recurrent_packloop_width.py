@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
 
-from bench.common import ROOT, read_json, write_json
+from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent import packloop_width as width
 from bench.recurrent.matrix import CONFIG, DATASET_FILES, sha256_file
 
@@ -47,6 +47,8 @@ class PackLoopWidthTests(TestCase):
             width.verify_width_artifact(report, identity, 8, config)
         with self.assertRaisesRegex(ValueError, "does not match the held-out"):
             width.verify_width_artifact(dict(report, narrow_at=2), identity, 4, config)
+        with self.assertRaisesRegex(ValueError, "Expected a complete held-out"):
+            width.verify_width_artifact(dict(report, status="mismatch"), identity, 4, config)
 
     def test_development_prompts_use_the_same_disjoint_heldout_suffix_at_both_contexts(self):
         with TemporaryDirectory(dir=ROOT) as temp:
@@ -84,3 +86,30 @@ class PackLoopWidthTests(TestCase):
         rows = width.run_sweep(None, prompts, [1], {}, 3, lambda: None, run)
         self.assertEqual(calls, [0, 3, 8, 3, 8, 8, 3, 3, 8] * 2)
         self.assertEqual(width.select_cutoff([1], width.CONTEXTS, 3, rows), 1)
+
+    def test_divergence_identifies_request_and_does_not_count_the_failed_pair(self):
+        prompts = {context: [("one", (1,) * context)] for context in width.CONTEXTS}
+        for failure_run, repeat in ((1, None), (3, 0), (5, 1)):
+            with self.subTest(repeat=repeat):
+                calls = 0
+
+                def run(_, requests, arm, draft, *, packloop, trace_admissions):
+                    nonlocal calls
+                    tokens = [2] * width.BUDGET
+                    if calls == failure_run:
+                        tokens[11] = 3
+                    calls += 1
+                    return SimpleNamespace(max_forward_requests=1, elapsed_seconds=1,
+                                           requests={"one": SimpleNamespace(tokens=tuple(tokens))}), {}
+
+                with self.assertRaises(width.WidthSweepMismatch) as failure:
+                    width.run_sweep(None, prompts, [1], {}, 3, lambda: None, run)
+                error = failure.exception
+                expected_width = 8 if repeat == 1 else 3
+                self.assertEqual(error.failure, dict(
+                    batch=1, context=256, width=expected_width, repeat=repeat, layout="packed",
+                    mismatches=[dict(request_id="one", input_sha256=digest(prompts[256][0][1]),
+                                     index=11, shared_ar=2, packloop=3)],
+                ))
+                self.assertEqual(calls, failure_run + 1)
+                self.assertEqual(error.matched_measurements, 1 if repeat == 1 else 0)

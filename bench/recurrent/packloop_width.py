@@ -23,6 +23,15 @@ HARDWARE_FIELDS = ("gpu_uuid", "capability", "cuda", "torch", "triton", "sglang"
                    "backend_sha256", "attention_backend", "page_size", "loopspec_commit")
 
 
+class WidthSweepMismatch(ValueError):
+    def __init__(self, failure, matched_measurements):
+        phase = "warmup" if failure["repeat"] is None else f"repeat {failure['repeat']}"
+        super().__init__(f"Width {failure['width']} {phase} differs from shared AR "
+                         f"at B={failure['batch']}, context={failure['context']}")
+        self.failure = failure
+        self.matched_measurements = matched_measurements
+
+
 def select_cutoff(batches, contexts, repeats, rows):
     batches, contexts = _axis(batches, "Batches"), _axis(contexts, "Contexts")
     if batches[0] != 1 or type(repeats) is not int or repeats < 3:
@@ -120,16 +129,30 @@ def run_sweep(runtime, prompts, batches, costs, repeats, synchronize, run_arm):
             return result.elapsed_seconds, tokens
 
         _, target = run("ar")
+
+        def check(width, repeat=None):
+            elapsed, tokens = run("packloop_adaptive_packed", width)
+            if tokens != target:
+                mismatches = []
+                for request, actual, expected in zip(requests, tokens, target, strict=True):
+                    if actual == expected:
+                        continue
+                    index = next(i for i, (a, b) in enumerate(zip(actual, expected, strict=True)) if a != b)
+                    mismatches.append(dict(request_id=request.request_id, input_sha256=digest(request.prompt),
+                                           index=index, shared_ar=expected[index], packloop=actual[index]))
+                raise WidthSweepMismatch(
+                    dict(batch=batch, context=context, width=width, repeat=repeat,
+                         layout="packed", mismatches=mismatches),
+                    len(rows),
+                )
+            return elapsed
+
         for width in WIDTHS:
-            if run("packloop_adaptive_packed", width)[1] != target:
-                raise ValueError(f"Width {width} warmup differs from shared AR at B={batch}, context={context}")
+            check(width)
         for repeat in range(repeats):
             timings = {}
             for width in WIDTHS[::1 if repeat % 2 == 0 else -1]:
-                elapsed, tokens = run("packloop_adaptive_packed", width)
-                if tokens != target:
-                    raise ValueError(f"Width {width} differs from shared AR at B={batch}, context={context}")
-                timings[f"width_{width}_seconds"] = elapsed
+                timings[f"width_{width}_seconds"] = check(width, repeat)
             rows.append(dict(batch=batch, context=context, repeat=repeat, shared_ar_match=True,
                              max_forward_requests=batch, **timings))
         print(f"PackLoop width sweep B={batch} context={context} checked", flush=True)
@@ -180,17 +203,25 @@ def main():
     costs = layout_costs(artifact, identity=identity, depth=OURO_DEPTH, draft_depth=1, block=8,
                          require_measured_layouts=True)
     costs["packed"].require_coverage(args.max_batch, min(CONTEXTS), max(CONTEXTS) + BUDGET - 1, WIDTHS)
-    results = run_sweep(Runtime(executor, args.max_batch, rows), prompts, batches, costs, args.repeats,
-                        torch.cuda.synchronize, run_arm)
-    selected = select_cutoff(batches, CONTEXTS, args.repeats, results)
-    write_json(args.output, dict(
-        schema=SCHEMA, status="ok", model=CALIBRATION_MODEL, identity=identity, batches=batches, contexts=CONTEXTS,
-        tokens=BUDGET, repeats=args.repeats, narrow_at=selected, crossover_observed=selected <= batches[-1],
+    report = dict(
+        schema=SCHEMA, model=CALIBRATION_MODEL, identity=identity, batches=batches, contexts=CONTEXTS,
+        tokens=BUDGET, repeats=args.repeats,
         matrix_sha256=sha256_file(CONFIG), calibration_sha256=sha256(artifact_bytes).hexdigest(),
         dataset_sha256=dataset_hash, heldout_start=start, heldout_inputs_sha256=digest(prompts),
-        git_commit=git_revision(ROOT), measurements=results,
-    ))
+        git_commit=git_revision(ROOT),
+    )
+    try:
+        results = run_sweep(Runtime(executor, args.max_batch, rows), prompts, batches, costs, args.repeats,
+                            torch.cuda.synchronize, run_arm)
+    except WidthSweepMismatch as error:
+        write_json(args.output, dict(report, status="mismatch", failure=error.failure,
+                                     matched_measurements=error.matched_measurements))
+        print(f"{error}; wrote diagnostic report to {args.output}", file=sys.stderr)
+        return 1
+    selected = select_cutoff(batches, CONTEXTS, args.repeats, results)
+    write_json(args.output, dict(report, status="ok", measurements=results,
+                                 narrow_at=selected, crossover_observed=selected <= batches[-1]))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

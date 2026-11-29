@@ -63,6 +63,8 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" "$assets/.venvs/loopspec/bin/python" \
 
 正式阈值用 `bench.recurrent.packloop_width --assets "$assets" --calibration "$ouro14_depth1_calibration" --max-batch 64 --output "$sweep"` 在同一张卡上扫参。成本网格须覆盖 `B=1…64` 和上下文 `256…1055`。开发题和上下文填充均来自冻结 MATH-500 后的样本；256／1024 两档使用同一批题，固定 32 输出 token，宽度 3 和 8 交替测量，均须匹配共享 AR。仅当宽度 3 的配对中位耗时比在两档上下文和所有更高已测 batch 都小于 1 时，才从该 batch 切换；无交叉则在已测范围保持宽度 8。这是本 A800 固定批实现的选参规则，与论文持续到达设置分开报告。要生成可用于计时的正确性报告，使用 `--packloop-width-sweep "$sweep"` 替代手工阈值，正式计时复用同一文件。
 
+若任一轮出现 token 分歧，扫参以状态码 1 退出，并写入 `status=mismatch` 的诊断文件，记录批大小、上下文、宽度以及每条分歧请求的首个不同 token（索引从零开始）。失败文件不含阈值或耗时，不能用于正式计时。
+
 正式计时把 `--correctness-only` 换为 `--verified-correctness "$verified_result"`，其余设置保持不变，另选输出文件。入口核对所有样本与方法、实际完整 `B`、每条 token 哈希、代码和 GPU 身份、校准和调度参数；部分通过不能替代整个档位。PackLoop 正式配对使用 packed，split 仅作正确性对照。PackLoop 阈值随校准固定并记录，调参不得使用正式测评结果；这不等同于复现论文的 `w_n`。测速会重新验证每对输出，保存原始延迟与输出哈希，不生成逐对或通过子集的严格倍率；完整档位才能用于后续聚合。
 
 单个档位可用 `python -m bench.recurrent.a800_summary --assets "$assets" --correctness "$verified_result" --timing "$timing" --output "$summary"` 在 CPU 上汇总。独立扩样另传计时用的 `--reference`。汇总重新核对冻结参考、资格文件和所有重复；缺失配对或 token 不一致时，只报告覆盖数，不给任何该档位的性能数字。完整档位按方法和数据集输出 TTFT、TPOT、峰值显存、整批输出吞吐、decode 吞吐及相对共享 AR 的两种倍率。时间先按请求组取重复中位数；倍率为同一组集的 AR 总时间除以方法总时间。区间按请求组配对重抽样 1000 次，单组不估区间；少数组的区间不宜外推。
