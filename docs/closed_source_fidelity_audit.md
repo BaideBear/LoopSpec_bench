@@ -2,6 +2,15 @@
 
 基线代码：`12964d8`。论文版本：[LoopFill v1](https://arxiv.org/html/2611.19649v1)（2026-11-14）、[PackLoop v1](https://arxiv.org/html/2611.30205v1)（2026-11-23）。未查到可独立核验的作者代码；PackLoop 的 Code Availability 写明待发布。本文核对的是**公开规格、现有代码和可重复证据**，不是对作者内部实现的比对。输出等于 AR、候选轨迹等价、论文性能可比是三个不同的判定。
 
+## 增量复核
+
+本轮三个指定模型均已提交复核。此前开源基线的对照仍然只覆盖选定的 greedy 轨迹：[WaveFront `4345209`](../tests/test_recurrent_wavefront.py)、[LoopSpec `41aa710`](../tests/test_recurrent_loopspec.py)、[CopyLoop `75f802e`](../tests/test_recurrent_copyloop.py)；它们不验收 CUDA 数值等价、采样行为或论文计时。
+
+- **LoopFill，GPT-6.2 Astra。** §3 式 (5) 的随机数按输出位置复用，不能按请求的实际执行次数消费 RNG。prefill 对应输出位置 `0`，输入位置为 `lane.position` 的读出对应 `lane.position + 1 - len(prompt)`。同一请求位置的各分支用同一均匀样本、各自全词表 CDF；匹配浅层 top-k 不是采样条件。共享 AR 也要用同一采样规则，跨 batch 重排时不能把批内下标用作稳定标识。现有独立参考及正式门槛仍为 greedy。
+- **LoopFill 归因。** §5 与附录 A.4 的 `r/T` 记录晋升前**匹配子节点**已执行的轮数，不记录已完成 `T` 轮的验证根。记录子节点的首次创建来源、浅层深度和 rank（不可被后续重打分覆盖），并区分缺失候选、可用但尚未计算的子节点、过晚提议、以及提早出现但被剪掉的候选。现有图 3 风格 CPU 例，开启 requery 后五个输出的 `r` 为 `2,3,3,2,0`；关闭为 `2,2,2,2,0`，输出相同。这是诊断轨迹，不是论文统计。
+- **PackLoop，DeepSeek Flash。** `2de3ab8` 已实现 0.4 分流、批平均积压阈值、仅约束第一个深层、3/8 宽及超时/尾排空，还有 `a/κ/τ̄` 估计。当前注入的 `F_n/F_w` 不来自设备。Runtime 使用宿主机整轮时间，读出轮会因取回 logits 决策而同步，不读出轮可能只计到提交 GPU 工作；两种样本不能直接进同一 `τ̄`。正式入口前须在独立配置上做同后端 attention-only CUDA Graph 校准：按附录 C，`F_n` 是浅层宽度下全部 loop 的耗时减去首 loop 单独耗时，`F_w` 是深层按 `Q` 宽执行的耗时；另用设备时间验证 `τ̄`。正式端到端计时不插逐轮同步。固定并记录 3/8 宽和 `w_n`、校准哈希及适用设备，另做可复查的 admission trace 和真实 packed/split EOQ 差分。Huginn 附录 D 是 `Q=16` 的 trace replay，不是当前 `Q=8` CUDA 诊断。
+- **LoopCache，GLM-5.3 Flash。** 核对了 M2/M3 单请求 cyclic 引擎及论文中 exact/spec 分支与浅层解耦。统一底座以公开的 **batch** 入口为对照；即使使用同一配置，也不能用单请求引擎的轨迹代替。组批路线和门槛整理在 [Huginn 正确性诊断](huginn_correctness_diagnosis.md)。
+
 ## LoopFill
 
 **结论：已实现 §3 的 greedy 状态机主体；当前 A800 配置是固定权重、仅本地历史的工程对照，不是论文完整方法或性能复验。**

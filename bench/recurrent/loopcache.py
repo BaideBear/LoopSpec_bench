@@ -17,6 +17,9 @@ class _Entry:
 class LoopCacheDynamic:
     """The full-width `margin` (Ouro) and `always` (Huginn) native presets."""
 
+    # Huginn's attention-bearing coda uses one position cache, unlike the core.
+    share_readout_cache = True
+
     def __init__(self, request: Request, depth: int, draft_depth: int, *, margin: float | None = 0.125):
         if not 1 <= draft_depth < depth:
             raise ValueError("LoopCache draft depth must be inside the recurrent stack")

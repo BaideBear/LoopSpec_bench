@@ -29,6 +29,18 @@ class Prefill:
     request: Request
     total_depth: int
     draft_depths: tuple[int, ...]
+    share_readout_cache: bool = False
+
+    @classmethod
+    def for_policy(cls, policy: Policy) -> Prefill:
+        return cls(policy.request, policy.depth, policy.draft_depths,
+                   getattr(policy, "share_readout_cache", False))
+
+    @property
+    def stored_readout_depths(self) -> tuple[int, ...]:
+        if self.share_readout_cache:
+            return (self.total_depth,)
+        return (*self.draft_depths, self.total_depth)
 
 
 @dataclass(frozen=True)
@@ -186,7 +198,7 @@ class Runtime:
                     admitted.append(policy)
 
                 if admitted:
-                    prefills = tuple(Prefill(p.request, p.depth, p.draft_depths) for p in admitted)
+                    prefills = tuple(Prefill.for_policy(p) for p in admitted)
                     ids = {p.request.request_id for p in prefills}
                     opened.update(ids)
                     readouts = self.executor.prefill(prefills)

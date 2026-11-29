@@ -173,14 +173,17 @@ class SharedBenchmarkTests(TestCase):
             hashed.assert_called_once_with(holdout)
 
     def test_recorded_draft_depths_distinguish_actual_vs_global_setting(self):
-        methods = ("loopspec", "loopspec_dual", "loopfill", "packloop_fixed_packed")
+        methods = ("loopspec", "loopspec_dual", "loopfill", "packloop_fixed_packed", "loopcache1")
         for depth, primary, secondary, fill, pack in ((4, 1, 2, (1, 2), (1, 2, 3)),
                                                        (32, 8, 16, (4, 8), (8,))):
             for draft in (primary, secondary):
-                self.assertEqual(benchmark.method_draft_depths(methods, draft, depth, 128), dict(
+                prefs = benchmark.method_prefills(methods, draft, depth, 128)
+                self.assertEqual({m: p.draft_depths for m, p in prefs.items()}, dict(
                     loopspec=(draft,), loopspec_dual=(primary, secondary), loopfill=fill,
-                    packloop_fixed_packed=pack,
+                    packloop_fixed_packed=pack, loopcache1=tuple(range(draft, depth)),
                 ))
+                self.assertEqual(prefs["loopcache1"].stored_readout_depths, (depth,))
+                self.assertEqual(prefs["loopfill"].stored_readout_depths, (*fill, depth))
 
     def test_only_online_loopfill_arm_publishes_and_warmup_has_own_history(self):
         def predict(prefix, kind):

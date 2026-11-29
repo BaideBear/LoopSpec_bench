@@ -1,4 +1,4 @@
-"""Huginn P/R/C on the shared SGLang arena with depth-local coda KV."""
+"""Huginn P/R/C on the shared SGLang arena with per-request coda routing."""
 import hashlib
 from pathlib import Path
 
@@ -59,7 +59,7 @@ class SGLangHuginnExecutor(SGLangArena):
             raise ValueError("Coda depths must be within the target recurrence")
         super().__init__(runner, depth, capacity, max_rows, make_state, timelines=depth + 1 + len(depths))
         self.coda_group = {d: depth + 1 + i for i, d in enumerate(depths)}
-        self.request_depths = {}
+        self.request_coda_groups = {}
         self.audit = None
         parameter = next(model.parameters())
         pre = model.pre_executor
@@ -88,11 +88,14 @@ class SGLangHuginnExecutor(SGLangArena):
                 audit.write(prefix, prompt)
         buckets = {}
         for i, p in enumerate(batch):
-            depths = frozenset((*p.draft_depths, self.depth))
-            if not depths <= self.coda_group.keys():
+            depths = (*p.draft_depths, self.depth)
+            stored = set(p.stored_readout_depths)
+            if not stored <= self.coda_group.keys() or any(not 1 <= d <= self.depth for d in depths):
                 raise ValueError("Request uses an undeclared coda depth")
-            self.request_depths[p.request.request_id] = depths
-            for depth in depths:
+            self.request_coda_groups[p.request.request_id] = {
+                d: self.coda_group[self.depth if p.share_readout_cache else d] for d in depths
+            }
+            for depth in stored:
                 buckets.setdefault(depth, []).append(i)
 
         pre = self.bridge.prelude(batch=self._prompt(prompts, prefixes, self.depth))
@@ -133,23 +136,26 @@ class SGLangHuginnExecutor(SGLangArena):
             torch.stack([state.hidden for state in states]),
             torch.stack([state.injected for state in states]),
         )
-        coda_indices, readout_indices = [], []
+        coda_rows, coda_indices, readout_indices = [], [], []
         for i, (lane, state, hidden) in enumerate(zip(batch, states, core.hidden, strict=True)):
             state.hidden = hidden
             state.completed += 1
-            # Even without a requested readout, descendants at this depth
-            # need the parent's coda KV before that parent's slot is promoted.
-            if state.completed in self.request_depths[lane.key[0]]:
+            timeline = self.request_coda_groups[lane.key[0]].get(state.completed)
+            if timeline is not None:
+                # M1's due lanes form a causal prefix of its frontier. Their
+                # writes replace the old coda values before any coda read.
+                # Other policies keep a cache per depth, including ancestor
+                # writes at that depth even when no logits were requested.
                 if lane.readout is not None:
                     readout_indices.append(len(coda_indices))
                 coda_indices.append(i)
+                coda_rows.append(self._row(lane, paths[i], timeline))
             elif lane.readout is not None:
-                raise ValueError("Readout is missing its depth-local coda timeline")
+                raise ValueError("Readout is missing its coda timeline")
         if not coda_indices:
             return {}
-        rows = [self._row(batch[i], paths[i], self.coda_group[states[i].completed]) for i in coda_indices]
         hidden = core.hidden if len(coda_indices) == len(batch) else core.hidden.index_select(0, self._indices(coda_indices))
-        logits = self.bridge.coda(hidden, rows=rows)
+        logits = self.bridge.coda(hidden, rows=coda_rows)
         if not readout_indices:
             return {}
         if len(readout_indices) != len(coda_indices):
@@ -164,7 +170,7 @@ class SGLangHuginnExecutor(SGLangArena):
 
     def close(self, request_id):
         super().close(request_id)
-        self.request_depths.pop(request_id, None)
+        self.request_coda_groups.pop(request_id, None)
 
 
 def load_sglang_huginn(path, depth, capacity, max_rows, *, coda_depths, context, seed, deterministic=False):

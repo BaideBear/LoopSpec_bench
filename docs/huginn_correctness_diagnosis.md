@@ -39,3 +39,15 @@ math500:4 的第 9 个 token：AR 对 token 1742 与 56690 都给出 13.6875，a
 已排除所检查案例中的随机采样选错；已观察到跨框架 prefill 差异和同框架并列/近似并列 logits 排序变化。WFD 的不同 wave 宽度、逐行 varlen attention 和多位置 coda 与串行 AR 的运算形状不同，在 BF16 中会形成数值差异。LoopSpec、CopyLoop、LoopCache 也保留同框架 AR/draft 不一致，尚未逐位置完成层级归因，不能据此排除其缓存/调度实现问题。
 
 [逐题比较 CSV](benchmarks/huginn_native_ar_20261127/native_comparisons.csv)、[完整 logits 与对照汇总](benchmarks/huginn_native_ar_20261127/summary.json)、[来源哈希审计](benchmarks/huginn_native_ar_20261127/audit.json)。原始 AR 输出位于本机 results/huginn_native_ar_20261126；所有诊断与历史性能记录分目录保存，主表严格序列差异标记不清除。
+
+## 后续：LoopCache M1 的 coda KV
+
+[锁定上游 `b61003f`](../third_party/loopcache/loopcache/batching/dynamic.py) 的 Huginn M1 用目标深度预填一份 coda KV；解码时只让到达读出深度的活跃位置写入。同一层先写入当轮全部有效位置，然后按位置读因果前缀。旧版共享底座按读出深度拆开 coda KV，这会让子节点读到父节点较早循环的 coda，而不是当轮更新后的版本。
+
+共享底座现仅对 M1 使用一份 coda timeline；循环块仍逐深度存 KV。共享 AR 和其他策略不变。以锁定上游 `DynamicDecoder` 运行的 [CPU KV 差分](../tests/test_recurrent_sglang_huginn.py) 对比两个异长 M1 请求每轮每个读出处可见的 `(token, depth)`，包含父子同轮写入、跨轮覆写、拒绝后同一槽重新使用，以及与另一个深度独立策略混批。该测试不执行真实 Huginn 权重或 CUDA 内核。A800 上仍需对比相同前缀的 coda logits 和 argmax，再检查共享 AR 与独立 HF AR；历史结果不得用来验收该修改。
+
+## 后续：LoopCache M2/M3 的组批参考
+
+- [组批入口](../third_party/loopcache/loopcache/batching/__init__.py#L82) 对 M2/M3 用 `CyclicDecoder`，而[单请求入口](../third_party/loopcache/loopcache/runtime.py#L92) 用 `CyclicDeviceEngine`；两者调用同一份[配置解析](../third_party/loopcache/loopcache/config.py#L87)，Huginn 默认 `readout_interval=4`。统一 A800 档位覆盖 `draft_depth` 时跟现有 native driver 一样显式覆盖，并把实际策略和读出间隔记入元数据。论文 §5.3 的 margin `0.125`、两层拆分、gap `1` 作为另一个 profile，不冒充原生 tuned 默认。
+- M2 的 oracle 要对比每个 phase 的 `trusted_active`、`merged`、`spec_depth`、缓存写权限、前缀末端和临时尾部可见性。组批实现中只有 trusted 分支写周期 KV；[Huginn coda](../third_party/loopcache/loopcache/batching/decoder.py#L223) 在读出 tick 可以临时使用候选 K/V，但只有最终 phase 的 trusted 行写持久 coda，不能复用 M1 的写入语义。最终提交只来自连续的 trusted 验证前缀，按首次失配、EOS 和预算截断。
+- M3 仅为选中的**物理循环块层**补充读路由，而不是拆分前几个循环。对照 [RoutedKV](../third_party/loopcache/loopcache/batching/routing.py)：检查深度差门槛、临时尾部 fallback、逐位置标签及拒绝后失效。共享桥目前一次 core 调用只能传一套 `kv_path`，所以需支持分层路径，不能把 M1 重命名为 M2/M3。正式注册前，至少覆盖一组异长请求跨完整周期，发生替换、分支合并和槽位复用，并与上游逐 phase 对照，再过 `shared_ar` 和独立 HF AR。

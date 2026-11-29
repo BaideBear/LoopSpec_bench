@@ -18,7 +18,7 @@ from .matrix import (
 )
 from .packloop import PackLoopFixed
 from .policies import GreedyPipeline, LoopFill
-from .runtime import Request, Runtime
+from .runtime import Prefill, Request, Runtime
 from .suffix import SuffixIndex
 from .wavefront import WaveFront
 
@@ -97,9 +97,9 @@ PACKLOOP_DIAGNOSTICS = ("packloop_fixed_packed", "packloop_fixed_split")
 METHODS = (*DEFAULT_METHODS, "loopspec_dual", *PACKLOOP_DIAGNOSTICS)
 
 
-def method_draft_depths(methods, draft, depth, budget):
+def method_prefills(methods, draft, depth, budget):
     probe = Request("method-settings", (1,), budget)
-    return {method: policy_for(method, draft, depth=depth)(probe).draft_depths for method in methods}
+    return {method: Prefill.for_policy(policy_for(method, draft, depth=depth)(probe)) for method in methods}
 
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
@@ -315,7 +315,8 @@ def main():
     max_rows = args.batch * max(49, args.loopfill_nodes + 1)  # CopyLoop needs at most 49 lanes per request.
     capacity = max(sum(len(records[key][0]) + args.tokens for key in case) for case in cases) + max_rows
     backend_manifest = coda_depths = None
-    actual_draft_depths = method_draft_depths(args.methods, args.draft, target_depth, args.tokens)
+    method_settings = method_prefills(args.methods, args.draft, target_depth, args.tokens)
+    actual_draft_depths = {method: cfg.draft_depths for method, cfg in method_settings.items()}
     if huginn:
         from .sglang_huginn import TargetLogitAudit, load_sglang_huginn, verify_huginn_backend
 
@@ -323,7 +324,7 @@ def main():
             args.huginn_backend_root, loopspec_commit=git_revision(UPSTREAM["loopspec"]),
             copyloop_commit=git_revision(UPSTREAM["copyloop"]),
         )
-        coda_depths = sorted({target_depth} | {d for depths in actual_draft_depths.values() for d in depths})
+        coda_depths = sorted({target_depth} | {d for cfg in method_settings.values() for d in cfg.stored_readout_depths})
         sys.path.insert(0, str(args.huginn_backend_root.resolve()))
         try:
             executor = load_sglang_huginn(path, target_depth, capacity, max_rows,
@@ -362,6 +363,8 @@ def main():
     setup = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
                  backend=backend, dtype=dtype, workload=args.workload,
                  batch=args.batch, draft=args.draft, method_draft_depths=actual_draft_depths,
+                 method_coda_depths={m: cfg.stored_readout_depths for m, cfg in method_settings.items()}
+                 if huginn else None,
                  tokens=args.tokens, repeats=args.repeats,
                  target_depth=target_depth, coda_depths=coda_depths, seed=seed, context=context,
                  audit_target_logits=args.audit_target_logits, deterministic=args.deterministic,
