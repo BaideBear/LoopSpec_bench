@@ -100,6 +100,7 @@ class RunResult:
     forwards: int
     mixed_forwards: int
     max_width: int
+    max_forward_requests: int
 
 
 @dataclass
@@ -135,7 +136,7 @@ class Runtime:
         arrived: dict[str, float] = {}
         results: dict[str, RequestResult] = {}
         started = self.clock()
-        tick = forwards = mixed = max_width = 0
+        tick = forwards = mixed = max_width = max_forward_requests = 0
 
         def finish(r, reason, tokens=(), steps=0, rows=0, first_at=None):
             now = self.clock()
@@ -232,7 +233,9 @@ class Runtime:
                         raise ValueError("executor returned the wrong decode results")
                     readouts.update(result)
                     forwards += 1
-                    mixed += sum(offset < stride for stride in strides) > 1
+                    forward_requests = sum(offset < stride for stride in strides)
+                    mixed += forward_requests > 1
+                    max_forward_requests = max(max_forward_requests, forward_requests)
                     max_width = max(max_width, len(batch))
                 verified = []
                 discarded = []
@@ -259,4 +262,4 @@ class Runtime:
         finally:
             for request_id in sorted(opened):
                 self.executor.close(request_id)
-        return RunResult(results, self.clock() - started, forwards, mixed, max_width)
+        return RunResult(results, self.clock() - started, forwards, mixed, max_width, max_forward_requests)

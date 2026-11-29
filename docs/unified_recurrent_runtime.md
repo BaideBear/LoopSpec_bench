@@ -2,6 +2,8 @@
 
 状态：共享调度已在 Ouro 和 Huginn 上组批执行 AR、greedy WaveFront、LoopSpec、CopyLoop、LoopCache Method 1 和 LoopFill。原有索引式 Triton 参考执行器保留；LoopSpec/SGLang `ModelRunner` eager 执行器在 Ouro 上通过 A800 异长 `B=4` 检查，在 Huginn 上完成异长 `B=2/4` 实跑。Huginn `B=4` BF16 存在严格序列差异，不纳入加速比。CUDA Graph、分块 prefill、LoopCache Methods 2/3 和正式性能矩阵尚未完成。原生实现及历史数据不改动。
 
+新增 [PackLoop 复刻规格](packloop_reproduction.md) 和 [六种算法的 A800 统一矩阵](shared_a800_matrix.md)。正式固定批以新矩阵的 `B=1/2/4/8/16/32/64` 和共享 AR 为准；E0/E1 的小规模诊断档位不变。
+
 ## 项目结构
 
 | 位置 | 职责与边界 |
@@ -70,7 +72,7 @@ RequestQueue -> Admission + Prefill -> Ready request cycles
 | --- | --- | --- |
 | **E0：后端微基准 / 原生回归** | A800、单卡，Ouro-1.4B、固定精度；先用原生 FP16 匹配现有 Ouro 基线，再以 BF16 做论文口径。检查 `B=1` LoopSpec 原生、同底座移植版，及 attention-only 前缀 128/512/2K/4K、宽度 1/2/4/8/16/32/64、链/分叉、混合循环。记录 CUDA launches、R/C 耗时、HBM 读取、映射拷贝、图内存。 | 先要求输出和策略 trace 对齐；匹配设置下，移植版 steady-state `B=1` 的 TPOT 以不比原生劣化超过 5% 为工程目标，单独报告误差区间。未达标先定位元数据、额外发射、读回或 padding；不借不同后端的速度掩盖。 |
 | **E1：正确性与真实组批** | CPU 玩具模型 + 串行 checkpoint 对照；Ouro-1.4B，固定输出 128，再测 EOS/长度；原有 GSM8K/MATH-500/HumanEval 小子集加重复、分叉、随机与混合长度样本。`B=1/2/4/8`，变换到达顺序、批行顺序以及相邻请求长度；覆盖取消、早停、回滚、连续请求复用与池压力。 | 每条输出按请求与 `shared_ar`、独立参考分别核对；不能只比公共前缀。分歧保留首位置、目标/草稿 logits、top-2 margin、路由和有效槽；检查串行仿真，不自动判定为舍入。GPU trace 至少有一次混合不同 `req_id` 的 R forward，并验证进度和零泄漏。 |
-| **E2：固定 batch / 算法对照** | 所有五策略与 `shared_ar`；Ouro-1.4B/2.6B、Huginn-3.5B，greedy，`B=1/2/4/8/16`；同一异长 token 列表，短上下文固定 128 token，并另测自然停止。公共运行时同模型同精度同 lane/KV 上限，保留算法专用 KV 路由。每个独立 workload 至少 5 次重复，同 GPU 上随机或交替 AR 与方法顺序。 | 先交付每个方法的绝对值和同轮 AR 比；批大小超过预算、输出不一致和缺少参考分别标注。不要为不支持组合插值。 |
+| **E2：固定 batch / 算法对照** | 六种算法与 `shared_ar`，按 [A800 统一矩阵](shared_a800_matrix.md) 运行历史样本和独立扩样两套面板。公共运行时同模型同精度同 lane/KV 上限，保留算法专用 KV 路由。 | 先交付每个方法的绝对值和同轮 AR 比；批大小超过预算、输出不一致和缺少参考分别标注。不要为不支持组合插值。 |
 | **E3：连续组批 / LoopFill 论文对照** | 同一到达轨迹、输入顺序、token 预算、队列策略和显存上限；SpecBench 480 条，128-token chunked prefill，`B=1/2/4/8/16`。首轮 greedy；论文吞吐表用 temperature 1.0，待各策略的随机语义独立验证后只对受支持子集补齐，不混入 greedy。论文七任务的 decode 另做单请求自然停止组，保留模型、模板、数据版本及任何无法确定的设置。 | 报预填后 decode、含预填/排队的端到端吞吐及 p95 TTFT/TPOT 和带延迟门槛的吞吐。对 LoopFill 同时跑空/固定历史与真实在线历史，看 [检索控制](loopfill_reproduction.md#实验与验收)。L20X 论文数值只在对应硬件/协议可用时做绝对复验；A800 验收机制和趋势。 |
 | **E4：LoopCache 长上下文与容量** | 限定模型原生上下文与单卡可用显存；4K/8K/16K/32K 按资产和预算逐级打开，`B=1/2/4/8/16/32` 按实际容量报告。分开比较 Method 1/2/3 和同底座 AR/WFD/LoopSpec，并给出其他方法支持范围。推荐固定 128 token，另跑长上下文自然停止任务子集。 | 同时控制最大显存与报告可容纳的活跃请求数。验证 Method 2/3 减的是前缀读取、不是漏读或弱化验证；多卡上下文并行属于独立复验，不用单卡超限结果补论文的 128K。 |
 

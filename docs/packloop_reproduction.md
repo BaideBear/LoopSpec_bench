@@ -1,0 +1,10 @@
+# PackLoop v1 复刻边界
+
+以 [arXiv:2611.30205](https://arxiv.org/pdf/2611.30205) §3–5、算法 1、附录 B–E 为准。论文附有待发布声明；未核实到作者实现。本文件是待实现的验收规格，不是已有性能结果。
+
+1. **行 vs. 位置。** 以 `(request, loop)` 为单位取连续、同一因果路径的若干位置。线性层只处理实际位置；在同一 attention row 读取一次共享 prefix，行内保留因果遮罩。不同请求、不同深度的历史 KV 保持独立。共享 runtime 现用每个候选一个 `DECODE` 查询，即使放进同一次 forward 也不满足；应增加 prefix-backed ragged multi-query attention 路径，并用单查询拆行对照检验相同 KV 域与 logits。用 profiler 验证 prefix 读取和持久化槽位，而不只数逻辑行。
+2. **浅层行和筛选。** 论文 Ouro 默认在第一循环生成浅草稿，利用最近上下文匹配（后缀长度 1–4）把复制的续写放到同一行，loop 1 当场筛查并仅向后传有效前缀。低负载宽度上限 8，高负载降至 3，负载分界由一次 GPU 小扫选定。每个已执行深度的读出继续筛查；更换下一位置时失效的后代必须回滚，已经提交的目标前缀不能改。只有合法的 full-depth 预测可提交。复制查找可以共享实现，调度和 attention 不能直接复用 CopyLoop 代替。
+3. **深层流水与 EOQ。** 每轮按快照选定位置；一个循环产生的块下一轮才能推进下一循环。pipeline 模式每轮推进有 backlog 的深层；blocks 模式仅首个深层按每请求平均 backlog 比较 `sqrt(2*a*F/(kappa*tau))`，更后层见 backlog 即推进（`Q=8`）。`a/kappa/tau` 分别从推进量、丢弃和执行时间估计；`F` 由引擎一次校准并插值。深层 attention 占比门槛 `0.4` 决定是否累积。需覆盖启动/收尾、无输入可补的尾部、EOS、拒绝后恢复以及独立请求完成；论文未披露的实现选择单列，校准不使用最终测试样本。
+4. **验证与归因。** 先验证 CPU 调度 trace 和逐位置 oracle，再用相同状态差分 packed/unpacked 读出，检查真实混批、错草稿处理和槽位回收。性能跑 `shared_ar`、PackLoop、同调度拆行、去掉 in-row proposals、固定 cadence 四类控制；记录每 token 的物理 KV rows、有效 cells、浪费 cells、全局 pass、带宽和内核耗时，不能把减少逻辑 pass 误写成减少 KV 读。采样另做，复用按请求/位置固定的 Gumbel 噪声，生成长度与 EOS 按相应协议锁定。
+
+论文主网格是真机 Ouro BF16、GSM8K、固定 128 输出，按上下文 256/1024/4096 和持续并发测试；论文 Huginn 是轨迹 replay 的预测，不是实机端到端结论。A800 Huginn 的实现与性能是额外验证；不在验收前把缺项记为 `PackLoop` 已复现。

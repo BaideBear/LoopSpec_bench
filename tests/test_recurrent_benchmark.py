@@ -3,8 +3,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from bench.common import digest
+from bench.common import digest, read_json
 from bench.recurrent.benchmark import LoopFillHistory, fixed_batches, frozen_outputs, load_reference, run_pair
+from bench.recurrent.matrix import CONFIG, independent_batches, planned_cells, sha256_file, verify_expanded_inputs
 from bench.recurrent.runtime import Readout, Request, Runtime
 from test_recurrent_runtime import OracleExecutor
 
@@ -54,6 +55,7 @@ class SharedBenchmarkTests(TestCase):
             ar, wfd = record["arms"]["ar"], record["arms"]["wavefront"]
             self.assertEqual(ar["decoded_tokens"], 11)
             self.assertGreater(wfd["mixed_forwards"], 0)
+            self.assertEqual(wfd["max_forward_requests"], 2)
             self.assertEqual(ar["peak_allocated_bytes"], 12345)
             self.assertEqual(record["first_shared_ar_difference"], [None, None])
             self.assertTrue(record["shared_ar_match"])
@@ -64,6 +66,68 @@ class SharedBenchmarkTests(TestCase):
             self.assertEqual(ar["gamma"], 1.0)
             self.assertEqual(ar["loop_rows_per_decoded_token"], 4.0)
             self.assertEqual(record["order"], ("ar", "wavefront") if not repeat else ("wavefront", "ar"))
+
+    def test_independent_batch_ladder_has_identical_disjoint_cohorts(self):
+        config = read_json(CONFIG)
+        datasets = config["datasets"]
+        count = config["independent_samples_per_dataset"]
+        records = {f"{name}:{i}": ((j * count + i,), (1,))
+                   for j, name in enumerate(datasets) for i in range(count)}
+        historical = {f"{name}:0": records[f"{name}:0"] for name in datasets}
+        for batch in config["batch_sizes"]:
+            with self.subTest(batch=batch):
+                cases = independent_batches(records, historical, datasets, count, batch)
+                self.assertEqual(list(records), [key for case in cases for key in case])
+                self.assertTrue(all(len(case) == batch and
+                                    len({key.split(":")[0] for key in case}) == 1 for case in cases))
+        with self.assertRaisesRegex(ValueError, "divide"):
+            independent_batches(records, historical, datasets, count, 3)
+        with self.assertRaisesRegex(ValueError, "Expanded input differs"):
+            independent_batches(records, {"gsm8k:0": ((999,), ())}, datasets, count, 64)
+        with self.assertRaisesRegex(ValueError, "needs 128"):
+            independent_batches(historical, historical, datasets, count, 64)
+        records["gsm8k:1"] = records["gsm8k:0"]
+        with self.assertRaisesRegex(ValueError, "duplicate reference prompts"):
+            independent_batches(records, historical, datasets, count, 64)
+
+    def test_matrix_places_all_policies_at_every_batch_against_one_ar(self):
+        config = read_json(CONFIG)
+        cells = planned_cells(config)
+        self.assertEqual(len(cells), 84)
+        for cell in cells:
+            self.assertEqual(cell["baseline"], "shared_ar")
+            self.assertEqual(set(cell["methods"]), {
+                "wavefront", "loopspec", "loopspec_dual", "copyloop", "loopcache1",
+                "loopcache2", "loopcache3", "loopfill", "packloop",
+            })
+        self.assertEqual({cell["batch"] for cell in cells}, {1, 2, 4, 8, 16, 32, 64})
+
+    def test_expanded_reference_must_use_frozen_token_ids(self):
+        model = "ouro-1.4b"
+        sample = dict(id="gsm8k:0", input_ids_by_model={model: [3, 4]},
+                      input_sha256_by_model={model: digest([3, 4])})
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "cohort.json"
+            path.write_text(json.dumps({"records": [sample]}))
+            config = {"independent_cohort_sha256": sha256_file(path)}
+            job = {"samples": str(path), "canonical_input_ids": True}
+            verify_expanded_inputs(config, job, {"gsm8k:0": ((3, 4), ())}, model)
+            with self.assertRaisesRegex(ValueError, "exactly the frozen cohort"):
+                verify_expanded_inputs(config, job, {}, model)
+            with self.assertRaisesRegex(ValueError, "Frozen expanded input differs"):
+                verify_expanded_inputs(config, job, {"gsm8k:0": ((4, 3), ())}, model)
+            with self.assertRaisesRegex(ValueError, "must use canonical"):
+                verify_expanded_inputs(config, {**job, "canonical_input_ids": False}, {}, model)
+            path.write_text(json.dumps({"records": []}))
+            with self.assertRaisesRegex(ValueError, "asset hash differs"):
+                verify_expanded_inputs(config, job, {}, model)
+
+    def test_formal_pair_refuses_partially_split_batch(self):
+        requests = [Request(str(i), (i,), 3) for i in range(3)]
+        runtime = Runtime(OracleExecutor(), 3, 2)
+        with self.assertRaisesRegex(RuntimeError, "never advanced all 3 requests"):
+            run_pair(runtime, requests, [()] * 3, "wavefront", 1, 0,
+                     lambda: None, lambda: 0, lambda: None, require_full_batch=True)
 
     def test_frozen_history_rejects_id_and_prompt_leaks(self):
         test = {"test": ((1, 2), (3,))}

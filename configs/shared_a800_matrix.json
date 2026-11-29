@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "comparison": "shared_ar",
+  "executor": "sglang_model_runner",
+  "datasets": ["gsm8k", "math500", "humaneval"],
+  "batch_sizes": [1, 2, 4, 8, 16, 32, 64],
+  "speculative_methods": [
+    "wavefront", "loopspec", "loopspec_dual", "copyloop",
+    "loopcache1", "loopcache2", "loopcache3", "loopfill", "packloop"
+  ],
+  "tokens": 128,
+  "repeats": 5,
+  "independent_samples_per_dataset": 128,
+  "independent_cohort_sha256": "50bb90917369985ac9cc02dc3b58d4fc817072556fca6e1b48bbf27d7aa08bcd",
+  "canonical": {
+    "path": "data/loopspec_bench/fixed_samples_with_humaneval_canonical.json",
+    "sha256": "1a929badd3020725d664b4c0bf3475bb7d028ab4da586c0ce900ac398f4eefed"
+  },
+  "models": {
+    "ouro-1.4b": {
+      "draft_depths": [1, 2],
+      "dtype": "float16",
+      "deterministic": false,
+      "references": [
+        {
+          "path": "results/a800_20261125/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl",
+          "sha256": "39465a90986e59c39838a17ead5cf4190ec1209c528b628a4ad354b4f4b3849b",
+          "job_sha256": "c0631a318a51a4bb1a6693b3084db54c0eaf209afcf7b555e7b7cf1dc6c1a068"
+        },
+        {
+          "path": "results/huginn_humaneval_20261126/ouro_humaneval/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl",
+          "sha256": "2f3e1223705ef6c40de633008f2d692561ffd3161e991eec9c42e3025a3310d6",
+          "job_sha256": "371b32eb58221e686f9e5753cc0ff5fa558a6b6211df0f6eac479f9552988bd9"
+        }
+      ]
+    },
+    "ouro-2.6b": {
+      "draft_depths": [1, 2],
+      "dtype": "float16",
+      "deterministic": false,
+      "references": [
+        {
+          "path": "results/a800_20261125/full/reference/reference_ouro-2.6b_d1_b1_greedy.jsonl",
+          "sha256": "e2a07db809469c5d2024a9b9dfc0608751c4d15dd2a455587db8a83a88ea5903",
+          "job_sha256": "58830303cf0c6e57188789c6112fd737cd27eece3c2a94cdc2c046fce1d3ff41"
+        },
+        {
+          "path": "results/huginn_humaneval_20261126/ouro_humaneval/full/reference/reference_ouro-2.6b_d1_b1_greedy.jsonl",
+          "sha256": "0f3c460bda606714b1a46c5021727af29d58023cb4c07a61211c2dffdb80cb71",
+          "job_sha256": "5a82e563c7fc7460efee0efbc2768ba75b0358549de28b2fda58cfe6196b58c0"
+        }
+      ]
+    },
+    "huginn-3.5b": {
+      "draft_depths": [8, 16],
+      "dtype": "bfloat16",
+      "deterministic": true,
+      "references": [
+        {
+          "path": "results/huginn_humaneval_20261126/huginn_bank_v2/full/reference/reference_huginn-3.5b_d8_b1_greedy.jsonl",
+          "sha256": "18f8934c8c26b547feb53660573bd0fc957ec3577f0c25f16dfcf93dbaabe20b",
+          "job_sha256": "61351612e2c426420e06e0e4b8f9f0f527f3032974b47b717aaf36227d7f657d"
+        }
+      ]
+    }
+  }
+}

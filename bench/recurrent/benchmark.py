@@ -1,8 +1,6 @@
 """Paired fixed-batch timing for the shared recurrent runtime."""
 import argparse
-import hashlib
 from importlib.metadata import version
-import json
 import os
 from pathlib import Path
 import socket
@@ -14,33 +12,14 @@ from bench.latency import latency_fields
 from .copyloop import CopyLoop
 from .loopcache import LoopCacheDynamic
 from .loopspec import LoopSpec
+from .matrix import (
+    CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, historical_records, independent_batches,
+    load_reference, sha256_file, verify_expanded_inputs, verify_reference_job,
+)
 from .policies import GreedyPipeline, LoopFill
 from .runtime import Request, Runtime
 from .suffix import SuffixIndex
 from .wavefront import WaveFront
-
-
-def load_reference(path, model, manifest, budget, *, initial_state=None, job_id=None):
-    records = {}
-    with path.open() as stream:
-        for line in stream:
-            item = json.loads(line)
-            if (item["model"] != model or item["model_manifest_sha256"] != manifest
-                    or item["method"] != "reference" or item["mode"] != "greedy"
-                    or not item["reference_only"] or item["batch_size"] != 1
-                    or (job_id is not None and item.get("job_id") != job_id)
-                    or (initial_state is not None and item.get("initial_state") != initial_state)):
-                raise ValueError(f"Reference metadata differs for {item['sample_id']}")
-            ids, output = item["input_ids"], item["token_ids"]
-            if digest(ids) != item["input_sha256"] or len(output) != 1 or len(output[0]) < budget:
-                raise ValueError(f"Reference input or output is invalid for {item['sample_id']}")
-            key = item["sample_id"]
-            if key in records:
-                raise ValueError(f"Duplicate reference sample {key}")
-            records[key] = (tuple(ids), tuple(output[0][:budget]))
-    if not records:
-        raise ValueError("Reference includes no samples")
-    return records
 
 
 def fixed_batches(records, batch, workload):
@@ -94,11 +73,6 @@ def frozen_outputs(evaluation, holdout):
     return tuple(output for _, output in holdout.values())
 
 
-OURO_DEPTH = 4
-HUGINN_DEPTH = 32
-HUGINN_INITIAL_STATE = "position_bank_fp32_truncated_then_cast"
-
-
 def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
     huginn = depth == HUGINN_DEPTH
     dual_first = 8 if huginn else 1
@@ -118,7 +92,7 @@ METHODS = ("wavefront", "loopspec", "copyloop", "loopcache1", "loopfill", "loops
 
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
-             *, loopfill=None, history=None, target_depth=OURO_DEPTH):
+             *, loopfill=None, history=None, target_depth=OURO_DEPTH, require_full_batch=False):
     packets, sequences = {}, {}
     order = ("ar", method) if repeat % 2 == 0 else (method, "ar")
     if history is not None and method != "loopfill":
@@ -154,6 +128,8 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                              **latency_fields(r.request_seconds, r.ttft_seconds, len(r.tokens), "shared_engine")))
         if len(requests) > 1 and decoded and not result.mixed_forwards:
             raise RuntimeError("No real mixed-request forwards in the fixed batch")
+        if require_full_batch and decoded and result.max_forward_requests != len(requests):
+            raise RuntimeError(f"{arm} never advanced all {len(requests)} requests in one forward")
         sequences[arm] = [r["token_ids"] for r in rows]
         loop_steps, loop_rows = (sum(row[field] for row in rows) for field in ("loop_steps", "loop_rows"))
         packets[arm] = dict(batch_seconds=result.elapsed_seconds, decode_seconds=decode,
@@ -162,7 +138,8 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                             gamma=target_depth * decoded / loop_steps if loop_steps else None,
                             loop_rows_per_decoded_token=loop_rows / decoded if decoded else None,
                             peak_allocated_bytes=peak_memory(), recurrent_forwards=result.forwards,
-                            mixed_forwards=result.mixed_forwards, max_width=result.max_width, requests=rows)
+                            mixed_forwards=result.mixed_forwards, max_width=result.max_width,
+                            max_forward_requests=result.max_forward_requests, requests=rows)
         if audit is not None:
             packets[arm]["target_logit_audit"] = audit.events
     first_ar = [first_difference(actual, ar)
@@ -186,10 +163,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=tuple(MODELS), required=True)
     parser.add_argument("--model-root", type=Path, required=True)
-    parser.add_argument("--reference", type=Path, required=True)
+    parser.add_argument("--reference", type=Path, help="Independent HF AR tokens; required for expanded cohorts")
+    parser.add_argument("--a800-assets", type=Path, help="Use the frozen, complete A800 matrix cell")
     parser.add_argument("--output", type=project_path, required=True)
-    parser.add_argument("--methods", nargs="+", choices=METHODS, default=METHODS[:-1])
-    parser.add_argument("--workload", choices=("historical", "heterogeneous"), required=True)
+    parser.add_argument("--methods", nargs="+", choices=METHODS)
+    parser.add_argument("--workload", choices=("historical", "heterogeneous", "independent"), required=True)
     parser.add_argument("--batch", type=int, required=True)
     parser.add_argument("--draft", type=int, choices=(1, 2, 8, 16))
     parser.add_argument("--tokens", type=int, default=128)
@@ -218,6 +196,29 @@ def main():
         args.draft = draft_choices[0]
     if args.draft not in draft_choices:
         parser.error(f"{args.model} requires --draft from {draft_choices}")
+    matrix = read_json(CONFIG) if args.a800_assets else None
+    if matrix is not None:
+        model_spec = matrix["models"][args.model]
+        if (args.workload not in ("historical", "independent") or args.cases is not None
+                or (args.reference is not None) != (args.workload == "independent")):
+            parser.error("A800 needs all historical cases or a full --reference for the independent cohort")
+        if (args.batch not in matrix["batch_sizes"] or args.draft not in model_spec["draft_depths"]
+                or (args.tokens, args.repeats, args.executor, args.deterministic)
+                != (matrix["tokens"], matrix["repeats"], matrix["executor"], model_spec["deterministic"])
+                or args.audit_target_logits or args.loopfill_history != "local-only"
+                or args.loopfill_index != "indexed" or args.loopfill_no_requery
+                or (args.loopfill_nodes, args.loopfill_topk, args.loopfill_suffix_budget, args.loopfill_scale)
+                != (16, 2, 4, 0.7) or args.methods is not None):
+            parser.error("A800 requires the frozen full matrix settings (including --loopfill-index indexed)")
+        pending = sorted(set(matrix["speculative_methods"]) - set(METHODS))
+        if pending:
+            parser.error(f"A800 formal timing awaits shared implementations: {', '.join(pending)}")
+        args.methods = matrix["speculative_methods"]
+    else:
+        if args.reference is None or args.workload == "independent":
+            parser.error("Use --reference for standalone runs or --a800-assets for the independent matrix")
+        if args.methods is None:
+            args.methods = METHODS[:-1]
     if huginn and args.executor != "sglang_model_runner":
         parser.error("Huginn requires --executor sglang_model_runner")
     if args.audit_target_logits and not huginn:
@@ -245,7 +246,23 @@ def main():
         raise ValueError("Weights must have a verified manifest")
     context, seed, reference_job_path, reference_job_id = 2048, 0, None, None
     initial_state = HUGINN_INITIAL_STATE if huginn else None
-    if huginn:
+    if matrix is not None:
+        historical, (context, seed) = historical_records(matrix, args.a800_assets, args.model,
+                                                         manifest["manifest_sha256"])
+        records = historical
+        if args.workload == "independent":
+            job = verify_reference_job(args.reference, args.model, dtype, args.tokens)
+            if (context, seed) != (job["max_context_tokens"], job["seed"]):
+                raise ValueError("Expanded reference must match the historical context and seed")
+            reference_job_path = args.reference.with_suffix(".job.json")
+            records = load_reference(args.reference, args.model, manifest["manifest_sha256"], args.tokens,
+                                     initial_state=initial_state, job_id=job["id"])
+            verify_expanded_inputs(matrix, job, records, args.model)
+            cases = independent_batches(records, historical, matrix["datasets"],
+                                        matrix["independent_samples_per_dataset"], args.batch)
+        else:
+            cases = fixed_batches(records, args.batch, args.workload)
+    elif huginn:
         reference_job_path = args.reference.with_suffix(".job.json")
         job = read_json(reference_job_path)
         if (job_digest(job) != job["config_hash"]
@@ -254,9 +271,10 @@ def main():
             raise ValueError("Huginn reference job does not match the requested protocol")
         context, seed = job["max_context_tokens"], job["seed"]
         reference_job_id = job["id"]
-    records = load_reference(args.reference, args.model, manifest["manifest_sha256"], args.tokens,
-                             initial_state=initial_state, job_id=reference_job_id)
-    cases = fixed_batches(records, args.batch, args.workload)[:args.cases]
+    if matrix is None:
+        records = load_reference(args.reference, args.model, manifest["manifest_sha256"], args.tokens,
+                                 initial_state=initial_state, job_id=reference_job_id)
+        cases = fixed_batches(records, args.batch, args.workload)[:args.cases]
     loopfill = dict(indexed=args.loopfill_index == "indexed", nodes=args.loopfill_nodes,
                     topk=args.loopfill_topk, suffix_budget=args.loopfill_suffix_budget,
                     scale=args.loopfill_scale, requery=not args.loopfill_no_requery)
@@ -335,16 +353,22 @@ def main():
                  target_depth=target_depth, coda_depths=coda_depths, seed=seed, context=context,
                  audit_target_logits=args.audit_target_logits, deterministic=args.deterministic,
                  initial_state=initial_state, backend_manifest_sha256=backend_manifest,
-                 reference_job_sha256=hashlib.sha256(reference_job_path.read_bytes()).hexdigest()
+                 reference_job_sha256=sha256_file(reference_job_path)
                  if reference_job_path is not None else None,
                  loopfill=dict(**loopfill, draft_depths=(4, 8) if huginn else (1, 2),
                                history=args.loopfill_history, frozen_sha256=frozen_sha),
                  host=socket.gethostname(), gpu=device.name, gpu_uuid=str(getattr(device, "uuid", None)),
                  cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES"),
-                 git_commit=git_revision(ROOT), reference_sha256=hashlib.sha256(args.reference.read_bytes()).hexdigest(),
+                 git_commit=git_revision(ROOT), reference_sha256=sha256_file(args.reference)
+                 if args.reference is not None else None,
                  runtime={pkg: version(pkg) for pkg in ("torch", "triton", "transformers", "sglang")},
-                 code_sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                              for p in sorted(Path(__file__).parent.glob("*.py"))})
+                 code_sha256={p.name: sha256_file(p) for p in sorted(Path(__file__).parent.glob("*.py"))})
+    if matrix is not None:
+        setup.update(comparison=matrix["comparison"], matrix_sha256=sha256_file(CONFIG),
+                     historical_references=model_spec["references"], canonical=matrix["canonical"],
+                     methods=args.methods, cases_sha256=digest(cases), case_count=len(cases))
+        if args.workload == "independent":
+            setup["cohort_sha256"] = matrix["independent_cohort_sha256"]
     for case in cases:
         reqs = [Request(f"{key}/{i}", records[key][0], args.tokens) for i, key in enumerate(case)]
         targets = [records[key][1] for key in case]
@@ -352,13 +376,13 @@ def main():
             run_pair(runtime, reqs, targets, method, args.draft, 0, torch.cuda.synchronize,
                      torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
                      loopfill=loopfill, history=new_history() if method == "loopfill" else None,
-                     target_depth=target_depth)
+                     target_depth=target_depth, require_full_batch=matrix is not None)
         for repeat in range(args.repeats):
             for method in args.methods:
                 record = run_pair(runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
                                   torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
                                   loopfill=loopfill, history=histories[repeat] if method == "loopfill" else None,
-                                  target_depth=target_depth)
+                                  target_depth=target_depth, require_full_batch=matrix is not None)
                 all_pairs.append(dict(samples=case, **record))
                 write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
                 print(method, case, repeat, "strict=" + str(record["strict_match"]), flush=True)
