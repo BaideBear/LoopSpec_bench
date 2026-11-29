@@ -1,0 +1,58 @@
+# LoopFill v1 复刻规范
+
+本文以 [论文 v1（2026-11-14）](https://arxiv.org/html/2611.19649v1) 的 §2–5、图 2–3 与附录 A 为准。未找到可验证的作者实现。本规范把论文约束、工程约定和性能变体分开；默认 `paper_v1_fixed_c` 是重实现，不声称复原作者的所有数据结构或超参数。
+
+## 1. 对象与不变量
+
+- 每请求一棵前缀树；根表示**当前已验证 token 前缀**，其状态是用来预测下一个 token 的最后输入位置。节点键为 `(parent, token_id)`，不是 `(position, token_id)`；相同 token 在不同路径上不能合并。一个节点保存已完成循环数 `r`、hidden/KV 引用、父边权、首创建来源和可选全深度读出。
+- 用全深度 prefill 给出首 token，按协议决定是否停止；若继续，下一轮的根代表含该 token 的前缀。输入 token 已经提交，不代表它自己的循环状态已经算完。`T` 是完整循环数；计算步对当前选中且 `r<T` 的节点推进 **一轮**，不是一次对单条分支做完 `T`。
+- 提交只能读当前根的全深度分布。草稿来源、top-k 概率、suffix 频率和剪枝都不能更改目标 token 的决策。只有同路径同深度的已计算状态才可复用。树重设根后评分相对新根重算，不用旧分数除以根旧分数，因后者可能为零。
+
+## 2. 后缀提议（§3）
+
+1. 本地索引包含当前请求的 prompt 和**已经提交**的输出；全局索引只含已经完成请求的输出。查询键可以含还未提交的候选前缀（requery），但候选不能写入索引。每条已完成输出独立成序列，不在请求边界拼接匹配。对同一目标模型/tokenizer 的运行，使用 token IDs。
+2. 对查询前缀的每个长度 `p=1..min(64, len(prefix))`，分别在本地与全局找匹配。对**每一对** `(index, p)` 构造候选续写树。沿匹配位置统计后继 token 的条件频率 `q(v)`；续写节点的局部分数是沿该续写路径的条件频率乘积。从根开始用最大堆取最佳可扩展节点，总计最多 `min(Q,p)` 个非根节点。`Q` 限制节点数，不是链长度上限；例如 `p=1,Q=4` 最多也只能取一个节点。
+3. 选取**所有候选树中节点分数之和最高的一棵**，不是合并所有 suffix 长度或选最长匹配。把胜出的续写树接到查询节点。每条新边权为 `min(1,c*q(v))`，已有边不被检索覆盖；去重后仍合并新后代。检索内部用于选候选树的累计分数不乘 `c`，也不替代主树评分。
+4. CPU 参考先用逐序列扫描 + 计数实现。高速索引用相同定义做增量 token trie/后缀转移表；只看前 `Q` 层的续写计数已经足以构造最多 `Q` 节点的子树。候选增多时不把近似索引或 CopyLoop 最长后缀当成等价替代。构造测试需能区分「多分支高总分」胜过「单节点高分」和「短后缀胜过长后缀」。
+
+## 3. 浅层提议、剪枝和推进（§3 式 2–4）
+
+1. 节点到达指定浅层 `d<T` 后，执行该深度的 coda/LM head，得到全词表分布中的 top-k token 和概率。对该节点所有出边重打分：top-k 按模型概率覆盖，未进 top-k 的既有边权重变零；缺少的 top-k 节点新建。去重时保留既有节点的 hidden、KV 和首创建来源，不重复执行。
+2. 主树分数从 `s(root)=1` 开始，`s(child)=s(parent)*w(edge)`，两种候选同池排名。每次浅层提议或换根后保留根与最多 `N` 个非根节点。祖先必须先于等分后代；零分路径排末尾，有空位仍可保留，不见零就删。没有选择的节点释放，已完成工作记入浪费计数。
+3. 开始 decode 和每次换根都查根。对本次保留下来的新浅层提议再查一次以扩展后缀，随后重新全树打分和裁剪。只对新浅层提议触发二次查找，不能让检索产生的后代无界递归触发检索。下一轮才执行本轮新增节点；同一轮已在计算组里的同深度祖先/子孙用层内「写完再读」路径。
+
+### 提交顺序（§3 式 5）
+
+全深度根按 greedy argmax 或目标分布反 CDF 选 token；采样使用每个请求的每个输出位置一个均匀随机数，浅层提议不消耗它。将真实 token 写入输出和本地索引。命中直接子节点就提升该节点，保留它的循环进度、读出与存活后代，丢弃其他分支；未命中则创建新的 `r=0` 根。若提升后的根已完成 `T` 轮，立即在同一外层步再次提交，不补打一轮；每个提交后分别检查 EOS、停止规则和预算，不输出越界 token。
+
+```text
+prefill -> commit first token -> seed retrieval at the new root
+while not stopped:
+    capture the current live frontier; advance each ready unfinished node one loop
+    collect shallow and final endpoints from that frontier
+    for each shallow event in deterministic order:
+        apply top-k weights -> prune -> requery retained new proposals -> prune
+    while root has a final readout and not stopped:
+        commit argmax or position-keyed inverse CDF; update local index
+        promote a matching child or replace root; retrieve at the new root; prune
+```
+
+## 4. 论文未规定的工程约定
+
+| 问题 | 首版实现与验证 |
+| --- | --- |
+| 同分和多事件顺序 | 分数相同用路径深度优先保证祖先，再按 token ID 路径稳定排序；候选子树同分固定 index/`p`/路径排序。一次 step 的浅层事件按祖先先后处理，再验证根；已剪节点的过期读出忽略。以上是本地约定，正式参数清单记录 `event_order`；用图 2–3 和另一种合理事件顺序做敏感性核查，不声称作者逐步 trace 与本地完全同序。 |
+| requery 的「新」 | 新接入树的浅层子节点，以及首次由浅层提出的既有检索子节点，各触发一次；反复出现的相同浅层提议不重复查。去重节点保留首创建来源，同时记录本步提议来源用于分析。可切换仅结构新节点的对照，防止这一约定解释全部增益。 |
+| 频率与重复匹配 | 计数默认以匹配出现次数为分母，允许重叠匹配，不读尚未提交的后继。边界处终止视为没有下一 token，不发跨序列候选。把终止如何计入条件频率写入配置，并在终止占比高的检索样本做对照。 |
+| `c` 和索引生命周期 | §5.2 说明在线规则从 `c0=0.7` 开始，根据验证时后缀草稿是否命中调整，但没有更新公式、步长或统计窗口。附录 A.4 也做了固定 `0.5/0.7/1.0` 的对照。首版用固定 `c=0.7`，并扫 `c=0.5/1.0`。全局历史起点、请求完成后发布时刻、是否淘汰及淘汰策略全部显式记录。 |
+| 目标状态与 KV | 论文附录 A.1 将验证通过路径的 KV 移入验证前缀，候选状态继续存活。共享底座以所有权转移减少物理拷贝，要求可见 KV、提交 logits 和节点循环进度与显式拷贝参考一致。Ouro `T=4,d=(1,2)`；Huginn `T=32,d=(4,8)`，不是本仓库历史性能面板的 `(8,16)`；取自附录 A.4。Huginn 的 coda 有 attention，不可把浅层读出简化为直接调用 LM head。 |
+| 采样及数值 | 论文的温度采样由目标分布驱动。greedy 验收之后补 temperature 1.0；AR 与 LoopFill 使用相同 `(seed, request_id, output_position)` 随机流。在共享 RNG 外再检查分布与反 CDF 边界。结果标明 BF16/FP16、kernel 与批形状；不把目标分布理论一致性当成浮点 token 实测一致。 |
+
+## 实验与验收
+
+- **CPU golden trace**：图 2–3 的 `T=3` 示例应在 5 步生成 5 个 post-prefill token，AR 15 步、SuffixDecoding 9 步；第 4 步连续提交 `join Lean Club`。用人工 logits/候选模拟图所披露的行为，不能把论文未给出的概率当作者数据。单独覆盖两来源合并、权重不覆盖/重打分、零分节点仍保留、根旧分数为零后重算、双兄弟不串读、中间拒绝、所有候选拒绝、EOS 在连发中间和 `N=0` 退化为 AR。
+- **语义差分**：扫描索引 vs 增量索引、串行 vs 树批、显式 KV 拷贝 vs 槽位接管，逐步比较候选树、边权、存活节点、深度和提交 token。首个不一致保留行索引、KV 可见域、top-2 margin。先 Ouro-1.4B 后 Ouro-2.6B 和 Huginn；全深度验证与独立目标 AR 比较。
+- **检索控制**：运行 A 从同一个空全局库和固定请求轨迹开始，允许完成结果实时进入（对应在线行为；完成顺序可能随配置改变，需记录命中及 history fingerprint）。运行 B 使用相同、仅基于已验证 AR 输出构建的冻结历史，且每个请求可见的记录事先定好，仅用于控变量；不把同一待测样本的答案预装给它。均标注 Local-only 对照；各次重复重新初始化，避免热历史泄漏产生假收益。
+- **论文消融**：默认 `N=16,k=2,Q=4`；按图 4/5/7/8 比 `N=8/16/32/64`、`k=1/2/4`、`Q=2/4/8`、单浅层 vs 双浅层。再独立比较浅层-only、后缀-only、两者无 requery、完整 LoopFill。后缀-only 流水线不是 SuffixDecoding；后者是整树同起点全深度验证、验证轮间无跨轮流水线，若要复刻论文的控制组要单独实现。超参只能在开发轨迹定，最终主表不挑测试集中最快的配置。参考附录 A.4 与 §5.2；不要强制 A800 的最佳 `N` 等于论文 L20X。
+- **计数**：`gamma = sum_i(n_i*T_i) / sum_i(K_i)`，`n_i` 排除首 prefill token，`K_i` 只数该请求实际推进的 decode 循环步，空队列/停等及 GPU 全局 call 单独统计。论文的 `gamma` 是串行循环减少，不等同 wall-clock 加速。另报 `sum(真实 node-loop rows)/sum(n_i)`，含后续丢弃的行但不含 padding；记录候选首提议来源、命中时已有的 `r/T`、requery 命中、CPU lookup 时间和后缀索引内存。相同 trace 的 eager/Graph 耗时必须包含 CPU 调度和检索。
+- **论文性能对照**：首批跑 §5 Table 2/3 与 Appendix Table 7/8 的可比子集：GSM8K、MATH-500、BBH、HumanEval+、MBPP+、Spider、SpecBench；论文吞吐图/表使用完整 SpecBench、BF16、128-token chunked prefill、连续并发 `1/2/4/8/16`，温度 1.0 的结果独立于 greedy。主矩阵要求的 CopyLoop/LoopCache 不在论文主 baseline 列表里；未实现/未训练的 LoopAhead、DFlash 或 SuffixDecoding 不冒充已复现实验。现有 GSM8K/MATH-500/HumanEval 前五题用于 smoke，不等同完整论文数据集。共同执行和统计口径见 [运行时方案](unified_recurrent_runtime.md)。

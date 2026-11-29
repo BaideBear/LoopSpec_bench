@@ -1,0 +1,260 @@
+"""Step independent requests through one recurrent batch executor."""
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass, replace
+from typing import Callable, Mapping, Protocol
+
+
+NodeKey = tuple[str, int]
+
+
+@dataclass(frozen=True)
+class Request:
+    request_id: str
+    prompt: tuple[int, ...]
+    max_new_tokens: int
+    eos_ids: frozenset[int] = frozenset()
+    arrival_tick: int = 0
+
+    def __post_init__(self):
+        if not self.request_id or not self.prompt:
+            raise ValueError("a request needs an ID and a nonempty token prompt")
+        if self.max_new_tokens < 0 or self.arrival_tick < 0:
+            raise ValueError("token budget and arrival tick must be nonnegative")
+
+
+@dataclass(frozen=True)
+class Prefill:
+    request: Request
+    total_depth: int
+    draft_depths: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Lane:
+    key: NodeKey
+    parent: NodeKey | None
+    position: int
+    token: int
+    loop: int  # Zero-based index of the iteration to execute.
+    readout: str | None = None
+    topk: int = 1
+    # A policy may advance an atomic cycle of several iterations. Executors
+    # receive one-iteration lanes; readout is attached only to the final one.
+    iterations: int = 1
+
+
+@dataclass(frozen=True)
+class Readout:
+    token: int
+    top: tuple[tuple[int, float], ...] = ()
+
+
+@dataclass(frozen=True)
+class Retention:
+    # Commit the KV of a verified input node, not the KV of the token it predicts.
+    verified: tuple[NodeKey, ...] = ()
+    discarded: tuple[NodeKey, ...] = ()
+
+
+class Executor(Protocol):
+    def prefill(self, batch: tuple[Prefill, ...]) -> Mapping[str, Readout]: ...
+
+    def advance(self, batch: tuple[Lane, ...]) -> Mapping[NodeKey, Readout]:
+        """Run one iteration for all lanes. Return exactly the requested readouts."""
+        ...
+
+    def retain(self, retention: Retention) -> None: ...
+    def close(self, request_id: str) -> None: ...
+
+
+class Policy(Protocol):
+    depth: int
+    draft_depths: tuple[int, ...]
+    request: Request
+    output: list[int]
+    stop: str | None
+
+    def start(self, first_token: int) -> None: ...
+    def plan(self) -> tuple[Lane, ...]: ...
+    def step(self, lanes: tuple[Lane, ...], readouts: Mapping[NodeKey, Readout]) -> Retention: ...
+
+
+@dataclass(frozen=True)
+class RequestResult:
+    tokens: tuple[int, ...]
+    stop: str
+    loop_steps: int
+    loop_rows: int
+    ttft_seconds: float | None
+    request_seconds: float
+
+
+@dataclass(frozen=True)
+class RunResult:
+    requests: dict[str, RequestResult]
+    elapsed_seconds: float
+    forwards: int
+    mixed_forwards: int
+    max_width: int
+
+
+@dataclass
+class _Active:
+    policy: Policy
+    first_at: float
+    steps: int = 0
+    rows: int = 0
+
+
+class Runtime:
+    def __init__(self, executor: Executor, max_active: int, max_rows: int, *, clock=None):
+        from time import perf_counter
+
+        if max_active < 1 or max_rows < 1:
+            raise ValueError("request and lane limits must be positive")
+        self.executor = executor
+        self.max_active = max_active
+        self.max_rows = max_rows
+        self.clock = clock if clock is not None else perf_counter
+
+    def run(
+        self, requests: list[Request], make_policy: Callable[[Request], Policy],
+        *, continuous: bool = False, on_complete: Callable[[Request, RequestResult], None] | None = None,
+    ) -> RunResult:
+        if len({r.request_id for r in requests}) != len(requests):
+            raise ValueError("duplicate request ID")
+        if not continuous and (len(requests) > self.max_active or any(r.arrival_tick for r in requests)):
+            raise ValueError("a fixed batch must fit max_active and arrive at tick zero")
+        pending = deque(sorted(requests, key=lambda r: r.arrival_tick))
+        active: deque[_Active] = deque()
+        opened: set[str] = set()
+        arrived: dict[str, float] = {}
+        results: dict[str, RequestResult] = {}
+        started = self.clock()
+        tick = forwards = mixed = max_width = 0
+
+        def finish(r, reason, tokens=(), steps=0, rows=0, first_at=None):
+            now = self.clock()
+            begin = arrived[r.request_id]
+            result = RequestResult(tuple(tokens), reason, steps, rows,
+                                   None if first_at is None else first_at - begin, now - begin)
+            results[r.request_id] = result
+            if r.request_id in opened:
+                self.executor.close(r.request_id)
+                opened.remove(r.request_id)
+            if on_complete is not None:
+                on_complete(r, result)
+
+        try:
+            while pending or active:
+                if not active and pending:
+                    tick = max(tick, pending[0].arrival_tick)
+                for r in pending:
+                    if r.arrival_tick > tick:
+                        break
+                    if r.request_id not in arrived:
+                        arrived[r.request_id] = self.clock()
+
+                admitted = []
+                while pending and len(active) + len(admitted) < self.max_active:
+                    if pending[0].arrival_tick > tick:
+                        break
+                    r = pending.popleft()
+                    if not r.max_new_tokens:
+                        finish(r, "length")
+                        continue
+                    policy = make_policy(r)
+                    if policy.request != r:
+                        raise ValueError("policy belongs to a different request")
+                    admitted.append(policy)
+
+                if admitted:
+                    prefills = tuple(Prefill(p.request, p.depth, p.draft_depths) for p in admitted)
+                    ids = {p.request.request_id for p in prefills}
+                    opened.update(ids)
+                    readouts = self.executor.prefill(prefills)
+                    if readouts.keys() != ids:
+                        raise ValueError("executor returned the wrong prefill results")
+                    first_at = self.clock()
+                    for p in admitted:
+                        p.start(readouts[p.request.request_id].token)
+                        if p.stop is None:
+                            active.append(_Active(p, first_at))
+                        else:
+                            finish(p.request, p.stop, p.output, first_at=first_at)
+
+                if not active:
+                    continue
+
+                # A frontier is atomic. Unselected requests stay at the front of
+                # the queue, so small frontiers cannot starve a larger request.
+                selected: list[tuple[_Active, tuple[Lane, ...]]] = []
+                lanes: list[Lane] = []
+                while active:
+                    state = active[0]
+                    group = state.policy.plan()
+                    if not group or len(group) > self.max_rows:
+                        raise ValueError("request frontier is empty or exceeds the lane limit")
+                    if len(lanes) + len(group) > self.max_rows:
+                        break
+                    request_id = state.policy.request.request_id
+                    if any(lane.key[0] != request_id or
+                           (lane.parent is not None and lane.parent[0] != request_id)
+                           for lane in group):
+                        raise ValueError("request frontier contains a foreign lane or parent")
+                    active.popleft()
+                    selected.append((state, group))
+                    lanes.extend(group)
+
+                if len({lane.key for lane in lanes}) != len(lanes):
+                    raise ValueError("duplicate lane in recurrent batch")
+                strides = [group[0].iterations for _, group in selected]
+                if any(stride < 1 or any(lane.iterations != stride for lane in group)
+                       for stride, (_, group) in zip(strides, selected)):
+                    raise ValueError("request frontier must have one positive cycle stride")
+                readouts = {}
+                offsets = max(strides)
+                for offset in range(offsets):
+                    if offsets == 1:
+                        batch = tuple(lanes)
+                    else:
+                        batch = tuple(
+                            replace(lane, loop=lane.loop + offset, iterations=1,
+                                    readout=lane.readout if offset + 1 == lane.iterations else None)
+                            for lane in lanes if offset < lane.iterations
+                        )
+                    result = self.executor.advance(batch)
+                    if result.keys() != {lane.key for lane in batch if lane.readout is not None}:
+                        raise ValueError("executor returned the wrong decode results")
+                    readouts.update(result)
+                    forwards += 1
+                    mixed += sum(offset < stride for stride in strides) > 1
+                    max_width = max(max_width, len(batch))
+                verified = []
+                discarded = []
+                completed = []
+                for stride, (state, group) in zip(strides, selected):
+                    p = state.policy
+                    local = {lane.key: readouts[lane.key] for lane in group if lane.readout is not None}
+                    delta = p.step(group, local)
+                    if any(key[0] != p.request.request_id for key in (*delta.verified, *delta.discarded)):
+                        raise ValueError("request retention contains a foreign node")
+                    verified.extend(delta.verified)
+                    discarded.extend(delta.discarded)
+                    state.steps += stride
+                    state.rows += len(group) * stride
+                    if p.stop is None:
+                        active.append(state)
+                    else:
+                        completed.append(state)
+                self.executor.retain(Retention(tuple(verified), tuple(discarded)))
+                for state in completed:
+                    p = state.policy
+                    finish(p.request, p.stop, p.output, state.steps, state.rows, state.first_at)
+                tick += 1
+        finally:
+            for request_id in sorted(opened):
+                self.executor.close(request_id)
+        return RunResult(results, self.clock() - started, forwards, mixed, max_width)

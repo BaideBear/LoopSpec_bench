@@ -1,0 +1,177 @@
+from collections import Counter
+from unittest import TestCase
+from unittest.mock import patch
+
+from bench.recurrent.policies import GreedyPipeline, LoopFill
+from bench.recurrent.runtime import Readout, Request, Runtime
+from bench.recurrent.suffix import SuffixEdge, best_suffix_tree
+
+
+class OracleExecutor:
+    """CPU oracle that also checks the runtime's causal view and lifetimes."""
+
+    def __init__(self, predict=None):
+        self.predict = predict or self.default_prediction
+        self.prompts = {}
+        self.nodes = {}
+        self.batches = []
+        self.admissions = []
+        self.commits = []
+        self.discarded = []
+
+    @staticmethod
+    def default_prediction(prefix, kind):
+        token = (sum(prefix) + len(prefix)) % 67
+        return Readout(token if kind == "target" else (token + 1) % 67)
+
+    def prefill(self, batch):
+        self.admissions.append(tuple(p.request.request_id for p in batch))
+        for p in batch:
+            self.prompts[p.request.request_id] = p.request.prompt
+        return {p.request.request_id: self.predict(p.request.prompt, "target") for p in batch}
+
+    def advance(self, batch):
+        self.batches.append(batch)
+        result = {}
+        for lane in batch:
+            request_id = lane.key[0]
+            if lane.parent is None:
+                parent_prefix, parent_loops = self.prompts[request_id], lane.loop + 1
+            else:
+                assert request_id == lane.parent[0]
+                parent_prefix, parent_loops = self.nodes[lane.parent]
+            assert parent_loops > lane.loop, (lane, parent_loops)
+            assert len(parent_prefix) == lane.position, lane
+            prefix = parent_prefix + (lane.token,)
+            if lane.loop:
+                assert self.nodes[lane.key] == (prefix, lane.loop)
+            else:
+                assert lane.key not in self.nodes
+            self.nodes[lane.key] = prefix, lane.loop + 1
+            if lane.readout is not None:
+                result[lane.key] = self.predict(prefix, lane.readout)
+        return result
+
+    def retain(self, retention):
+        assert set(retention.verified).isdisjoint(retention.discarded)
+        self.commits.append(tuple(self.nodes[key][0][-1] for key in retention.verified))
+        self.discarded.extend(retention.discarded)
+        for key in retention.discarded:
+            self.nodes.pop(key, None)
+
+    def close(self, request_id):
+        self.prompts.pop(request_id, None)
+        self.nodes = {key: state for key, state in self.nodes.items() if key[0] != request_id}
+
+
+class RuntimeTests(TestCase):
+    def test_heterogeneous_batch_matches_independent_ar_after_rejections(self):
+        requests = [Request("a", (2, 7), 7), Request("b", (5, 2, 9, 4, 8), 8)]
+        executor = OracleExecutor()
+        actual = Runtime(executor, 2, 12).run(requests, lambda r: GreedyPipeline(r, 4, (1, 2)))
+        for r in requests:
+            expected = Runtime(OracleExecutor(), 1, 1).run([r], lambda r: GreedyPipeline(r, 4))
+            self.assertEqual(actual.requests[r.request_id].tokens, expected.requests[r.request_id].tokens)
+        self.assertEqual(executor.admissions, [("a", "b")])
+        self.assertGreater(actual.mixed_forwards, 0)
+        self.assertTrue(executor.discarded)
+        self.assertFalse(executor.nodes or executor.prompts)
+
+    def test_fixed_admission_and_tick_replacement(self):
+        requests = [
+            Request("a", (1,), 2), Request("b", (6, 7), 4),
+            Request("c", (5, 1, 3), 3, arrival_tick=2), Request("zero", (2,), 0, arrival_tick=2),
+        ]
+        executor = OracleExecutor()
+        runtime = Runtime(executor, 2, 2)
+        with self.assertRaisesRegex(ValueError, "fixed batch"):
+            runtime.run(requests, lambda r: GreedyPipeline(r, 2))
+        actual = runtime.run(requests, lambda r: GreedyPipeline(r, 2), continuous=True)
+        self.assertEqual(executor.admissions, [("a", "b"), ("c",)])
+        self.assertEqual(actual.requests["zero"].tokens, ())
+        self.assertIsNone(actual.requests["zero"].ttft_seconds)
+        self.assertGreater(actual.mixed_forwards, 2)
+
+    def test_atomic_frontier_limit_and_error_cleanup(self):
+        requests = [Request("a", (2,), 8), Request("b", (4,), 8)]
+        executor = OracleExecutor()
+        with self.assertRaisesRegex(ValueError, "exceeds the lane limit"):
+            Runtime(executor, 2, 1).run(requests, lambda r: GreedyPipeline(r, 4, (1,)))
+        self.assertFalse(executor.prompts or executor.nodes)
+        executor = OracleExecutor()
+        ok = Runtime(executor, 2, 1).run(requests, lambda r: GreedyPipeline(r, 3))
+        self.assertEqual(ok.mixed_forwards, 0)
+        for batch in executor.batches:
+            self.assertEqual(len(batch), 1)
+        self.assertEqual([b[0].key[0] for b in executor.batches[:6]], ["a", "b"] * 3)
+
+    def test_suffix_prefers_better_total_score_not_longest_match(self):
+        tree = best_suffix_tree((7, 8, 9), (7, 8, 9, 1, 4), ((5, 8, 9, 2, 3),), 4)
+        self.assertEqual([edge.path for edge in tree], [(1,), (1, 4)])
+        branch = best_suffix_tree(
+            (7, 8, 9), (),
+            ((7, 8, 9, 4, 1), (7, 8, 9, 4, 2), (7, 8, 9, 5, 3)), 3,
+        )
+        self.assertEqual([edge.path for edge in branch], [(4,), (4, 1), (4, 2)])
+        self.assertAlmostEqual(branch[1].probability, 0.5)
+        self.assertAlmostEqual(branch[1].score, 1 / 3)
+
+    def test_suffix_node_budget_and_history_boundary(self):
+        tree = best_suffix_tree((9,), (), ((9, 3, 4), (9,)), 8)
+        self.assertEqual(tree, (SuffixEdge((3,), 0.5, 0.5),))
+        self.assertEqual(best_suffix_tree((9,), (), ((9,), (3, 4)), 8), ())
+
+    def test_loopfill_figure_trace_and_eos(self):
+        def predict(prefix, kind):
+            current = prefix[-1]
+            token = {9: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6}.get(current, 33)
+            return Readout(token, ((token, 0.9), (25, 0.05)) if kind == "draft" else ())
+
+        def retrieve(query, local, history, budget):
+            if query[-1] == 1:
+                return SuffixEdge((10,), 0.9, 0.9), SuffixEdge((10, 11), 1, 0.9)
+            if query[-2:] == (1, 2):
+                return (SuffixEdge((3,), 0.9, 0.9), SuffixEdge((3, 4), 1, 0.9),
+                        SuffixEdge((3, 4, 12), 1, 0.9))
+            return ()
+
+        def make(r):
+            return LoopFill(r, 3, (1,))
+
+        request = Request("a", (8, 9), 6)
+        executor = OracleExecutor(predict)
+        with patch("bench.recurrent.policies.best_suffix_tree", side_effect=retrieve):
+            report = Runtime(executor, 1, 17).run([request], make)
+        self.assertEqual(report.requests["a"].tokens, (1, 2, 3, 4, 5, 6))
+        self.assertEqual(report.requests["a"].loop_steps, 5)
+        self.assertEqual(executor.commits[3], (2, 3, 4))
+        self.assertTrue(any(
+            lane.parent == parent.key and lane.loop == parent.loop
+            for batch in executor.batches for lane in batch for parent in batch
+        ))
+        ar = Runtime(OracleExecutor(predict), 1, 1).run([request], lambda r: GreedyPipeline(r, 3))
+        self.assertEqual(ar.requests["a"].loop_steps, 15)
+        request = Request("a", (8, 9), 8, frozenset({4}))
+        with patch("bench.recurrent.policies.best_suffix_tree", side_effect=retrieve):
+            eos = Runtime(OracleExecutor(predict), 1, 17).run([request], make)
+        self.assertEqual(eos.requests["a"].tokens, (1, 2, 3, 4))
+        self.assertEqual(eos.requests["a"].stop, "eos")
+
+    def test_loopfill_zero_budget_matches_ar_work(self):
+        request = Request("a", (2, 1, 2, 1), 8)
+        executor = OracleExecutor()
+        loopfill = Runtime(executor, 1, 1).run([request], lambda r: LoopFill(r, 4, (1, 2), nodes=0))
+        ar = Runtime(OracleExecutor(), 1, 1).run([request], lambda r: GreedyPipeline(r, 4))
+        self.assertEqual(loopfill.requests["a"].tokens, ar.requests["a"].tokens)
+        self.assertEqual(loopfill.requests["a"].loop_rows, ar.requests["a"].loop_rows)
+
+    def test_request_local_predictions_are_order_independent(self):
+        requests = [Request(str(i), (i, i + 1), 8) for i in range(4)]
+        executor = OracleExecutor()
+        a = Runtime(executor, 4, 10).run(requests, lambda r: GreedyPipeline(r, 4, (1, 2)))
+        b = Runtime(OracleExecutor(), 4, 21).run(list(reversed(requests)),
+                                                 lambda r: GreedyPipeline(r, 4, (1, 2)))
+        self.assertEqual({k: v.tokens for k, v in a.requests.items()},
+                         {k: v.tokens for k, v in b.requests.items()})
+        self.assertEqual(Counter(k for batch in executor.batches for k, _ in (lane.key for lane in batch)),
+                         {k: v.loop_rows for k, v in a.requests.items()})
