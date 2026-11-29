@@ -11,6 +11,7 @@
 | `bench/recurrent/runtime.py` | 共享请求、组批、推进与资源释放协议。仅依赖策略和执行器接口，不 import 任一算法或 GPU 库。 |
 | `bench/recurrent/{policies,wavefront,loopspec,copyloop,loopcache,suffix}.py` | 各方法的提议、验证、保留、回滚和检索；策略不直接操作 CUDA 或物理 KV 槽。AR 和 LoopFill 暂共用 `policies.py`。 |
 | `bench/recurrent/{ouro,sglang_attention}.py` | checkpoint 的实际前向、物理 KV 槽和 attention；同一读出和执行路径供所有算法及共享 AR 使用。新增 Huginn、图重放时在这一层扩展，不改策略含义。 |
+| `bench/recurrent/sglang_compat.py` | SGLang `ModelRunner` 批执行适配。首步只实现 eager 循环体输入桥接；默认性能入口不使用它，端到端 GPU 校验尚未完成。 |
 | `bench/recurrent/benchmark.py` | 新框架固定批计时入口。读取历史参考记录中的输入和独立 AR token，同卡配对测共享 AR 和各策略，对不一致样本保留诊断但不报严格加速比。 |
 | `tests/test_recurrent_*.py` | 上游轨迹对照、独立数值对照和真实 checkpoint 冒烟；不把这些测试的耗时当成性能结果。 |
 | `results/`、`docs/benchmarks/` | 原始结果按协议、运行标识单独放在 Git 忽略的 `results/`；只有可审计摘要进入 `docs/benchmarks/` 的新目录。旧报告和数据文件不覆盖。 |
@@ -20,6 +21,10 @@
 ## 1. 基座选择和源码边界
 
 **选择仓库固定的 LoopSpec 作为模型执行基座、第一条移植策略和性能回归基线。** 从 [锁定的环境](../configs/environments/loopspec.txt) 起步。保留其 `P/R/C` 模型接口（prelude、一次共享循环、coda/读出）、SGLang 的模型权重加载和 Triton attention、`ForwardBatch`、持久化状态行与按角色捕获的图。CopyLoop 与它共享这套接口和依赖，适合借用链式映射，不需要把 CopyLoop 的调度规则变成公共规则。
+
+原版 LoopSpec 的内部图宽是**候选 lane 数**，不是外部请求数。统一 worker 的 `max_active_requests`、`max_live_states`、`max_forward_rows`、KV 容量是四个独立约束。适配层先把不同外部请求的当前 lane 放进同一个 `ForwardBatch`：每行有独立的绝对位置、可见 KV 路径和写入槽，允许同轮的父节点先写后读，不允许兄弟或外部请求串读。图分配和物理资源由长驻 worker 持有，不能继续用原版每次请求重置所有池的入口。
+
+接入顺序：首先用同一个 `ModelRunner` 跑异长 `B=2/4` 的 AR 和 LoopSpec、做原生 `B=1` 对照，再扩到其余策略；其次复用原版 LoopSpec 的按角色图与 pinned metadata 思路，改为 worker 级状态槽和不重置的 KV 池。验收记录实际 CUDA replay、到达批数、跨请求执行次数、fallback 比例和填充率。异长 prompt 的分块 prefill 单独接原生 EXTEND 并核对现有请求的 KV 不被破坏；Radix prefix cache、overlap 和其他 SGLang 特性在有针对性验证前不列为已支持。
 
 | 实现与固定版本 | 读到的代码行为 | 移植边界 |
 | --- | --- | --- |
@@ -104,6 +109,8 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
 ```
 
 原始试跑记录位于 A800 工作副本的 `results/shared_runtime_pilot/`。Ouro-1.4B 固定 24 token：异长 `B=4`（输入长度 82/43/74/52）与同题副本 `B=2` 各 10 个配对，20 个均严格一致。这是协议和数据通路抓错用的试跑，不是历史 128-token 矩阵，不替换任何正式吞吐或加速比。
+
+LoopFill 另外记录 `strict_decode_speedup`、`gamma` 和 `loop_rows_per_decoded_token`。`--loopfill-index indexed` 使用精确倒排索引，默认 `scan` 保留扫描对照。`--loopfill-history online` 每个测量重复各自从空历史开始，只有已结束的真实请求能加入；同题副本负载不允许在线模式。`frozen` 需另给 `--loopfill-frozen-reference`，输入 ID 与 token 序列都必须与测评集不重合。预热不向测量历史写入。
 
 ## 4. 实施顺序
 

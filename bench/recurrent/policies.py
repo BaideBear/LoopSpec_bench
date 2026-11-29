@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import math
 
 from .runtime import Lane, NodeKey, Readout, Request, Retention
-from .suffix import best_suffix_tree
+from .suffix import LocalSuffixIndex, best_suffix_tree
 
 
 @dataclass
@@ -136,13 +136,19 @@ class LoopFill(GreedyPipeline):
     def __init__(
         self, request: Request, depth: int, draft_depths: tuple[int, ...],
         *, topk: int = 2, nodes: int = 16, suffix_budget: int = 4, scale: float = 0.7,
-        history=(), requery: bool = True,
+        history=(), requery: bool = True, indexed: bool = False,
     ):
         super().__init__(request, depth, draft_depths)
         if topk < 1 or nodes < 0 or suffix_budget < 0 or not math.isfinite(scale) or scale < 0:
             raise ValueError("invalid LoopFill candidate bounds")
         self.topk, self.budget, self.suffix_budget, self.scale = topk, nodes, suffix_budget, scale
         self.history, self.requery = history, requery
+        self.local_index = LocalSuffixIndex(request.prompt) if indexed else None
+
+    def _append(self, token: int):
+        super()._append(token)
+        if self.local_index is not None:
+            self.local_index.append(token)
 
     def _prune(self):
         entries = list(self._walk())
@@ -156,7 +162,7 @@ class LoopFill(GreedyPipeline):
             return
         path = next(path for n, path, _ in self._walk() if n.key == node.key)
         local = self.request.prompt + tuple(self.output)
-        tree = best_suffix_tree(local + path, local, self.history, self.suffix_budget)
+        tree = best_suffix_tree(local + path, self.local_index or local, self.history, self.suffix_budget)
         added = {(): node}
         for edge in tree:
             parent = added.get(edge.path[:-1])

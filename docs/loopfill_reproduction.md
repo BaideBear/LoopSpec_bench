@@ -56,3 +56,9 @@ while not stopped:
 - **论文消融**：默认 `N=16,k=2,Q=4`；按图 4/5/7/8 比 `N=8/16/32/64`、`k=1/2/4`、`Q=2/4/8`、单浅层 vs 双浅层。再独立比较浅层-only、后缀-only、两者无 requery、完整 LoopFill。后缀-only 流水线不是 SuffixDecoding；后者是整树同起点全深度验证、验证轮间无跨轮流水线，若要复刻论文的控制组要单独实现。超参只能在开发轨迹定，最终主表不挑测试集中最快的配置。参考附录 A.4 与 §5.2；不要强制 A800 的最佳 `N` 等于论文 L20X。
 - **计数**：`gamma = sum_i(n_i*T_i) / sum_i(K_i)`，`n_i` 排除首 prefill token，`K_i` 只数该请求实际推进的 decode 循环步，空队列/停等及 GPU 全局 call 单独统计。论文的 `gamma` 是串行循环减少，不等同 wall-clock 加速。另报 `sum(真实 node-loop rows)/sum(n_i)`，含后续丢弃的行但不含 padding；记录候选首提议来源、命中时已有的 `r/T`、requery 命中、CPU lookup 时间和后缀索引内存。相同 trace 的 eager/Graph 耗时必须包含 CPU 调度和检索。
 - **论文性能对照**：首批跑 §5 Table 2/3 与 Appendix Table 7/8 的可比子集：GSM8K、MATH-500、BBH、HumanEval+、MBPP+、Spider、SpecBench；论文吞吐图/表使用完整 SpecBench、BF16、128-token chunked prefill、连续并发 `1/2/4/8/16`，温度 1.0 的结果独立于 greedy。主矩阵要求的 CopyLoop/LoopCache 不在论文主 baseline 列表里；未实现/未训练的 LoopAhead、DFlash 或 SuffixDecoding 不冒充已复现实验。现有 GSM8K/MATH-500/HumanEval 前五题用于 smoke，不等同完整论文数据集。共同执行和统计口径见 [运行时方案](unified_recurrent_runtime.md)。
+
+## 性能复现判断
+
+论文 Table 2/8 的 greedy 指标是在 L20X、BF16、并发 1 上做的 **decode-only** 七数据集算术平均；按 Ouro-1.4B / Ouro-2.6B / Huginn-3.5B，LoopFill 的 `η` 是 5.47× / 5.85× / 5.13×，`γ` 是 6.67 / 6.97 / 7.45。单独的 SpecBench 端到端吞吐比较使用温度 1.0；同样模型顺序下并发 16 的吞吐比是 2.50× / 2.81× / 2.67×。计时包括 CPU 调度与后缀操作。A800 历史输入、Ouro FP16 的配对只做工程回归，不与这些论文数字直接比较。
+
+先对齐 `γ` 和每输出 token 的计算行数，再比较 GPU 执行和 CPU 查找：如果 `γ` 已接近而时间加速仍低，优先核对图重放、投影、KV 映射和后缀开销；如果 `γ` 本身低，先排查 N、浅层提议、requery、历史生命周期和输入分布，不靠更慢的 AR 分母抬倍率。对 `N` 的选择分开做低并发解码和高并发吞吐验证，最终设置用独立开发轨迹固定。

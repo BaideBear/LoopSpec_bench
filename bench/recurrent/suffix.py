@@ -1,4 +1,4 @@
-"""Exact, deliberately slow suffix lookup for the LoopFill reference policy."""
+"""Scan oracle and token-posting index for exact LoopFill suffix lookup."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -39,6 +39,50 @@ def _candidate_tree(tails, budget):
     return tuple(result)
 
 
+class SuffixIndex:
+    """One posting per token; each posting stays within its original sequence."""
+
+    def __init__(self):
+        self._ends = defaultdict(list)
+
+    def append_sequence(self, tokens):
+        # Own the sequence so subsequent caller mutations cannot alter history.
+        tokens = tuple(tokens)
+        for end, token in enumerate(tokens, 1):
+            self._ends[token].append((tokens, end))
+
+    def matching_tails(self, query, width_limit, budget):
+        tails = [[] for _ in range(width_limit)]
+        if not width_limit:
+            return tails
+        for sequence, end in self._ends.get(query[-1], ()):
+            width = 1
+            cap = min(end, width_limit)
+            while width < cap and sequence[end - width - 1] == query[-width - 1]:
+                width += 1
+            tail = sequence[end:end + budget]
+            for bucket in range(width):
+                tails[bucket].append(tail)
+        return tails
+
+
+class LocalSuffixIndex(SuffixIndex):
+    """One request's prompt plus committed tokens, never speculative tokens."""
+
+    def __init__(self, prompt):
+        super().__init__()
+        self._sequence = []
+        for token in prompt:
+            self.append(token)
+
+    def append(self, token):
+        self._sequence.append(token)
+        self._ends[token].append((self._sequence, len(self._sequence)))
+
+    def append_sequence(self, tokens):
+        raise TypeError("append tokens individually to a local suffix index")
+
+
 def best_suffix_tree(query, local, history, budget: int, max_suffix: int = 64) -> tuple[SuffixEdge, ...]:
     """Select one tree across suffix lengths and indexes, using path frequencies.
 
@@ -50,15 +94,18 @@ def best_suffix_tree(query, local, history, budget: int, max_suffix: int = 64) -
     if budget == 0:
         return ()
     best, best_score = (), 0.0
-    for index in ((local,), history):
-        for width in range(1, min(max_suffix, len(query)) + 1):
-            suffix = query[-width:]
-            tails = [
-                sequence[start + width:start + width + budget]
-                for sequence in index
-                for start in range(len(sequence) - width + 1)
-                if sequence[start:start + width] == suffix
-            ]
+    width_limit = min(max_suffix, len(query))
+    for index in (local if isinstance(local, LocalSuffixIndex) else (local,), history):
+        if isinstance(index, SuffixIndex):
+            matches = index.matching_tails(query, width_limit, budget)
+        else:
+            matches = (
+                [sequence[end:end + budget] for sequence in index
+                 for end in range(width, len(sequence) + 1)
+                 if sequence[end - width:end] == query[-width:]]
+                for width in range(1, width_limit + 1)
+            )
+        for width, tails in enumerate(matches, 1):
             if not tails:
                 continue
             tree = _candidate_tree(tails, min(budget, width))

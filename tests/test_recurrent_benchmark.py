@@ -4,8 +4,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from bench.common import digest
-from bench.recurrent.benchmark import fixed_batches, load_reference, run_pair
-from bench.recurrent.runtime import Request, Runtime
+from bench.recurrent.benchmark import LoopFillHistory, fixed_batches, frozen_outputs, load_reference, run_pair
+from bench.recurrent.runtime import Readout, Request, Runtime
 from test_recurrent_runtime import OracleExecutor
 
 
@@ -55,4 +55,34 @@ class SharedBenchmarkTests(TestCase):
             self.assertEqual(record["first_shared_ar_difference"], [None, None])
             self.assertEqual(record["strict_match"], repeat == 0)
             self.assertEqual(record["strict_batch_speedup"] is not None, repeat == 0)
+            self.assertEqual(record["strict_decode_speedup"] is not None, repeat == 0)
+            self.assertEqual(ar["gamma"], 1.0)
+            self.assertEqual(ar["loop_rows_per_decoded_token"], 4.0)
             self.assertEqual(record["order"], ("ar", "wavefront") if not repeat else ("wavefront", "ar"))
+
+    def test_frozen_history_rejects_id_and_prompt_leaks(self):
+        test = {"test": ((1, 2), (3,))}
+        for train in ({"test": ((3,), (4,))}, {"other": ((1, 2), (7,))}):
+            with self.assertRaisesRegex(ValueError, "overlaps"):
+                frozen_outputs(test, train)
+        self.assertEqual(frozen_outputs(test, {"other": ((2, 1), (4, 5))}), ((4, 5),))
+
+    def test_only_online_loopfill_arm_publishes_and_warmup_has_own_history(self):
+        def predict(prefix, kind):
+            token = (prefix[-1] + 1) % 7
+            return Readout(token, ((token, 0.9),) if kind == "draft" else ())
+
+        req = Request("a", (3, 6), 12)
+        runtime = Runtime(OracleExecutor(predict), 1, 17)
+        targets = [tuple(i % 7 for i in range(12))]
+        for mode in ("local-only", "frozen", "online"):
+            measured = LoopFillHistory(mode, indexed=True)
+            warmup = LoopFillHistory(mode, indexed=True)
+            for repeat, history in enumerate((warmup, measured, measured)):
+                rec = run_pair(runtime, [req], targets, "loopfill", 1, repeat,
+                               lambda: None, lambda: 0, lambda: None,
+                               loopfill={"indexed": True}, history=history)
+                self.assertTrue(rec["strict_match"])
+                self.assertEqual(rec["history_before"]["sequences"], 1 if mode == "online" and repeat == 2 else 0)
+                self.assertEqual(rec["history_after"]["sequences"], (
+                    2 if repeat == 2 else 1) if mode == "online" else 0)

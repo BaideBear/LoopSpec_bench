@@ -16,6 +16,7 @@ from .loopcache import LoopCacheDynamic
 from .loopspec import LoopSpec
 from .policies import GreedyPipeline, LoopFill
 from .runtime import Request, Runtime
+from .suffix import SuffixIndex
 from .wavefront import WaveFront
 
 
@@ -59,28 +60,73 @@ def first_difference(actual, expected):
     return min(len(actual), len(expected)) if len(actual) != len(expected) else None
 
 
-def policy_for(method, draft):
+class LoopFillHistory:
+    def __init__(self, mode, indexed, frozen=()):
+        self.mode = mode
+        self.sequences = []
+        self.lookup = SuffixIndex() if indexed else self.sequences
+        self._digests = []
+        for tokens in frozen:
+            self._publish(tokens)
+
+    def _publish(self, tokens):
+        tokens = tuple(tokens)
+        self.sequences.append(tokens)
+        self._digests.append(digest(tokens))
+        if isinstance(self.lookup, SuffixIndex):
+            self.lookup.append_sequence(tokens)
+
+    def complete(self, request, result):
+        if self.mode == "online":
+            self._publish(result.tokens)
+
+    def fingerprint(self):
+        return {"sequences": len(self.sequences), "sha256": digest(self._digests)}
+
+
+def frozen_outputs(evaluation, holdout):
+    if evaluation.keys() & holdout.keys() or (
+        {prompt for prompt, _ in evaluation.values()} & {prompt for prompt, _ in holdout.values()}
+    ):
+        raise ValueError("Frozen history overlaps evaluation sample IDs or prompt tokens")
+    return tuple(output for _, output in holdout.values())
+
+
+OURO_DEPTH = 4
+
+
+def policy_for(method, draft, loopfill=None):
     return {
-        "ar": lambda r: GreedyPipeline(r, 4),
-        "wavefront": lambda r: WaveFront(r, 4, draft),
-        "loopspec": lambda r: LoopSpec(r, 4, draft),
-        "loopspec_dual": lambda r: LoopSpec(r, 4, 1, 2),
-        "copyloop": lambda r: CopyLoop(r, 4, draft),
-        "loopcache1": lambda r: LoopCacheDynamic(r, 4, draft),
-        "loopfill": lambda r: LoopFill(r, 4, (1, 2)),
+        "ar": lambda r: GreedyPipeline(r, OURO_DEPTH),
+        "wavefront": lambda r: WaveFront(r, OURO_DEPTH, draft),
+        "loopspec": lambda r: LoopSpec(r, OURO_DEPTH, draft),
+        "loopspec_dual": lambda r: LoopSpec(r, OURO_DEPTH, 1, 2),
+        "copyloop": lambda r: CopyLoop(r, OURO_DEPTH, draft),
+        "loopcache1": lambda r: LoopCacheDynamic(r, OURO_DEPTH, draft),
+        "loopfill": lambda r: LoopFill(r, OURO_DEPTH, (1, 2), **(loopfill or {})),
     }[method]
 
 
 METHODS = ("wavefront", "loopspec", "copyloop", "loopcache1", "loopfill", "loopspec_dual")
 
 
-def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak):
+def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
+             *, loopfill=None, history=None):
     packets, sequences = {}, {}
     order = ("ar", method) if repeat % 2 == 0 else (method, "ar")
+    if history is not None and method != "loopfill":
+        raise ValueError("Only LoopFill may publish suffix history")
+    history_before = history.fingerprint() if history is not None else None
     for arm in order:
         synchronize()
         reset_peak()
-        result = runtime.run(requests, policy_for(arm, draft))
+        options = loopfill if arm == "loopfill" else None
+        if arm == "loopfill" and history is not None:
+            options = dict(options or {}, history=history.lookup)
+        result = runtime.run(
+            requests, policy_for(arm, draft, options),
+            on_complete=history.complete if arm == "loopfill" and history is not None else None,
+        )
         synchronize()
         decoded = 0
         decode = 0.0
@@ -99,17 +145,25 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
         if len(requests) > 1 and decoded and not result.mixed_forwards:
             raise RuntimeError("No real mixed-request forwards in the fixed batch")
         sequences[arm] = [r["token_ids"] for r in rows]
+        loop_steps, loop_rows = (sum(row[field] for row in rows) for field in ("loop_steps", "loop_rows"))
         packets[arm] = dict(batch_seconds=result.elapsed_seconds, decode_seconds=decode,
                             decoded_tokens=decoded, output_tokens=decoded + len(rows),
+                            loop_steps=loop_steps, loop_rows=loop_rows,
+                            gamma=OURO_DEPTH * decoded / loop_steps if loop_steps else None,
+                            loop_rows_per_decoded_token=loop_rows / decoded if decoded else None,
                             peak_allocated_bytes=peak_memory(), recurrent_forwards=result.forwards,
                             mixed_forwards=result.mixed_forwards, max_width=result.max_width, requests=rows)
     first_ar = [first_difference(actual, ar)
                 for actual, ar in zip(sequences[method], sequences["ar"], strict=True)]
     exact = all(d is None for d in first_ar) and all(
         r["first_hf_ar_difference"] is None for packet in packets.values() for r in packet["requests"])
+    ar, spec = packets["ar"], packets[method]
     return dict(method=method, repeat=repeat, order=order, arms=packets, strict_match=exact,
+                history_before=history_before, history_after=history.fingerprint() if history is not None else None,
+                strict_decode_speedup=ar["decode_seconds"] / spec["decode_seconds"]
+                if exact and min(ar["decode_seconds"], spec["decode_seconds"]) > 0 else None,
                 first_shared_ar_difference=first_ar, strict_batch_speedup=(
-                    packets["ar"]["batch_seconds"] / packets[method]["batch_seconds"] if exact else None
+                    ar["batch_seconds"] / spec["batch_seconds"] if exact else None
                 ))
 
 
@@ -127,11 +181,26 @@ def main():
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--cases", type=int)
     parser.add_argument("--attention", choices=("sdpa", "sglang_triton"), default="sglang_triton")
+    parser.add_argument("--loopfill-index", choices=("scan", "indexed"), default="scan")
+    parser.add_argument("--loopfill-history", choices=("local-only", "online", "frozen"), default="local-only")
+    parser.add_argument("--loopfill-frozen-reference", type=Path)
+    parser.add_argument("--loopfill-nodes", type=int, default=16)
+    parser.add_argument("--loopfill-topk", type=int, default=2)
+    parser.add_argument("--loopfill-suffix-budget", type=int, default=4)
+    parser.add_argument("--loopfill-scale", type=float, default=0.7)
+    parser.add_argument("--loopfill-no-requery", action="store_true")
     args = parser.parse_args()
     if min(args.batch, args.tokens, args.repeats, args.cases if args.cases is not None else 1) < 1:
         parser.error("Batch, tokens, cases, and repeats must be positive")
     if len(set(args.methods)) != len(args.methods):
         parser.error("Methods must not be repeated")
+    if (args.loopfill_history == "frozen") != (args.loopfill_frozen_reference is not None):
+        parser.error("Frozen history requires exactly one --loopfill-frozen-reference")
+    if args.loopfill_history == "online" and args.workload == "historical" and args.batch > 1:
+        parser.error("Online history cannot be used with concurrent replicas of the same prompt")
+    if (min(args.loopfill_nodes, args.loopfill_suffix_budget) < 0 or args.loopfill_topk < 1
+            or not 0 <= args.loopfill_scale <= 1):
+        parser.error("Invalid LoopFill candidate bounds")
     if args.output.exists():
         parser.error("Choose a new output path")
     path = args.model_root.resolve() / MODELS[args.model]
@@ -140,6 +209,22 @@ def main():
         raise ValueError("Weights must have a verified manifest")
     records = load_reference(args.reference, args.model, manifest["manifest_sha256"], args.tokens)
     cases = fixed_batches(records, args.batch, args.workload)[:args.cases]
+    loopfill = dict(indexed=args.loopfill_index == "indexed", nodes=args.loopfill_nodes,
+                    topk=args.loopfill_topk, suffix_budget=args.loopfill_suffix_budget,
+                    scale=args.loopfill_scale, requery=not args.loopfill_no_requery)
+    frozen = ()
+    frozen_sha = None
+    if args.loopfill_frozen_reference is not None:
+        holdout = load_reference(args.loopfill_frozen_reference, args.model, manifest["manifest_sha256"], args.tokens)
+        frozen = frozen_outputs(records, holdout)
+        frozen_sha = hashlib.sha256(args.loopfill_frozen_reference.read_bytes()).hexdigest()
+    if args.loopfill_history == "online" and len({prompt for prompt, _ in records.values()}) != len(records):
+        parser.error("Online history requires distinct input prompts")
+
+    def new_history():
+        return LoopFillHistory(args.loopfill_history, loopfill["indexed"], frozen)
+
+    histories = [new_history() for _ in range(args.repeats)] if "loopfill" in args.methods else []
     if any(len(records[key][0]) + args.tokens > 2048 for case in cases for key in case):
         raise ValueError("Input exceeds the fixed benchmark context configuration")
 
@@ -156,15 +241,17 @@ def main():
     finally:
         sys.path.pop(0)
     model = wrapper.model
-    max_rows = args.batch * 49  # (S,K,X)=(4,1,2), 6 copied tokens is a conservative lane bound.
+    max_rows = args.batch * max(49, args.loopfill_nodes + 1)  # CopyLoop needs at most 49 lanes per request.
     capacity = max(sum(len(records[key][0]) + args.tokens for key in case) for case in cases) + max_rows
-    executor = OuroExecutor(model, 4, capacity, attention=args.attention, max_rows=max_rows)
+    executor = OuroExecutor(model, OURO_DEPTH, capacity, attention=args.attention, max_rows=max_rows)
     runtime = Runtime(executor, args.batch, max_rows)
     all_pairs = []
     device = torch.cuda.get_device_properties(0)
     setup = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
                  backend=f"shared_eager_{args.attention}", dtype="float16", workload=args.workload,
                  batch=args.batch, draft=args.draft, tokens=args.tokens, repeats=args.repeats,
+                 target_depth=OURO_DEPTH, loopfill=dict(**loopfill, draft_depths=(1, 2),
+                                                        history=args.loopfill_history, frozen_sha256=frozen_sha),
                  host=socket.gethostname(), gpu=device.name, gpu_uuid=str(getattr(device, "uuid", None)),
                  cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES"),
                  git_commit=git_revision(ROOT), reference_sha256=hashlib.sha256(args.reference.read_bytes()).hexdigest(),
@@ -176,15 +263,17 @@ def main():
         targets = [records[key][1] for key in case]
         for method in args.methods:
             run_pair(runtime, reqs, targets, method, args.draft, 0, torch.cuda.synchronize,
-                     torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats)
+                     torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
+                     loopfill=loopfill, history=new_history() if method == "loopfill" else None)
         for repeat in range(args.repeats):
             for method in args.methods:
                 record = run_pair(runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
-                                  torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats)
+                                  torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
+                                  loopfill=loopfill, history=histories[repeat] if method == "loopfill" else None)
                 all_pairs.append(dict(samples=case, **record))
-                write_json(args.output, dict(schema_version=1, status="running", setup=setup, pairs=all_pairs))
+                write_json(args.output, dict(schema_version=2, status="running", setup=setup, pairs=all_pairs))
                 print(method, case, repeat, "strict=" + str(record["strict_match"]), flush=True)
-    write_json(args.output, dict(schema_version=1, status="ok", setup=setup, pairs=all_pairs))
+    write_json(args.output, dict(schema_version=2, status="ok", setup=setup, pairs=all_pairs))
 
 
 if __name__ == "__main__":

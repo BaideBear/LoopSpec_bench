@@ -1,10 +1,11 @@
 from collections import Counter
+from random import Random
 from unittest import TestCase
 from unittest.mock import patch
 
 from bench.recurrent.policies import GreedyPipeline, LoopFill
 from bench.recurrent.runtime import Readout, Request, Runtime
-from bench.recurrent.suffix import SuffixEdge, best_suffix_tree
+from bench.recurrent.suffix import LocalSuffixIndex, SuffixEdge, SuffixIndex, best_suffix_tree
 
 
 class OracleExecutor:
@@ -120,6 +121,48 @@ class RuntimeTests(TestCase):
         tree = best_suffix_tree((9,), (), ((9, 3, 4), (9,)), 8)
         self.assertEqual(tree, (SuffixEdge((3,), 0.5, 0.5),))
         self.assertEqual(best_suffix_tree((9,), (), ((9,), (3, 4)), 8), ())
+
+    def test_indexed_suffix_matches_scanning_after_each_append(self):
+        rng = Random(764)
+        for _ in range(50):
+            local = tuple(rng.randrange(5) for _ in range(rng.randrange(1, 40)))
+            history = [tuple(rng.randrange(5) for _ in range(rng.randrange(40))) for _ in range(7)]
+            a, b = LocalSuffixIndex(local), SuffixIndex()
+            for tokens in history:
+                b.append_sequence(tokens)
+            for _ in range(10):
+                query = local + tuple(rng.randrange(5) for _ in range(rng.randrange(4)))
+                budget, limit = rng.randrange(9), rng.randrange(1, 65)
+                self.assertEqual(best_suffix_tree(query, a, b, budget, limit),
+                                 best_suffix_tree(query, local, history, budget, limit))
+                token = rng.randrange(5)
+                a.append(token)
+                local += (token,)
+                history.append(tuple(query[-3:]))
+                b.append_sequence(history[-1])
+
+    def test_indexed_loopfill_preserves_full_tree_execution_trace(self):
+        def predict(prefix, kind):
+            token = (prefix[-1] + 1) % 5
+            return Readout(token, ((token, 0.6), ((token + 1) % 5, 0.2)) if kind == "draft" else ())
+
+        history = ((0, 1, 2, 3, 4), (3, 4, 0, 1, 2))
+        index = SuffixIndex()
+        for tokens in history:
+            index.append_sequence(tokens)
+        requests = [Request("a", (0, 1, 2, 3), 16), Request("b", (2, 3, 4, 0, 1), 21)]
+        scan, indexed = OracleExecutor(predict), OracleExecutor(predict)
+        for executor, indexed_history in ((scan, False), (indexed, True)):
+            result = Runtime(executor, 2, 34).run(
+                requests, lambda r: LoopFill(r, 4, (1, 2), indexed=indexed_history,
+                                             history=index if indexed_history else history),
+            )
+            for request in requests:
+                expected = tuple((request.prompt[-1] + i + 1) % 5 for i in range(request.max_new_tokens))
+                self.assertEqual(result.requests[request.request_id].tokens, expected)
+        self.assertTrue(scan.discarded)
+        self.assertEqual((indexed.batches, indexed.commits, indexed.discarded),
+                         (scan.batches, scan.commits, scan.discarded))
 
     def test_loopfill_figure_trace_and_eos(self):
         def predict(prefix, kind):
