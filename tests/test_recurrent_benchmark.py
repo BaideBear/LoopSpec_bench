@@ -1,3 +1,6 @@
+from contextlib import redirect_stderr
+from dataclasses import replace
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -160,6 +163,82 @@ class SharedBenchmarkTests(TestCase):
         with self.assertRaisesRegex(RuntimeError, "never advanced all 3 requests"):
             run_pair(runtime, requests, [()] * 3, "wavefront", 1, 0,
                      lambda: None, lambda: 0, lambda: None, require_full_batch=True)
+
+    def test_correctness_runs_shared_ar_once_and_keeps_both_token_differences(self):
+        requests = [Request("a", (3, 6), 6), Request("b", (4, 1, 6), 6)]
+        executor = OracleExecutor(lambda p, _: Readout((p[-1] + 1) % 7))
+        runtime = Runtime(executor, 2, 64)
+        targets = [(0, 1, 2, 3, 4, 5), (0, 1, 6, 3, 4, 5)]
+        report = {"arms": {}}
+        benchmark.run_correctness_case(
+            runtime, requests, targets, ("wavefront", "loopspec", "copyloop"), 1, lambda: None, report,
+        )
+        self.assertEqual(executor.admissions, [("a", "b")] * 4)
+        self.assertEqual(list(report["arms"]), ["ar", "wavefront", "loopspec", "copyloop"])
+        self.assertNotIn("active_arm", report)
+        for arm in report["arms"].values():
+            self.assertTrue(arm["full_batch"])
+            self.assertTrue(arm["shared_ar_match"])
+            self.assertFalse(arm["hf_ar_match"])
+            self.assertFalse(arm["strict_match"])
+            self.assertIsNone(arm["requests"][0]["first_hf_ar_difference"])
+            self.assertEqual(arm["requests"][1]["first_hf_ar_difference"], dict(index=2, actual=2, expected=6))
+            self.assertIsNone(arm["requests"][1]["first_shared_ar_difference"])
+        self.assertNotIn("speedup", json.dumps(report))
+
+    def test_correctness_records_speculative_divergence_separately_from_ar(self):
+        request = Request("a", (6,), 6)
+        expected = (0, 1, 2, 3, 4, 5)
+        executor = OracleExecutor(lambda p, _: Readout((p[-1] + 1) % 7))
+        runtime = Runtime(executor, 1, 16)
+        shared = runtime.run([request], benchmark.policy_for("ar", 1))
+        incorrect = replace(shared, requests={"a": replace(shared.requests["a"], tokens=expected[:-1])})
+        report = {"arms": {}}
+        with patch.object(benchmark, "run_arm", side_effect=[(shared, {}), (incorrect, {})]):
+            benchmark.run_correctness_case(runtime, [request], [expected], ("wavefront",), 1,
+                                           lambda: None, report)
+        self.assertTrue(report["arms"]["ar"]["strict_match"])
+        spec = report["arms"]["wavefront"]
+        self.assertFalse(spec["strict_match"])
+        self.assertTrue(spec["full_batch"])
+        difference = dict(index=5, actual=None, expected=5)
+        self.assertEqual(spec["requests"][0]["first_hf_ar_difference"], difference)
+        self.assertEqual(spec["requests"][0]["first_shared_ar_difference"], difference)
+
+    def test_correctness_retains_token_exact_but_split_batches_as_failures(self):
+        requests = [Request(str(i), (6,), 3) for i in range(3)]
+        runtime = Runtime(OracleExecutor(lambda p, _: Readout((p[-1] + 1) % 7)), 3, 2)
+        report = {"arms": {}}
+        benchmark.run_correctness_case(runtime, requests, [(0, 1, 2)] * 3, (), 1, lambda: None, report)
+        arm = report["arms"]["ar"]
+        self.assertEqual(arm["max_forward_requests"], 2)
+        self.assertTrue(arm["hf_ar_match"])
+        self.assertFalse(arm["full_batch"])
+        self.assertFalse(arm["strict_match"])
+
+    def test_correctness_uses_full_matrix_methods_without_unlocking_timing(self):
+        config = read_json(CONFIG)
+        configured = config["speculative_methods"]
+        self.assertEqual(benchmark.correctness_methods(configured), [
+            *[method for method in configured if method != "packloop"], *benchmark.ADAPTIVE_PACKLOOP,
+        ])
+        with TemporaryDirectory(dir=ROOT) as temp:
+            argv = [
+                "benchmark", "--model", "ouro-1.4b", "--model-root", temp, "--a800-assets", temp,
+                "--output", str(Path(temp) / "output.json"), "--workload", "historical", "--batch", "4",
+                "--executor", "sglang_model_runner", "--loopfill-index", "indexed",
+            ]
+            for flags, error in (
+                ([], "A800 formal timing awaits acceptance of: loopcache2, loopcache3, packloop"),
+                (["--correctness-only"], "Adaptive PackLoop requires calibration"),
+                (["--correctness-only", "--cases", "1"], "A800 needs all historical cases"),
+                (["--correctness-only", "--repeats", "5"], "requires a full frozen --a800-assets cell and one repeat"),
+            ):
+                with (patch.object(sys, "argv", [*argv, *flags]), redirect_stderr(StringIO()) as stderr,
+                      self.assertRaises(SystemExit) as raised):
+                    benchmark.main()
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn(error, stderr.getvalue())
 
     def test_packloop_diagnostic_keeps_raw_timing_but_never_reports_speedup(self):
         req = Request("a", (3, 6), 12)

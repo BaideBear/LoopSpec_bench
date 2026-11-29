@@ -49,4 +49,6 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=fa
 
 任务使用历史精度、全循环、种子和上下文，读取冻结 token IDs，并核验 cohort 及 checkpoint 清单。不将 HF 参考的耗时用于倍率。正式入口复用 `bench.recurrent.benchmark`，传 `--a800-assets "$assets" --executor sglang_model_runner --loopfill-index indexed` 和模型、batch、草稿深度、模型根目录、新输出文件；Huginn 加 `--deterministic`。`--workload historical` 不另传参考；`--workload independent` 必须传完整扩样 `--reference`（带 job 清单），逐条核对参考的输入 IDs。方法未通过验收时，正式入口拒绝计时。
 
+在同一入口加 `--correctness-only --packloop-calibration "$calibration" --packloop-narrow-at "$threshold"`，运行该档位的全部冻结样本，一组只计算一次共享 AR。该模式覆盖矩阵所有方法，其中 PackLoop 分别检查已校准的 packed 与 split 路径。校准必须匹配实际 GPU 和引擎，并覆盖该档位的上下文长度及宽度；准入阈值随结果记录，不等同于论文参数已复现。输出 `kind=shared_a800_correctness`：含每个请求相对 HF 和共享 AR 的首个差异（从零计数）、各 arm 的完整批次证据、PackLoop 的宽度与准入计数。完整执行后如有 token 差异或未达到完整 `B`，保存 `status=mismatch` 并以状态码 1 退出。这个入口不输出加速比，也不解除正式计时门槛。
+
 独立诊断用 `--methods loopcache2 loopcache3`；默认 `--loopcache-cyclic-profile matrix` 采用本矩阵的草稿档位，`upstream-tuned` 采用原实现选定的模型参数。输出明确标记 `fixed_active_compaction`，不能直接当作原生固定形状 Graph 的速度。PackLoop 独立诊断用 `--methods packloop_adaptive_packed packloop_adaptive_split --packloop-calibration "$calibration" --packloop-narrow-at 4`。两种布局按自身轮时作 EOQ 决策，配对结果记录校准和准入轨迹；诊断阈值不是论文 `w_n` 的校准结果。

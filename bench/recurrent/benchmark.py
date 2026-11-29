@@ -1,4 +1,4 @@
-"""Paired fixed-batch timing for the shared recurrent runtime."""
+"""Fixed-batch correctness and paired timing for the shared recurrent runtime."""
 import argparse
 from collections import Counter
 from dataclasses import asdict
@@ -115,6 +115,12 @@ MATRIX_READY_METHODS = (*DEFAULT_METHODS, "loopspec_dual")
 METHODS = (*MATRIX_READY_METHODS, *DIAGNOSTICS)
 
 
+def correctness_methods(matrix_methods):
+    """Check both calibrated layouts without treating either as the formal PackLoop result."""
+    return [arm for method in matrix_methods
+            for arm in (ADAPTIVE_PACKLOOP if method == "packloop" else (method,))]
+
+
 def method_prefills(methods, draft, depth, budget):
     probe = Request("method-settings", (1,), budget)
     # Cyclic readouts use transient coda slots and only prefill the target coda.
@@ -145,6 +151,68 @@ def cyclic_options(method, model, draft, profile):
                 draft_gates=gates)
 
 
+def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cyclic=None, packloop=None,
+            target_depth=OURO_DEPTH):
+    """Dispatch the same model and scheduling path for correctness and timing."""
+    audit = getattr(runtime.executor, "audit", None)
+    trace = []
+    controller = timer = None
+    if arm in ADAPTIVE_PACKLOOP:
+        from .packloop_timing import CudaPassTimer
+
+        if packloop is None or audit is not None or runtime.executor.pass_timer is not None:
+            raise ValueError("Adaptive PackLoop requires validated costs and an independent pass timer")
+        timer = CudaPassTimer.for_device(runtime.executor.device)
+        controller = PackLoopEOQ(target_depth, draft, packloop["costs"],
+                                 narrow_at=packloop["narrow_at"], packed=arm.endswith("_packed"),
+                                 screen_all=target_depth != HUGINN_DEPTH, device_pass_times=timer.completed,
+                                 on_admission=trace.append)
+    options = loopfill if arm == "loopfill" else None
+    if arm == "loopfill" and history is not None:
+        options = dict(options or {}, history=history.lookup)
+    if audit is not None:
+        audit.begin()
+    audited = {}
+    if arm in CYCLIC_DIAGNOSTICS:
+        from .sglang_loopcache import run_cyclic_sglang
+
+        if cyclic is None or audit is not None or len(requests) > runtime.max_active:
+            raise ValueError("Cyclic LoopCache requires an explicit profile, fixed batch and no logit audit")
+        result = run_cyclic_sglang(runtime.executor, requests, clock=runtime.clock,
+                                   max_rows=runtime.max_rows, **cyclic)
+    elif controller is not None:
+        runtime.executor.pass_timer = timer
+        try:
+            result = runtime.run(requests, controller.make_policy, batch_policy=controller)
+        finally:
+            runtime.executor.pass_timer = None
+    else:
+        make_policy = policy_for(arm, draft, options, depth=target_depth)
+        if arm == "loopfill" and bool((loopfill or {}).get("audit_emissions")):
+            def track_policy(request):
+                policy = make_policy(request)
+                audited[request.request_id] = policy
+                return policy
+        else:
+            track_policy = make_policy
+        result = runtime.run(
+            requests, track_policy,
+            on_complete=history.complete if arm == "loopfill" and history is not None else None,
+        )
+    diagnostics = {}
+    if audit is not None:
+        diagnostics["target_logit_audit"] = audit.events
+    if controller is not None:
+        diagnostics["packloop_admission"] = dict(
+            dropped_pass_samples=timer.dropped, final_mean_pass_seconds=controller.mean_pass_seconds,
+            decisions=[asdict(decision) for decision in trace],
+        )
+    if audited:
+        diagnostics["loopfill_emissions"] = {key: [asdict(event) for event in policy.emissions]
+                                              for key, policy in audited.items()}
+    return result, diagnostics
+
+
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
              *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
              require_full_batch=False):
@@ -162,52 +230,10 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
     audit = getattr(runtime.executor, "audit", None)
     audit_emissions = method == "loopfill" and bool((loopfill or {}).get("audit_emissions"))
     for arm in order:
-        trace = []
-        controller = timer = None
-        if arm in ADAPTIVE_PACKLOOP:
-            from .packloop_timing import CudaPassTimer
-
-            if packloop is None or audit is not None or runtime.executor.pass_timer is not None:
-                raise ValueError("Adaptive PackLoop requires validated costs and an independent pass timer")
-            timer = CudaPassTimer.for_device(runtime.executor.device)
-            controller = PackLoopEOQ(target_depth, draft, packloop["costs"],
-                                     narrow_at=packloop["narrow_at"], packed=arm.endswith("_packed"),
-                                     screen_all=target_depth != HUGINN_DEPTH, device_pass_times=timer.completed,
-                                     on_admission=trace.append)
         synchronize()
         reset_peak()
-        options = loopfill if arm == "loopfill" else None
-        if arm == "loopfill" and history is not None:
-            options = dict(options or {}, history=history.lookup)
-        if audit is not None:
-            audit.begin()
-        audited = {}
-        if arm in CYCLIC_DIAGNOSTICS:
-            from .sglang_loopcache import run_cyclic_sglang
-
-            if cyclic is None or audit is not None or len(requests) > runtime.max_active:
-                raise ValueError("Cyclic LoopCache requires an explicit profile, fixed batch and no logit audit")
-            result = run_cyclic_sglang(runtime.executor, requests, clock=runtime.clock,
-                                       max_rows=runtime.max_rows, **cyclic)
-        elif controller is not None:
-            runtime.executor.pass_timer = timer
-            try:
-                result = runtime.run(requests, controller.make_policy, batch_policy=controller)
-            finally:
-                runtime.executor.pass_timer = None
-        else:
-            make_policy = policy_for(arm, draft, options, depth=target_depth)
-            if audit_emissions and arm == "loopfill":
-                def track_policy(request):
-                    policy = make_policy(request)
-                    audited[request.request_id] = policy
-                    return policy
-            else:
-                track_policy = make_policy
-            result = runtime.run(
-                requests, track_policy,
-                on_complete=history.complete if arm == "loopfill" and history is not None else None,
-            )
+        result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
+                                      cyclic=cyclic, packloop=packloop, target_depth=target_depth)
         synchronize()
         decoded = 0
         decode = 0.0
@@ -238,17 +264,7 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                             loop_rows_per_decoded_token=loop_rows / decoded if decoded else None,
                             peak_allocated_bytes=peak_memory(), recurrent_forwards=result.forwards,
                             mixed_forwards=result.mixed_forwards, max_width=result.max_width,
-                            max_forward_requests=result.max_forward_requests, requests=rows)
-        if audit is not None:
-            packets[arm]["target_logit_audit"] = audit.events
-        if controller is not None:
-            packets[arm]["packloop_admission"] = dict(
-                dropped_pass_samples=timer.dropped, final_mean_pass_seconds=controller.mean_pass_seconds,
-                decisions=[asdict(decision) for decision in trace],
-            )
-        if audited:
-            packets[arm]["loopfill_emissions"] = {key: [asdict(event) for event in policy.emissions]
-                                                  for key, policy in audited.items()}
+                            max_forward_requests=result.max_forward_requests, requests=rows, **diagnostics)
     first_ar = [first_difference(actual, ar)
                 for actual, ar in zip(sequences[method], sequences["ar"], strict=True)]
     shared_exact = all(d is None for d in first_ar)
@@ -266,19 +282,71 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                     ar["batch_seconds"] / spec["batch_seconds"] if publish_speedup else None))
 
 
+def token_difference(actual, expected):
+    index = first_difference(actual, expected)
+    if index is None:
+        return None
+    return dict(index=index, actual=actual[index] if index < len(actual) else None,
+                expected=expected[index] if index < len(expected) else None)
+
+
+def run_correctness_case(runtime, requests, targets, methods, draft, synchronize, case_report, *,
+                         loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH):
+    if (not requests or len(requests) != len(targets)
+            or any(r.sampling is not None or r.max_new_tokens < 2 or len(t) != r.max_new_tokens
+                   for r, t in zip(requests, targets, strict=True))):
+        raise ValueError("Correctness requires greedy fixed-budget requests, decode, and independent AR tokens")
+    shared_tokens = None
+    for arm in ("ar", *methods):
+        case_report["active_arm"] = arm
+        result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
+                                      cyclic=(cyclic or {}).get(arm), packloop=packloop,
+                                      target_depth=target_depth)
+        synchronize()
+        actual = [result.requests[r.request_id].tokens for r in requests]
+        full_batch = (result.max_forward_requests == len(requests) and result.forwards > 0
+                      and (len(requests) == 1 or result.mixed_forwards > 0))
+        rows = []
+        for i, (request, tokens, target) in enumerate(zip(requests, actual, targets, strict=True)):
+            rows.append(dict(request_id=request.request_id, output_tokens=len(tokens),
+                             first_hf_ar_difference=token_difference(tokens, target),
+                             first_shared_ar_difference=token_difference(tokens, shared_tokens[i])
+                             if shared_tokens is not None else None))
+        hf_match = all(r["first_hf_ar_difference"] is None for r in rows)
+        shared_match = all(r["first_shared_ar_difference"] is None for r in rows)
+        if arm == "ar":
+            shared_tokens = actual
+        if "packloop_admission" in diagnostics:
+            admission = diagnostics["packloop_admission"]
+            decisions = admission.pop("decisions")
+            admission["release_counts"] = dict(Counter(d["release"] for d in decisions))
+            admission["width_counts"] = dict(Counter(d["width"] for d in decisions))
+        case_report["arms"][arm] = dict(
+            full_batch=full_batch, recurrent_forwards=result.forwards, mixed_forwards=result.mixed_forwards,
+            max_forward_requests=result.max_forward_requests, max_width=result.max_width,
+            hf_ar_match=hf_match, shared_ar_match=shared_match, requests=rows,
+            strict_match=full_batch and hf_match and shared_match
+            and (arm == "ar" or case_report["arms"]["ar"]["strict_match"]),
+            **diagnostics,
+        )
+    del case_report["active_arm"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=tuple(MODELS), required=True)
     parser.add_argument("--model-root", type=Path, required=True)
     parser.add_argument("--reference", type=Path, help="Independent HF AR tokens; required for expanded cohorts")
     parser.add_argument("--a800-assets", type=Path, help="Use the frozen, complete A800 matrix cell")
+    parser.add_argument("--correctness-only", action="store_true",
+                        help="Check every method on one frozen A800 cell without publishing timing ratios")
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--methods", nargs="+", choices=METHODS)
     parser.add_argument("--workload", choices=("historical", "heterogeneous", "independent"), required=True)
     parser.add_argument("--batch", type=int, required=True)
     parser.add_argument("--draft", type=int, choices=(1, 2, 8, 16))
     parser.add_argument("--tokens", type=int, default=128)
-    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--repeats", type=int, help="Default: 5 for timing, 1 for correctness")
     parser.add_argument("--cases", type=int)
     parser.add_argument("--attention", choices=("sdpa", "sglang_triton"), default="sglang_triton")
     parser.add_argument("--executor", choices=("reference", "sglang_model_runner"), default="reference",
@@ -303,6 +371,10 @@ def main():
     parser.add_argument("--loopfill-audit-emissions", action="store_true",
                         help="Record LoopFill source and precomputed loops; disable its speedups")
     args = parser.parse_args()
+    if args.repeats is None:
+        args.repeats = 1 if args.correctness_only else 5
+    if args.correctness_only and (args.a800_assets is None or args.repeats != 1):
+        parser.error("--correctness-only requires a full frozen --a800-assets cell and one repeat")
     sampled = args.loopfill_temperature is not None
     if sampled != (args.loopfill_sampling_seed is not None):
         parser.error("Supply both --loopfill-temperature and --loopfill-sampling-seed")
@@ -326,21 +398,26 @@ def main():
     matrix = read_json(CONFIG) if args.a800_assets else None
     if matrix is not None:
         model_spec = matrix["models"][args.model]
+        expected_repeats = 1 if args.correctness_only else matrix["repeats"]
         if (args.workload not in ("historical", "independent") or args.cases is not None
                 or (args.reference is not None) != (args.workload == "independent")):
             parser.error("A800 needs all historical cases or a full --reference for the independent cohort")
         if (args.batch not in matrix["batch_sizes"] or args.draft not in model_spec["draft_depths"]
                 or (args.tokens, args.repeats, args.executor, args.deterministic)
-                != (matrix["tokens"], matrix["repeats"], matrix["executor"], model_spec["deterministic"])
+                != (matrix["tokens"], expected_repeats, matrix["executor"], model_spec["deterministic"])
                 or args.audit_target_logits or args.loopfill_audit_emissions or args.loopfill_history != "local-only"
                 or args.loopfill_index != "indexed" or args.loopfill_no_requery
+                or args.loopcache_cyclic_profile != "matrix"
                 or (args.loopfill_nodes, args.loopfill_topk, args.loopfill_suffix_budget, args.loopfill_scale)
                 != (16, 2, 4, 0.7) or args.methods is not None):
             parser.error("A800 requires the frozen full matrix settings (including --loopfill-index indexed)")
-        pending = sorted(set(matrix["speculative_methods"]) - set(MATRIX_READY_METHODS))
-        if pending:
-            parser.error(f"A800 formal timing awaits shared implementations: {', '.join(pending)}")
-        args.methods = matrix["speculative_methods"]
+        if args.correctness_only:
+            args.methods = correctness_methods(matrix["speculative_methods"])
+        else:
+            pending = sorted(set(matrix["speculative_methods"]) - set(MATRIX_READY_METHODS))
+            if pending:
+                parser.error(f"A800 formal timing awaits acceptance of: {', '.join(pending)}")
+            args.methods = matrix["speculative_methods"]
     else:
         if args.reference is None or args.workload == "independent":
             parser.error("Use --reference for standalone runs or --a800-assets for the independent matrix")
@@ -543,6 +620,42 @@ def main():
                      methods=args.methods, cases_sha256=digest(cases), case_count=len(cases))
         if args.workload == "independent":
             setup["cohort_sha256"] = matrix["independent_cohort_sha256"]
+    if args.correctness_only:
+        setup.update(mode="correctness_only", hf_reference_role="independent_token_reference",
+                     shared_ar_runs_per_case=1)
+        checked_cases = []
+        report = dict(schema_version=1, kind="shared_a800_correctness", status="running", setup=setup,
+                      cases=checked_cases)
+        for i, case in enumerate(cases, 1):
+            reqs = [Request(f"{key}/{j}", records[key][0], args.tokens) for j, key in enumerate(case)]
+            targets = [records[key][1] for key in case]
+            checked = dict(samples=case, arms={})
+            checked_cases.append(checked)
+            try:
+                run_correctness_case(
+                    runtime, reqs, targets, args.methods, args.draft, torch.cuda.synchronize, checked,
+                    loopfill=loopfill, history=histories[0] if histories else None, cyclic=cyclic,
+                    packloop=packloop, target_depth=target_depth,
+                )
+            except Exception as error:
+                report.update(status="failed", failure=dict(case=i, arm=checked.get("active_arm"),
+                                                            type=type(error).__name__, message=str(error)))
+                write_json(args.output, report)
+                raise
+            if i == 1 or i % 8 == 0:
+                write_json(args.output, report)
+            failures = [arm for arm, data in checked["arms"].items() if not data["strict_match"]]
+            print(f"correctness {i}/{len(cases)} failures={','.join(failures) or '-'}", flush=True)
+
+        report["passed_cases_by_arm"] = {
+            arm: sum(case["arms"][arm]["strict_match"] for case in checked_cases)
+            for arm in ("ar", *args.methods)
+        }
+        exact = all(passed == len(cases) for passed in report["passed_cases_by_arm"].values())
+        report["status"] = "ok" if exact else "mismatch"
+        write_json(args.output, report)
+        return 0 if exact else 1
+
     for case in cases:
         if sampled:
             reqs = sampled_requests(case, records, args.tokens, args.loopfill_temperature, args.loopfill_sampling_seed)
@@ -571,4 +684,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
