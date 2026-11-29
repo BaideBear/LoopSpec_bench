@@ -52,7 +52,22 @@ class A800ComparisonTests(unittest.TestCase):
         self.assertNotIn("999999", table)
         table_lines = [line for line in table.splitlines() if line.startswith("|")]
         self.assertEqual(len(table_lines), 72)  # 12 tables: header + alignment + four methods
-        self.assertTrue(all(len(line.split("|")) == 9 for line in table_lines))
+        self.assertTrue(all(len(line.split("|")) == 11 for line in table_lines))
+
+    def test_historical_speedups_are_explicit_and_never_recomputed_for_graph(self):
+        rows = comparison_rows(self.latency, self.historical)
+        current = next(r for r in rows if (r['model'], r['draft_depth'], r['batch_size'], r['dataset'], r['method'])
+                       == ('ouro-1.4b', 1, 1, 'gsm8k', 'wfd'))
+        historical = next(r for r in self.historical if (r['model'], r['draft_depth'], r['batch_size'], r['dataset'], r['method'])
+                          == ('ouro-1.4b', 1, 1, 'gsm8k', 'wfd'))
+        self.assertIsNone(current['paired_request_speedup'])
+        self.assertEqual(current['historical_own_ar_speedup'], float(historical['own_ar_speedup']))
+        self.assertEqual(current['execution'], 'cuda_graph_R')
+        self.assertEqual(current['historical_ar_execution'], 'eager_R')
+        table = render_comparison(rows)
+        self.assertIn('GSM8K AR 加速比', table)
+        self.assertIn('历史 2.13×（eager）', table)
+        self.assertIn('历史 2.39×', table)
 
     def test_huginn_and_humaneval_use_their_own_depths_and_measured_batches(self):
         measured = copy.deepcopy(self.latency)

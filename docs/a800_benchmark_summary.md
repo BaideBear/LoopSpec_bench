@@ -1,6 +1,6 @@
 # NVIDIA A800 实验总结
 
-主表按模型、batch 和草稿采样时机拆分，每张表展示四种方法在三个数据集上的 **TTFT、TPOT 和吞吐量**，WFD 使用 **CUDA Graph**。GPU 为 NVIDIA A800-SXM4-80GB，各配置使用单张 GPU。
+主表按模型、batch 和草稿采样时机拆分，每张表展示四种方法在三个数据集上的 **TTFT、TPOT、吞吐量和 AR 加速比**。WFD 的延迟与吞吐量使用 **CUDA Graph**；倍率是否来自历史测量在单元格中标明。GPU 为 NVIDIA A800-SXM4-80GB，各配置使用单张 GPU。
 
 [四方法统一对比](#comparison) · [投机命中与失败统计](#speculation-counters-all) · [历史测量口径](#baseline-throughput) · [WFD Graph A/B](#wfd-cuda-graph) · [延迟审计与口径](#latency)
 
@@ -12,173 +12,175 @@
 
 ## 四方法统一对比：TTFT、TPOT 与吞吐量
 
-每张表固定模型、batch 和草稿采样时机，四种方法各占一行，横向对比 GSM8K、MATH-500、HumanEval 三个数据集的 TTFT（ms）、TPOT（ms/token）和请求吞吐量（整个 batch 的总输出 token/s）。WFD 全部采用核心 R 的 CUDA Graph 路径。
+每张表固定模型、batch 和草稿采样时机，四种方法各占一行，横向对比 GSM8K、MATH-500、HumanEval 三个数据集的 TTFT（ms）、TPOT（ms/token）、请求吞吐量（整个 batch 的总输出 token/s）和同框架 AR 加速比。WFD 的 TTFT、TPOT、吞吐量全部采用核心 R 的 CUDA Graph 路径。
 
 各组已测的三项指标均来自对应一轮 3 次重复的延迟实验，吞吐量也使用该轮完整请求耗时，不与早期吞吐或独立 Graph A/B 的耗时拼接。标 * 的 LoopCache batch=2/4 为历史吞吐（5 次重复），对应 TTFT/TPOT 未测；其余已补测 batch 使用同轮三项指标。WFD 图实现及 LoopSpec/CopyLoop 当前不支持 batch=2/4，三项均标“不支持”。
 
 所有 prefill 均为 eager；greedy、固定输出 128 token；每个数据集各原始前 5 题。Ouro 使用 FP16、目标四循环、分别在第1次或第2次循环后采样草稿；Huginn 使用 BF16、目标 32 循环、分别在第8次或第16次循环后采样草稿。每题先对重复取中位数，TTFT/TPOT 再对五题取均值；吞吐量以总输出 token 除以各题请求耗时中位数之和。WFD/LoopCache 测 engine 时间，LoopSpec/CopyLoop 测客户端时间。LoopCache 首 token 之后的请求内图捕获计入 TPOT。LoopSpec 使用 x1-only 配置；CopyLoop 的 k=6。Huginn 各框架共用固定 seed、按绝对位置索引的 FP32 截断正态状态库，再转换为 BF16，防止调度顺序影响随机初始化。HumanEval 使用固定版本的函数补全提示词，仅测性能及参考序列一致性，未执行单元测试、未测 pass@1。† 表示完整序列校验存在差异，该组不参与严格速度排名。
 
+AR 加速比定义为同方法配对 AR 与投机请求耗时中位数总和之比，包含 prefill。当前延迟轮未测配对 AR；表内“历史”倍率直接保留自 2026-11-25 的配对测量，不使用旧 AR 耗时重算当前倍率。WFD 的历史倍率额外标注 eager，不能当作当前 CUDA Graph 加速比。未有配对 AR 的配置标“未测”，LoopCache 原公开 batch API 没有合格同路径 AR。历史倍率的 † 按历史校验结果标注。
+
 ### ouro-1.4b · batch=1 · 第1次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 78.46 | 9.614 | 98.50 | 80.59 | 10.019 | 94.63 | 77.06 | 9.351 | 101.20 |
-| LoopSpec | 69.50 | 4.564 | 197.22 | 68.70 † | 4.649 † | 194.00 † | 74.20 | 4.397 | 202.37 |
-| CopyLoop | 82.32 | 4.158 | 209.80 | 81.78 † | 4.033 † | 215.27 † | 78.22 | 3.136 | 268.73 |
-| LoopCache | 91.15 | 8.095 | 114.26 | 117.32 | 8.651 | 105.26 | 87.07 | 8.093 | 114.74 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 78.46 | 9.614 | 98.50 | 历史 2.13×（eager） † | 80.59 | 10.019 | 94.63 | 历史 2.15×（eager） | 77.06 | 9.351 | 101.20 | 未测 |
+| LoopSpec | 69.50 | 4.564 | 197.22 | 历史 2.39× | 68.70 † | 4.649 † | 194.00 † | 历史 2.38× † | 74.20 | 4.397 | 202.37 | 未测 |
+| CopyLoop | 82.32 | 4.158 | 209.80 | 历史 2.62× | 81.78 † | 4.033 † | 215.27 † | 历史 2.71× † | 78.22 | 3.136 | 268.73 | 未测 |
+| LoopCache | 91.15 | 8.095 | 114.26 | 未测 | 117.32 | 8.651 | 105.26 | 未测 | 87.07 | 8.093 | 114.74 | 未测 |
 
 ### ouro-1.4b · batch=2 · 第1次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 86.45 | 8.495 | 219.71 | 106.85 | 9.065 | 203.35 | 89.41 | 8.519 | 218.56 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 86.45 | 8.495 | 219.71 | 未测 | 106.85 | 9.065 | 203.35 | 未测 | 89.41 | 8.519 | 218.56 | 未测 |
 
 ### ouro-1.4b · batch=4 · 第1次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 86.02 | 9.031 | 415.27 | 121.18 † | 9.704 † | 378.26 † | 87.09 | 9.017 | 415.51 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 86.02 | 9.031 | 415.27 | 未测 | 121.18 † | 9.704 † | 378.26 † | 未测 | 87.09 | 9.017 | 415.51 | 未测 |
 
 ### ouro-1.4b · batch=1 · 第2次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 80.43 | 13.085 | 73.46 | 81.93 | 13.582 | 70.86 | 75.41 | 13.171 | 73.22 |
-| LoopSpec | 73.38 | 6.400 | 144.43 | 72.24 † | 6.580 † | 140.98 † | 73.79 | 6.436 | 143.62 |
-| CopyLoop | 77.90 | 5.326 | 169.66 | 75.89 † | 5.181 † | 174.53 † | 79.11 | 3.909 | 222.37 |
-| LoopCache | 89.68 | 13.391 | 71.50 | 110.39 † | 13.907 † | 68.17 † | 86.64 | 13.540 | 70.87 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 80.43 | 13.085 | 73.46 | 历史 1.54×（eager） | 81.93 | 13.582 | 70.86 | 历史 1.51×（eager） | 75.41 | 13.171 | 73.22 | 未测 |
+| LoopSpec | 73.38 | 6.400 | 144.43 | 历史 1.77× | 72.24 † | 6.580 † | 140.98 † | 历史 1.75× † | 73.79 | 6.436 | 143.62 | 未测 |
+| CopyLoop | 77.90 | 5.326 | 169.66 | 历史 2.07× | 75.89 † | 5.181 † | 174.53 † | 历史 2.14× † | 79.11 | 3.909 | 222.37 | 未测 |
+| LoopCache | 89.68 | 13.391 | 71.50 | 未测 | 110.39 † | 13.907 † | 68.17 † | 未测 | 86.64 | 13.540 | 70.87 | 未测 |
 
 ### ouro-1.4b · batch=2 · 第2次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 91.08 | 13.679 | 140.00 | 111.69 | 14.188 | 133.80 | 86.41 | 13.817 | 138.79 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 91.08 | 13.679 | 140.00 | 未测 | 111.69 | 14.188 | 133.80 | 未测 | 86.41 | 13.817 | 138.79 | 未测 |
 
 ### ouro-1.4b · batch=4 · 第2次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 87.95 | 14.315 | 268.68 | 111.53 † | 14.846 † | 256.29 † | 89.90 | 14.537 | 264.35 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 87.95 | 14.315 | 268.68 | 未测 | 111.53 † | 14.846 † | 256.29 † | 未测 | 89.90 | 14.537 | 264.35 | 未测 |
 
 ### ouro-2.6b · batch=1 · 第1次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 152.61 | 17.129 | 54.98 | 152.54 | 17.871 | 52.84 | 150.02 | 16.768 | 56.15 |
-| LoopSpec | 144.98 | 7.772 | 113.05 | 142.68 † | 7.956 † | 111.03 † | 134.90 | 7.438 | 118.57 |
-| CopyLoop | 132.40 | 6.278 | 137.56 | 133.95 | 5.916 | 144.32 | 134.40 | 3.637 | 214.68 |
-| LoopCache | 174.26 | 14.616 | 63.04 | 212.77 | 15.275 | 59.45 | 169.15 | 14.878 | 62.14 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 152.61 | 17.129 | 54.98 | 历史 2.29×（eager） | 152.54 | 17.871 | 52.84 | 历史 2.30×（eager） | 150.02 | 16.768 | 56.15 | 未测 |
+| LoopSpec | 144.98 | 7.772 | 113.05 | 历史 2.73× | 142.68 † | 7.956 † | 111.03 † | 历史 2.70× † | 134.90 | 7.438 | 118.57 | 未测 |
+| CopyLoop | 132.40 | 6.278 | 137.56 | 历史 3.22× | 133.95 | 5.916 | 144.32 | 历史 3.43× | 134.40 | 3.637 | 214.68 | 未测 |
+| LoopCache | 174.26 | 14.616 | 63.04 | 未测 | 212.77 | 15.275 | 59.45 | 未测 | 169.15 | 14.878 | 62.14 | 未测 |
 
 ### ouro-2.6b · batch=2 · 第1次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 173.96 | 15.568 | 118.97 | 214.77 | 16.214 | 112.56 | 169.21 | 15.693 | 118.34 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 173.96 | 15.568 | 118.97 | 未测 | 214.77 | 16.214 | 112.56 | 未测 | 169.21 | 15.693 | 118.34 | 未测 |
 
 ### ouro-2.6b · batch=4 · 第1次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 167.77 | 16.497 | 226.27 | 217.73 † | 17.317 † | 211.73 † | 170.09 | 16.752 | 222.86 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 167.77 | 16.497 | 226.27 | 未测 | 217.73 † | 17.317 † | 211.73 † | 未测 | 170.09 | 16.752 | 222.86 | 未测 |
 
 ### ouro-2.6b · batch=1 · 第2次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 157.70 | 24.996 | 38.42 | 158.99 | 25.795 | 37.24 | 157.87 | 25.255 | 38.04 |
-| LoopSpec | 127.72 | 11.928 | 77.89 | 124.31 | 12.165 | 76.69 | 134.23 | 12.085 | 76.67 |
-| CopyLoop | 136.93 | 8.846 | 101.60 | 139.85 † | 8.026 † | 110.44 † | 129.62 | 4.833 | 172.18 |
-| LoopCache | 178.83 | 25.422 | 37.58 | 223.14 † | 26.338 † | 35.86 † | 176.16 | 25.941 | 36.88 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 157.70 | 24.996 | 38.42 | 历史 1.48×（eager） | 158.99 | 25.795 | 37.24 | 历史 1.48×（eager） | 157.87 | 25.255 | 38.04 | 未测 |
+| LoopSpec | 127.72 | 11.928 | 77.89 | 历史 1.85× | 124.31 | 12.165 | 76.69 | 历史 1.83× | 134.23 | 12.085 | 76.67 | 未测 |
+| CopyLoop | 136.93 | 8.846 | 101.60 | 历史 2.40× | 139.85 † | 8.026 † | 110.44 † | 历史 2.64× † | 129.62 | 4.833 | 172.18 | 未测 |
+| LoopCache | 178.83 | 25.422 | 37.58 | 未测 | 223.14 † | 26.338 † | 35.86 † | 未测 | 176.16 | 25.941 | 36.88 | 未测 |
 
 ### ouro-2.6b · batch=2 · 第2次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 175.67 | 25.972 | 73.69 | 223.69 | 26.770 | 70.61 | 171.95 | 26.303 | 72.87 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 175.67 | 25.972 | 73.69 | 未测 | 223.69 | 26.770 | 70.61 | 未测 | 171.95 | 26.303 | 72.87 | 未测 |
 
 ### ouro-2.6b · batch=4 · 第2次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 172.08 | 27.173 | 141.36 | 223.56 † | 28.222 † | 134.41 † | 173.42 | 27.796 | 138.25 |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 172.08 | 27.173 | 141.36 | 未测 | 223.56 † | 28.222 † | 134.41 † | 未测 | 173.42 | 27.796 | 138.25 | 未测 |
 
 ### huginn-3.5b · batch=1 · 第8次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 134.14 † | 38.233 † | 25.65 † | 173.00 † | 36.383 † | 26.70 † | 153.21 † | 32.201 † | 30.17 † |
-| LoopSpec | 146.35 † | 33.849 † | 28.79 † | 181.25 † | 29.017 † | 33.09 † | 162.09 † | 25.543 † | 37.58 † |
-| CopyLoop | 157.49 † | 22.316 † | 42.79 † | 187.67 † | 19.006 † | 49.19 † | 172.35 † | 15.000 † | 61.62 † |
-| LoopCache | 135.28 † | 56.367 † | 17.54 † | 183.62 † | 57.174 † | 17.19 † | 155.33 † | 52.097 † | 18.90 † |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 134.14 † | 38.233 † | 25.65 † | 未测 | 173.00 † | 36.383 † | 26.70 † | 未测 | 153.21 † | 32.201 † | 30.17 † | 未测 |
+| LoopSpec | 146.35 † | 33.849 † | 28.79 † | 未测 | 181.25 † | 29.017 † | 33.09 † | 未测 | 162.09 † | 25.543 † | 37.58 † | 未测 |
+| CopyLoop | 157.49 † | 22.316 † | 42.79 † | 未测 | 187.67 † | 19.006 † | 49.19 † | 未测 | 172.35 † | 15.000 † | 61.62 † | 未测 |
+| LoopCache | 135.28 † | 56.367 † | 17.54 † | 未测 | 183.62 † | 57.174 † | 17.19 † | 未测 | 155.33 † | 52.097 † | 18.90 † | 未测 |
 
 ### huginn-3.5b · batch=2 · 第8次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 165.85 † | 59.218 † | 33.31 † | 250.04 † | 59.544 † | 32.76 † | 207.43 † | 54.907 † | 35.65 † |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 165.85 † | 59.218 † | 33.31 † | 未测 | 250.04 † | 59.544 † | 32.76 † | 未测 | 207.43 † | 54.907 † | 35.65 † | 未测 |
 
 ### huginn-3.5b · batch=4 · 第8次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 231.97 † | 64.331 † | 60.94 † | 405.64 † | 65.747 † | 58.48 † | 330.22 † | 59.258 † | 65.17 † |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 231.97 † | 64.331 † | 60.94 † | 未测 | 405.64 † | 65.747 † | 58.48 † | 未测 | 330.22 † | 59.258 † | 65.17 † | 未测 |
 
 ### huginn-3.5b · batch=1 · 第16次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 130.51 † | 50.622 † | 19.51 † | 167.34 † | 49.999 † | 19.64 † | 152.11 † | 49.488 † | 19.88 † |
-| LoopSpec | 146.35 † | 42.661 † | 23.00 † | 178.34 † | 42.582 † | 22.91 † | 162.76 † | 41.755 † | 23.42 † |
-| CopyLoop | 152.97 † | 28.464 † | 33.97 † | 179.17 † | 27.612 † | 34.73 † | 164.22 † | 22.983 † | 41.51 † |
-| LoopCache | 139.34 † | 96.800 † | 10.29 † | 187.48 † | 97.430 † | 10.19 † | 154.44 † | 95.301 † | 10.44 † |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 130.51 † | 50.622 † | 19.51 † | 未测 | 167.34 † | 49.999 † | 19.64 † | 未测 | 152.11 † | 49.488 † | 19.88 † | 未测 |
+| LoopSpec | 146.35 † | 42.661 † | 23.00 † | 未测 | 178.34 † | 42.582 † | 22.91 † | 未测 | 162.76 † | 41.755 † | 23.42 † | 未测 |
+| CopyLoop | 152.97 † | 28.464 † | 33.97 † | 未测 | 179.17 † | 27.612 † | 34.73 † | 未测 | 164.22 † | 22.983 † | 41.51 † | 未测 |
+| LoopCache | 139.34 † | 96.800 † | 10.29 † | 未测 | 187.48 † | 97.430 † | 10.19 † | 未测 | 154.44 † | 95.301 † | 10.44 † | 未测 |
 
 ### huginn-3.5b · batch=2 · 第16次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 164.67 † | 98.525 † | 20.19 † | 250.11 † | 99.327 † | 19.90 † | 206.89 † | 98.109 † | 20.21 † |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 164.67 † | 98.525 † | 20.19 † | 未测 | 250.11 † | 99.327 † | 19.90 † | 未测 | 206.89 † | 98.109 † | 20.21 † | 未测 |
 
 ### huginn-3.5b · batch=4 · 第16次循环后采样
 
-| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
-| LoopCache | 234.92 † | 104.165 † | 38.03 † | 414.76 † | 104.980 † | 37.24 † | 338.64 † | 102.700 † | 38.26 † |
+| 方法 | GSM8K TTFT | GSM8K TPOT | GSM8K tok/s | GSM8K AR 加速比 | MATH-500 TTFT | MATH-500 TPOT | MATH-500 tok/s | MATH-500 AR 加速比 | HumanEval TTFT | HumanEval TPOT | HumanEval tok/s | HumanEval AR 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WFD CUDA Graph | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopSpec | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| CopyLoop | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 | 不支持 |
+| LoopCache | 234.92 † | 104.165 † | 38.03 † | 未测 | 414.76 † | 104.980 † | 37.24 † | 未测 | 338.64 † | 102.700 † | 38.26 † | 未测 |
 
 [各表完整 CSV](benchmarks/a800_20261125/unified_comparison.csv)；[batch=1 测量与校验](benchmarks/latency_ouro_20261125/summary.json)、[延迟审计](benchmarks/latency_ouro_20261125/audit.json)、[历史 batch=2/4 吞吐来源](benchmarks/a800_20261125/comparison.csv)。复现汇总：加载 `scripts/project_env.sh` 后运行 `.venvs/tools/bin/python scripts/publish_a800_comparison.py`。
 

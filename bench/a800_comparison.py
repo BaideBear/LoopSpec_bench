@@ -24,14 +24,18 @@ def comparison_rows(latency, historical):
     for model, depth, batch, dataset, method in axes:
         row = dict(zip(KEYS, (model, depth, batch, dataset, method)))
         row.update(ttft_milliseconds=None, tpot_milliseconds=None,
-                   request_tokens_per_second=None, eligible_for_ranking=None)
+                   request_tokens_per_second=None, eligible_for_ranking=None,
+                   paired_request_speedup=None, historical_own_ar_speedup=None,
+                   historical_ar_eligible_for_ranking=None, historical_ar_execution="",
+                   historical_ar_source="")
         if (model, depth, batch, dataset, method) in current:
             measured = current[model, depth, batch, dataset, method]
             for field in ("ttft_milliseconds", "tpot_milliseconds", "request_tokens_per_second"):
                 assert measured[field] > 0
                 row[field] = measured[field]
             row.update(status=measured["status"], source=measured.get("source", "latency_ouro_20261125"),
-                       eligible_for_ranking=measured["eligible_for_ranking"])
+                       eligible_for_ranking=measured["eligible_for_ranking"],
+                       paired_request_speedup=measured.get("paired_request_speedup"))
         elif method == "loopcache" and (model, depth, batch, dataset, method) in old:
             measured = old[model, depth, batch, dataset, method]
             row.update(status="latency_not_measured", source="a800_20261125",
@@ -42,6 +46,13 @@ def comparison_rows(latency, historical):
             row.update(status="unsupported", source="")
         else:
             row.update(status="not_measured", source="")
+        previous = old.get((model, depth, batch, dataset, method), {})
+        speedup = previous.get("own_ar_speedup")
+        if row["status"] not in ("unsupported", "not_measured") and speedup not in (None, ""):
+            row.update(historical_own_ar_speedup=float(speedup),
+                       historical_ar_eligible_for_ranking=previous["eligible_for_ranking"],
+                       historical_ar_execution="eager_R" if method == "wfd" else "native",
+                       historical_ar_source="a800_20261125")
         row["execution"] = "cuda_graph_R" if method == "wfd" else "native"
         row["dtype"] = "bfloat16" if model == "huginn-3.5b" else "float16"
         row["total_depth"] = 32 if model == "huginn-3.5b" else 4
@@ -53,7 +64,8 @@ def render_comparison(rows):
     lines = [
         "# 四方法统一对比", "",
         "每张表固定模型、batch 和草稿采样时机，四种方法各占一行，横向对比 GSM8K、MATH-500、HumanEval 三个数据集的 "
-        "TTFT（ms）、TPOT（ms/token）和请求吞吐量（整个 batch 的总输出 token/s）。WFD 全部采用核心 R 的 CUDA Graph 路径。", "",
+        "TTFT（ms）、TPOT（ms/token）、请求吞吐量（整个 batch 的总输出 token/s）和同框架 AR 加速比。"
+        "WFD 的 TTFT、TPOT、吞吐量全部采用核心 R 的 CUDA Graph 路径。", "",
         "各组已测的三项指标均来自对应一轮 3 次重复的延迟实验，吞吐量也使用该轮完整请求耗时，"
         "不与早期吞吐或独立 Graph A/B 的耗时拼接。标 * 的 LoopCache batch=2/4 为历史吞吐（5 次重复），"
         "对应 TTFT/TPOT 未测；其余已补测 batch 使用同轮三项指标。WFD 图实现及 LoopSpec/CopyLoop 当前不支持 batch=2/4，三项均标“不支持”。", "",
@@ -64,6 +76,10 @@ def render_comparison(rows):
         "LoopSpec 使用 x1-only 配置；CopyLoop 的 k=6。Huginn 各框架共用固定 seed、按绝对位置索引的 FP32 截断正态状态库，再转换为 BF16，"
         "防止调度顺序影响随机初始化。HumanEval 使用固定版本的函数补全提示词，仅测性能及参考序列一致性，未执行单元测试、未测 pass@1。"
         "† 表示完整序列校验存在差异，该组不参与严格速度排名。", "",
+        "AR 加速比定义为同方法配对 AR 与投机请求耗时中位数总和之比，包含 prefill。"
+        "当前延迟轮未测配对 AR；表内“历史”倍率直接保留自 2026-11-25 的配对测量，不使用旧 AR 耗时重算当前倍率。"
+        "WFD 的历史倍率额外标注 eager，不能当作当前 CUDA Graph 加速比。未有配对 AR 的配置标“未测”，"
+        "LoopCache 原公开 batch API 没有合格同路径 AR。历史倍率的 † 按历史校验结果标注。", "",
     ]
     datasets = [d for d in ("gsm8k", "math500", "humaneval") if any(r["dataset"] == d for r in rows)]
     dataset_labels = {"gsm8k": "GSM8K", "math500": "MATH-500", "humaneval": "HumanEval"}
@@ -73,17 +89,17 @@ def render_comparison(rows):
         group[row["dataset"], row["method"]] = row
     headers = ["方法"]
     for dataset in datasets:
-        headers += [dataset_labels[dataset] + " " + metric for metric in ("TTFT", "TPOT", "tok/s")]
+        headers += [dataset_labels[dataset] + " " + metric for metric in ("TTFT", "TPOT", "tok/s", "AR 加速比")]
     for (model, depth, batch), group in groups.items():
         lines += [f"## {model} · batch={batch} · 第{depth}次循环后采样", "",
                   "| " + " | ".join(headers) + " |",
-                  "| " + " | ".join(["---"] + ["---:"] * (3 * len(datasets))) + " |"]
+                  "| " + " | ".join(["---"] + ["---:"] * (4 * len(datasets))) + " |"]
         for method, label in zip(METHODS, LABELS):
             cells = [label]
             for dataset in datasets:
                 row = group[dataset, method]
                 if row["status"] in ("unsupported", "not_measured"):
-                    cells += ["不支持" if row["status"] == "unsupported" else "未测"] * 3
+                    cells += ["不支持" if row["status"] == "unsupported" else "未测"] * 4
                     continue
                 suffix = " †" if row["eligible_for_ranking"] is False else ""
                 for field, precision in (("ttft_milliseconds", 2), ("tpot_milliseconds", 3), ("request_tokens_per_second", 2)):
@@ -93,6 +109,14 @@ def render_comparison(rows):
                     else:
                         historic = " *" if row["source"] == "a800_20261125" else ""
                         cells.append(f"{value:.{precision}f}" + historic + suffix)
+                if row["paired_request_speedup"] is not None:
+                    cells.append(f"{row['paired_request_speedup']:.2f}×" + suffix)
+                elif row["historical_own_ar_speedup"] is not None:
+                    execution = "（eager）" if row["historical_ar_execution"] == "eager_R" else ""
+                    historical_suffix = " †" if row["historical_ar_eligible_for_ranking"] is False else ""
+                    cells.append(f"历史 {row['historical_own_ar_speedup']:.2f}×" + execution + historical_suffix)
+                else:
+                    cells.append("未测")
             lines.append("| " + " | ".join(cells) + " |")
         lines.append("")
     lines += ["[各表完整 CSV](benchmarks/a800_20261125/unified_comparison.csv)；"
