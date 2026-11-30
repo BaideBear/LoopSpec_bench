@@ -94,6 +94,8 @@ python scripts/run_specbench_shared.py \
 
 复验 Table 3 / Table 7 的负载时，两个入口都加 `--profile loopfill-paper-throughput`。此配置固定 BF16、温度 1、单轮最多 1,024 个输出 token，分块预填仍为 128 个 token。默认上下文 4,096 是本实现的容量设置，不是论文参数；任何超长后续轮会报错而非截断。完整配对必须传同配置的独立 HF 参考与文件摘要，且两臂逐轮一致才给吞吐比。记录标为 `shared_sglang`；不填入固定 A800 矩阵，也不能把 A800 的比值当作原论文 L20X 结果。默认 `engineering` 配置仍用于短冒烟。
 
+两臂按配置预热后，完整论文负载先验收第一轮的 AR 臂。若未匹配独立 HF 或未跑到实际并发，保存不含耗时的 AR 预检证据，不启动正式 LoopFill 计时；通过时同一次 AR 测量直接用于第一对。后续配对有任一正确性或并发失败就停止，不发布已跑通过子集的倍率。所有指定重复都通过才发布完整比值。
+
 独立校验先用 `scripts/run_specbench_hf.py` 生成参照。两条命令的题集、模型、精度、温度、seed、长度、上下文和 `--limit` 须相同；下面的 `$common` 指这些共同参数。独立模型环境和 tokenizer 环境可以分开，但聊天模板、答案解码和 EOS 始终用与冻结输入一致的 tokenizer。A800 的 Ouro checkpoint 用 `wfd` 环境加载模型，`loopspec` 环境提供冻结 tokenizer；后者的子进程不使用 GPU。
 
 ```bash
@@ -109,6 +111,10 @@ python scripts/run_specbench_shared.py \
 HF 入口在完整对话结束后写原子检查点。中断后，在同一源码快照和同一物理 GPU 上以原参数、原输出路径加 `--resume`。只重做未完整保存的对话；已保存的后续轮用第一轮实际输出重建并复核输入摘要。建议长任务使用 `.json.gz` 输出。只有完整终态文件能供共享运行时验证；旧版未完成的进度文件没有可验收的检查点，不能原地续跑。
 
 2026-11-30 在 A800 GPU 5 上完成两组工程冒烟：Ouro-1.4B BF16，4 段双轮对话，`B=2`，每轮最多 8 个输出 token，128-token 分块预填和在线历史。贪婪两臂与独立 HF 逐轮一致；温度 1.0 两臂互相一致，但同样偏离 HF：`specbench:81/1` 的索引 6、`specbench:84/0` 的索引 4 首次选出不同 token，后者的第二轮因而构造了不同输入。索引从零计。温度 1.0 不发布严格倍率；两组都不是全量 560 轮吞吐实验。原始报告在 `/gx/LoopSpec_bench_specbench_pair.JhSIZshD/repo/results/independent_hf_ouro14_b2.WJhfLK3G/` 的 `paired-t0.json` 和 `paired-t1.json`。
+
+在共享入口的原参数上加 `--ar-preflight`，可先在相同的连续准入与分块预填下只运行共享 AR，并与传入的独立 HF 参考逐轮比较。报告不含计时或倍率，也不替代 LoopFill 的正确性检查。温度大于零时可再加 `--audit-sampling`：只保存每个同前缀分歧处的采样区间、实际随机数和两个候选的 logits。由上一轮回答变化引起的后续输入差异单独记录，不算同前缀的采样反例。
+
+[`replay_specbench_hf_sampling.py`](../scripts/replay_specbench_hf_sampling.py) 用两个产物的摘要固定共享报告和独立 HF 参考，在原 HF 环境及物理卡上只重跑这些同前缀反例。它不强制喂入参考答案，只有 HF 自然采样逐 token 重现归档前缀才比较。然后分别将同一份 HF logits 交给独立和共享采样器；共享侧同时测试单行和复制到该档并发宽度的相同 logits。这能检验替换采样实现本身是否重现分歧，不能替代真实多请求激活或直接定位模型算子。`--plan-only` 不用 GPU，只验证源文件、环境和回放目标。
 
 ## 采样与来源诊断入口
 

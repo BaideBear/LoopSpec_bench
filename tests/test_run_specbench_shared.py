@@ -7,7 +7,7 @@ from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
 from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_conversation, resolve_input_profile, sample_one, verify_reference
-from scripts.run_specbench_shared import finalize, run_pair
+from scripts.run_specbench_shared import FirstSampleAudit, finalize, measure_arm, run_ar_preflight, run_pair, run_repeats
 from test_recurrent_runtime import OracleExecutor
 
 
@@ -33,6 +33,129 @@ class Turns:
 
 
 class SpecBenchPairTests(TestCase):
+    def test_full_paper_replay_qualifies_first_ar_and_never_publishes_a_subset(self):
+        runtime = Runtime(ChunkOracle(), 2, 8)
+        turns = Turns()
+        requests = [Request("specbench:1/0", (2, 3), 5), Request("specbench:2/0", (20, 11), 8)]
+        common = dict(depth=4, loopfill=dict(nodes=3, indexed=True), history_mode="online",
+                      synchronize=lambda: None)
+        packet, tokens = measure_arm(runtime, turns, requests, "ar", **common)
+        hf = {rid: dict(row, token_ids=tokens[rid]) for rid, row in packet["turns"].items()}
+
+        def run(*, reject_first=False, reject_second=False, insufficient_batch=False):
+            reference = deepcopy(hf)
+            if reject_first:
+                reference["specbench:1/0"]["token_ids"] = (-1,)
+            arms, saved = [], []
+
+            def measure(*args, **kwargs):
+                arm = args[-1]
+                arms.append(arm)
+                measured, generated = measure_arm(*args, **kwargs)
+                if reject_second and arms == ["ar", "loopfill", "loopfill"]:
+                    measured["turns"]["specbench:1/0"]["stop"] = "unexpected"
+                if insufficient_batch:
+                    measured["max_forward_requests"] = 1
+                return measured, generated
+
+            report = dict(
+                kind="specbench_shared_continuous_pair", status="running", pairs=[],
+                independent_reference_sha256="reference",
+                setup=dict(profile=PAPER_THROUGHPUT, conversations=2, batch=2, context=4096,
+                           dtype="bfloat16", temperature=1, max_new_tokens=1024,
+                           prefill_chunk_tokens=128, repeats=3, warmup=1),
+            )
+            with patch("scripts.run_specbench_shared.FULL_COUNTS", (2, 3)), \
+                    patch("scripts.run_specbench_shared.measure_arm", side_effect=measure):
+                result = run_repeats(report, runtime, turns, requests, reference, paper_full=True,
+                                     save=lambda snapshot: saved.append(deepcopy(snapshot)), **common)
+            return result, arms, saved
+
+        for failure, status in (("reject_first", "mismatch"), ("insufficient_batch", "insufficient_batch")):
+            with self.subTest(failure=failure):
+                report, arms, saved = run(**{failure: True})
+                self.assertEqual(arms, ["ar"])
+                self.assertEqual(report["status"], status)
+                self.assertEqual(report["rejected_stage"], "before_first_timed_loopfill_arm")
+                self.assertEqual(report["setup"]["warmup"], 1)
+                self.assertEqual(report["setup"]["requested_repeats"], 3)
+                self.assertNotIn("pairs", report)
+                self.assertNotIn("seconds", report["layout"])
+                self.assertEqual(saved, [report])
+
+        report, arms, saved = run(reject_second=True)
+        self.assertEqual(arms, ["ar", "loopfill", "loopfill", "ar"])
+        self.assertEqual((report["status"], report["first_rejected_repeat"]), ("mismatch", 1))
+        self.assertTrue(report["pairs"][0]["shared_ar_match"])
+        self.assertEqual(len(report["pairs"]), 2)
+        self.assertTrue(all(p["shared_ar_throughput_ratio"] is None for s in saved for p in s["pairs"]))
+
+        report, arms, saved = run()
+        self.assertEqual(arms, ["ar", "loopfill", "loopfill", "ar", "ar", "loopfill"])
+        self.assertEqual(report["status"], "ok")
+        self.assertTrue(all(p["shared_ar_throughput_ratio"] for p in report["pairs"]))
+        self.assertTrue(all(p["shared_ar_throughput_ratio"] is None for s in saved[:-1] for p in s["pairs"]))
+
+    def test_ar_preflight_runs_only_ar_and_never_returns_timing(self):
+        runtime = Runtime(ChunkOracle(), 2, 8)
+        turns = Turns()
+        requests = [Request("specbench:1/0", (2, 3), 5), Request("specbench:2/0", (20, 11), 8)]
+        common = dict(depth=4, loopfill=dict(nodes=3, indexed=True), history_mode="online",
+                      synchronize=lambda: None)
+        packet, tokens = measure_arm(runtime, turns, requests, "ar", **common)
+        hf = {rid: dict(row, token_ids=tokens[rid]) for rid, row in packet["turns"].items()}
+        with patch("scripts.run_specbench_shared.measure_arm", wraps=measure_arm) as measure:
+            result = run_ar_preflight(runtime, turns, requests, hf, **common)
+            self.assertEqual(measure.call_count, 1)
+            self.assertEqual(measure.call_args.args[-1], "ar")
+        self.assertEqual((result["status"], result["hf_exact_turns"]), ("ok", 3))
+        self.assertTrue(result["full_concurrency_observed"])
+        self.assertFalse(result["complete_corpus"])
+        self.assertIsNone(result["first_sample_disagreements"])
+        self.assertNotIn("seconds", result["layout"])
+        self.assertNotIn("pairs", result)
+
+        hf["specbench:1/1"]["prompt_sha256"] = "different-prompt"
+        changed = run_ar_preflight(runtime, turns, requests, hf, **common)
+        self.assertEqual((changed["status"], changed["hf_exact_turns"]), ("mismatch", 2))
+        diff = changed["hf_differences"]["specbench:1/1"]
+        self.assertTrue(diff["input_differs"])
+        self.assertIsNone(diff["first_token_difference"])
+        with self.assertRaisesRegex(ValueError, "turn coverage differs"):
+            run_ar_preflight(runtime, turns, requests, {}, **common)
+
+    def test_sample_trace_includes_only_first_difference_under_same_prefix(self):
+        import torch
+
+        reference = {
+            "turn0": dict(prompt_sha256=digest((7, 9)), token_ids=(0, 2, 0)),
+            "turn1": dict(prompt_sha256=digest((7, 9, 8)), token_ids=(2,)),
+        }
+        audit = FirstSampleAudit(reference)
+        logits = torch.tensor([[3., 4., 1.], [1., 4., 0.]])
+        audit.write((4, 1), (7, 9))
+        intervals = {}
+        select_tokens(logits, [SampleDraw(1, 0), None], intervals=intervals)
+        audit.record(("turn0",), ((4, 1),), logits[:1], samples=[intervals[0]])
+        self.assertFalse(audit.differences)
+        audit.write((6, 8), (0, 10))
+        intervals = {}
+        select_tokens(logits, [SampleDraw(1, 0.5)] * 2, intervals=intervals)
+        audit.record(("turn0", "turn1"), ((4, 1, 6), (4, 1, 8)), logits,
+                     samples=[intervals[i] for i in range(2)])
+        evidence = audit.differences["turn0"]
+        self.assertEqual((evidence["index"], evidence["hf_token"], evidence["hf_token_logit"]), (1, 2, 1.))
+        self.assertEqual(evidence["prefix_sha256"], digest((7, 9, 0)))
+        self.assertEqual(evidence["sample"], intervals[0])
+        self.assertEqual(evidence["sample"]["token"], 1)
+        self.assertLessEqual(evidence["sample"]["lower_mass"], evidence["sample"]["target_mass"])
+        self.assertLess(evidence["sample"]["target_mass"], evidence["sample"]["upper_mass"])
+        self.assertNotIn("turn1", audit.differences)
+        audit.verify({"turn0": dict(first_token_difference=dict(index=1, actual=1, expected=2)),
+                      "turn1": dict(first_token_difference=None)})
+        with self.assertRaisesRegex(ValueError, "does not cover"):
+            audit.verify({})
+
     def test_common_runtime_records_all_turns_and_actual_batching(self):
         runtime = Runtime(ChunkOracle(), 2, 8)
         turns = Turns()

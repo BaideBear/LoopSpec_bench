@@ -26,6 +26,58 @@ PREFILL_TOKENS = 128
 CONCURRENCY = (1, 2, 4, 8, 16)
 
 
+class FirstSampleAudit:
+    """Keep the shared AR sampler's actual evidence at the first HF disagreement."""
+
+    def __init__(self, reference):
+        self.reference = reference
+        self.tokens = {}
+        self.prompt_lengths = {}
+        self.skipped = set()
+        self.differences = {}
+
+    def write(self, slots, tokens):
+        self.tokens.update(zip(slots, tokens, strict=True))
+
+    def record(self, request_ids, paths, logits, *, samples):
+        for row, (rid, path, sample) in enumerate(zip(request_ids, paths, samples, strict=True)):
+            if rid in self.skipped or rid in self.differences:
+                continue
+            expected = self.reference[rid]
+            if rid not in self.prompt_lengths:
+                self.prompt_lengths[rid] = len(path)
+                if digest([self.tokens[slot] for slot in path]) != expected["prompt_sha256"]:
+                    self.skipped.add(rid)
+                    continue
+            prompt_length = self.prompt_lengths[rid]
+            index = len(path) - prompt_length
+            hf_tokens = expected["token_ids"]
+            if sample is None or not 0 <= index < len(hf_tokens):
+                raise ValueError(f"Missing a same-prefix sampled readout for {rid}")
+            observed, target = sample["token"], hf_tokens[index]
+            if observed != target:
+                prefix = tuple(self.tokens[slot] for slot in path)
+                if (digest(prefix[:prompt_length]) != expected["prompt_sha256"]
+                        or prefix[prompt_length:] != tuple(hf_tokens[:index])):
+                    raise ValueError(f"First sampled disagreement did not use the HF prefix for {rid}")
+                observed_logit, hf_logit = logits[row, [observed, target]].float().tolist()
+                self.differences[rid] = dict(index=index, prefix_sha256=digest(prefix),
+                                             sample=sample, hf_token=target,
+                                             selected_logit=observed_logit, hf_token_logit=hf_logit)
+
+    def verify(self, differences):
+        expected = {rid: row["first_token_difference"] for rid, row in differences.items()
+                    if row["first_token_difference"] is not None}
+        if expected.keys() != self.differences.keys():
+            raise ValueError("Sample evidence does not cover every same-prefix token disagreement")
+        for rid, diff in expected.items():
+            sample = self.differences[rid]
+            if (sample["index"], sample["sample"]["token"], sample["hf_token"]) != (
+                diff["index"], diff["actual"], diff["expected"],
+            ):
+                raise ValueError(f"Sample evidence disagrees with the completed output for {rid}")
+
+
 def load_verified_reference(path, expected_sha256, setup, turns, requests):
     payload = path.read_bytes()
     if sha256(payload).hexdigest() != expected_sha256:
@@ -76,15 +128,74 @@ def measure_arm(runtime, turns, requests, arm, *, depth, loopfill, history_mode,
     return packet, {rid: output.tokens for rid, (_, output) in completed.items()}
 
 
+def meets_batch_requirement(packet, batch):
+    return (packet["max_forward_requests"] == batch and (batch == 1 or packet["mixed_forwards"] > 0)
+            and 0 < packet["max_prefill_tokens"] <= PREFILL_TOKENS)
+
+
+def compare_hf(arm, packet, tokens, hf_turns):
+    if packet["turns"].keys() != hf_turns.keys() or tokens.keys() != hf_turns.keys():
+        raise ValueError(f"HF and measured {arm} turn coverage differs")
+    result = {}
+    for rid, row in packet["turns"].items():
+        expected = hf_turns[rid]
+        input_differs = row["prompt_sha256"] != expected["prompt_sha256"]
+        # Once first-turn outputs diverge, the follow-up is a different input.
+        difference = None if input_differs else token_difference(tokens[rid], expected["token_ids"])
+        stop_differs = row["stop"] != expected["stop"]
+        if input_differs or difference is not None or stop_differs:
+            result[rid] = dict(input_differs=input_differs, first_token_difference=difference,
+                               stop_differs=stop_differs)
+    return result
+
+
+def run_ar_preflight(runtime, turns, requests, hf_turns, *, audit_sampling=False, **common):
+    """Check the baseline with the same admission, prefill and decode as the pair."""
+    executor = runtime.executor
+    audit = FirstSampleAudit(hf_turns) if audit_sampling else None
+    if audit is not None:
+        if not hasattr(executor, "audit") or executor.audit is not None:
+            raise ValueError("Sample audit requires an idle shared SGLang executor")
+        executor.audit = audit
+    try:
+        packet, tokens = measure_arm(runtime, turns, requests, "ar", **common)
+    finally:
+        if audit is not None:
+            executor.audit = None
+    verdict = ar_verdict(packet, tokens, requests, hf_turns, runtime.max_active)
+    if audit is not None:
+        audit.verify(verdict["hf_differences"])
+    return dict(**verdict, first_sample_disagreements=None if audit is None else audit.differences)
+
+
+def ar_verdict(packet, tokens, requests, hf_turns, max_active):
+    differences = compare_hf("ar", packet, tokens, hf_turns)
+    batched = meets_batch_requirement(packet, max_active)
+    layout = {key: packet[key] for key in (
+        "max_forward_requests", "mixed_forwards", "recurrent_forwards", "max_decode_lanes",
+        "prefill_steps", "interleaved_prefill_steps", "max_prefill_tokens",
+    )}
+    return dict(status="mismatch" if differences else "ok" if batched else "insufficient_batch",
+                complete_corpus=(len(requests), len(tokens)) == FULL_COUNTS,
+                full_concurrency_observed=batched, independent_reference_verified=not differences,
+                turn_count=len(tokens), hf_exact_turns=len(tokens) - len(differences),
+                hf_differences=differences, layout=layout)
+
+
 def run_pair(runtime, turns, requests, repeat, *, depth, loopfill, history_mode, synchronize, hf_turns=None,
-             clock=perf_counter):
+             clock=perf_counter, premeasured_ar=None):
     order = ("ar", "loopfill") if repeat % 2 == 0 else ("loopfill", "ar")
+    if premeasured_ar is not None and repeat != 0:
+        raise ValueError("Only the first pair may reuse its just-measured AR")
     results, tokens = {}, {}
     for arm in order:
-        results[arm], tokens[arm] = measure_arm(
-            runtime, turns, requests, arm, depth=depth, loopfill=loopfill, history_mode=history_mode,
-            synchronize=synchronize, clock=clock,
-        )
+        if arm == "ar" and premeasured_ar is not None:
+            results[arm], tokens[arm] = premeasured_ar
+        else:
+            results[arm], tokens[arm] = measure_arm(
+                runtime, turns, requests, arm, depth=depth, loopfill=loopfill, history_mode=history_mode,
+                synchronize=synchronize, clock=clock,
+            )
     ar, spec = results["ar"], results["loopfill"]
     differences = {}
     for rid, row in ar["turns"].items():
@@ -96,24 +207,10 @@ def run_pair(runtime, turns, requests, repeat, *, depth, loopfill, history_mode,
             differences[rid] = dict(input_differs=input_differs, first_token_difference=difference,
                                     stop_differs=stop_differs)
     full = (len(requests), len(ar["turns"])) == FULL_COUNTS
-    batched = all(p["max_forward_requests"] == runtime.max_active
-                  and (runtime.max_active == 1 or p["mixed_forwards"] > 0)
-                  and 0 < p["max_prefill_tokens"] <= PREFILL_TOKENS for p in results.values())
-    hf_differences = None
-    if hf_turns is not None:
-        hf_differences = {arm: {} for arm in results}
-        for arm, packet in results.items():
-            if packet["turns"].keys() != hf_turns.keys():
-                raise ValueError(f"HF and measured {arm} turn coverage differs")
-            for rid, row in packet["turns"].items():
-                expected = hf_turns[rid]
-                input_differs = row["prompt_sha256"] != expected["prompt_sha256"]
-                # Once first-turn outputs diverge, the follow-up is a different input.
-                difference = None if input_differs else token_difference(tokens[arm][rid], expected["token_ids"])
-                stop_differs = row["stop"] != expected["stop"]
-                if input_differs or difference is not None or stop_differs:
-                    hf_differences[arm][rid] = dict(input_differs=input_differs, first_token_difference=difference,
-                                                    stop_differs=stop_differs)
+    batched = all(meets_batch_requirement(p, runtime.max_active) for p in results.values())
+    hf_differences = None if hf_turns is None else {
+        arm: compare_hf(arm, packet, tokens[arm], hf_turns) for arm, packet in results.items()
+    }
     return dict(
         repeat=repeat, order=order, arms=results, complete_corpus=full, full_concurrency_observed=batched,
         shared_ar_match=not differences, differences=differences,
@@ -151,6 +248,42 @@ def finalize(report):
         pair["shared_ar_throughput_ratio"] = (
             arms["ar"]["seconds"] / arms["loopfill"]["seconds"] if comparable else None
         )
+    return report
+
+
+def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save, **common):
+    """Fail fast for the full paper workload without dropping any passing repetitions."""
+    repeats = report["setup"]["repeats"]
+    first_ar = None
+    if paper_full:
+        if hf_turns is None or len(requests) != FULL_COUNTS[0]:
+            raise ValueError("Full paper timing needs the complete independent reference")
+        first_ar = measure_arm(runtime, turns, requests, "ar", **common)
+        verdict = ar_verdict(*first_ar, requests, hf_turns, runtime.max_active)
+        if not verdict["complete_corpus"]:
+            raise ValueError("The first AR arm did not finish the full paper corpus")
+        if verdict["status"] != "ok":
+            report.pop("pairs")
+            report["setup"].update(repeats=0, requested_repeats=repeats)
+            report.update(verdict, kind="specbench_shared_ar_preflight", diagnostic_only=True,
+                          audit_sampling=False, first_sample_disagreements=None,
+                          rejected_stage="before_first_timed_loopfill_arm")
+            save(report)
+            return report
+    for repeat in range(repeats):
+        pair = run_pair(runtime, turns, requests, repeat, hf_turns=hf_turns,
+                        premeasured_ar=first_ar if repeat == 0 else None, **common)
+        report["pairs"].append(pair)
+        print(f"repeat {repeat + 1}/{repeats}: {len(pair['differences'])} turn differences", flush=True)
+        if paper_full and (not pair["shared_ar_match"] or pair["independent_hf_match"] is not True
+                           or not pair["complete_corpus"] or not pair["full_concurrency_observed"]):
+            report.update(status="mismatch" if (not pair["shared_ar_match"]
+                                                or pair["independent_hf_match"] is not True) else "insufficient_batch",
+                          rejected_stage="paired_run", first_rejected_repeat=repeat)
+            save(report)
+            return report
+        save(report)
+    save(finalize(report))
     return report
 
 
@@ -198,6 +331,9 @@ def main():
     parser.add_argument("--mem-fraction", type=float)
     parser.add_argument("--hf-reference", type=Path)
     parser.add_argument("--hf-reference-sha256")
+    parser.add_argument("--ar-preflight", action="store_true", help="Check shared AR once without publishing timing")
+    parser.add_argument("--audit-sampling", action="store_true",
+                        help="In sampled AR preflight, record the first same-prefix CDF disagreement per turn")
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
     try:
@@ -206,6 +342,10 @@ def main():
         parser.error(str(error))
     if args.profile == PAPER_THROUGHPUT and args.limit is None and args.hf_reference is None:
         parser.error("A full LoopFill paper-workload run requires an independent HF reference")
+    if args.ar_preflight and args.hf_reference is None:
+        parser.error("AR preflight requires an independent HF reference")
+    if args.audit_sampling and (not args.ar_preflight or not args.temperature):
+        parser.error("Sampling audit requires sampled AR preflight")
     huginn = args.model == "huginn-3.5b"
     if (args.output.exists() or (args.huginn_backend_root is not None) != huginn
             or huginn and args.dtype != "bfloat16" or args.repeats < 1 or args.nodes < 0
@@ -222,7 +362,7 @@ def main():
     hf_turns = None
     if args.hf_reference is not None:
         hf_turns = load_verified_reference(args.hf_reference, args.hf_reference_sha256, setup, turns, requests)
-    if args.warmup > len(requests):
+    if not args.ar_preflight and args.warmup > len(requests):
         raise ValueError("Warmup exceeds the replay request count")
     rows = args.batch * (args.nodes + 1)
     capacity = args.batch * (args.context + args.nodes + 1)
@@ -238,7 +378,8 @@ def main():
         measurement_scope="shared_sglang",
         setup=dict(
             setup, batch=args.batch, deterministic=args.deterministic, prefix_cache=False, cuda_graph=False,
-            prefill_chunk_tokens=PREFILL_TOKENS, repeats=args.repeats, warmup=args.warmup,
+            prefill_chunk_tokens=PREFILL_TOKENS, repeats=0 if args.ar_preflight else args.repeats,
+            warmup=0 if args.ar_preflight else args.warmup,
             history=args.history, loopfill=loopfill, host=socket.gethostname(),
             gpu=device.name, gpu_uuid=str(device.uuid), backend_sha256=backend_hash,
             git_commit=git_revision(ROOT), driver_sha256=sha256_file(Path(__file__)),
@@ -248,16 +389,22 @@ def main():
         ),
         pairs=[], status="running",
     )
+    if args.ar_preflight:
+        result = run_ar_preflight(runtime, turns, requests, hf_turns, audit_sampling=args.audit_sampling, **common)
+        report.pop("pairs")
+        report.update(result, kind="specbench_shared_ar_preflight", diagnostic_only=True,
+                      audit_sampling=args.audit_sampling)
+        write_json(args.output, report)
+        print(f"{result['status']}: shared AR matches {result['hf_exact_turns']}/{result['turn_count']} HF turns",
+              flush=True)
+        return 0 if report["status"] == "ok" else 1
     if args.warmup:
         for arm in ("ar", "loopfill"):
             measure_arm(runtime, turns, requests[:args.warmup], arm, **common)
     write_json(args.output, report)
-    for repeat in range(args.repeats):
-        pair = run_pair(runtime, turns, requests, repeat, hf_turns=hf_turns, **common)
-        report["pairs"].append(pair)
-        print(f"repeat {repeat + 1}/{args.repeats}: {len(pair['differences'])} turn differences", flush=True)
-        write_json(args.output, report)
-    write_json(args.output, finalize(report))
+    run_repeats(report, runtime, turns, requests, hf_turns,
+                paper_full=args.profile == PAPER_THROUGHPUT and args.limit is None,
+                save=lambda current: write_json(args.output, current), **common)
     return 0 if report["status"] == "ok" else 1
 
 
