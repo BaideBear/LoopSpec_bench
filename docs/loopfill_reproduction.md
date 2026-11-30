@@ -120,6 +120,8 @@ HF 入口在完整对话结束后写原子检查点。中断后，在同一源�
 
 在共享入口的原参数上加 `--ar-preflight`，可先在相同的连续准入与分块预填下只运行共享 AR，并与传入的独立 HF 参考逐轮比较。报告不含计时或倍率，也不替代 LoopFill 的正确性检查。温度大于零时可再加 `--audit-sampling`：只保存每个同前缀分歧处的采样区间、实际随机数和两个候选的 logits。由上一轮回答变化引起的后续输入差异单独记录，不算同前缀的采样反例。
 
+[`audit_specbench_drift.py`](../scripts/audit_specbench_drift.py) 从每一臂自身的回答重建三份对话。对于同输入的首个 token 分歧，审计保留前缀哈希和位置随机数；提前结束或停止条件不同单列，不能作为采样器反例。跟进输入变化会记录父轮请求 ID 及两臂父轮回答的哈希，不计作新的同输入分歧。2026-12-01 已在集群 CPU 上用冻结 HF 参考重建 480 个对话的 560 轮，其中 80 个是跟进轮。这是参考与因果审计预检，不是 LoopFill 的完整 CUDA 结果。
+
 [`replay_specbench_hf_sampling.py`](../scripts/replay_specbench_hf_sampling.py) 用两个产物的摘要固定共享报告和独立 HF 参考，在原 HF 环境及物理卡上只重跑这些同前缀反例。它不强制喂入参考答案，只有 HF 自然采样逐 token 重现归档前缀才比较。然后分别将同一份 HF logits 交给独立和共享采样器；共享侧同时测试单行和复制到该档并发宽度的相同 logits。这能检验替换采样实现本身是否重现分歧，不能替代真实多请求激活或直接定位模型算子。`--plan-only` 不用 GPU，只验证源文件、环境和回放目标。
 
 [`replay_specbench_shared_sampling.py`](../scripts/replay_specbench_shared_sampling.py) 在原共享运行时快照保留完整准入队列和预热，在 `--request-id` 指定的首批请求分歧全部复现后停止，无需再次跑完 560 轮。只有实际可见前缀、采样位置、随机数和首错 token 与原记录匹配才保存。捕获的原始共享 logits 也用独立采样器复算；两个诊断入口都不输出吞吐。

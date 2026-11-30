@@ -53,6 +53,10 @@ def replay_cases(shared, reference, reference_sha, turns, requests, repeat):
         if not pair["full_concurrency_observed"] or pair["independent_hf_match"] is not False:
             raise ValueError("Expected a fully batched pair with a verified HF disagreement")
         differences = pair["hf_differences"]["ar"]
+        if raw:
+            # A missing token is a terminal difference, not a sampler witness.
+            witnessed = {row["request_id"] for row in inspected["witnesses"] if row["comparison"] == "shared_ar_vs_hf"}
+            differences = {rid: row for rid, row in differences.items() if rid in witnessed}
         captured = None
     else:
         raise ValueError("Unsupported shared report kind")

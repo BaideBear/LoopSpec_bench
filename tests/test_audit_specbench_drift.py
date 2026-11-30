@@ -5,12 +5,12 @@ from unittest.mock import patch
 from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling
-from scripts.audit_specbench_drift import audit, audit_pair
+from scripts.audit_specbench_drift import audit, audit_pair, classify_differences
 from scripts.freeze_specbench_inputs import SpecBenchTurns, freeze
 from scripts.replay_specbench_hf_sampling import replay_cases
 from scripts.replay_specbench_shared_sampling import select_examples
 from scripts.run_specbench_hf import PAPER_THROUGHPUT, collect_conversation
-from scripts.run_specbench_shared import DRIFT_KIND, measure_arm, run_pair
+from scripts.run_specbench_shared import DRIFT_KIND, compare_hf, measure_arm, run_pair
 from test_run_specbench_shared import ChunkOracle, Turns
 
 
@@ -69,6 +69,41 @@ class SpecBenchDriftAuditTests(TestCase):
         self.assertEqual(result["witnesses"][0]["prefix_sha256"], digest(self.requests[0].prompt))
         self.assertEqual(result["witnesses"][0]["actual"], pair["output_token_ids"]["loopfill"]["specbench:1/0"][0])
         self.assertEqual(result["witnesses"][0]["expected"], pair["output_token_ids"]["ar"]["specbench:1/0"][0])
+        draw = self.requests[0].sampling.draw(0)
+        self.assertEqual(result["witnesses"][0]["sample_draw"], dict(temperature=draw.temperature, uniform=draw.uniform))
+        self.assertEqual(result["termination_differences"], [])
+        self.assertEqual([(r["comparison"], r["request_id"], r["parent_request_id"])
+                          for r in result["changed_inputs"]], [
+            (comparison, "specbench:1/1", "specbench:1/0") for comparison in
+            ("loopfill_vs_hf", "loopfill_vs_shared_ar", "shared_ar_vs_hf")
+        ])
+        for row in result["changed_inputs"]:
+            self.assertNotEqual(row["actual_prompt_sha256"], row["expected_prompt_sha256"])
+            self.assertNotEqual(row["actual_parent_output_sha256"], row["expected_parent_output_sha256"])
+
+    def test_terminal_length_difference_is_never_a_sampling_witness(self):
+        request = self.requests[0]
+        rid = request.request_id
+        transcript = {rid: request}, {rid: None}
+        differences = {rid: dict(input_differs=False, stop_differs=True,
+                                 first_token_difference=dict(index=1, actual=None, expected=8))}
+        witnesses, changed, termination = classify_differences(
+            "shared_ar_vs_hf", differences, 0, transcript, transcript, {rid: [7]}, {rid: [7, 8]},
+        )
+        self.assertFalse(witnesses or changed)
+        self.assertEqual(termination[0]["difference"], differences[rid]["first_token_difference"])
+        self.assertEqual((termination[0]["actual_output_tokens"], termination[0]["expected_output_tokens"]), (1, 2))
+
+    def test_rejects_reference_followup_not_built_from_its_own_answer(self):
+        pair = self.capture()
+        hf = deepcopy(self.hf)
+        hf["specbench:1/1"]["prompt_sha256"] = pair["arms"]["ar"]["turns"]["specbench:1/1"]["prompt_sha256"]
+        # Update the serialized comparison so only reconstructing the frozen HF input detects the error.
+        pair["hf_differences"] = {name: compare_hf(name, arm, pair["output_token_ids"][name], hf)
+                                  for name, arm in pair["arms"].items()}
+        with patch("scripts.audit_specbench_drift.FULL_COUNTS", (2, 3)), \
+                self.assertRaisesRegex(ValueError, "Archived inputs"):
+            audit_pair(pair, 0, self.turns, self.requests, hf, 2)
 
     def test_shared_and_hf_replay_select_audited_archive_and_reject_tampered_outputs(self):
         pair = self.capture()

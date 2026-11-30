@@ -17,22 +17,66 @@ from scripts.run_specbench_shared import (
 )
 
 
-def rebuilt_requests(turns, initial, generated, rows):
-    seen = {}
+def rebuilt_requests(turns, initial, generated, rows, *, measured=True):
+    seen, parents = {}, {}
     for request in initial:
+        parent = None
         while request is not None:
             rid = request.request_id
             if rid in seen or rid not in generated or rid not in rows:
                 raise ValueError(f"Missing or duplicate archived turn: {rid}")
             output, row = generated[rid], rows[rid]
-            if (row["prompt_sha256"], row["prompt_tokens"], row["output_sha256"], row["output_tokens"], row["stop"]) != (
-                    digest(request.prompt), len(request.prompt), digest(output), len(output), stop_reason(request, output)):
+            if ((row["prompt_sha256"], row["output_sha256"], row["stop"]) !=
+                    (digest(request.prompt), digest(output), stop_reason(request, output))
+                    or measured and (row["prompt_tokens"], row["output_tokens"]) != (len(request.prompt), len(output))):
                 raise ValueError(f"Archived inputs, outputs or stop condition changed: {rid}")
             seen[rid] = request
+            parents[rid] = parent
+            parent = rid
             request = turns.followup(request, SimpleNamespace(tokens=output))
     if seen.keys() != rows.keys() or seen.keys() != generated.keys():
         raise ValueError("Archive contains additional turns outside the frozen cohort")
-    return seen
+    return seen, parents
+
+
+def classify_differences(comparison, differences, repeat, actual, expected, actual_tokens, expected_tokens):
+    left, parents = actual
+    right, other_parents = expected
+    if parents != other_parents:
+        raise ValueError("The compared conversations do not have the same turn structure")
+    witnesses, changed_inputs, termination = [], [], []
+    for rid, row in differences.items():
+        a, b = left[rid], right[rid]
+        context = dict(comparison=comparison, request_id=rid, repeat=repeat)
+        if row["input_differs"] != (a.prompt != b.prompt):
+            raise ValueError(f"Input provenance differs from the archived prompt: {rid}")
+        if row["input_differs"]:
+            parent = parents[rid]
+            if parent is None or tuple(actual_tokens[parent]) == tuple(expected_tokens[parent]):
+                raise ValueError(f"Changed input has no divergent parent answer: {rid}")
+            changed_inputs.append(dict(context, parent_request_id=parent,
+                                       actual_prompt_sha256=digest(a.prompt),
+                                       expected_prompt_sha256=digest(b.prompt),
+                                       actual_parent_output_sha256=digest(actual_tokens[parent]),
+                                       expected_parent_output_sha256=digest(expected_tokens[parent])))
+            continue
+
+        difference = row["first_token_difference"]
+        if difference is None or difference["actual"] is None or difference["expected"] is None:
+            termination.append(dict(context, difference=difference, stop_differs=row["stop_differs"],
+                                    actual_output_tokens=len(actual_tokens[rid]),
+                                    expected_output_tokens=len(expected_tokens[rid])))
+            continue
+        index = difference["index"]
+        prefix = (*a.prompt, *actual_tokens[rid][:index])
+        if (a.sampling != b.sampling or tuple(actual_tokens[rid][:index]) != tuple(expected_tokens[rid][:index])):
+            raise ValueError(f"First-token comparison does not preserve the prefix and draw: {rid}")
+        witness = dict(context, **difference, prefix_sha256=digest(prefix), prefix_tokens=len(prefix))
+        if a.sampling is not None:
+            draw = a.sampling.draw(index)
+            witness["sample_draw"] = dict(temperature=draw.temperature, uniform=draw.uniform)
+        witnesses.append(witness)
+    return witnesses, changed_inputs, termination
 
 
 def audit_pair(pair, repeat, turns, requests, hf, batch):
@@ -51,30 +95,40 @@ def audit_pair(pair, repeat, turns, requests, hf, batch):
             raise ValueError(f"Malformed measured arm: {arm}")
     shared = compare_shared(arms, tokens)
     hf_diff = {arm: compare_hf(arm, packet, tokens[arm], hf) for arm, packet in arms.items()}
-    complete = (len(requests), len(by_arm["ar"])) == FULL_COUNTS
+    complete = (len(requests), len(by_arm["ar"][0])) == FULL_COUNTS
     batched = all(meets_batch_requirement(packet, batch) for packet in arms.values())
     if (pair["differences"] != shared or pair["hf_differences"] != hf_diff
             or pair["complete_corpus"] is not complete or pair["full_concurrency_observed"] is not batched
             or pair["shared_ar_match"] is not (not shared) or pair["independent_hf_match"] is not (not any(hf_diff.values()))):
         raise ValueError("Pair flags disagree with the reconstructed transcripts")
 
-    witnesses = []
-    for comparison, differences, arm in (("loopfill_vs_shared_ar", shared, "loopfill"),
-                                         ("shared_ar_vs_hf", hf_diff["ar"], "ar")):
-        for rid, row in differences.items():
-            difference = row["first_token_difference"]
-            if row["input_differs"] or difference is None:
-                continue
-            index = difference["index"]
-            prefix = (*by_arm[arm][rid].prompt, *tokens[arm][rid][:index])
-            witnesses.append(dict(comparison=comparison, request_id=rid, repeat=repeat, **difference,
-                                  prefix_sha256=digest(prefix), prefix_tokens=len(prefix)))
+    hf_tokens = {rid: row["token_ids"] for rid, row in hf.items()}
+    hf_requests = rebuilt_requests(turns, requests, hf_tokens, hf, measured=False)
+    witnesses, changed_inputs, termination = [], [], []
+    for comparison, differences, arm, other_requests, other_tokens in (
+        ("loopfill_vs_shared_ar", shared, "loopfill", by_arm["ar"], tokens["ar"]),
+        ("shared_ar_vs_hf", hf_diff["ar"], "ar", hf_requests, hf_tokens),
+        ("loopfill_vs_hf", hf_diff["loopfill"], "loopfill", hf_requests, hf_tokens),
+    ):
+        candidates, propagated, stopped = classify_differences(
+            comparison, differences, repeat, by_arm[arm], other_requests, tokens[arm], other_tokens,
+        )
+        # LoopFill vs HF is useful for tracing follow-ups, not a third pool of kernel witnesses.
+        if comparison != "loopfill_vs_hf":
+            witnesses.extend(candidates)
+            termination.extend(stopped)
+        changed_inputs.extend(propagated)
+
+    def order(row):
+        return row["comparison"], row["request_id"]
+
     return dict(repeat=repeat, complete_corpus=complete, full_concurrency_observed=batched,
                 shared_ar_match=not shared, shared_turn_differences=len(shared),
                 hf_turn_differences={arm: len(diffs) for arm, diffs in hf_diff.items()},
                 hf_changed_inputs={arm: sum(row["input_differs"] for row in diffs.values())
                                    for arm, diffs in hf_diff.items()},
-                witnesses=sorted(witnesses, key=lambda w: (w["comparison"], w["request_id"])))
+                witnesses=sorted(witnesses, key=order), changed_inputs=sorted(changed_inputs, key=order),
+                termination_differences=sorted(termination, key=order))
 
 
 def audit(report, setup, turns, requests, hf, hf_sha):
