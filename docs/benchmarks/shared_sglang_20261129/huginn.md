@@ -207,6 +207,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 PackLoop 的合成校准池不同于正式负载的实际 KV 池。默认 1,056 上下文加 8 个候选位置，深度 8 的 Huginn 校准在 `B=32/64` 分别仅 KV 就需约 88.4/176.8 GiB。持有同卡宽度 sweep 时，可由 `scripts/run_shared_a800_cell.py` 在重新校准时加 `--calibration-context-cap 575`（历史）或 `618`（独立）。上界由冻结 prompt 和 128-token 预算校验，不改变计时命令。`B=32` 裁剪后校准 KV 约 48.4/52.0 GiB，两个 dry-run 都通过，尚无 GPU 实测。`B=64` 即使裁剪，校准 KV 仍约 96.9/104.0 GiB；不能用 `B=32` 成本外推填表，也不能把该问题归为正式 Huginn 前向不支持 `B=64`。
 
+2026-12-01 的[异长校准规划器](../../../scripts/plan_huginn_ragged_calibration.py)在集群 CPU 上核对历史 15 组及独立 6 组冻结 `B=64` 请求。按每条请求自己的 prompt 长度、127 个已生成位置和 8 个候选槽计，独立面板的四个独立 recurrent KV bank 最多需 **49.90 GiB**，仍保留真实最长的 618-token 上下文。历史面板只共享相同输入的只读 prompt KV，生成位置和候选仍全部私有，预算为 **22.88 GiB**；若不共享则需 **93.94 GiB**。这只核对地址和 KV 字节数，不含权重、映射及工作区，尚未执行 CUDA 对照，不能替代所有 64 条请求同时达到最大上下文的均匀校准。集群产物：`/gx/LoopSpec_bench_main_43cbd12.DLA8sQXb/ready/results/huginn-b64-ragged-budget.RJ2Ui4ge/plan.json`，SHA-256 `9611e39dd92c028decfb7ee415b5370272aee4b405164585e05eed5c52dc5534`。
+
 ### 深度 4：组批回归与容量预算
 
 [CPU 路由回归](../../../tests/test_recurrent_sglang_huginn.py)用四条异长请求运行真实的共享执行器调度，替换的仅是计算张量的 bridge。LoopSpec 双草稿在单个请求达到 54 条活跃分支，两个浅层均产生错误候选，回滚前后使用 `(4, 8, 32)` 三条 coda 时间线。四条输出均匹配独立的标量 AR，且结束后槽位全部归还。它不是 A800 算子或 checkpoint 的逐 token 校验。
