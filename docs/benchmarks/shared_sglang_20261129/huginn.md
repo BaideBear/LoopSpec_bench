@@ -166,7 +166,21 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 `python -m scripts.replay_huginn_drift --assets "$assets" --timing "$timing" --case-index 0 --plan-only "$plan"` 可从已经保存的检查点提取指定请求行的共享 AR 首错，并绑定计时文件、批次设置、完整输出哈希和前缀。同组有多个共享 AR 结果时，须用 `--witness-id` 替代 `--case-index`，选定该结果对应的配对。重放时用原执行快照、软件版本和物理卡，将 `--plan-only` 换成 `--output`，保留全部外部请求和 128-token 预算，核对实际 coda 路径并保存未修改的目标 logits。它只重放共享 AR，不证明算法有错或哪个 kernel 引起分歧，也不输出加速比。
 
+同一份计时快照、同一种算子干预，可以用重复的 `--witness-id` 加 `--output-dir` 一次重放多个见证，只加载一次模型。每个见证还原空 KV 池和槽分配顺序，仍单独校验完整输出哈希、保存报告与张量，不复用前一见证的 KV。
+
+仅对首个输出 token 的见证，可以加 `--prefill-head-counterfactual`。在同一次前向中先跑原生 SGLang 末行投影，再将该请求的完整 prompt hidden 送入同一个词表头并读取末行。两次投影使用同一末行 hidden 和权重，不重跑 coda、不修改 KV，也不改变原生生成。该路径目前仅输出诊断证据，不参与倍率验收。
+
+解码见证也可以用 `--norm-counterfactual recurrent --norm-loop L --norm-block K` 定位一次递归块的输出 RMSNorm（`norm_4`）。轮次和块均从零开始。审计会核对位置、调用次数，以及两臂历史 KV 是否完整覆盖 2 层 prelude、32 轮各 4 层 recurrent 和 2 层 coda；任一项不符都不能用来验收。
+
+用于共同 AR 漂移的单独汇总入口是 `python -m scripts.summarize_a800_attributed_drift --assets "$assets" --timing "$final_timing" --evidence "$sealed_source" "$replay_report" --output "$summary"`。每个见证提供一组 `--evidence`，早期封存检查点必须与最终计时的设置、逐次配对和原始耗时完全一致。只接收在原物理卡上复现整批原生输出、且同一前缀只替换一次 prelude、recurrent 或 coda RMSNorm 就恢复冻结 token 的重放。原生臂仍须生成完整序列并匹配封存哈希；反事实臂使用原请求预算与整批 AR 调度，在见证 token 正常提交后停止，不再生成后续 token。两臂分别对当步可见的历史 K/V 按实际缓存槽读取并验哈希；仅地址一致不算证据。验证器还读取张量文件并重算 argmax。非原卡、缺见证、未跑完整档、同组 AR 有多个结果，或方法偏离共享 AR，都不生成倍率。该入口不写入严格矩阵，倍率仍只来自原始的未干预计时。
+
+2026-12-01 的 [共享 KV 池回归](../../../tests/test_recurrent_sglang_huginn.py)用可控 logits 对四条异长请求执行 AR、WaveFront、LoopSpec 单/双草稿、CopyLoop、LoopCache M1、LoopFill 和 PackLoop packed/split。各路径达到真实的四请求同轮调度，输出与独立标量 oracle 一致，EOS 后结束并完全归还槽位。LoopFill、LoopSpec 双草稿和 PackLoop 都实际剪掉候选；PackLoop 两种布局每轮提交与丢弃的节点相同。LoopCache M2/M3 另跑相位路由与私有槽复用回归。两项在集群快照 `5140f6d` 的 CPU 上通过；它们核对调度与 KV 语义，不验收 CUDA 数值或性能。
+
 2026-12-01，深度 8 原生历史 `B=1` 的前两组已封存。90/90 个配对逐 token 匹配共享 AR，0/90 匹配冻结 HF，没有同组多种共享 AR 输出。归因待办合并为 `gsm8k:0` 第 21 个输出（SGLang `6500` / HF `9262`）和 `gsm8k:1` 第 59 个输出（`12523` / `3412`），每处对应 45 个配对。两份原生重放计划已通过 CPU 预检；完整的 GPU 重放和单 kernel 反事实尚未完成。原始快照和审计位于 `/gx/LoopSpec_bench_main_5140f6d.drtIWCfH/repo/drift_worklist.oAC7WygP/`，`audit.json` SHA-256 `7c6ac5ecd654dbe8ef5564f290a74125519fb2bfc051f4b16d996312c0b697dd`。
+
+前六组封存后，270/270 个配对匹配共享 AR，其中 90 个也匹配冻结 HF。将四个首错与 GPU 6 上的两套独立 HF 全量输出逐题对齐，先核对输入哈希、模型、位置初始化、输出预算和首错前缀。与共享 AR 使用同版本 Torch/Transformers 的 HF，在 `gsm8k:4` 的相同前缀选择 `48`，且完整 128 token 与共享 AR 一致。在 `gsm8k:0` 第 21 个和 `math500:0` 第 85 个输出，它仍选择冻结 HF 的 `9262` 和 `394`，没有复现共享 AR 分歧。`gsm8k:1` 的同版本 HF 从首个输出就不同，不能用来解释共享 AR 的第 59 个输出；需在相同的 58-token 生成前缀上重放。该对照用于选取原卡诊断，不改变冻结参考，也不验收任何漂移。原始报告位于 `/gx/LoopSpec_bench_main_5140f6d.drtIWCfH/repo/huginn_sealed_270.XkCrP9f5/hf-environment-comparison.json`。
+
+单个 HF 见证可用 `python -m scripts.replay_huginn_hf_witness --assets "$assets" --timing "$timing" --witness-id "$id" --output "$result"` 检查。它走独立 HF 正常 prefill 和逐 token KV 缓存路径，强制目标前的冻结生成 token，目标位置只保存真实 logits 和 argmax。使用 `--plan-only` 可先校验封存输入而不占 GPU。此入口只用于同前缀诊断，不代表自然生成，也不参与计时或倍率验收。
 
 ### `B=64` 容量诊断
 

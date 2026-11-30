@@ -1,9 +1,11 @@
 from types import SimpleNamespace as NS
 from unittest import TestCase, skipIf
+from unittest.mock import patch
 
 from bench.common import digest
 from bench.recurrent.runtime import Request
-from scripts.replay_huginn_drift import WitnessReadout
+from scripts import replay_huginn_drift
+from scripts.replay_huginn_drift import WitnessPrefixRuntime, WitnessReadout
 
 try:
     import torch
@@ -11,6 +13,48 @@ except ModuleNotFoundError as error:
     if error.name != "torch":
         raise
     torch = None
+
+
+class PreparedReplayTests(TestCase):
+    @staticmethod
+    def executor():
+        return NS(free=[5, 3, 2], sequences={}, request_coda_groups={}, _prompt_leases={}, _partial_prefills={})
+
+    def test_loads_once_but_each_witness_starts_with_the_original_allocator_order(self):
+        executor = self.executor()
+        args, setup, records = object(), object(), object()
+        plans = [{"witness_id": "a"}, {"witness_id": "b"}]
+
+        def replay(a, s, plan, r, ex, uuid):
+            self.assertEqual((a, s, r, ex, uuid), (args, setup, records, executor, "device"))
+            self.assertEqual(ex.free, [5, 3, 2])
+            ex.free.reverse()
+            return {"replay_witness": plan["witness_id"]}, {"tensors": plan["witness_id"]}
+
+        with (patch.object(replay_huginn_drift, "load_replay_executor", return_value=(executor, "device")) as load,
+              patch.object(replay_huginn_drift, "run_replay", side_effect=replay)):
+            actual = list(replay_huginn_drift.run_prepared_replays(args, setup, plans, records))
+        load.assert_called_once_with(args, setup)
+        self.assertEqual(actual, [(plan, {"replay_witness": key}, {"tensors": key})
+                                  for plan, key in zip(plans, ("a", "b"), strict=True)])
+
+    def test_fails_before_the_next_witness_when_the_previous_lease_is_not_empty(self):
+        for attribute, value in (("free", [5, 3, 3]), ("_prompt_leases", {"request": 1}),
+                                 ("_partial_prefills", {"request": 1})):
+            with self.subTest(attribute=attribute):
+                executor = self.executor()
+
+                def replay(*_):
+                    setattr(executor, attribute, value)
+                    return {}, {}
+
+                with (patch.object(replay_huginn_drift, "load_replay_executor", return_value=(executor, "device")),
+                      patch.object(replay_huginn_drift, "run_replay", side_effect=replay) as run):
+                    iterator = replay_huginn_drift.run_prepared_replays(None, {}, ["a", "b"], {})
+                    self.assertEqual(next(iterator), ("a", {}, {}))
+                    with self.assertRaisesRegex(ValueError, "complete KV lease"):
+                        next(iterator)
+                    run.assert_called_once()
 
 
 @skipIf(torch is None, "requires torch")
@@ -87,3 +131,42 @@ class WitnessReadoutTests(TestCase):
                              if (row.request_id, row.position) == ("replica/1", 2))
         self.assertEqual(observer.result["physical_slots"], list(expected_path))
         self.assertEqual(len(ex.free), ex.capacity)
+
+    def test_counterfactual_stops_after_same_ar_commit_without_changing_request_budget(self):
+        from bench.recurrent.benchmark import run_arm
+        from bench.recurrent.runtime import Runtime
+        from test_recurrent_sglang_huginn import HuginnTimelineTests, _RecordingBridge
+
+        requests = [Request("short/0", (5, 6), 5), Request("short/1", (5, 6), 5),
+                    Request("long/2", (1, 2, 3), 5)]
+        observed = []
+        for limit in (None, 2):
+            bridge = _RecordingBridge(self)
+            ex = HuginnTimelineTests.executor(4, 40, (1, 4), bridge, share_prompt_kv=True)
+            options = (ex, len(requests), 4)
+            runtime = Runtime(*options) if limit is None else WitnessPrefixRuntime(*options, limit)
+            with patch.object(ex, "prefill", wraps=ex.prefill) as prefill, patch.object(ex, "retain", wraps=ex.retain) as retain:
+                result, diagnostic = run_arm(runtime, requests, "ar", 1, target_depth=4)
+            self.assertEqual([p.request for p in prefill.call_args.args[0]], requests)
+            self.assertEqual(result.max_forward_requests, 3)
+            self.assertEqual(diagnostic["reused_prompt_kv_requests"], 1)
+            self.assertEqual(len(ex.free), ex.capacity)
+            self.assertFalse(ex.request_coda_groups)
+            self.assertFalse(ex._prompt_leases)
+            observed.append((result, retain.call_args_list, bridge.coda_decode))
+        full, full_commits, full_readouts = observed[0]
+        short, short_commits, short_readouts = observed[1]
+        self.assertEqual(short.forwards, 8)
+        self.assertEqual(short_commits, full_commits[:short.forwards])
+        self.assertEqual(short_readouts, full_readouts[:2])
+        for req in requests:
+            self.assertEqual(short.requests[req.request_id].stop, "diagnostic_witness")
+            self.assertEqual(short.requests[req.request_id].tokens, full.requests[req.request_id].tokens[:3])
+
+    def test_counterfactual_rejects_prefill_or_missing_requests(self):
+        requests = [self.request]
+        make_policy = lambda _: self.fail("invalid replay reached policy construction")
+        with self.assertRaisesRegex(ValueError, "fixed greedy batch"):
+            WitnessPrefixRuntime(self.ex, 1, 1, 0).run(requests, make_policy)
+        with self.assertRaisesRegex(ValueError, "fixed greedy batch"):
+            WitnessPrefixRuntime(self.ex, 2, 2, 1).run(requests, make_policy)

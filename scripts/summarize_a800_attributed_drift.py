@@ -1,0 +1,242 @@
+"""Release paired A800 speedups separately when every drift witness is accounted for."""
+import argparse
+from collections import defaultdict
+from hashlib import sha256
+from itertools import product
+from math import isfinite
+from pathlib import Path
+import sys
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bench.common import decode_json_bytes, digest, project_path, read_json, write_json
+from bench.recurrent.a800_summary import _group, _performance, load_cell
+from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH
+from scripts.audit_a800_drift_collection import _sha, audit
+from scripts.huginn_norm_counterfactual import fingerprint
+from scripts.replay_huginn_drift import plan_witness
+
+
+# Layer counts for the frozen Huginn-3.5B checkpoint, not the draft model.
+HUGINN_LAYERS = {"pre": 2, "recurrent": 4, "post": 2}
+
+
+def verify_norm_report(report, sidecar, plan, records):
+    """Recompute the witnessed outcome from original, single-device replay artifacts."""
+    from safetensors.torch import load
+
+    if (report["kind"], report["schema_version"], report["diagnostic_only"]) != (
+            "huginn_native_ar_drift_replay", 1, True):
+        raise ValueError("Expected an untimed Huginn replay")
+    if (report["plan"] != plan or report["original_gpu"] is not True
+            or report["replay_gpu_uuid"] != plan["gpu_uuid"]):
+        raise ValueError("Replay is not on the original A800 or does not match the archived witness")
+    if sha256(sidecar).hexdigest() != report["logits_sha256"]:
+        raise ValueError("RMSNorm replay tensor digest mismatch")
+    change = report["norm_counterfactual"]
+    difference = plan["difference"]
+    i, row = difference["index"], plan["request_row"]
+    actual, expected = difference["actual"], difference["expected"]
+    prompt, target = records[plan["samples"][row]]
+    tokens = change["observed_tokens"]
+    n = len(plan["samples"])
+    scope = change.get("counterfactual_scope", "full_output")
+    expected_lengths = {"native": len(target),
+                        "counterfactual": i + 1 if scope == "through_witness" else len(target)}
+    if (not 1 <= i < len(target) or scope not in ("full_output", "through_witness")
+            or tokens.keys() != expected_lengths.keys()
+            or any(len(arm) != n or any(len(out) != expected_lengths[name] or
+                                       any(type(t) is not int or t < 0 for t in out) for out in arm)
+                   for name, arm in tokens.items())
+            or [digest(out) for out in tokens["native"]] != plan["ar_output_sha256"]
+            or [digest(out) for out in tokens["counterfactual"]] != change["output_sha256"]
+            or any(tuple(a[:i]) != tuple(b[:i]) for a, b in zip(tokens["native"], tokens["counterfactual"], strict=True))
+            or (tokens["native"][row][i], tokens["counterfactual"][row][i]) != (actual, expected)
+            or digest(tuple(prompt) + tuple(tokens["native"][row][:i])) != difference["prefix_sha256"]):
+        raise ValueError("Counterfactual did not preserve the entire batch prefix and restore the target token")
+
+    native, alternate = report["readout"], change["readout"]
+    path = native["physical_slots"]
+    if (any(native[k] != alternate[k] for k in ("prefix_sha256", "prefix_tokens", "physical_slots", "logits_dtype"))
+            or (native["prefix_sha256"], native["prefix_tokens"]) != (
+                difference["prefix_sha256"], difference["prefix_tokens"])
+            or len(path) != difference["prefix_tokens"] or len(set(path)) != len(path)
+            or any(type(slot) is not int or slot < 0 for slot in path)
+            or (native["actual"], alternate["actual"]) != (actual, expected)):
+        raise ValueError("Replay did not follow the original readout prefix and KV route")
+    operator = change["operator"]
+    role = operator["role"]
+    routes = operator["routes"]
+    requests = {f"{sample}/{j}" for j, sample in enumerate(plan["samples"])}
+    match = next((entry for entry in routes if entry["request_id"] == f"{plan['samples'][row]}/{row}"), None)
+    site_keys = {"loop", "block", "module"}
+    site = {}
+    if role == "recurrent":
+        if (not site_keys <= operator.keys() or operator["module"] != "norm_4"
+                or type(operator["loop"]) is not int or not 0 <= operator["loop"] < HUGINN_DEPTH
+                or type(operator["block"]) is not int or not 0 <= operator["block"] < HUGINN_LAYERS["recurrent"]):
+            raise ValueError("Invalid recurrent RMSNorm site")
+        site = {k: operator[k] for k in sorted(site_keys)}
+    elif site_keys & operator.keys():
+        raise ValueError("Unexpected recurrent RMSNorm site for another role")
+    if (role not in ("prelude", "recurrent", "coda")
+            or type(operator["calls"]) is not int or operator["calls"] != (2 if role == "coda" else 1)
+            or type(operator["eps"]) not in (int, float) or not isfinite(operator["eps"]) or operator["eps"] <= 0
+            or len(routes) != n or {entry["request_id"] for entry in routes} != requests
+            or any(type(entry["position"]) is not int or entry["position"] < 0
+                   or len(entry["kv_path"]) != entry["position"] + 1
+                   or len(set(entry["kv_path"])) != len(entry["kv_path"])
+                   or any(type(slot) is not int or slot < 0 for slot in entry["kv_path"]) for entry in routes)
+            or any((entry["token"], entry["position"]) != (
+                       tokens["native"][j][i - 1], len(records[sample][0]) + i - 1)
+                   for j, sample in enumerate(plan["samples"])
+                   for entry in routes if entry["request_id"] == f"{sample}/{j}")
+            or (match["token"], match["position"]) != (tokens["native"][row][i - 1], len(path) - 1)
+            or (role == "coda" and match["kv_path"] != path)):
+        raise ValueError("Replay does not isolate the intended RMSNorm invocation")
+    kv = change.get("historical_kv", {})
+    history = kv.get("native")
+    expected_timelines = dict(HUGINN_LAYERS, recurrent=HUGINN_DEPTH * HUGINN_LAYERS["recurrent"])
+    if (set(kv) != {"native", "counterfactual"} or not isinstance(history, dict)
+            or history != kv["counterfactual"]
+            or history["sha256_by_role"].keys() != expected_timelines.keys()
+            or not all(map(_sha, history["sha256_by_role"].values()))
+            or history["layer_timelines"] != expected_timelines
+            or any(type(k) is not int for k in history["layer_timelines"].values())
+            or history["request_positions_sha256"] != digest([(r["request_id"], r["position"]) for r in routes])):
+        raise ValueError("Replay did not preserve actual historical KV in the full batch")
+
+    tensors = load(sidecar)
+    inputs = operator["inputs"]
+    if set(inputs) != {"norm_input", "norm_weight", "norm_native"} or set(tensors) != {
+        *inputs, "norm_replacement", "logits", "counterfactual_logits",
+    }:
+        raise ValueError("Missing actual RMSNorm and target logit operands")
+    for name, info in inputs.items():
+        actual_info = fingerprint(tensors[name])
+        if any(actual_info[k] != info[k] for k in ("sha256", "shape", "dtype")):
+            raise ValueError("RMSNorm sidecar disagrees with captured operands")
+    x, w, norm, replacement = (tensors[k] for k in ("norm_input", "norm_weight", "norm_native", "norm_replacement"))
+    left, right = (tensors[k] for k in ("logits", "counterfactual_logits"))
+    for value in (replacement, left, right):
+        fingerprint(value)
+    if (x.ndim != 2 or len(x) != n or w.shape != x.shape[-1:] or norm.shape != x.shape
+            or replacement.shape != x.shape or any(v.dtype != x.dtype for v in (w, norm, replacement))
+            or left.ndim != 1 or left.shape != right.shape or left.dtype != right.dtype
+            or str(left.dtype) != native["logits_dtype"] or not 0 <= min(actual, expected)
+            or max(actual, expected) >= len(left)):
+        raise ValueError("Unexpected RMSNorm or target logit geometry")
+    norm_delta, logit_delta = int((norm != replacement).sum()), int((left != right).sum())
+    native_margin, counterfactual_margin = (
+        float(v[actual].float() - v[expected].float()) for v in (left, right)
+    )
+    recomputed = dict(status="restored_reference_token", native_argmax=actual, counterfactual_argmax=expected,
+                      reference_token=expected, norm_changed_elements=norm_delta, logits_changed_elements=logit_delta,
+                      native_margin=native_margin, counterfactual_margin=counterfactual_margin)
+    if (not norm_delta or not logit_delta or (int(left.argmax()), int(right.argmax())) != (actual, expected)
+            or any(change[key] != value for key, value in recomputed.items())):
+        raise ValueError("Tensor replay does not demonstrate the recorded token flip")
+    return dict(witness_id=plan["witness_id"], sidecar_sha256=report["logits_sha256"],
+                source_timing_sha256=plan["timing_sha256"], operator=f"{role}_rmsnorm",
+                historical_kv_sha256=digest(history), **site)
+
+
+def load_evidence(sources, timing, cases, records, config):
+    """Use early sealed checkpoints only when their paired entries are a literal prefix."""
+    evidence, cache = {}, {}
+    for source_path, report_path in sources:
+        source_path = source_path.resolve()
+        if source_path not in cache:
+            raw = source_path.read_bytes()
+            source = decode_json_bytes(source_path, raw)
+            if source["setup"] != timing["setup"] or source["pairs"] != timing["pairs"][:len(source["pairs"])]:
+                raise ValueError("Replay timing source is not an exact prefix of this cell")
+            cache[source_path] = source, sha256(raw).hexdigest()
+        source, source_sha = cache[source_path]
+        raw = report_path.read_bytes()
+        report = decode_json_bytes(report_path, raw)
+        witness_id = report["plan"]["witness_id"]
+        if witness_id in evidence:
+            raise ValueError("Select one replay proof per drift witness")
+        plan = plan_witness(source, source_sha, cases, records, config, witness_id=witness_id)
+        sidecar = report_path.with_suffix(".logits.safetensors").read_bytes()
+        evidence[witness_id] = dict(verify_norm_report(report, sidecar, plan, records),
+                                    replay_sha256=sha256(raw).hexdigest())
+    return evidence
+
+
+def summarize(timing, cases, records, methods, datasets, evidence, *, draws=1000, seed=20261125):
+    if type(draws) is not int or draws < 2:
+        raise ValueError("At least two bootstrap resamples are required")
+    report = audit(timing, cases, records, methods, datasets)
+    work = report["attribution_worklist"]
+    by_id = {w["witness_id"]: w for w in work["pending"]}
+    if any(key not in by_id or by_id[key]["comparison"] != "shared_ar_vs_hf" or row["witness_id"] != key
+           or any(not _sha(row[f]) for f in ("replay_sha256", "source_timing_sha256", "sidecar_sha256"))
+           for key, row in evidence.items()):
+        raise ValueError("Evidence does not cover a common shared-AR witness in this cell")
+    missing = [key for key in by_id if key not in evidence]
+    if timing["status"] != "ok":
+        status = "incomplete"
+    elif work["multiple_ar_outcomes"]:
+        status = "multiple_ar_outcomes"
+    elif any(w["comparison"] == "method_vs_shared_ar" for w in by_id.values()):
+        status = "method_review_required"
+    elif missing:
+        status = "unattributed"
+    elif not by_id:
+        status = "use_formal_pipeline"
+    else:
+        status = "ok"
+
+    pairs, groups = {}, defaultdict(list)
+    if status == "ok":
+        pairs = {(p["method"], tuple(p["samples"]), p["repeat"]): p for p in timing["pairs"]}
+        for case in cases:
+            groups[case[0].split(":", 1)[0]].append(case)
+
+    results = []
+    for row, (method, dataset) in zip(report["results"], product(methods, datasets), strict=True):
+        result = dict(row, performance=None)
+        if status == "ok":
+            arms = {"ar": [], "method": []}
+            for case in groups[dataset]:
+                trials = [pairs[method, case, r] for r in range(timing["setup"]["repeats"])]
+                arms["ar"].append(_group(trials, "ar"))
+                arms["method"].append(_group(trials, method))
+            result["performance"] = _performance(arms, draws, seed)
+        results.append(result)
+    return dict(kind="shared_a800_attributed_drift_summary", schema_version=1, status=status,
+                acceptance_tier="kernel_attributed_common_ar_drift", eligible_for_strict_matrix=False,
+                setup=timing["setup"], execution_source_sha256=report["execution_source_sha256"],
+                observed_pairs=report["observed_pairs"], expected_pairs=report["expected_pairs"],
+                unresolved_witnesses=missing, evidence=[evidence[key] for key in by_id if key in evidence],
+                bootstrap=dict(unit="frozen_case", draws=draws, seed=seed), results=results)
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--assets", type=Path, required=True)
+    cli.add_argument("--timing", type=Path, required=True)
+    cli.add_argument("--reference", type=Path)
+    cli.add_argument("--evidence", nargs=2, type=Path, action="append", default=[],
+                     metavar=("SEALED_SOURCE_TIMING", "REPLAY_REPORT"))
+    cli.add_argument("--output", type=project_path, required=True)
+    args = cli.parse_args()
+    if args.output.exists():
+        cli.error("Choose a new attributed summary path")
+    raw = args.timing.read_bytes()
+    timing = decode_json_bytes(args.timing, raw)
+    config = read_json(CONFIG)
+    cases, records = load_cell(config, timing["setup"], args.assets, args.reference)
+    evidence = load_evidence(args.evidence, timing, cases, records, config)
+    report = summarize(timing, cases, records, config["speculative_methods"], config["datasets"], evidence)
+    write_json(args.output, dict(report, timing_sha256=sha256(raw).hexdigest()))
+    print(f"{report['status']}: {report['observed_pairs']}/{report['expected_pairs']} pairs, "
+          f"{len(report['unresolved_witnesses'])} unresolved witnesses")
+    return 0 if report["status"] == "ok" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

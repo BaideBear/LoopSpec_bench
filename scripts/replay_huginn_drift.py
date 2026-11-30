@@ -7,6 +7,7 @@ from pathlib import Path
 import socket
 import sys
 from unittest.mock import patch
+from uuid import UUID
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -18,6 +19,10 @@ from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, h
 from bench.recurrent.runtime import Request, Runtime
 from scripts.audit_a800_drift_collection import audit
 from scripts.run_shared_a800_cell import verify_preflight_upstream, verify_upstream
+
+
+def gpu_uuid(value):
+    return str(UUID(str(value).removeprefix("GPU-")))
 
 
 def plan_witness(timing, timing_sha, cases, records, config, case_index=None, row=None, *, witness_id=None):
@@ -65,9 +70,10 @@ def plan_witness(timing, timing_sha, cases, records, config, case_index=None, ro
 class WitnessReadout:
     """Observe the existing KV write and coda route without setting executor.audit."""
 
-    def __init__(self, executor, request, difference, *, share_prompt_kv):
+    def __init__(self, executor, request, difference, *, share_prompt_kv, verify_token=True):
         self.executor, self.request, self.witness = executor, request, difference
         self.share_prompt_kv = share_prompt_kv
+        self.verify_token = verify_token
         self.tokens, self.coda_paths = {}, {}
         self.prefill_paths = ()
         self.result = None
@@ -80,7 +86,7 @@ class WitnessReadout:
             raise ValueError("Ambiguous witness readout or aliased causal KV route")
         prefix = tuple(self.tokens[slot] for slot in slots)
         token = int(logits.argmax())
-        if (digest(prefix), token) != (self.witness["prefix_sha256"], self.witness["actual"]):
+        if digest(prefix) != self.witness["prefix_sha256"] or (self.verify_token and token != self.witness["actual"]):
             raise ValueError("Native readout did not reproduce the archived causal prefix and token")
         self.logits = logits.detach().cpu().contiguous()
         self.result = dict(prefix_sha256=digest(prefix), prefix_tokens=len(prefix), actual=token,
@@ -156,7 +162,38 @@ class WitnessReadout:
             yield
 
 
-def run_replay(args, setup, plan, records):
+class WitnessPrefixRuntime(Runtime):
+    """Stop fixed-batch AR after committing the witness, without changing requests."""
+
+    def __init__(self, executor, max_active, max_rows, witness_index):
+        super().__init__(executor, max_active, max_rows)
+        self.output_tokens = witness_index + 1
+
+    def run(self, requests, make_policy, **kwargs):
+        if (len(requests) != self.max_active or self.output_tokens < 2
+                or any(r.arrival_tick or r.eos_ids or r.sampling is not None or
+                       r.max_new_tokens < self.output_tokens for r in requests)):
+            raise ValueError("Witness termination requires a fixed greedy batch reaching the decode step")
+
+        def make_truncated_policy(request):
+            policy = make_policy(request)
+            if policy.draft_depths:
+                raise ValueError("Witness termination only supports full-depth AR")
+            step = policy.step
+
+            def step_until_witness(lanes, readouts):
+                retention = step(lanes, readouts)
+                if len(policy.output) == self.output_tokens and policy.stop is None:
+                    policy.stop = "diagnostic_witness"
+                return retention
+
+            policy.step = step_until_witness
+            return policy
+
+        return super().run(requests, make_truncated_policy, **kwargs)
+
+
+def load_replay_executor(args, setup):
     import torch
 
     from bench.recurrent.sglang_huginn import load_sglang_huginn, verify_huginn_backend
@@ -170,8 +207,9 @@ def run_replay(args, setup, plan, records):
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin the original single A800")
     device = torch.cuda.get_device_properties(0)
-    if (str(device.uuid), device.name) != (setup["gpu_uuid"], setup["gpu"]):
-        raise ValueError("Pin the original single A800")
+    replay_uuid = gpu_uuid(device.uuid)
+    if (replay_uuid, device.name) != (gpu_uuid(args.replay_gpu_uuid or setup["gpu_uuid"]), setup["gpu"]):
+        raise ValueError("Pin the original A800 or the explicitly selected equivalent A800")
     path = args.assets / "models" / MODELS[setup["model"]]
     manifest = read_json(path / "benchmark_manifest.json")
     if (manifest["weights_verified"] is not True
@@ -197,23 +235,96 @@ def run_replay(args, setup, plan, records):
         )
     finally:
         sys.path.pop(0)
+    return executor, replay_uuid
+
+
+def verify_empty_lease(executor, free_order):
+    if (executor.sequences or executor.request_coda_groups or executor._prompt_leases
+            or getattr(executor, "_partial_prefills", None)
+            or len(executor.free) != len(free_order) or set(executor.free) != set(free_order)):
+        raise ValueError("Replay did not return the complete KV lease")
+
+
+def run_replay(args, setup, plan, records, executor, replay_uuid):
+    arena = setup["arena"]
     requests = [Request(f"{sample}/{i}", records[sample][0], setup["tokens"])
                 for i, sample in enumerate(plan["samples"])]
     row = plan["request_row"]
-    capture = WitnessReadout(executor, requests[row], plan["difference"], share_prompt_kv=arena["shared_prompt_kv"])
-    runtime = Runtime(executor, setup["batch"], arena["mapping_rows"])
-    with capture.install():
-        generated, diagnostic = run_arm(runtime, requests, "ar", setup["draft"], target_depth=setup["target_depth"])
-    outputs = [generated.requests[r.request_id].tokens for r in requests]
-    if (generated.max_forward_requests != setup["batch"]
-            or (setup["batch"] > 1 and generated.mixed_forwards < 1)
-            or [digest(tokens) for tokens in outputs] != plan["ar_output_sha256"]
-            or capture.result is None):
+    request, difference = requests[row], plan["difference"]
+    free_order = list(executor.free)
+    runtime_options = (executor, setup["batch"], arena["mapping_rows"])
+
+    def replay(*, norm=None, head=None, cutoff=False):
+        runtime = WitnessPrefixRuntime(*runtime_options, difference["index"]) if cutoff else Runtime(*runtime_options)
+        output_tokens = runtime.output_tokens if cutoff else setup["tokens"]
+        capture = WitnessReadout(executor, request, difference, share_prompt_kv=arena["shared_prompt_kv"],
+                                 verify_token=not cutoff)
+        with ExitStack() as hooks:
+            hooks.enter_context(capture.install())
+            if norm is not None:
+                hooks.enter_context(norm.install())
+            if head is not None:
+                hooks.enter_context(head.install())
+            generated, diagnostic = run_arm(runtime, requests, "ar", setup["draft"], target_depth=setup["target_depth"])
+        outputs = [generated.requests[r.request_id].tokens for r in requests]
+        if (generated.max_forward_requests != setup["batch"]
+                or (setup["batch"] > 1 and generated.mixed_forwards < 1)
+                or any(len(tokens) != output_tokens for tokens in outputs) or capture.result is None
+                or outputs[row][difference["index"]] != capture.result["actual"]):
+            raise ValueError("Replay did not reproduce the full batch and witnessed readout")
+        verify_empty_lease(executor, free_order)
+        return capture, diagnostic, outputs
+
+    baseline_norm = None
+    norm_site = dict(recurrent_loop=args.norm_loop, recurrent_block=args.norm_block)
+    if args.norm_counterfactual is not None:
+        from scripts.huginn_norm_counterfactual import NormCounterfactual, compare_norms
+
+        baseline_norm = NormCounterfactual(executor, request, difference, args.norm_counterfactual,
+                                           replace=False, **norm_site)
+    head = None
+    if args.prefill_head_counterfactual:
+        from scripts.huginn_prefill_head_counterfactual import PrefillHeadCounterfactual
+
+        head = PrefillHeadCounterfactual(executor, requests, row, difference,
+                                         share_prompt_kv=arena["shared_prompt_kv"])
+    capture, diagnostic, outputs = replay(norm=baseline_norm, head=head)
+    if [digest(tokens) for tokens in outputs] != plan["ar_output_sha256"]:
         raise ValueError("Native replay did not reproduce the full archived batch and outputs")
     expected = records[plan["samples"][row]][1]
-    if token_difference(outputs[row], expected) != {k: plan["difference"][k] for k in ("index", "actual", "expected")}:
+    if token_difference(outputs[row], expected) != {k: difference[k] for k in ("index", "actual", "expected")}:
         raise ValueError("Archived first difference changed during replay")
-    return capture, diagnostic
+    tensors = {"logits": capture.logits}
+    report = dict(replay_gpu_uuid=replay_uuid, original_gpu=replay_uuid == setup["gpu_uuid"],
+                  readout=capture.result, runtime_diagnostics=diagnostic)
+    if head is not None:
+        report["prefill_head_counterfactual"] = dict(head.report(capture.logits), observed_native_tokens=outputs)
+        tensors.update(head.tensors)
+    if baseline_norm is not None:
+        executor.free[:] = free_order
+        changed_norm = NormCounterfactual(executor, request, difference, args.norm_counterfactual,
+                                          replace=True, **norm_site)
+        alternate, _, changed = replay(norm=changed_norm, cutoff=True)
+        i = difference["index"]
+        if any(a[:i] != b[:i] for a, b in zip(outputs, changed, strict=True)):
+            raise ValueError("Counterfactual changed an output before the intervened batch step")
+        outcome = compare_norms(baseline_norm, changed_norm, capture, alternate, difference["expected"])
+        report["norm_counterfactual"] = dict(**outcome, readout=alternate.result,
+                                              counterfactual_scope="through_witness",
+                                              output_sha256=[digest(tokens) for tokens in changed],
+                                              observed_tokens=dict(native=outputs, counterfactual=changed))
+        tensors.update(changed_norm.tensors, counterfactual_logits=alternate.logits)
+    return report, tensors
+
+
+def run_prepared_replays(args, setup, plans, records):
+    """Reuse weights only; each witness starts with the original empty arena."""
+    executor, replay_uuid = load_replay_executor(args, setup)
+    free_order = list(executor.free)
+    for plan in plans:
+        verify_empty_lease(executor, free_order)
+        executor.free[:] = free_order
+        yield plan, *run_replay(args, setup, plan, records, executor, replay_uuid)
 
 
 def main():
@@ -222,38 +333,69 @@ def main():
     cli.add_argument("--timing", type=Path, required=True)
     cli.add_argument("--reference", type=Path)
     cli.add_argument("--huginn-backend-root", type=Path)
+    cli.add_argument("--replay-gpu-uuid", help="Explicit same-SKU alternate A800 for untimed diagnostics only")
+    operator = cli.add_mutually_exclusive_group()
+    operator.add_argument("--norm-counterfactual", choices=("prelude", "coda", "recurrent"),
+                          help="Replace one decode RMSNorm in a second untimed execution")
+    operator.add_argument("--prefill-head-counterfactual", action="store_true",
+                          help="Shadow the first-output vocabulary projection on all rows of the same prompt")
+    cli.add_argument("--norm-loop", type=int, help="Zero-based recurrent loop for the recurrent RMSNorm probe")
+    cli.add_argument("--norm-block", type=int, help="Zero-based block whose output RMSNorm is replaced")
     selection = cli.add_mutually_exclusive_group(required=True)
     selection.add_argument("--case-index", type=int, help="Zero-based frozen case index")
-    selection.add_argument("--witness-id", help="Shared-AR witness ID from the attribution worklist")
+    selection.add_argument("--witness-id", action="append",
+                           help="Shared-AR witness ID; repeat with --output-dir to reuse the model load")
     cli.add_argument("--request-row", type=int, help="Zero-based request row (defaults to 0 with --case-index)")
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-only", type=project_path, metavar="OUTPUT", help="Write validated inputs without CUDA")
     mode.add_argument("--output", type=project_path, help="Run untimed native AR and save the witnessed target logits")
+    mode.add_argument("--output-dir", type=project_path, help="Write one replay and tensor file per witness")
     args = cli.parse_args()
+    if args.norm_counterfactual == "recurrent":
+        if args.norm_loop is None or args.norm_block is None or min(args.norm_loop, args.norm_block) < 0:
+            cli.error("Recurrent RMSNorm requires --norm-loop and --norm-block")
+    elif args.norm_loop is not None or args.norm_block is not None:
+        cli.error("--norm-loop and --norm-block require --norm-counterfactual recurrent")
     if args.witness_id is not None and args.request_row is not None:
         cli.error("--request-row requires --case-index")
-    output = args.plan_only or args.output
-    sidecar = output.with_suffix(".logits.safetensors")
-    if output.exists() or (args.output and sidecar.exists()):
+    if args.plan_only is not None and (args.replay_gpu_uuid or args.norm_counterfactual or args.prefill_head_counterfactual):
+        cli.error("Counterfactual and alternate GPU options require --output or --output-dir")
+    witness_ids = args.witness_id or [None]
+    if (len(witness_ids) != len(set(witness_ids))
+            or (len(witness_ids) > 1 and args.output_dir is None)
+            or (args.output_dir is not None and args.witness_id is None)):
+        cli.error("Multiple distinct --witness-id arguments require --output-dir")
+    output = args.plan_only or args.output or args.output_dir
+    if output.exists() or (args.output and output.with_suffix(".logits.safetensors").exists()):
         cli.error("Choose a new replay output path")
     payload = args.timing.read_bytes()
     timing = decode_json_bytes(args.timing, payload)
     setup, config = timing["setup"], read_json(CONFIG)
     cases, records = load_cell(config, setup, args.assets, args.reference)
-    plan = plan_witness(timing, sha256(payload).hexdigest(), cases, records, config, args.case_index, args.request_row,
-                        witness_id=args.witness_id)
+    timing_sha = sha256(payload).hexdigest()
+    plans = [plan_witness(timing, timing_sha, cases, records, config, args.case_index, args.request_row,
+                          witness_id=witness_id) for witness_id in witness_ids]
     if args.plan_only is not None:
-        write_json(output, plan)
+        write_json(output, plans[0])
         return
 
     from safetensors.torch import save
 
-    capture, diagnostic = run_replay(args, setup, plan, records)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with sidecar.open("xb") as handle:
-        handle.write(save({"logits": capture.logits}))
-    write_json(output, dict(kind="huginn_native_ar_drift_replay", diagnostic_only=True, schema_version=1, plan=plan,
-                            readout=capture.result, logits_sha256=sha256_file(sidecar), runtime_diagnostics=diagnostic))
+    for plan in plans:
+        if args.norm_counterfactual is not None and plan["difference"]["index"] == 0:
+            cli.error("The single-operator counterfactual is decode-only")
+        if args.prefill_head_counterfactual and plan["difference"]["index"] != 0:
+            cli.error("The head counterfactual is prefill-only")
+    if args.output_dir is not None:
+        args.output_dir.mkdir(parents=True)
+    for plan, replay_report, tensors in run_prepared_replays(args, setup, plans, records):
+        dest = output if args.output_dir is None else args.output_dir / f"{plan['witness_id']}.json"
+        sidecar = dest.with_suffix(".logits.safetensors")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with sidecar.open("xb") as handle:
+            handle.write(save(tensors))
+        write_json(dest, dict(kind="huginn_native_ar_drift_replay", diagnostic_only=True, schema_version=1, plan=plan,
+                              logits_sha256=sha256_file(sidecar), **replay_report))
 
 
 if __name__ == "__main__":
