@@ -130,6 +130,8 @@ HF 入口在完整对话结束后写原子检查点。中断后，在同一源�
 
 [目标采样](../bench/recurrent/sampling.py) 已用于 Ouro、SGLang Ouro 和 SGLang Huginn 的 prefill 与全深度读出。共享 AR 和 LoopFill 以 `sha256-position-u24-inverse-cdf-fp32-v1` 复用 `(seed, 稳定请求 ID, 输出位置)` 的均匀值。prefill 使用位置 `0`；decode 读出预测位置是 `lane.position + 1 - len(prompt)`。每个候选分支使用自己的全词表 CDF；浅层概率不消耗随机数。CPU 对照覆盖 CDF 边界、越过浅层 top-k 的真实输出、EOS 前的连续提交、拒绝与批次重排；小型 Ouro 张量模型另与不共享 KV 与采样实现的密集 AR 比较。
 
+[连续多轮固定 logits 回归](../tests/test_audit_specbench_drift.py)让共享 AR、LoopFill 和独立标量采样器在同一位置使用相同 BF16 logits。测试包含并发 2、超过 128 token 的分块预填、候选丢弃、EOS 和从实际答案构造的续轮。两种臂顺序的 transcript 均一致。仅扰动 LoopFill 首轮的一处 logits 时，审计须定位该输出位置，并把续轮输入变化另记，不能将它计为第二个同前缀见证。这是 CPU 语义回归，不是实卡 kernel 归因或吞吐验收。
+
 ```bash
 CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
 "$assets/.venvs/loopspec/bin/python" -m bench.recurrent.benchmark \

@@ -6,9 +6,10 @@ from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling
 from scripts.audit_specbench_drift import audit, audit_pair
+from scripts.freeze_specbench_inputs import SpecBenchTurns, freeze
 from scripts.replay_specbench_hf_sampling import replay_cases
 from scripts.replay_specbench_shared_sampling import select_examples
-from scripts.run_specbench_hf import PAPER_THROUGHPUT
+from scripts.run_specbench_hf import PAPER_THROUGHPUT, collect_conversation
 from scripts.run_specbench_shared import DRIFT_KIND, measure_arm, run_pair
 from test_run_specbench_shared import ChunkOracle, Turns
 
@@ -88,3 +89,127 @@ class SpecBenchDriftAuditTests(TestCase):
             corrupt = dict(pair, shared_ar_match=False)
             with self.assertRaisesRegex(ValueError, "Pair flags"):
                 replay_cases(self.report(corrupt), reference, "reference", self.turns, self.requests, 0)
+
+    def test_fixed_logits_sampled_transcripts_with_real_followup_and_chunked_prefill(self):
+        import torch
+        from bench.recurrent.ouro import _prefill_readouts, _readout_batch
+
+        eos = 15
+
+        class Tokenizer:
+            chat_template = "specbench-test"
+
+            def apply_chat_template(self, messages, **kwargs):
+                if len(messages) == 1:
+                    return [1, 2, 3] * 45 if messages[0]["content"] == "first" else [7, 8, 9]
+                assert [m["role"] for m in messages] == ["user", "assistant", "user"]
+                answer = [int(t) for t in messages[1]["content"].split()]
+                return [1, 3, *answer, 14, 2]
+
+            def decode(self, tokens, *, skip_special_tokens, clean_up_tokenization_spaces):
+                assert skip_special_tokens and not clean_up_tokenization_spaces
+                return " ".join(str(t) for t in tokens if t != eos)
+
+        def logits(prefix, position, *, draft=False):
+            values = torch.full((16,), -torch.inf, dtype=torch.bfloat16)
+            candidate = sum(prefix) % 9 + 1
+            other = candidate + 1
+            if draft:
+                values[13], values[candidate] = 1., 0.
+            elif position >= 4:
+                values[eos] = 0.
+            else:
+                values[candidate], values[other] = 0., 0.
+            return values
+
+        class FixedLogits(ChunkOracle):
+            supports_position_sampling = True
+
+            def __init__(self, *, perturb=False):
+                super().__init__()
+                self.draws = {}
+                self.perturb = perturb
+
+            def prefill(self, batch):
+                if not batch:
+                    return {}
+                super().prefill(batch)
+                for row in batch:
+                    request = row.request
+                    self.draws[request.request_id] = request.sampling
+                return _prefill_readouts(torch.stack([logits(row.request.prompt, 0) for row in batch]), batch)
+
+            def advance(self, batch):
+                super().advance(batch)
+                lanes = [lane for lane in batch if lane.readout is not None]
+                rows = []
+                for lane in lanes:
+                    rid = lane.key[0]
+                    pos = lane.position + 1 - len(self.prompts[rid])
+                    target = lane.readout == "target"
+                    if lane.sample != (self.draws[rid].draw(pos) if target else None):
+                        raise AssertionError("Candidate order changed the RNG stream")
+                    values = logits(self.nodes[lane.key][0], pos, draft=not target)
+                    if self.perturb and target and rid == "specbench:1/0" and pos == 1:
+                        values[12] = 20.
+                    rows.append(values)
+                return _readout_batch(torch.stack(rows), lanes) if lanes else {}
+
+            def close(self, request_id):
+                self.draws.pop(request_id, None)
+                super().close(request_id)
+
+        class ScalarAR:
+            def generate(self, prompt, *, budget, choose_token, eos_ids):
+                output = []
+                for position in range(budget):
+                    output.append(int(choose_token(logits((*prompt, *output), position)[None], position)))
+                    if output[-1] in eos_ids:
+                        break
+                return {"token_ids": [output]}
+
+        tokenizer, model = Tokenizer(), "ouro-1.4b"
+        questions = [(1, "coding", ["first", "followup"]), (2, "qa", ["single"])]
+        panel = freeze(questions, {model: tokenizer},
+                       {model: dict(manifest_sha256="pinned", chat_template_sha256=digest(tokenizer.chat_template))},
+                       versions={})
+        with patch("scripts.freeze_specbench_inputs.CATEGORIES", {"coding": (1, 2), "qa": (1, 1)}):
+            turns = SpecBenchTurns(questions, panel, model, "pinned", tokenizer, max_new_tokens=8,
+                                   context=256, eos_ids=(eos,), temperature=1, seed=41)
+        hf = {rid: row for first in turns.requests
+              for rid, row in collect_conversation(ScalarAR(), turns, first).items()}
+        self.assertEqual({len(row["token_ids"]) for row in hf.values()}, {5})
+        self.assertEqual({row["stop"] for row in hf.values()}, {"eos"})
+        oracle = FixedLogits()
+        runtime = Runtime(oracle, 2, 16)
+        common = dict(hf_turns=hf, archive_outputs=True, depth=4, loopfill=dict(nodes=5, indexed=True),
+                      history_mode="online", synchronize=lambda: None)
+        with patch("scripts.run_specbench_shared.FULL_COUNTS", (2, 3)), \
+                patch("scripts.audit_specbench_drift.FULL_COUNTS", (2, 3)):
+            for repeat in range(2):
+                pair = run_pair(runtime, turns, turns.requests, repeat, **common)
+                result = audit_pair(pair, repeat, turns, turns.requests, hf, 2)
+                self.assertTrue(result["shared_ar_match"])
+                self.assertTrue(result["full_concurrency_observed"])
+                self.assertEqual(result["hf_turn_differences"], {"ar": 0, "loopfill": 0})
+                self.assertEqual(result["witnesses"], [])
+                for arm, packet in pair["arms"].items():
+                    self.assertEqual(packet["max_prefill_tokens"], 128)
+                    self.assertGreater(packet["prefill_steps"], 2)
+                    self.assertEqual(packet["turns"]["specbench:1/1"]["prompt_sha256"],
+                                     hf["specbench:1/1"]["prompt_sha256"], arm)
+                self.assertFalse(oracle.nodes or oracle.prompts or oracle.draws)
+            perturbed = Runtime(FixedLogits(perturb=True), 2, 16)
+
+            def measure(current, turns, requests, arm, **kwargs):
+                return measure_arm(perturbed if arm == "loopfill" else current, turns, requests, arm, **kwargs)
+
+            with patch("scripts.run_specbench_shared.measure_arm", side_effect=measure):
+                pair = run_pair(runtime, turns, turns.requests, 0, **common)
+            result = audit_pair(pair, 0, turns, turns.requests, hf, 2)
+            [witness] = result["witnesses"]
+            self.assertEqual((witness["comparison"], witness["request_id"], witness["index"], witness["actual"]),
+                             ("loopfill_vs_shared_ar", "specbench:1/0", 1, 12))
+            self.assertFalse(result["shared_ar_match"])
+            self.assertEqual(result["hf_changed_inputs"], {"ar": 0, "loopfill": 1})
+        self.assertTrue(oracle.discarded)

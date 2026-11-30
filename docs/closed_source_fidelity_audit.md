@@ -2,14 +2,14 @@
 
 首轮审计代码：`12964d8`。论文版本：[LoopFill v1](https://arxiv.org/html/2611.19649v1)（2026-11-14）、[PackLoop v1](https://arxiv.org/html/2611.30205v1)（2026-11-23）。未查到可独立核验的作者代码；PackLoop 的 Code Availability 写明待发布。本文核对的是**公开规格、现有代码和可重复证据**，不是对作者内部实现的比对。输出等于 AR、候选轨迹等价、论文性能可比是三个不同的判定。
 
-## 当前验收状态（2026-11-30）
+## 当前验收状态（2026-12-01）
 
 统一矩阵的两臂都用共享 SGLang `ModelRunner`。同进程、同物理 GPU 的全深度 AR 是唯一计时分母，HF 只校验输出。下表是已验证的现状；后文按旧快照保留，不是当前功能清单。
 
 | 范围 | 已验证 | 尚未验证 |
 | --- | --- | --- |
-| A800 固定批 | LoopFill 和校准后的 adaptive PackLoop 都已进入[统一矩阵](shared_a800_matrix.md)。Ouro-1.4B FP16，历史深度 1，旧指纹 `B=1/2/4/8/16/32` 共 4,050/4,050 个配对通过；新版 `B=64` 另有 675/675。PackLoop 的 packed 与 split 都做正确性检查，正式速比使用矩阵指定的 packed 路径。 | 不合并执行指纹；这些是三套历史题、同题副本、greedy，不能用来证明两篇论文的性能数字。 |
-| LoopFill 连续组批 | [SpecBench 冒烟](loopfill_reproduction.md#specbench-输入准备)在同一 SGLang 底座上实测了 `B=2`、128-token 分块预填和在线历史。四段双轮对话、每轮最多 8 输出 token：greedy 两臂匹配独立 HF；温度 1 两臂相互一致，但有两个同前缀首次分歧，另有由上一轮回答引起的输入差异。没有给部分样本倍率。 | 完整温度 1 面板与独立 HF 的一致性尚未通过。论文 §5 的 5.85×（Ouro-2.6B）和 5.13×（Huginn-3.5B）是 L20X BF16、七套任务的单请求 greedy **decode** 均值；Table 3/7 是另一个 SpecBench **端到端**吞吐负载，不能用 A800 固定批数字替代。 |
+| A800 固定批 | LoopFill 和校准后的 adaptive PackLoop 都已进入[统一矩阵](shared_a800_matrix.md)。Ouro-1.4B 历史深度 1，旧指纹 `B=1/2/4/8/16/32` 共 4,050/4,050 个配对通过。新版历史面板另外有 4 档、2,700/2,700 个严格配对：Ouro-1.4B `d=1,B=64`、`d=2,B=1/2`，和 Ouro-2.6B `d=1,B=1`。PackLoop 的 packed 与 split 都做正确性检查，正式速比使用矩阵指定的 packed 路径。 | 不合并执行指纹；这些是三套历史题、同题副本、greedy，不能用来证明两篇论文的性能数字。Huginn 尚无正式验收倍率。 |
+| LoopFill 连续组批 | [SpecBench 冒烟](loopfill_reproduction.md#specbench-输入准备)在同一 SGLang 底座上实测了 `B=2`、128-token 分块预填和在线历史。四段双轮对话、每轮最多 8 输出 token：greedy 两臂匹配独立 HF；温度 1 两臂相互一致，但有两个同前缀首次分歧，另有由上一轮回答引起的输入差异。完整温度 1 的 AR-only 预检已完成 480 个对话、560 轮：65 轮严格匹配 HF，423 轮在相同输入上分歧，72 轮的续轮输入已改变。 | AR-only 预检没有执行 LoopFill，不是 LoopFill 算法失败，也没有吞吐倍率。论文 §5 的 5.85×（Ouro-2.6B）和 5.13×（Huginn-3.5B）是 L20X BF16、七套任务的单请求 greedy **decode** 均值；Table 3/7 是另一个 SpecBench **端到端**吞吐负载，不能用 A800 固定批数字替代。 |
 | PackLoop 持续并发 | [EOQ 与设备校准](packloop_reproduction.md#eoq-调度验收)已接入统一固定批。另做过 BF16 GSM8K 闭环 AR 预检：GPU 7、Ouro-1.4B、`B=4`、每条 128 输出，256/4096 上下文各 64 条，各自有 40/64、27/64 条与独立 HF 一致；两档均观察到真实四请求前向。 | BF16 闭环没有通过模型正确性门槛，未启动正式 PackLoop 计时。即使通过，本地有限队列端到端吞吐与论文 §5.1 的稳态吞吐也要分列。论文摘要的中位 1.25× 对的是每档最强既有调度，不是相对 AR。 |
 
 ### 新增结果的原始产物
@@ -18,6 +18,7 @@
 | --- | --- | --- |
 | LoopFill greedy 冒烟 | `/gx/LoopSpec_bench_specbench_pair.JhSIZshD/repo/results/independent_hf_ouro14_b2.WJhfLK3G/paired-t0.json` | `91386c84bf76af593c516fc16dfc4feb24b639e767256f3e4a7e972781c01306` |
 | LoopFill 温度 1 冒烟 | 同上目录的 `paired-t1.json` | `58f9e097bd235b6e9d32c61fdac88df78eaf16fbd00fa7dbe1f7762a8460ef56` |
+| LoopFill 温度 1 全量 AR-only 预检 | `/gx/LoopSpec_bench_main_a470380.hJZnpRqI/repo/loopfill_paper_specbench_shared_b2_gpu7.vQSAjpHq/pair.json.gz` | `3f521bcbc218a41ce5ddbdc1120e18897791c384785226308e5912382ee8663e` |
 | PackLoop 256 上下文 AR 预检 | `/gx/LoopSpec_bench_packloop_queue_cc644e8.fE0CNQED/repo/results/packloop_bf16_ctx256_gpu7.yHnn3d0e/preflight.json.gz` | `4fb2f69d1b02c19f71a7652e0538eb6debfdae613e7da47f0730df8fef6024d0` |
 | PackLoop 4096 上下文 AR 预检 | `/gx/LoopSpec_bench_packloop_queue_cc644e8.fE0CNQED/repo/results/packloop_ar_ouro14_ctx4096_b4_set0.kJW3kzzo/preflight.json.gz` | `ac852b4730b3ca543177d37af535c5d911ea781152c5101fbe2bb5bd1e51ce60` |
 

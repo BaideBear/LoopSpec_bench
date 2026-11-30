@@ -188,6 +188,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 单个 HF 见证可用 `python -m scripts.replay_huginn_hf_witness --assets "$assets" --timing "$timing" --witness-id "$id" --output "$result"` 检查。它走独立 HF 正常 prefill 和逐 token KV 缓存路径，强制目标前的冻结生成 token，目标位置只保存真实 logits 和 argmax。使用 `--plan-only` 可先校验封存输入而不占 GPU。此入口只用于同前缀诊断，不代表自然生成，也不参与计时或倍率验收。
 
+2026-12-01，历史深度 8、`B=1` 已封存 495/675 个配对，全部匹配共享 AR；135 个也匹配独立 HF，另 360 个归并为 8 个共同分歧见证。新增的 `humaneval:0` 在第 121 个输出分岔（共享 `2089`、冻结 HF `4656`）。与共享环境使用同版本 Torch/Transformers 的独立 HF 在第 96 个输出已与冻结参考分岔，不能用自然生成解释第 121 个输出。共享原卡与强制 HF 前缀的重放计划都已通过预检，尚未执行 GPU 反事实。环境对照位于 `/gx/LoopSpec_bench_main_c1c1ed5.WzJRp53W/ready/a800-sealed-review.KSYX1FMZ/hf-environment-495.json`，SHA-256 `9de9d1eef43770d24e679487a37c933014a76fb0b774f80ec9cd00d086a25946`。
+
 ### `B=64` 容量诊断
 
 2026-11-30，A800 GPU 7，草稿深度 8。两个面板分别按正式 128-token 预算分配紧凑 KV 池，只选总输入最长的一组，每请求生成 6 token。共享 AR、LoopFill、LoopCache M3 和固定宽度 PackLoop 的 packed/split 两条路径均至少一次在同一轮 forward 中推进全部 64 请求。
