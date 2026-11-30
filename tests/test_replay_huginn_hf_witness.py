@@ -1,12 +1,49 @@
+from pathlib import Path
+from subprocess import check_output
+from tempfile import TemporaryDirectory
 from unittest import TestCase, skipIf
+from unittest.mock import patch
 
 from bench.common import digest
-from scripts.replay_huginn_hf_witness import replay_forced_prefix
+from scripts import replay_huginn_hf_witness as replay
+from scripts.replay_huginn_hf_witness import replay_forced_prefix, verify_reference_checkout
 
 try:
     import torch
 except ModuleNotFoundError:
     torch = None
+
+
+class HuginnHFCheckoutTests(TestCase):
+    @staticmethod
+    def git(repo, *args):
+        return check_output(["git", "-C", str(repo), "-c", "user.name=Test",
+                             "-c", "user.email=test@example.com", *args], text=True).strip()
+
+    def test_missing_wrong_and_dirty_compatibility_checkouts_fail_without_cuda(self):
+        with TemporaryDirectory() as directory:
+            repo = Path(directory).resolve()
+            path = repo / "third_party" / "wfd"
+            path.mkdir(parents=True)
+            self.git(repo, "init", "-q")
+            self.git(path, "init", "-q")
+            self.git(path, "commit", "--allow-empty", "-qm", "compatibility release")
+            pin = self.git(path, "rev-parse", "HEAD")
+            relative = str(path.relative_to(repo))
+            self.git(repo, "update-index", "--add", "--cacheinfo", f"160000,{pin},{relative}")
+            self.git(repo, "commit", "-qm", "pin compatibility release")
+            with patch.object(replay, "ROOT", repo), patch.object(replay, "UPSTREAM", {"wfd": path}):
+                self.assertEqual(verify_reference_checkout(), pin)
+                (path / "untracked.txt").touch()
+                with self.assertRaisesRegex(ValueError, "clean, pinned WaveFront"):
+                    verify_reference_checkout()
+                self.git(path, "add", "untracked.txt")
+                self.git(path, "commit", "-qm", "different release")
+                with self.assertRaisesRegex(ValueError, "clean, pinned WaveFront"):
+                    verify_reference_checkout()
+                (path / ".git").rename(repo / "hidden-git")
+                with self.assertRaisesRegex(ValueError, "Missing WaveFront compatibility checkout"):
+                    verify_reference_checkout()
 
 
 @skipIf(torch is None, "requires torch")

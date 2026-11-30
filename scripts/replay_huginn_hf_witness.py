@@ -4,15 +4,36 @@ from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
 import socket
+import subprocess
 import sys
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.common import MODELS, UPSTREAM, decode_json_bytes, digest, git_revision, project_path, read_json, write_json
+from bench.common import MODELS, ROOT, UPSTREAM, decode_json_bytes, digest, git_revision, project_path, read_json, write_json
 from bench.recurrent.a800_summary import load_cell
 from bench.recurrent.matrix import CONFIG, sha256_file
 from scripts.replay_huginn_drift import gpu_uuid, plan_witness
+from scripts.run_shared_a800_cell import verify_preflight_upstream
+
+
+def verify_reference_checkout():
+    """Check the WaveFront compatibility hook before an HF replay takes CUDA."""
+    path = UPSTREAM["wfd"]
+    relative = str(path.relative_to(ROOT))
+    entry = subprocess.check_output(["git", "-C", str(ROOT), "ls-tree", "HEAD", "--", relative],
+                                    text=True).split()
+    if len(entry) != 4 or entry[:2] != ["160000", "commit"] or entry[3] != relative:
+        raise ValueError("Missing committed WaveFront gitlink for the Huginn HF replay")
+    pin = entry[2]
+    if not path.is_dir() or not (path / ".git").exists():
+        raise ValueError(f"Missing WaveFront compatibility checkout ({pin})")
+    current_root = Path(subprocess.check_output(["git", "-C", str(path), "rev-parse", "--show-toplevel"],
+                                                text=True).strip()).resolve()
+    if (current_root != path.resolve() or git_revision(path) != pin
+            or subprocess.check_output(["git", "-C", str(path), "status", "--porcelain"], text=True).strip()):
+        raise ValueError(f"Use the clean, pinned WaveFront compatibility checkout ({pin})")
+    return pin
 
 
 def replay_forced_prefix(reference, prompt, frozen, difference):
@@ -74,6 +95,11 @@ def main():
     setup, config = timing["setup"], read_json(CONFIG)
     if (setup["workload"], setup["batch"]) != ("historical", 1):
         cli.error("The independent HF witness requires historical B=1")
+    try:
+        wfd_commit = verify_reference_checkout()
+        verify_preflight_upstream(setup["git_commit"], {"wfd": wfd_commit})
+    except (ValueError, subprocess.CalledProcessError) as error:
+        cli.error(str(error))
     cases, records = load_cell(config, setup, args.assets, None)
     plan = plan_witness(timing, sha256(raw).hexdigest(), cases, records, config, witness_id=args.witness_id)
     if args.plan_only:
@@ -105,7 +131,7 @@ def main():
         stream.write(save(tensors))
     write_json(output, dict(kind="huginn_hf_frozen_prefix_witness", schema_version=1, diagnostic_only=True,
                             causally_attributed=False, plan=plan, runtime=runtime, cuda=torch.version.cuda,
-                            replay_gpu_uuid=card, wfd_commit=git_revision(UPSTREAM["wfd"]),
+                            replay_gpu_uuid=card, wfd_commit=wfd_commit,
                             logits_sha256=sha256_file(sidecar), **report))
 
 
