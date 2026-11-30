@@ -138,6 +138,12 @@ SDPA 对每组实际派发 16,896 次，每次都只用一个四请求桶。此�
 
 原始捕获位于 `/gx/LoopSpec_bench_huginn_native_d8_1ede596.meFDh3dd/repo/native_d8_capture.IH86poyL/`。`gsm8k_0.shared.json`、`gsm8k_4.shared.json`、`math500_3.shared.json` 的 SHA-256 分别为 `963b578e0d49fb66fa86eaed70b40bd7eef3843467bdde846826b06f16a44a33`、`0834f2ce09274866397f0e34131fbafc46d04162fd5e755715d2c4f920886ae2`、`758bf4be6c132cf0494c1aee85bc0b1584a610121739d4598fd6a2b78689ca2c`。诊断不替换冻结 HF 参照，不计入正式覆盖。
 
+随后在同一张 GPU 6、相同 checkpoint、相同冻结输入和种子上，用两套 HF 环境分别重放全部 15 题、每题 128 token。Torch 2.9.1 / Transformers 4.57.6 / CUDA 12.8 匹配冻结参考 **15/15**；Torch 2.11.0 / Transformers 5.8.1 / CUDA 13.0 匹配 **6/15**。GPU 7 上已归档紧凑池预检的 128-token 共享 AR 输出哈希，与新环境 HF 匹配 **7/15**，与冻结参考匹配 **6/15**。因此软件环境会改变独立 HF 的序列，但即使环境版本对齐，仍有共享执行路径的分歧，不能靠换参考解除门槛。对照在同一 A800 主机，HF 两臂同卡；归档共享证据来自另一张同型号卡。
+
+GPU 6 也重放了相同三条 40-token 反例，候选统一作用于每个请求，不按题选择算子。仅改变 RMSNorm 的 BF16 转回时机可修正 `gsm8k:0` 和 `math500:3`，但 `gsm8k:4` 仍失败；RMSNorm 加 coda 的 checkpoint RoPE、再加 recurrent 的 PyTorch MLP 激活，可修正两道 GSM8K，但 `math500:3` 仍失败。分阶段 RoPE 与 MLP 的其他已测组合没有三题全过，因此没有晋级到完整方法正确性或计时。
+
+补充原始产物均在 `/gx/LoopSpec_bench_huginn_native_d8_1ede596.meFDh3dd/repo/`：`hf_env_d8_full.Ef98h1qa/comparison.json`（`ebdac35bc324b3485f08ae61509bb636f13e11112f1ce00fc09683502dca9582`），`isolated_norm_gpu6.aCJ0ok9j/ab.json`（`2895c1f7f7a0ae2b230758833a497d5a07cab518fc866c1721b8485b0dfd7d8d`），`norm_rope_qualification.eaY5t2iX/ab.json`（`71b440a32762dae14939e326a4e706526518dc48348296b6568b92e709aa6060`），`mlp_role_qualification.LIi3p39O/ab.json`（`f843997a8a30762ecfaec0d105041d6b1920340fcb06aeea8a6b01054b368998`）。以上哈希均为文件的 SHA-256。
+
 ### `B=64` 容量诊断
 
 2026-11-30，A800 GPU 7，草稿深度 8。两个面板分别按正式 128-token 预算分配紧凑 KV 池，只选总输入最长的一组，每请求生成 6 token。共享 AR、LoopFill、LoopCache M3 和固定宽度 PackLoop 的 packed/split 两条路径均至少一次在同一轮 forward 中推进全部 64 请求。
