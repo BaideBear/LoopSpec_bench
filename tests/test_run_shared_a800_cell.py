@@ -92,6 +92,44 @@ class A800CellPipelineTests(TestCase):
         self.assertIn("/archive/cal.json", reused[1][2])
         self.assertIn("/archive/width.json", reused[1][2])
 
+    def test_calibration_cap_changes_only_the_new_calibration_grid(self):
+        config = read_json(CONFIG)
+        args = self.args(ROOT, model="huginn-3.5b", draft=8, batch=32, huginn_backend_root=Path("/backend"),
+                         width_sweep=Path("/archive/width.json"), huginn_compact_kv=True, drift_collection=True)
+        old_steps = build_steps(args, config)
+        args.calibration_context_cap = 618
+        new_steps = build_steps(args, config)
+        self.assertEqual(old_steps[1:], new_steps[1:])
+        name, module, options = new_steps[0]
+        self.assertEqual((name, module), ("calibration", CALIBRATE))
+        start = options.index("--contexts")
+        self.assertEqual(options[start + 1:options.index("--deterministic")], ["8", "64", "256", "576", "618"])
+        self.assertEqual(options[options.index("--batches") + 1:start], ["1", "2", "4", "8", "16", "32"])
+        driver.verify_calibration_context_cap(618, (26, 618))
+        with self.assertRaisesRegex(ValueError, "does not cover frozen positions"):
+            driver.verify_calibration_context_cap(617, (26, 618))
+        for changes in (dict(width_sweep=None), dict(calibration=Path("/archive/cal.json")),
+                        dict(calibration_context_cap=8), dict(calibration_context_cap=1057)):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "Calibration context cap"):
+                build_steps(SimpleNamespace(**(vars(args) | changes)), config)
+
+    def test_independent_cap_checks_frozen_prompt_bounds_before_gpu_admission(self):
+        options = ["driver", "--assets", str(ROOT), "--model", "huginn-3.5b", "--workload", "independent",
+                   "--batch", "32", "--draft", "8", "--profile", "native-packloop", "--gpu", "6",
+                   "--width-sweep", str(ROOT / "width.json"), "--reference", str(ROOT / "hf.jsonl"),
+                   "--huginn-backend-root", str(ROOT / "backend"), "--huginn-compact-kv", "--drift-collection",
+                   "--calibration-context-cap", "617", "--directory", str(ROOT / "unused-run"), "--dry-run"]
+        with (patch.object(sys, "argv", options),
+              patch.object(driver, "verify_independent_reference", return_value=({}, (26, 618))) as verify,
+              patch.object(driver, "query_gpu") as gpu,
+              patch.object(driver, "lease_directory") as directory,
+              self.assertRaises(SystemExit) as error):
+            driver.main()
+        self.assertEqual(error.exception.code, 2)
+        self.assertTrue(verify.call_args.kwargs["include_bounds"])
+        gpu.assert_not_called()
+        directory.assert_not_called()
+
     def test_drift_collection_cannot_be_published_as_strict(self):
         from bench.recurrent.a800_summary import require_formal_timing
 

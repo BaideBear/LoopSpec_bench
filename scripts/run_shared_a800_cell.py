@@ -30,6 +30,7 @@ BENCHMARK = "bench.recurrent.benchmark"
 CALIBRATE = "bench.recurrent.packloop_calibrate"
 WIDTH = "bench.recurrent.packloop_width"
 SUMMARY = "bench.recurrent.a800_summary"
+CALIBRATION_CONTEXTS = (8, 64, 256, 576, 1024, 1056)
 
 
 def stage_output(directory, stage):
@@ -39,6 +40,11 @@ def stage_output(directory, stage):
 def context_bounds(records, tokens):
     lengths = [len(prompt) for prompt, _ in records.values()]
     return min(lengths), max(lengths) + tokens - 1
+
+
+def verify_calibration_context_cap(cap, bounds):
+    if bounds[0] < CALIBRATION_CONTEXTS[0] or bounds[1] > cap:
+        raise ValueError(f"Calibration context cap {cap} does not cover frozen positions {bounds[0]}..{bounds[1]}")
 
 
 def verify_independent_reference(args, config, *, include_bounds=False):
@@ -211,6 +217,7 @@ def build_steps(args, config):
     huginn = model == "huginn-3.5b"
     preflight_proof = getattr(args, "ar_preflight_proof", None)
     collecting = getattr(args, "drift_collection", False)
+    cap = getattr(args, "calibration_context_cap", None)
     if (args.batch not in config["batch_sizes"] or args.draft not in spec["draft_depths"]
             or (args.workload == "independent") != (args.reference is not None)
             or (args.huginn_backend_root is not None) != huginn
@@ -220,6 +227,10 @@ def build_steps(args, config):
             or collecting and (args.preflight_only or preflight_proof is not None)
             or args.sglang_memory_fraction is not None and not 0 < args.sglang_memory_fraction < 1):
         raise ValueError("Invalid frozen cell, independent reference, or Huginn configuration")
+    if cap is not None and (args.preflight_only or args.calibration is not None or args.width_sweep is None
+                            or not CALIBRATION_CONTEXTS[0] < cap <= CALIBRATION_CONTEXTS[-1]):
+        raise ValueError("Calibration context cap requires a new calibration and an existing width sweep "
+                         f"and must be in ({CALIBRATION_CONTEXTS[0]}, {CALIBRATION_CONTEXTS[-1]}]")
     can_measure_width = model == "ouro-1.4b" and args.draft == 1
     if not (args.preflight_only or can_measure_width or args.width_sweep is not None):
         raise ValueError("Supply a same-GPU Ouro-1.4B depth-1 --width-sweep for this cell")
@@ -246,9 +257,10 @@ def build_steps(args, config):
     if args.calibration is None:
         last_batch = max(config["batch_sizes"]) if args.width_sweep is None else args.batch
         batches = [str(b) for b in config["batch_sizes"] if b <= last_batch]
+        contexts = CALIBRATION_CONTEXTS if cap is None else tuple(n for n in CALIBRATION_CONTEXTS if n < cap) + (cap,)
         steps.append(("calibration", CALIBRATE, [
             "--model", model, "--model-root", model_root, "--draft-depth", str(args.draft),
-            "--batches", *batches, "--contexts", "8", "64", "256", "576", "1024", "1056",
+            "--batches", *batches, "--contexts", *map(str, contexts),
             *deterministic, *attention, *backend, *compact, *memory,
         ]))
     if args.width_sweep is None:
@@ -404,6 +416,8 @@ def main():
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--width-sweep", type=Path)
+    parser.add_argument("--calibration-context-cap", type=int,
+                        help="Bound the new calibration grid without changing timed inputs; needs a saved width sweep")
     parser.add_argument("--execution-anchor", type=Path,
                         help="Require the same execution-source fingerprint as this completed A800 artifact")
     parser.add_argument("--ar-preflight-proof", type=Path,
@@ -425,16 +439,19 @@ def main():
     try:
         steps = build_steps(args, config)
         check_calibration = args.calibration is not None and not args.preflight_only
+        need_bounds = check_calibration or args.calibration_context_cap is not None
         reference_inputs, bounds = {}, None
         if args.reference is not None:
-            if check_calibration:
+            if need_bounds:
                 reference_inputs, bounds = verify_independent_reference(args, config, include_bounds=True)
             else:
                 reference_inputs = verify_independent_reference(args, config)
-        if check_calibration and bounds is None:
+        if need_bounds and bounds is None:
             manifest = read_json(args.assets / "models" / MODELS[args.model] / "benchmark_manifest.json")
             historical, _ = historical_records(config, args.assets, args.model, manifest["manifest_sha256"])
             bounds = context_bounds(historical, config["tokens"])
+        if args.calibration_context_cap is not None:
+            verify_calibration_context_cap(args.calibration_context_cap, bounds)
         packloop_inputs = {}
         packloop_gpu = None
         if not args.preflight_only and (check_calibration or args.width_sweep is not None):
