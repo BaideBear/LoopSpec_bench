@@ -9,6 +9,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from bench.common import ROOT, digest, read_json
+from bench.recurrent.a800_summary import summarize_cell
 from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG
 from scripts.audit_shared_a800 import A800, audit, main
@@ -51,10 +52,61 @@ class A800MatrixAuditTests(TestCase):
         timing_path.write_text(json.dumps(timing))
         return proof_path, timing_path
 
-    def run_audit(self, *bundles, references=None, profile="native-packloop", checks=()):
+    def run_audit(self, *bundles, references=None, profile="native-packloop", checks=(), pipelines=()):
         with patch("scripts.audit_shared_a800.load_cell", return_value=(self.cases, self.records)) as load:
-            report = audit(self.config, ROOT, bundles, references or {}, profile=profile, checks=checks)
+            report = audit(self.config, ROOT, bundles, references or {}, profile=profile,
+                           checks=checks, pipelines=pipelines)
         return report, load
+
+    def pipeline(self):
+        directory = self.root / "sealed"
+        directory.mkdir()
+        proof_path, timing_path = self.bundle("pipeline", matrix_sha256="matrix")
+        proof_sha = sha256(proof_path.read_bytes()).hexdigest()
+        compressed = gzip.compress(timing_path.read_bytes())
+        timing_sha = sha256(compressed).hexdigest()
+        timing = read_json(timing_path)
+        setup = timing["setup"]
+        summary = summarize_cell(timing, read_json(proof_path), proof_sha, self.cases, self.records,
+                                 self.config["speculative_methods"], self.config["datasets"])
+        (directory / "correctness.json").write_bytes(proof_path.read_bytes())
+        (directory / "timing.json.gz").write_bytes(compressed)
+        (directory / "summary.json").write_text(json.dumps(dict(summary, timing_sha256=timing_sha)))
+        names = ("correctness", "timing", "summary")
+        state = dict(status="ok", stage=None, manifest=dict(
+            steps=[[name, "module", []] for name in names], gpu_uuid="GPU-" + setup["gpu_uuid"],
+            git_commit=setup["git_commit"], matrix_sha256=setup["matrix_sha256"],
+        ), completed=[dict(name=name, sha256=stored) for name, stored in zip(
+            names, (proof_sha, timing_sha, sha256((directory / "summary.json").read_bytes()).hexdigest()), strict=True,
+        )])
+        (directory / "pipeline.json").write_text(json.dumps(state))
+        return directory, state
+
+    def test_audits_pipeline_and_rejects_a_resealed_inaccurate_summary(self):
+        directory, state = self.pipeline()
+        report, _ = self.run_audit(pipelines=(directory,))
+        cell, = (cell for cell in report["cells"] if cell["status"] == "ok")
+        self.assertEqual(cell["pipeline"]["summary_sha256"], state["completed"][-1]["sha256"])
+        summary_path = directory / "summary.json"
+        damaged = dict(read_json(summary_path), strict_pairs=0)
+        summary_path.write_text(json.dumps(damaged))
+        with self.assertRaisesRegex(ValueError, "summary digest mismatch"):
+            self.run_audit(pipelines=(directory,))
+        state["completed"][-1]["sha256"] = sha256(summary_path.read_bytes()).hexdigest()
+        (directory / "pipeline.json").write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError, "summary differs from recomputed"):
+            self.run_audit(pipelines=(directory,))
+
+    def test_rejects_active_and_wrong_gpu_pipelines(self):
+        directory, state = self.pipeline()
+        pipeline_path = directory / "pipeline.json"
+        pipeline_path.write_text(json.dumps(dict(state, status="running", stage="timing")))
+        with self.assertRaisesRegex(ValueError, "complete, sealed strict timing pipeline"):
+            self.run_audit(pipelines=(directory,))
+        state["manifest"]["gpu_uuid"] = "GPU-wrong"
+        pipeline_path.write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError, "identity differs"):
+            self.run_audit(pipelines=(directory,))
 
     def test_empty_matrix_reports_all_84_missing(self):
         report, _ = self.run_audit()

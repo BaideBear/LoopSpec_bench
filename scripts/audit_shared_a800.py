@@ -76,6 +76,41 @@ def _load_artifacts(proof_path, timing_path):
     return timing, proof, proof_sha, timing_sha
 
 
+def _pipeline_seal(directory):
+    """Read a terminal strict pipeline without trusting its reported speedups."""
+    raw = (directory / "pipeline.json").read_bytes()
+    state = json.loads(raw)
+    order = ("preflight", "calibration", "width", "correctness", "timing", "summary")
+    names = tuple(row["name"] for row in state["completed"])
+    if (state["status"] != "ok" or state["stage"] is not None or names[-3:] != order[-3:]
+            or names != tuple(name for name in order if name in names)
+            or names != tuple(step[0] for step in state["manifest"]["steps"])):
+        raise ValueError("Expected a complete, sealed strict timing pipeline")
+    paths = {name: directory / ("timing.json.gz" if name == "timing" else f"{name}.json")
+             for name in names}
+    hashes = {row["name"]: row["sha256"] for row in state["completed"]}
+    for name in names[:-3]:
+        if sha256_file(paths[name]) != hashes[name]:
+            raise ValueError(f"Pipeline {name} digest mismatch")
+    return dict(paths=paths, hashes=hashes, manifest=state["manifest"], sha256=sha256(raw).hexdigest())
+
+
+def _verify_pipeline_summary(seal, setup, summary, proof_sha, timing_sha):
+    path = seal["paths"]["summary"]
+    raw = path.read_bytes()
+    hashes, manifest = seal["hashes"], seal["manifest"]
+    if (hashes["correctness"], hashes["timing"], hashes["summary"]) != (
+            proof_sha, timing_sha, sha256(raw).hexdigest()):
+        raise ValueError("Pipeline correctness, timing, or summary digest mismatch")
+    if (manifest["gpu_uuid"], manifest["git_commit"], manifest["matrix_sha256"]) != (
+            "GPU-" + setup["gpu_uuid"], setup["git_commit"], setup["matrix_sha256"]):
+        raise ValueError("Pipeline identity differs from paired timing")
+    if summary["status"] != "ok" or digest(json.loads(raw)) != digest(dict(summary, timing_sha256=timing_sha)):
+        raise ValueError("Pipeline summary differs from recomputed paired timing")
+    return dict(path=str(path.parent / "pipeline.json"), sha256=seal["sha256"],
+                summary_sha256=hashes["summary"])
+
+
 def _token_match(row, field, same_hash, output_count, expected_count, expected=None):
     if field not in row:
         raise ValueError("Missing first token difference evidence")
@@ -187,7 +222,8 @@ def _performance_rows(cell, summary, profile, source):
         yield row
 
 
-def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=(), include_performance=False):
+def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=(),
+          pipelines=(), include_performance=False):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
     model_sources = {}
@@ -218,7 +254,11 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
             raise ValueError(f"{key}: KV layout or prompt KV sharing differs within the same model and workload")
         return key, reference, kv_regime
 
-    for proof_path, timing_path in bundles:
+    strict_inputs = [(proof, timing, None) for proof, timing in bundles]
+    for directory in pipelines:
+        seal = _pipeline_seal(directory)
+        strict_inputs.append((seal["paths"]["correctness"], seal["paths"]["timing"], seal))
+    for proof_path, timing_path, seal in strict_inputs:
         timing, proof, proof_sha, timing_sha = _load_artifacts(proof_path, timing_path)
         setup = require_formal_timing(timing, proof_sha)
         key, reference, kv_regime = locate(setup)
@@ -233,6 +273,8 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
             correctness=dict(path=str(proof_path), sha256=proof_sha),
             timing=dict(path=str(timing_path), sha256=timing_sha),
         )
+        if seal is not None:
+            planned[key]["pipeline"] = _verify_pipeline_summary(seal, setup, summary, proof_sha, timing_sha)
         if include_performance and summary["status"] == "ok":
             performance_rows[key] = list(_performance_rows(planned[key], summary, profile, model_sources[key[1]]))
     for timing_path, sources in drift_cells:
@@ -302,6 +344,8 @@ def main():
     parser.add_argument("--assets", required=True, type=Path)
     parser.add_argument("--profile", required=True, choices=PROFILES)
     parser.add_argument("--cell", action="append", nargs=2, metavar=("CORRECTNESS", "TIMING"), default=[])
+    parser.add_argument("--pipeline", action="append", type=Path, default=[], metavar="DIRECTORY",
+                        help="Completed strict runner directory; verifies stage hashes and recomputes summary")
     parser.add_argument("--check", action="append", type=Path, default=[],
                         help="AR preflight or correctness artifact for a cell without a timing bundle")
     parser.add_argument("--drift-cell", action="append", type=Path, default=[], metavar="TIMING",
@@ -334,6 +378,7 @@ def main():
         report = audit(config, args.assets, bundles, reference_paths, profile=args.profile,
                        checks=[path.resolve() for path in args.check],
                        drift_cells=[(path, replay_inputs[path]) for path in drift_paths],
+                       pipelines=[path.resolve() for path in args.pipeline],
                        include_performance=args.performance_csv is not None)
     except (KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"Matrix audit rejected an artifact: {error}\n")
