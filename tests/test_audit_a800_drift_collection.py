@@ -3,8 +3,10 @@ from unittest import TestCase
 
 from bench.common import digest
 from bench.recurrent.cell_checkpoint import _payload_digest
+from bench.recurrent.matrix import HUGINN_DEPTH, HUGINN_INITIAL_STATE
 from scripts.audit_a800_drift_collection import audit, classify_pair
 from scripts.audit_shared_a800 import A800
+from scripts.replay_huginn_drift import plan_witness
 
 
 class DriftCollectionTests(TestCase):
@@ -113,3 +115,23 @@ class DriftCollectionTests(TestCase):
         self.assertEqual(report["results"][0]["method_vs_shared_drift"], 2)
         self.assertEqual(report["cell"]["draft"], 8)
         self.assertFalse(report["certified"])
+
+    def test_native_replay_targets_only_sealed_and_consistent_shared_ar(self):
+        common = (30, 41, 51)
+        first = self.pair(common, common)
+        timing = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, status="ok",
+                      setup=dict(self.setup, repeats=2, target_depth=HUGINN_DEPTH, initial_state=HUGINN_INITIAL_STATE),
+                      pairs=[first, dict(first, repeat=1, order=["wavefront", "ar"])])
+        config = dict(speculative_methods=["wavefront"], datasets=["gsm8k"])
+        plan = plan_witness(timing, "raw", self.cases, self.records, config, 0, 0)
+        self.assertEqual(plan["timing_sha256"], "raw")
+        self.assertEqual(plan["difference"]["prefix_sha256"], digest((10, 20, 30)))
+        self.assertEqual(plan["ar_output_sha256"], [digest(common)])
+        self.assertEqual(plan["shared_ar_matching_pairs"], 2)
+        self.assertNotIn("speedup", plan)
+        with self.assertRaisesRegex(ValueError, "already sealed"):
+            plan_witness(timing, "raw", self.cases, self.records, config, 1, 0)
+        other = self.pair((30, 41, 52), (30, 41, 52))
+        timing["pairs"][1] = dict(other, repeat=1, order=["wavefront", "ar"])
+        with self.assertRaisesRegex(ValueError, "multiple outcomes"):
+            plan_witness(timing, "raw", self.cases, self.records, config, 0, 0)

@@ -162,6 +162,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 可在 CPU 上对运行中的原子检查点或完整采集执行 `python scripts/audit_a800_drift_collection.py --assets "$assets" --timing "$timing" --output "$audit"`；独立异题面板加 `--reference "$reference"`。报告校验冻结输入、完整样本组、真实 batch 和交替配对，分类为 `strict`、`common_hf_drift`、`method_vs_shared_drift`。同一首错见证按 batch 中的请求位置及前缀去重，优先列出方法对共享 AR 的分歧；报告绑定原始文件哈希及执行指纹，不发放归因资格或加速比。正式计时分母仍是同卡共享 SGLang AR，独立 HF 只提供 token 对照。
 
+`python -m scripts.replay_huginn_drift --assets "$assets" --timing "$timing" --case-index 0 --plan-only "$plan"` 可从已经保存的检查点提取指定请求行的共享 AR 首错，并绑定计时文件、批次设置、完整输出哈希和前缀。重放时用原执行快照、软件版本和物理卡，将 `--plan-only` 换成 `--output`，保留全部外部请求和 128-token 预算，核对实际 coda 路径并保存未修改的目标 logits。它只重放共享 AR，不证明算法有错或哪个 kernel 引起分歧，也不输出加速比。
+
 ### `B=64` 容量诊断
 
 2026-11-30，A800 GPU 7，草稿深度 8。两个面板分别按正式 128-token 预算分配紧凑 KV 池，只选总输入最长的一组，每请求生成 6 token。共享 AR、LoopFill、LoopCache M3 和固定宽度 PackLoop 的 packed/split 两条路径均至少一次在同一轮 forward 中推进全部 64 请求。
