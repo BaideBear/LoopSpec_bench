@@ -1,0 +1,115 @@
+from copy import deepcopy
+from unittest import TestCase
+
+from bench.common import digest
+from bench.recurrent.cell_checkpoint import _payload_digest
+from scripts.audit_a800_drift_collection import audit, classify_pair
+from scripts.audit_shared_a800 import A800
+
+
+class DriftCollectionTests(TestCase):
+    prompt, target = (10, 20), (30, 40, 50)
+    cases = [("gsm8k:0",)]
+    records = {"gsm8k:0": (prompt, target)}
+    setup = dict(mode="numeric_drift_collection", comparison="shared_ar", gpu=A800, methods=["wavefront"],
+                 method_implementations={"wavefront": "wavefront"}, cases_sha256=digest(cases), case_count=1,
+                 tokens=3, repeats=1, batch=1, draft=8, model="huginn-3.5b", workload="historical",
+                 hf_reference_role="independent_token_reference", gpu_uuid="12345678-abcd-abcd-abcd-123456789abc",
+                 code_sha256={"benchmark.py": "1" * 64, "sglang_compat.py": "2" * 64},
+                 arena={"layout": "rectangular", "shared_prompt_kv": False})
+
+    def difference(self, actual, expected):
+        for i, (a, b) in enumerate(zip(actual, expected, strict=True)):
+            if a != b:
+                prefix = self.prompt + actual[:i]
+                self.assertEqual(prefix, self.prompt + expected[:i])
+                return dict(index=i, actual=a, expected=b, prefix_tokens=len(prefix), prefix_sha256=digest(prefix))
+        return None
+
+    def pair(self, ar, spec):
+        outputs = {"ar": ar, "wavefront": spec}
+        hf = {name: [self.difference(tokens, self.target)] for name, tokens in outputs.items()}
+        shared = self.difference(spec, ar)
+        arms = dict()
+        for name, tokens in outputs.items():
+            diff = hf[name][0]
+            request = dict(request_id="gsm8k:0/0", input_sha256=digest(self.prompt), output_sha256=digest(tokens),
+                           latency_scope="shared_engine", ttft_seconds=1, tpot_seconds=1,
+                           first_hf_ar_difference=None if diff is None else diff["index"])
+            arms[name] = dict(requests=[request], batch_seconds=3, decode_seconds=2, peak_allocated_bytes=1024,
+                              output_tokens=3, decoded_tokens=2, max_forward_requests=1, recurrent_forwards=2)
+        both_hf = all(v == [None] for v in hf.values())
+        return dict(method="wavefront", samples=self.cases[0], repeat=0, arms=arms, order=["ar", "wavefront"],
+                    shared_ar_match=shared is None, both_arms_hf_match=both_hf,
+                    strict_match=shared is None and both_hf,
+                    strict_batch_speedup=None, strict_decode_speedup=None,
+                    first_shared_ar_difference=[None if shared is None else shared["index"]],
+                    drift_evidence=dict(hf=hf, shared=[shared]))
+
+    def test_distinguishes_model_path_drift_from_method_vs_shared(self):
+        common = (30, 41, 51)
+        for ar, spec, label in (
+            (self.target, self.target, "strict"),
+            (common, common, "common_hf_drift"),
+            (common, (30, 41, 52), "method_vs_shared_drift"),
+            (common, self.target, "method_vs_shared_drift"),
+        ):
+            with self.subTest(label=label, spec=spec):
+                self.assertEqual(classify_pair(self.pair(ar, spec), self.setup, self.records), label)
+
+    def test_checks_prefix_flags_and_actual_batch(self):
+        pair = self.pair((30, 41, 51), self.target)
+        bogus = deepcopy(pair)
+        bogus["drift_evidence"]["shared"][0]["prefix_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "frozen causal prefix"):
+            classify_pair(bogus, self.setup, self.records)
+        bogus = deepcopy(pair)
+        bogus["drift_evidence"]["shared"][0]["expected"] = 42
+        with self.assertRaisesRegex(ValueError, "recorded AR token"):
+            classify_pair(bogus, self.setup, self.records)
+        bogus = deepcopy(pair)
+        bogus["drift_evidence"]["shared"][0]["actual"] = 42
+        with self.assertRaisesRegex(ValueError, "recorded method token"):
+            classify_pair(bogus, self.setup, self.records)
+        bogus = self.pair((30, 41, 51), (30, 41, 51))
+        bogus["drift_evidence"]["hf"]["wavefront"][0]["actual"] = 42
+        with self.assertRaisesRegex(ValueError, "Identical outputs"):
+            classify_pair(bogus, self.setup, self.records)
+        bogus = deepcopy(pair)
+        bogus["arms"]["ar"]["max_forward_requests"] = 0
+        with self.assertRaisesRegex(ValueError, "full-batch forward"):
+            classify_pair(bogus, self.setup, self.records)
+        bogus = dict(pair, repeat=False)
+        with self.assertRaisesRegex(ValueError, "alternating"):
+            classify_pair(bogus, self.setup, self.records)
+
+    def test_ckpt_reports_evidence_but_never_certifies_ratios(self):
+        report = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, setup=self.setup,
+                      pairs=[self.pair((30, 41, 51), (30, 41, 51))], completed_cases=1, status="running")
+        report["checkpoint_sha256"] = _payload_digest(report)
+        counted = audit(report, self.cases, self.records, ["wavefront"], ["gsm8k"])
+        self.assertFalse(counted["certified"])
+        self.assertEqual(counted["observed_pairs"], 1)
+        self.assertEqual(counted["results"][0]["common_hf_drift"], 1)
+        self.assertNotIn("speedup", counted["results"][0])
+        broken = dict(report, completed_cases=0)
+        broken["checkpoint_sha256"] = _payload_digest({k: v for k, v in broken.items() if k != "checkpoint_sha256"})
+        with self.assertRaisesRegex(ValueError, "ordered prefix"):
+            audit(broken, self.cases, self.records, ["wavefront"], ["gsm8k"])
+
+    def test_witnesses_prioritize_shared_ar_and_deduplicate_identical_repeats(self):
+        first = self.pair((30, 41, 51), (30, 41, 52))
+        second = dict(first, repeat=1, order=["wavefront", "ar"])
+        timing = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, status="ok",
+                      setup=dict(self.setup, repeats=2), pairs=[first, second])
+        report = audit(timing, self.cases, self.records, ["wavefront"], ["gsm8k"])
+        shared, ar_hf, spec_hf = report["first_difference_witnesses"]
+        self.assertEqual(
+            [(r["comparison"], r["arm"], r["index"], r["occurrences"]) for r in (shared, ar_hf, spec_hf)],
+            [("shared_ar", "wavefront", 2, 2), ("hf", "ar", 1, 2), ("hf", "wavefront", 1, 2)],
+        )
+        self.assertEqual(shared["prefix_sha256"], digest(self.prompt + (30, 41)))
+        self.assertEqual(shared["pair_methods"], ["wavefront"])
+        self.assertEqual(report["results"][0]["method_vs_shared_drift"], 2)
+        self.assertEqual(report["cell"]["draft"], 8)
+        self.assertFalse(report["certified"])

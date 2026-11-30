@@ -158,6 +158,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 数值漂移和算法保真分开判定。`run_shared_a800_cell.py --drift-collection` 保留冻结负载、实际满批、同卡共享 AR 计时及首次共同前缀漂移证据，可以在归因之前采集原始数据；`numeric_drift_collection` 不计入严格覆盖，也不会自证算法等价。若共享 AR 和方法一致、两者与冻结 HF 不同，首先排查共同模型路径。若方法与同一共享 AR 分歧，必须在同前缀、同权重、同可见 KV 上用真实张量重放并复现数值差异，同时用固定 logits 核验候选、接受、提交和回滚。因果路径或算法状态不一致归为算法错误；证据不全则保持未归因。已确认的数值漂移可以分开报告，不伪造逐 token 严格一致。
 
+可在 CPU 上对运行中的原子检查点或完整采集执行 `python scripts/audit_a800_drift_collection.py --assets "$assets" --timing "$timing" --output "$audit"`；独立异题面板加 `--reference "$reference"`。报告校验冻结输入、完整样本组、真实 batch 和交替配对，分类为 `strict`、`common_hf_drift`、`method_vs_shared_drift`。同一首错见证按 batch 中的请求位置及前缀去重，优先列出方法对共享 AR 的分歧；报告绑定原始文件哈希及执行指纹，不发放归因资格或加速比。正式计时分母仍是同卡共享 SGLang AR，独立 HF 只提供 token 对照。
+
 ### `B=64` 容量诊断
 
 2026-11-30，A800 GPU 7，草稿深度 8。两个面板分别按正式 128-token 预算分配紧凑 KV 池，只选总输入最长的一组，每请求生成 6 token。共享 AR、LoopFill、LoopCache M3 和固定宽度 PackLoop 的 packed/split 两条路径均至少一次在同一轮 forward 中推进全部 64 请求。
