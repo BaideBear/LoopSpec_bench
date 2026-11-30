@@ -1,6 +1,7 @@
 """Exercise Huginn's role routing without CUDA, with an explicit KV oracle."""
 from collections import Counter, defaultdict
 from dataclasses import replace
+from itertools import count
 from types import SimpleNamespace
 from unittest import TestCase, skipIf, skipUnless
 from unittest.mock import patch
@@ -15,6 +16,7 @@ from bench.recurrent.benchmark import HUGINN_DEPTH, arena_geometry, method_prefi
 from bench.recurrent.copyloop import CopyLoop
 from bench.recurrent.loopcache import LoopCacheDynamic
 from bench.recurrent.loopspec import LoopSpec
+from bench.recurrent.packloop import PackLoopEOQ
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Lane, Prefill, Request, Runtime
 from bench.recurrent.sampling import PositionSampling
@@ -418,6 +420,102 @@ class HuginnTimelineTests(TestCase):
             self.assertEqual(result.requests[request.request_id].tokens, tuple(independent[len(request.prompt):]))
         self.assertFalse(executor.sequences or executor.request_coda_groups)
         self.assertEqual(sorted(executor.free), list(range(capacity)))
+
+    def test_matrix_tree_and_packed_methods_share_one_arena_with_slot_reuse(self):
+        depth, draft = HUGINN_DEPTH, 8
+        family_size = 8
+
+        def next_token(prefix):
+            last = prefix[-1]
+            offset = 1 + int(len(prefix) % 5 == 0 and sum(prefix) % 7 < 2)
+            return last // family_size * family_size + (last + offset) % family_size
+
+        class Bridge(_RecordingBridge):
+            @staticmethod
+            def _state(tokens):
+                # The base bridge encodes depth in units of ten.
+                return _RecordingBridge._state([tuple(t % 10 for t in ts) for ts in tokens])
+
+            def _decode(self, role, rows):
+                super()._decode(role, rows)
+                for row in rows:
+                    prefix = tuple(self.written[role, slot][1] for slot in row.kv_path)
+                    self.test.assertEqual(prefix[-1], row.token)
+                    self.test.assertEqual({token // family_size for token in prefix}, {int(row.request_id)})
+
+            def logits(self, prefixes, levels):
+                rows = torch.full((len(prefixes), 4 * family_size), -10.)
+                for i, (prefix, level) in enumerate(zip(prefixes, levels, strict=True)):
+                    target = next_token(prefix)
+                    # Draft/copy candidates can be wrong even when a different
+                    # request in the same forward has a correct candidate.
+                    miss = level < depth and (sum(prefix) + len(prefix) + level) % 3 != 0
+                    base = target // family_size * family_size
+                    token = base + (target + miss) % family_size
+                    rows[i, base:base + family_size] = 0.
+                    rows[i, token] = 8.
+                    rows[i, target] = 4. if miss else 8.
+                return rows
+
+            def coda(self, hidden, *, rows=None, batch=None):
+                if batch is not None:
+                    self._prefill("post", batch)
+                    levels, offset = [], 0
+                    for tokens, _ in batch:
+                        levels.append(int(hidden[offset, 0]) // 10)
+                        offset += len(tokens)
+                    return self.logits([tokens for tokens, _ in batch], levels)
+                self._decode("post", rows)
+                levels = [int(h[0]) // 10 for h in hidden]
+                self.coda_decode.append(list(zip(rows, levels, strict=True)))
+                return self.logits([tuple(self.written["post", slot][1] for slot in row.kv_path)
+                                    for row in rows], levels)
+
+        prompts = tuple(tuple(i * family_size + j % family_size for j in range(length))
+                        for i, length in enumerate((13, 7, 17, 9)))
+        requests, expected = [], {}
+        for i, (prompt, budget) in enumerate(zip(prompts, (23, 15, 31, 19), strict=True)):
+            prefix = list(prompt)
+            for _ in range(budget):
+                prefix.append(next_token(prefix))
+            output = tuple(prefix[len(prompt):])
+            eos = frozenset({output[2]}) if i == 1 else frozenset()
+            if eos:
+                output = output[:output.index(next(iter(eos))) + 1]
+            requests.append(Request(str(i), prompt, budget, eos))
+            expected[str(i)] = output, "eos" if eos else "length"
+
+        labels = ("ar", "wavefront", "loopspec", "loopspec_dual", "copyloop", "loopcache1", "loopfill",
+                  "packloop_adaptive_packed", "packloop_adaptive_split")
+        records = {request.request_id: (request.prompt, expected[request.request_id][0]) for request in requests}
+        rows, capacity = arena_geometry([tuple(records)], records, batch=len(requests), depth=depth,
+                                        draft=draft, tokens=31, methods=labels, loopfill_nodes=16)
+        bridge = Bridge(self)
+        executor = self.executor(depth, capacity, (4, 8, 16, depth), bridge)
+        # Do not clear the bridge's physical slots between methods. Only the
+        # arena changes slot ownership, like on the real ModelRunner.
+        traces = {}
+        for method in labels:
+            with self.subTest(method=method), patch.object(executor, "retain", wraps=executor.retain) as retain:
+                runtime = Runtime(executor, len(requests), rows, clock=count().__next__)
+                if method.startswith("packloop_adaptive_"):
+                    controller = PackLoopEOQ(
+                        depth, draft, lambda contexts, width: (1, 2), narrow_at=4,
+                        packed=method.endswith("_packed"), screen_all=False,
+                    )
+                    result = runtime.run(requests, controller.make_policy, batch_policy=controller)
+                else:
+                    result = runtime.run(requests, policy_for(method, draft, depth=depth))
+                self.assertEqual({rid: (r.tokens, r.stop) for rid, r in result.requests.items()}, expected)
+                self.assertEqual(result.max_forward_requests, len(requests))
+                self.assertTrue(result.mixed_forwards)
+                self.assertFalse(executor.sequences or executor.request_coda_groups)
+                self.assertEqual(sorted(executor.free), list(range(capacity)))
+                traces[method] = [(tuple(call.args[0].verified), frozenset(call.args[0].discarded))
+                                  for call in retain.call_args_list]
+        for method in ("loopfill", "loopspec_dual", "packloop_adaptive_packed"):
+            self.assertTrue(any(discarded for _, discarded in traces[method]), method)
+        self.assertEqual(traces["packloop_adaptive_packed"], traces["packloop_adaptive_split"])
 
     def test_chunked_prefill_preserves_role_prefixes_and_only_final_logits(self):
         from bench.recurrent.sglang_huginn import TargetLogitAudit
