@@ -4,7 +4,7 @@ from unittest import TestCase
 from bench.common import digest
 from bench.recurrent.runtime import Request
 from bench.recurrent.sampling import PositionSampling
-from scripts.replay_specbench_hf_sampling import replay_cases, replay_turn
+from scripts.replay_specbench_hf_sampling import replay_cases, replay_turn, select_case_ids
 
 
 class Turns:
@@ -55,6 +55,13 @@ class SpecBenchHFReplayTests(TestCase):
         wrong = dict(shared, independent_reference_sha256="other")
         with self.assertRaisesRegex(ValueError, "same frozen replay"):
             self.plan(wrong)
+
+    def test_only_verified_case_ids_can_filter_gpu_replay(self):
+        cases = self.plan()
+        self.assertEqual(select_case_ids(cases, ["first"]), cases)
+        for ids in (["second"], ["first", "first"]):
+            with self.assertRaisesRegex(ValueError, "verified same-prefix"):
+                select_case_ids(cases, ids)
 
     def test_replay_compares_two_samplers_on_the_same_logits_and_refuses_prefix_drift(self):
         import torch

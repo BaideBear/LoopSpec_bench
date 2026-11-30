@@ -156,6 +156,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 普通 Torch 线性算子加 checkpoint MLP 将历史 `B=1` 提高到 14/15。唯一差异 `gsm8k:1` 首步的 1,518 个内部观测边界全部与 HF 一致。SGLang 先选末行、再投影词表；HF 先对 41 行 prompt 投影、再选末行。用共享执行器中同一 hidden 和权重做形状消融，单行得到并列的 `logit[345]=logit[428]=13.4375`；整段得到 `logit[428]=13.5`，首 token 恢复。填充至 64 行在该见证中逐元素复现整段投影；32 行仍有 16 个词表值不同。整段头恢复了共享历史 `B=1` 的 15/15 完整 AR，但 `B=4` 的 5 个短案例只有 2 个完全匹配。`gsm8k:4` 第 19 个 token，在同一前缀上首个观测差异位于 `pre/0/attention@1`；固定 decode RMSNorm 的归约形状未消除它。尚未区分这一处的不同缓存数值与 attention 算术，不能直接归因于 kernel。
 
+2026-12-01 在 A800 GPU 7 对该 `gsm8k:4`、第 19 个输出做真实 BF16 张量交叉重放。两组的 Q 逐元素相同，K/V 分别有 185,641 和 223,312 个元素不同；所有变化均在 prompt KV，已经生成的历史和当前 token 的 K/V 均相同。固定 `B=1` 的 Q/K/V，仅换到批形状 `B=4`，同一请求的 attention 输出有 775/5,280 个值不同；固定 `B=1` 的形状，仅换成 `B=4` 的输入，则有 2,323/5,280 个值不同。两种原始形状都逐元素重现了实际捕获。该证据分离了 SDPA 诊断路径在当前算子的形状效应与上游 prompt 缓存的数值效应，未证明哪一条效应单独足以改变最终 token，也不认证原生 Triton 计时。原始报告 `/gx/LoopSpec_bench_huginn_native_d8_1ede596.meFDh3dd/repo/huginn_decode_shape_replay.1YVKLyCo/replay.json`，SHA-256 `aaefec6d57b947958ea6c1422b296185cca4ea2a192c2b783c211b470a1b56e3`。
+
 数值漂移和算法保真分开判定。`run_shared_a800_cell.py --drift-collection` 保留冻结负载、实际满批、同卡共享 AR 计时及首次共同前缀漂移证据，可以在归因之前采集原始数据；`numeric_drift_collection` 不计入严格覆盖，也不会自证算法等价。若共享 AR 和方法一致、两者与冻结 HF 不同，首先排查共同模型路径。若方法与同一共享 AR 分歧，必须在同前缀、同权重、同可见 KV 上用真实张量重放并复现数值差异，同时用固定 logits 核验候选、接受、提交和回滚。因果路径或算法状态不一致归为算法错误；证据不全则保持未归因。已确认的数值漂移可以分开报告，不伪造逐 token 严格一致。
 
 可在 CPU 上对运行中的原子检查点或完整采集执行 `python scripts/audit_a800_drift_collection.py --assets "$assets" --timing "$timing" --output "$audit"`；独立异题面板加 `--reference "$reference"`。报告校验冻结输入、完整样本组、真实 batch 和交替配对，分类为 `strict`、`common_hf_drift`、`method_vs_shared_drift`。同一首错见证按 batch 中的请求位置及前缀去重，优先列出方法对共享 AR 的分歧；报告绑定原始文件哈希及执行指纹，不发放归因资格或加速比。正式计时分母仍是同卡共享 SGLang AR，独立 HF 只提供 token 对照。

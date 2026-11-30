@@ -77,7 +77,7 @@ python scripts/freeze_specbench_inputs.py \
 
 输出包含源版本、模型与模板摘要、逐请求 token 和整个有序请求集摘要。A800 上冻结结果 `6d6e757726315540c057cbe90075d8e914b91b89c3c3ab92de104e455e4bca58` 中，Ouro-1.4B/2.6B 输入长度是 29–1588，Huginn-3.5B 是 20–1577。这是首轮固定输入，可用于同一请求流的工程对照。论文含多轮对话；上游 80 个两轮问题的后续 prompt 要在其第一轮生成完成后按模板构造，不能把这个首轮产物当作论文吞吐追踪。论文是否复用前一轮 KV 在此处不作假设。
 
-`SpecBenchTurns` 校验原始题集顺序、首轮文本摘要和 checkpoint 模板，再用每一臂实际生成的第一轮回答构造后续请求。`Runtime.run(..., continuous=True, on_followup=...)` 在第一轮关闭 KV 后释放后续轮；新请求优先使用空位，其 prefill 仍受同一分块预算限制。第二轮采用独立请求 ID 与位置采样流。这个实现会重新预填对话上下文，不复用第一轮 KV；输入超出上下文时显式失败，不截断。它是共享运行时的工程协议，尚未跑完 GPU 端的 560 轮对话与吞吐验证。
+`SpecBenchTurns` 校验原始题集顺序、首轮文本摘要和 checkpoint 模板，再用每一臂实际生成的第一轮回答构造后续请求。`Runtime.run(..., continuous=True, on_followup=...)` 在第一轮关闭 KV 后释放后续轮；新请求优先使用空位，其 prefill 仍受同一分块预算限制。第二轮采用独立请求 ID 与位置采样流。这个实现会重新预填对话上下文，不复用第一轮 KV；输入超出上下文时显式失败，不截断。这个工程协议已执行完整 560 轮共享 AR，尚未通过完整配对吞吐验收。
 
 连续回放入口以同一进程和物理 GPU 交替运行 AR 与 LoopFill。计时包括分块预填、解码、后缀检索以及生成后续轮所需的模板编码。
 
@@ -112,9 +112,15 @@ HF 入口在完整对话结束后写原子检查点。中断后，在同一源�
 
 2026-11-30 在 A800 GPU 5 上完成两组工程冒烟：Ouro-1.4B BF16，4 段双轮对话，`B=2`，每轮最多 8 个输出 token，128-token 分块预填和在线历史。贪婪两臂与独立 HF 逐轮一致；温度 1.0 两臂互相一致，但同样偏离 HF：`specbench:81/1` 的索引 6、`specbench:84/0` 的索引 4 首次选出不同 token，后者的第二轮因而构造了不同输入。索引从零计。温度 1.0 不发布严格倍率；两组都不是全量 560 轮吞吐实验。原始报告在 `/gx/LoopSpec_bench_specbench_pair.JhSIZshD/repo/results/independent_hf_ouro14_b2.WJhfLK3G/` 的 `paired-t0.json` 和 `paired-t1.json`。
 
+同日，A800 GPU 7 的 Ouro-1.4B BF16、并发 `2`、温度 `1`、1024-token 上限的共享 AR 完成 480 个对话、560 轮；两条请求实际同轮推进，分块 prefill 上限为 128。独立 HF 完全一致的为 65/560 轮；其余 495 轮中，423 轮在同一输入上产生 token 分歧，72 轮的后续输入已改变。执行在首个正式 LoopFill 计时臂之前拒绝，**没有吞吐倍率**；这些是 AR 对 HF 的差异，不是 LoopFill 算法错误。原始记录 `/gx/LoopSpec_bench_main_a470380.hJZnpRqI/repo/loopfill_paper_specbench_shared_b2_gpu7.vQSAjpHq/pair.json.gz`，SHA-256 `3f521bcbc218a41ce5ddbdc1120e18897791c384785226308e5912382ee8663e`。
+
 在共享入口的原参数上加 `--ar-preflight`，可先在相同的连续准入与分块预填下只运行共享 AR，并与传入的独立 HF 参考逐轮比较。报告不含计时或倍率，也不替代 LoopFill 的正确性检查。温度大于零时可再加 `--audit-sampling`：只保存每个同前缀分歧处的采样区间、实际随机数和两个候选的 logits。由上一轮回答变化引起的后续输入差异单独记录，不算同前缀的采样反例。
 
 [`replay_specbench_hf_sampling.py`](../scripts/replay_specbench_hf_sampling.py) 用两个产物的摘要固定共享报告和独立 HF 参考，在原 HF 环境及物理卡上只重跑这些同前缀反例。它不强制喂入参考答案，只有 HF 自然采样逐 token 重现归档前缀才比较。然后分别将同一份 HF logits 交给独立和共享采样器；共享侧同时测试单行和复制到该档并发宽度的相同 logits。这能检验替换采样实现本身是否重现分歧，不能替代真实多请求激活或直接定位模型算子。`--plan-only` 不用 GPU，只验证源文件、环境和回放目标。
+
+[`replay_specbench_shared_sampling.py`](../scripts/replay_specbench_shared_sampling.py) 在原共享运行时快照保留完整准入队列和预热，在 `--request-id` 指定的首批请求分歧全部复现后停止，无需再次跑完 560 轮。只有实际可见前缀、采样位置、随机数和首错 token 与原记录匹配才保存。捕获的原始共享 logits 也用独立采样器复算；两个诊断入口都不输出吞吐。
+
+2026-12-01，GPU 7 在真实 `B=2` 读出上复现 `specbench:81/0`（索引 14，SGLang/HF token `253/260`）及 `specbench:82/0`（索引 159，`2667/2545`）。两边使用完全相同的 token 前缀与随机数。交换采样器后，两处输出都跟随 logits 的来源：独立采样器用共享 logits 选 `253/2667`，共享采样器用 HF logits 在单行和两行复制对照中均选 `260/2545`。第一处的归一化抽样点紧邻 token `253` 的 CDF 上边界，logits 变化移动了采样区间。证据排除了这两个反例由采样实现造成，不足以判定是哪个上游模型算子，也不代表其余 421 个同输入分歧已归因。共享产物为同一快照的 `specbench_shared_sampling_replay.snFW7hmG/capture.json`（SHA-256 `5259f75f1c54a2cc4dddeba203cd3e0155403553d3e4099149081d585089e501`）；独立 HF 产物 `/gx/LoopSpec_bench_main_a126ad7.2oVWKxzm/repo/specbench_hf_sampling_witness.ulpt9cRk/replay.json`（SHA-256 `9681aa9cd431ae934f574c391607763a6a85ae25e76d9e4673fd6ccb38cc37bd`）。
 
 ## 采样与来源诊断入口
 

@@ -1,0 +1,156 @@
+"""Capture selected first-turn sampling disagreements from the original shared AR queue."""
+import argparse
+from importlib.metadata import version
+from pathlib import Path
+import socket
+import sys
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bench.common import ROOT, git_revision, project_path, write_json
+from bench.recurrent.matrix import sha256_file
+from bench.recurrent.runtime import Runtime
+from scripts import run_specbench_shared as shared_runner
+from scripts.replay_specbench_hf_sampling import pinned_artifact, replay_cases
+from scripts.run_specbench_hf import add_input_arguments, load_inputs, resolve_input_profile, sample_one, verify_reference
+
+
+class _Captured(Exception):
+    pass
+
+
+class TargetedSampleAudit(shared_runner.FirstSampleAudit):
+    def __init__(self, reference, examples):
+        super().__init__(reference)
+        self.examples = {request.request_id: (request, expected, actual, prefix)
+                         for request, expected, actual, prefix, _ in examples}
+        self.traces = {}
+        self.max_readout_requests = 0
+
+    def record(self, request_ids, paths, logits, *, samples):
+        self.max_readout_requests = max(self.max_readout_requests, len(set(request_ids)))
+        selected = [i for i, rid in enumerate(request_ids) if rid in self.examples and rid not in self.traces]
+        if not selected:
+            return
+        ids = [request_ids[i] for i in selected]
+        super().record(ids, [paths[i] for i in selected], logits[selected], samples=[samples[i] for i in selected])
+        for i, rid in zip(selected, ids, strict=True):
+            request, expected, actual, prefix = self.examples[rid]
+            row = self.differences.get(rid)
+            if row is None:
+                if rid in self.skipped or len(paths[i]) - len(request.prompt) >= len(expected) - 1:
+                    raise ValueError(f"Archived shared sampling disagreement no longer reproduces: {rid}")
+                continue
+            draw = request.sampling.draw(row["index"])
+            sample = row["sample"]
+            if (row["index"], row["prefix_sha256"], sample["token"], row["hf_token"],
+                    sample["temperature"], sample["uniform"]) != (
+                len(expected) - 1, prefix, actual, expected[-1], draw.temperature, draw.uniform,
+            ):
+                raise ValueError(f"Archived shared sampling disagreement no longer reproduces: {rid}")
+            self.traces[rid] = dict(row, readout_requests=list(request_ids),
+                                    independent_sampler_on_shared_logits=int(sample_one(logits[i:i + 1], draw)))
+        if self.examples.keys() == self.traces.keys():
+            raise _Captured
+
+
+def capture(runtime, turns, requests, reference, examples, *, setup, synchronize):
+    executor = runtime.executor
+    if not hasattr(executor, "audit") or executor.audit is not None:
+        raise ValueError("Sample replay requires an idle shared executor")
+    common = dict(depth=setup["target_depth"], loopfill=setup["loopfill"], history_mode=setup["history"],
+                  synchronize=synchronize)
+    if setup["warmup"]:
+        for arm in ("ar", "loopfill"):
+            shared_runner.measure_arm(runtime, turns, requests[:setup["warmup"]], arm, **common)
+    audit = TargetedSampleAudit(reference, examples)
+    executor.audit = audit
+    try:
+        shared_runner.measure_arm(runtime, turns, requests, "ar", **common)
+    except _Captured:
+        synchronize()
+        if audit.max_readout_requests != setup["batch"]:
+            raise ValueError("Replay stopped before an actual full-batch target readout")
+        return audit.traces
+    finally:
+        executor.audit = None
+    raise ValueError("Shared AR completed without replaying the selected disagreements")
+
+
+def select_examples(shared, reference, ref_sha, turns, requests, request_ids):
+    if (shared["kind"], shared["complete_corpus"], shared["rejected_stage"]) != (
+        "specbench_shared_ar_preflight", True, "before_first_timed_loopfill_arm",
+    ):
+        raise ValueError("Expected a failed full-corpus shared AR timing admission")
+    cases = {case[0].request_id: case for case in replay_cases(shared, reference, ref_sha, turns, requests, 0)}
+    initial_ids = {request.request_id for request in requests[:shared["setup"]["batch"]]}
+    if (len(set(request_ids)) != len(request_ids)
+            or not set(request_ids) <= cases.keys() & initial_ids):
+        raise ValueError("Choose unique same-prefix disagreements from the initial request batch")
+    return [cases[rid] for rid in request_ids]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_input_arguments(parser)
+    parser.add_argument("--hf-reference", type=Path, required=True)
+    parser.add_argument("--hf-reference-sha256", required=True)
+    parser.add_argument("--shared-report", type=Path, required=True)
+    parser.add_argument("--shared-report-sha256", required=True)
+    parser.add_argument("--request-id", nargs="+", required=True)
+    parser.add_argument("--huginn-backend-root", type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan-only", action="store_true")
+    mode.add_argument("--output", type=project_path)
+    args = parser.parse_args()
+    resolve_input_profile(args)
+    if (not args.temperature or args.limit is not None or (args.huginn_backend_root is not None)
+            != (args.model == "huginn-3.5b") or (args.output is not None and args.output.exists())):
+        parser.error("Expected the full sampled replay, matching model backend options and a new output")
+    model, turns, requests, setup = load_inputs(args)
+    reference = pinned_artifact(args.hf_reference, args.hf_reference_sha256)
+    verify_reference(reference, setup, turns, requests)
+    shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
+    archived = shared["setup"]
+    examples = select_examples(shared, reference, args.hf_reference_sha256, turns, requests, args.request_id)
+    if (archived["git_commit"] != git_revision(ROOT)
+            or archived["driver_sha256"] != sha256_file(Path(shared_runner.__file__))
+            or archived["runtime"] != {pkg: version(pkg) for pkg in ("sglang", "torch", "triton")}
+            or archived["host"] != socket.gethostname()
+            or archived["prefill_chunk_tokens"] != shared_runner.PREFILL_TOKENS
+            or archived["prefix_cache"] or archived["cuda_graph"]
+            or archived["admission"] != "closed_loop_followups_first"):
+        raise ValueError("Use the original shared AR execution snapshot, host and runtime")
+    for request, expected, actual, prefix, _ in examples:
+        print(f"{request.request_id}: index={len(expected) - 1} HF={expected[-1]} shared={actual} prefix={prefix}",
+              flush=True)
+    if args.plan_only:
+        return
+
+    import torch
+
+    if torch.cuda.device_count() != 1:
+        raise ValueError("Pin the one original shared AR GPU")
+    device = torch.cuda.get_device_properties(0)
+    if (str(device.uuid), device.name) != (archived["gpu_uuid"], archived["gpu"]):
+        raise ValueError("Pin the one original shared AR GPU")
+    args.deterministic, args.mem_fraction = archived["deterministic"], archived["memory_fraction"]
+    with torch.inference_mode():
+        executor, backend_sha = shared_runner.load_executor(
+            args, model, archived["logical_kv_slots"], archived["mapping_rows"],
+        )
+        if backend_sha != archived["backend_sha256"]:
+            raise ValueError("Shared model backend differs from the original AR run")
+        runtime = Runtime(executor, archived["batch"], archived["mapping_rows"])
+        traces = capture(runtime, turns, requests, reference["turns"], examples,
+                         setup=archived, synchronize=torch.cuda.synchronize)
+    write_json(args.output, dict(
+        schema_version=1, kind="specbench_shared_ar_sampling_replay", diagnostic_only=True, status="ok",
+        shared_report_sha256=args.shared_report_sha256, independent_reference_sha256=args.hf_reference_sha256,
+        driver_sha256=sha256_file(Path(__file__)), setup=archived, traces=traces,
+    ))
+
+
+if __name__ == "__main__":
+    main()

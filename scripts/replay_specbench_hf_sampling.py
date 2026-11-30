@@ -84,6 +84,15 @@ def replay_cases(shared, reference, reference_sha, turns, requests, repeat):
     return cases
 
 
+def select_case_ids(cases, ids):
+    if ids is None:
+        return cases
+    by_id = {case[0].request_id: case for case in cases}
+    if len(set(ids)) != len(ids) or not set(ids) <= by_id.keys():
+        raise ValueError("Select unique request IDs with verified same-prefix disagreements")
+    return [by_id[rid] for rid in ids]
+
+
 def replay_turn(runtime, case, batch):
     request, expected, shared_token, prefix_sha, shared_evidence = case
     evidence = None
@@ -140,6 +149,7 @@ def main():
     parser.add_argument("--shared-report", type=Path, required=True)
     parser.add_argument("--shared-report-sha256", required=True)
     parser.add_argument("--repeat", type=int, default=0)
+    parser.add_argument("--request-id", nargs="+", help="Only replay these verified same-prefix disagreements")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-only", action="store_true", help="Validate the replay inputs without CUDA")
     mode.add_argument("--output", type=project_path)
@@ -153,7 +163,9 @@ def main():
         reference = pinned_artifact(args.hf_reference, args.hf_reference_sha256)
         verify_reference(reference, setup, turns, requests)
         shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
-        cases = replay_cases(shared, reference, args.hf_reference_sha256, turns, requests, args.repeat)
+        cases = select_case_ids(
+            replay_cases(shared, reference, args.hf_reference_sha256, turns, requests, args.repeat), args.request_id,
+        )
     execution = reference["execution"]
     from bench import worker
 
