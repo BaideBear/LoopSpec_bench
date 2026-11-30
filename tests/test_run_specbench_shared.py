@@ -7,7 +7,9 @@ from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
 from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_conversation, resolve_input_profile, sample_one, verify_reference
-from scripts.run_specbench_shared import FirstSampleAudit, finalize, measure_arm, run_ar_preflight, run_pair, run_repeats
+from scripts.run_specbench_shared import (
+    DRIFT_KIND, FirstSampleAudit, finalize, measure_arm, run_ar_preflight, run_pair, run_repeats,
+)
 from test_recurrent_runtime import OracleExecutor
 
 
@@ -42,7 +44,7 @@ class SpecBenchPairTests(TestCase):
         packet, tokens = measure_arm(runtime, turns, requests, "ar", **common)
         hf = {rid: dict(row, token_ids=tokens[rid]) for rid, row in packet["turns"].items()}
 
-        def run(*, reject_first=False, reject_second=False, insufficient_batch=False):
+        def run(*, reject_first=False, reject_second=False, insufficient_batch=False, collect_drift=False):
             reference = deepcopy(hf)
             if reject_first:
                 reference["specbench:1/0"]["token_ids"] = (-1,)
@@ -65,6 +67,8 @@ class SpecBenchPairTests(TestCase):
                            dtype="bfloat16", temperature=1, max_new_tokens=1024,
                            prefill_chunk_tokens=128, repeats=3, warmup=1),
             )
+            if collect_drift:
+                report.update(kind=DRIFT_KIND, diagnostic_only=True)
             with patch("scripts.run_specbench_shared.FULL_COUNTS", (2, 3)), \
                     patch("scripts.run_specbench_shared.measure_arm", side_effect=measure):
                 result = run_repeats(report, runtime, turns, requests, reference, paper_full=True,
@@ -95,6 +99,27 @@ class SpecBenchPairTests(TestCase):
         self.assertEqual(report["status"], "ok")
         self.assertTrue(all(p["shared_ar_throughput_ratio"] for p in report["pairs"]))
         self.assertTrue(all(p["shared_ar_throughput_ratio"] is None for s in saved[:-1] for p in s["pairs"]))
+
+        report, arms, saved = run(collect_drift=True, reject_first=True)
+        self.assertEqual(arms, ["ar", "loopfill", "loopfill", "ar", "ar", "loopfill"])
+        self.assertEqual(report["status"], "collected")
+        self.assertFalse(report["independent_reference_verified"])
+        self.assertEqual([s["status"] for s in saved], ["running", "running", "collected"])
+        self.assertTrue(all(p["shared_ar_match"] and p["independent_hf_match"] is False
+                            and p["shared_ar_throughput_ratio"] is None for p in report["pairs"]))
+        with self.assertRaisesRegex(ValueError, "cannot publish"):
+            finalize(report)
+
+        report, arms, _ = run(collect_drift=True, reject_second=True, reject_first=True)
+        self.assertEqual(arms, ["ar", "loopfill", "loopfill", "ar"])
+        self.assertEqual((report["status"], report["first_rejected_repeat"]), ("method_disagreement", 1))
+        self.assertEqual(len(report["pairs"]), 2)
+        self.assertIsNone(report["pairs"][1]["shared_ar_throughput_ratio"])
+
+        report, arms, _ = run(collect_drift=True, insufficient_batch=True, reject_first=True)
+        self.assertEqual(arms, ["ar"])
+        self.assertEqual(report["status"], "insufficient_batch")
+        self.assertFalse(report["pairs"])
 
     def test_ar_preflight_runs_only_ar_and_never_returns_timing(self):
         runtime = Runtime(ChunkOracle(), 2, 8)

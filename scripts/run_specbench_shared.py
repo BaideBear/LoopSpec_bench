@@ -24,6 +24,7 @@ from scripts.run_specbench_hf import (
 
 PREFILL_TOKENS = 128
 CONCURRENCY = (1, 2, 4, 8, 16)
+DRIFT_KIND = "specbench_shared_numeric_drift_collection"
 
 
 class FirstSampleAudit:
@@ -221,6 +222,8 @@ def run_pair(runtime, turns, requests, repeat, *, depth, loopfill, history_mode,
 
 
 def finalize(report):
+    if report.get("kind") == DRIFT_KIND:
+        raise ValueError("Raw numerical-drift data cannot publish a throughput ratio")
     pairs = report["pairs"]
     setup = report["setup"]
     if len(pairs) != setup["repeats"]:
@@ -254,6 +257,12 @@ def finalize(report):
 def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save, **common):
     """Fail fast for the full paper workload without dropping any passing repetitions."""
     repeats = report["setup"]["repeats"]
+    collecting = report.get("kind") == DRIFT_KIND
+    if collecting and (not paper_full or report.get("diagnostic_only") is not True
+                       or not report.get("independent_reference_sha256") or repeats < 1):
+        raise ValueError("Drift collection requires the full paper workload and pinned independent reference")
+    if collecting:
+        report["independent_reference_verified"] = False
     first_ar = None
     if paper_full:
         if hf_turns is None or len(requests) != FULL_COUNTS[0]:
@@ -262,7 +271,12 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
         verdict = ar_verdict(*first_ar, requests, hf_turns, runtime.max_active)
         if not verdict["complete_corpus"]:
             raise ValueError("The first AR arm did not finish the full paper corpus")
-        if verdict["status"] != "ok":
+        if collecting and not verdict["full_concurrency_observed"]:
+            report.update(status="insufficient_batch", rejected_stage="before_first_timed_loopfill_arm",
+                          ar_preflight=verdict)
+            save(report)
+            return report
+        if not collecting and verdict["status"] != "ok":
             report.pop("pairs")
             report["setup"].update(repeats=0, requested_repeats=repeats)
             report.update(verdict, kind="specbench_shared_ar_preflight", diagnostic_only=True,
@@ -275,6 +289,16 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
                         premeasured_ar=first_ar if repeat == 0 else None, **common)
         report["pairs"].append(pair)
         print(f"repeat {repeat + 1}/{repeats}: {len(pair['differences'])} turn differences", flush=True)
+        if collecting:
+            if not pair["complete_corpus"] or not pair["full_concurrency_observed"] or not pair["shared_ar_match"]:
+                report.update(status="method_disagreement" if not pair["shared_ar_match"] else "insufficient_batch",
+                              rejected_stage="paired_run", first_rejected_repeat=repeat)
+                save(report)
+                return report
+            if repeat == repeats - 1:
+                report["status"] = "collected"
+            save(report)
+            continue
         if paper_full and (not pair["shared_ar_match"] or pair["independent_hf_match"] is not True
                            or not pair["complete_corpus"] or not pair["full_concurrency_observed"]):
             report.update(status="mismatch" if (not pair["shared_ar_match"]
@@ -283,7 +307,8 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
             save(report)
             return report
         save(report)
-    save(finalize(report))
+    if not collecting:
+        save(finalize(report))
     return report
 
 
@@ -331,7 +356,10 @@ def main():
     parser.add_argument("--mem-fraction", type=float)
     parser.add_argument("--hf-reference", type=Path)
     parser.add_argument("--hf-reference-sha256")
-    parser.add_argument("--ar-preflight", action="store_true", help="Check shared AR once without publishing timing")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--ar-preflight", action="store_true", help="Check shared AR once without publishing timing")
+    mode.add_argument("--collect-numeric-drift", action="store_true",
+                      help="Collect full paper pairs despite HF drift; never publish ratios")
     parser.add_argument("--audit-sampling", action="store_true",
                         help="In sampled AR preflight, record the first same-prefix CDF disagreement per turn")
     parser.add_argument("--output", type=project_path, required=True)
@@ -344,6 +372,9 @@ def main():
         parser.error("A full LoopFill paper-workload run requires an independent HF reference")
     if args.ar_preflight and args.hf_reference is None:
         parser.error("AR preflight requires an independent HF reference")
+    if args.collect_numeric_drift and (args.profile != PAPER_THROUGHPUT or args.limit is not None
+                                       or args.hf_reference is None):
+        parser.error("Numerical-drift collection requires the full LoopFill paper workload and its HF reference")
     if args.audit_sampling and (not args.ar_preflight or not args.temperature):
         parser.error("Sampling audit requires sampled AR preflight")
     huginn = args.model == "huginn-3.5b"
@@ -389,6 +420,8 @@ def main():
         ),
         pairs=[], status="running",
     )
+    if args.collect_numeric_drift:
+        report.update(kind=DRIFT_KIND, diagnostic_only=True)
     if args.ar_preflight:
         result = run_ar_preflight(runtime, turns, requests, hf_turns, audit_sampling=args.audit_sampling, **common)
         report.pop("pairs")
@@ -405,7 +438,7 @@ def main():
     run_repeats(report, runtime, turns, requests, hf_turns,
                 paper_full=args.profile == PAPER_THROUGHPUT and args.limit is None,
                 save=lambda current: write_json(args.output, current), **common)
-    return 0 if report["status"] == "ok" else 1
+    return 0 if report["status"] in ("ok", "collected") else 1
 
 
 if __name__ == "__main__":

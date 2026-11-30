@@ -96,6 +96,8 @@ python scripts/run_specbench_shared.py \
 
 两臂按配置预热后，完整论文负载先验收第一轮的 AR 臂。若未匹配独立 HF 或未跑到实际并发，保存不含耗时的 AR 预检证据，不启动正式 LoopFill 计时；通过时同一次 AR 测量直接用于第一对。后续配对有任一正确性或并发失败就停止，不发布已跑通过子集的倍率。所有指定重复都通过才发布完整比值。
 
+完整论文负载也可显式加 `--collect-numeric-drift`。该模式仍要求冻结的独立 HF 参考和实际并发，只允许共享 AR 对 HF 的差异暂不阻断采集。两臂仍按同一队列和交替顺序运行，记录全量时间及 HF 差异；若 LoopFill 偏离同卡共享 AR，保存首个失败配对并停止。产物标为 `specbench_shared_numeric_drift_collection`，不计为严格正确或已归因，不发布吞吐倍率。
+
 独立校验先用 `scripts/run_specbench_hf.py` 生成参照。两条命令的题集、模型、精度、温度、seed、长度、上下文和 `--limit` 须相同；下面的 `$common` 指这些共同参数。独立模型环境和 tokenizer 环境可以分开，但聊天模板、答案解码和 EOS 始终用与冻结输入一致的 tokenizer。A800 的 Ouro checkpoint 用 `wfd` 环境加载模型，`loopspec` 环境提供冻结 tokenizer；后者的子进程不使用 GPU。
 
 ```bash
