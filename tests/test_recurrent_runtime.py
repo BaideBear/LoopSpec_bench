@@ -1,4 +1,5 @@
 from collections import Counter
+from itertools import count
 from random import Random
 from unittest import TestCase
 from unittest.mock import patch
@@ -92,6 +93,31 @@ class RuntimeTests(TestCase):
         self.assertEqual(actual.requests["zero"].tokens, ())
         self.assertIsNone(actual.requests["zero"].ttft_seconds)
         self.assertGreater(actual.mixed_forwards, 2)
+
+    def test_waiting_arrivals_keep_original_timestamps_and_followup_priority(self):
+        clock = count()
+        executor = OracleExecutor()
+        runtime = Runtime(executor, 1, 1, clock=clock.__next__)
+        first = Request("first", (2,), 4)
+        requests = [
+            Request("late", (4,), 1, arrival_tick=50), first,
+            Request("queued", (7,), 1, arrival_tick=1), Request("resident", (9,), 1),
+            Request("zero", (6,), 0, arrival_tick=1),
+        ]
+
+        def followup(request, result):
+            if request is first:
+                return Request("second", (*request.prompt, *result.tokens), 1)
+
+        result = runtime.run(requests, lambda r: GreedyPipeline(r, 2), continuous=True, on_followup=followup)
+        self.assertEqual(executor.admissions, [("first",), ("second",), ("resident",), ("queued",), ("late",)])
+        self.assertEqual({
+            rid: (r.ttft_seconds, r.request_seconds, r.tokens) for rid, r in result.requests.items()
+        }, {
+            "first": (2, 5, (3, 7, 15, 31)), "second": (1, 2, (63,)), "resident": (7, 8, (10,)),
+            "queued": (7, 8, (8,)), "zero": (None, 8, ()), "late": (1, 2, (5,)),
+        })
+        self.assertEqual(result.elapsed_seconds, 17)
 
     def test_followup_uses_actual_completion_and_priority_with_chunked_prefill(self):
         class ChunkOracle(OracleExecutor):

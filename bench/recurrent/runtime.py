@@ -183,7 +183,8 @@ class Runtime:
             chunk_prefill = getattr(self.executor, "prefill_chunks", None)
             if type(prefill_chunk_tokens) is not int or prefill_chunk_tokens < 1 or chunk_prefill is None:
                 raise ValueError("Chunked prefill needs a positive token budget and a compatible executor")
-        pending = deque(sorted(requests, key=lambda r: r.arrival_tick))
+        future = deque(sorted(requests, key=lambda r: r.arrival_tick))
+        pending: deque[Request] = deque()
         followups: deque[Request] = deque()
         active: deque[_Active] = deque()
         prefilling: deque[tuple[Policy, Prefill, int]] = deque()
@@ -216,22 +217,22 @@ class Runtime:
                     followups.append(later)
 
         try:
-            while pending or followups or active or prefilling:
-                if not active and not prefilling and not followups and pending:
-                    tick = max(tick, pending[0].arrival_tick)
-                for r in pending:
-                    if r.arrival_tick > tick:
+            while future or pending or followups or active or prefilling:
+                if future and not (pending or followups or active or prefilling):
+                    tick = max(tick, future[0].arrival_tick)
+                # Timestamp arrivals once even if all decode slots are busy.
+                while future:
+                    if future[0].arrival_tick > tick:
                         break
-                    if r.request_id not in arrived:
-                        arrived[r.request_id] = self.clock()
+                    r = future.popleft()
+                    arrived[r.request_id] = self.clock()
+                    pending.append(r)
 
                 admitted = []
                 while (pending or followups) and len(active) + len(admitted) + len(prefilling) < self.max_active:
                     if followups:
                         r = followups.popleft()
                     else:
-                        if pending[0].arrival_tick > tick:
-                            break
                         r = pending.popleft()
                     if not r.max_new_tokens:
                         finish(r, "length")
