@@ -12,6 +12,7 @@ if not __package__:
 
 from bench.common import decode_json_bytes, digest, project_path, read_json, write_json
 from bench.recurrent.a800_summary import _group, _performance, load_cell
+from bench.recurrent.benchmark import token_difference
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH
 from scripts.audit_a800_drift_collection import _sha, audit
 from scripts.huginn_norm_counterfactual import fingerprint
@@ -142,6 +143,90 @@ def verify_norm_report(report, sidecar, plan, records):
                 historical_kv_sha256=digest(history), **site)
 
 
+def verify_ouro_report(report, sidecar, plan, setup, records):
+    """Admit flips at the attention-free readout of the exact archived Ouro batch."""
+    import torch
+    from safetensors.torch import load
+
+    if (report["kind"], report["schema_version"], report["diagnostic_only"], report["plan"]) != (
+            "ouro_native_ar_drift_replay", 2, True, plan):
+        raise ValueError("Expected an untimed Ouro replay bound to this sealed timing case")
+    if report["runtime_identity"] != {key: setup[key] for key in ("host", "gpu_uuid", "gpu")}:
+        raise ValueError("Ouro replay is not on the original A800")
+    if sha256(sidecar).hexdigest() != report["logits_sha256"]:
+        raise ValueError("Ouro replay tensor digest mismatch")
+    tensors = load(sidecar)
+    used, evidence = set(), {}
+
+    def tensor(name):
+        used.add(name)
+        return tensors[name]
+
+    for group, observed in zip(plan["groups"], report["groups"], strict=True):
+        case, samples = group["case_index"], group["samples"]
+        outputs = observed["native_tokens"]
+        if (observed["case_index"] != case or len(outputs) != setup["batch"]
+                or any(len(out) != setup["tokens"] or any(type(t) is not int or t < 0 for t in out)
+                       for out in outputs)
+                or [digest(out) for out in outputs] != group["ar_output_sha256"]):
+            raise ValueError("Ouro replay changed the archived batch output")
+        readouts = observed["readouts"]
+        if set(readouts) != {f"case{case}_row{w['request_row']}" for w in group["witnesses"]}:
+            raise ValueError("Ouro replay did not preserve the case's witness set")
+        for witness in group["witnesses"]:
+            i, row = witness["index"], witness["request_row"]
+            actual, expected = witness["actual"], witness["expected"]
+            prompt, target = records[samples[row]]
+            name = f"case{case}_row{row}"
+            readout = readouts[name]
+            slots = readout["logical_slots"]
+            if (any(readout[k] != v for k, v in witness.items())
+                    or token_difference(outputs[row], target) != {k: witness[k] for k in ("index", "actual", "expected")}
+                    or digest((*prompt, *outputs[row][:i])) != witness["prefix_sha256"]
+                    or len(slots) != len(prompt) + i or len(set(slots)) != len(slots)
+                    or any(type(slot) is not int or not 0 <= slot < setup["arena"]["logical_kv_slots"] for slot in slots)
+                    or digest(slots) != readout["logical_slots_sha256"]):
+                raise ValueError("Ouro replay changed the first difference, prefix or KV route")
+            op = readout["counterfactual"]
+            operands = {k: tensor(f"case{case}_step{i}_{k}") for k in ("input", "weight", "native", "replacement")}
+            x, weight, norm, replacement = operands.values()
+            left, right = tensor(name), tensor(f"{name}_counterfactual")
+            nrows = sum(len(records[s][0]) for s in samples) if i == 0 else len(samples)
+            if (op["operator"] != "final_step_rmsnorm_cast_before_multiply"
+                    or x.ndim != 2 or x.shape[0] != nrows or weight.shape != x.shape[-1:]
+                    or norm.shape != x.shape or replacement.shape != x.shape
+                    or any(v.dtype != torch.float16 for v in operands.values())
+                    or left.ndim != 1 or left.shape != right.shape or left.dtype != right.dtype
+                    or str(left.dtype) != readout["logits_dtype"]
+                    or not 0 <= min(actual, expected) <= max(actual, expected) < len(left)):
+                raise ValueError("Unexpected Ouro operator or tensor geometry")
+            if set(op["norm_inputs"]) != {"input", "weight", "native"}:
+                raise ValueError("Missing original Ouro RMSNorm operands")
+            for key, value in operands.items():
+                info = fingerprint(value)
+                if key != "replacement" and any(info[f] != op["norm_inputs"][key][f]
+                                                for f in ("shape", "dtype", "sha256")):
+                    raise ValueError("Ouro sidecar disagrees with the captured norm inputs")
+            for logits in (left, right):
+                fingerprint(logits)
+            native_token, alternate_token = int(left.argmax()), int(right.argmax())
+            norm_delta, logit_delta = int((norm != replacement).sum()), int((left != right).sum())
+            recomputed = dict(token=alternate_token, restored_hf_token=alternate_token == expected,
+                              changed_token=alternate_token != actual, changed_norm_elements_in_batch=norm_delta,
+                              changed_logit_elements=logit_delta,
+                              native_minus_hf_logit=float(right[actual].float() - right[expected].float()))
+            if (native_token != actual or readout["native_minus_hf_logit"] != float(left[actual].float() - left[expected].float())
+                    or any(op[k] != v for k, v in recomputed.items()) or (logit_delta and not norm_delta)):
+                raise ValueError("Ouro replay does not demonstrate its recorded logit outcome")
+            if norm_delta and logit_delta and alternate_token == expected:
+                key = witness["witness_id"]
+                evidence[key] = dict(witness_id=key, sidecar_sha256=report["logits_sha256"],
+                                     source_timing_sha256=plan["source_sha256"], operator=op["operator"])
+    if used != set(tensors):
+        raise ValueError("Unexpected tensors in Ouro replay")
+    return evidence
+
+
 def load_evidence(sources, timing, cases, records, config):
     """Use early sealed checkpoints only when their paired entries are a literal prefix."""
     evidence, cache = {}, {}
@@ -156,13 +241,24 @@ def load_evidence(sources, timing, cases, records, config):
         source, source_sha = cache[source_path]
         raw = report_path.read_bytes()
         report = decode_json_bytes(report_path, raw)
-        witness_id = report["plan"]["witness_id"]
-        if witness_id in evidence:
-            raise ValueError("Select one replay proof per drift witness")
-        plan = plan_witness(source, source_sha, cases, records, config, witness_id=witness_id)
         sidecar = report_path.with_suffix(".logits.safetensors").read_bytes()
-        evidence[witness_id] = dict(verify_norm_report(report, sidecar, plan, records),
-                                    replay_sha256=sha256(raw).hexdigest())
+        if report["kind"] == "ouro_native_ar_drift_replay":
+            from scripts.replay_ouro_ar_preflight import plan_drift_groups
+
+            groups = report["plan"]["groups"]
+            case = groups[0]["case_index"] if len(groups) == 1 else None
+            plan = plan_drift_groups(source, source_sha, cases, records, config, case_index=case)
+            verified = verify_ouro_report(report, sidecar, plan, source["setup"], records)
+        elif report["kind"] == "huginn_native_ar_drift_replay":
+            witness_id = report["plan"]["witness_id"]
+            plan = plan_witness(source, source_sha, cases, records, config, witness_id=witness_id)
+            verified = {witness_id: verify_norm_report(report, sidecar, plan, records)}
+        else:
+            raise ValueError("Expected a sealed-timing operator replay, not an AR-only preflight")
+        if evidence.keys() & verified.keys():
+            raise ValueError("Select one replay proof per drift witness")
+        replay_sha = sha256(raw).hexdigest()
+        evidence.update({key: dict(row, replay_sha256=replay_sha) for key, row in verified.items()})
     return evidence
 
 
