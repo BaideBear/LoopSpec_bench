@@ -130,11 +130,17 @@ def timing_implementations(matrix_methods):
     return {method: ADAPTIVE_PACKLOOP[0] if method == "packloop" else method for method in matrix_methods}
 
 
-def arena_geometry(cases, records, *, batch, depth, tokens, methods, loopfill_nodes, share_prompt_kv=False):
+def arena_geometry(cases, records, *, batch, depth, draft, tokens, methods, loopfill_nodes, share_prompt_kv=False):
     """Plan mapping rows and logical KV slots separately for a fixed cohort."""
     selected = set(methods)
     other = selected.difference(PACKLOOP_DIAGNOSTICS)
-    reserve = batch * max(49, loopfill_nodes + 1 if "loopfill" in other else 0) if other else 0
+    probe = Request("arena-geometry", (1,), tokens)
+    loopspec_rows = max(
+        (policy_for(method, draft, depth=depth)(probe).max_rows
+         for method in other.intersection(("loopspec", "loopspec_dual"))),
+        default=0,
+    )
+    reserve = batch * max(49, loopspec_rows, loopfill_nodes + 1 if "loopfill" in other else 0) if other else 0
     # PackLoop's committed prefix and live candidates form one linear chain.
     # A longer forward does not create additional KV positions.
     pack_rows = batch * min(depth * 8, tokens - 1) if not selected.isdisjoint(PACKLOOP_DIAGNOSTICS) else 0
@@ -636,7 +642,7 @@ def main():
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin a single GPU for each pair before running")
     max_rows, capacity = arena_geometry(
-        cases, records, batch=args.batch, depth=target_depth, tokens=args.tokens, methods=args.methods,
+        cases, records, batch=args.batch, depth=target_depth, draft=args.draft, tokens=args.tokens, methods=args.methods,
         loopfill_nodes=args.loopfill_nodes, share_prompt_kv=args.huginn_share_prompt_kv,
     )
     backend_manifest = coda_depths = None

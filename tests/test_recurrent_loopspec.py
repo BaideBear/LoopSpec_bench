@@ -2,7 +2,9 @@ from collections import Counter
 from pathlib import Path
 from runpy import run_path
 from unittest import TestCase, skipUnless
+from unittest.mock import patch
 
+from bench.recurrent.benchmark import arena_geometry
 from bench.recurrent.loopspec import LoopSpec
 from bench.recurrent.runtime import Readout, Request, Runtime
 from test_recurrent_runtime import OracleExecutor
@@ -109,6 +111,40 @@ class LoopSpecTraceTests(TestCase):
     @classmethod
     def setUpClass(cls):
         cls.upstream = run_path(str(UPSTREAM))
+
+    def test_row_bound_matches_pinned_schedule(self):
+        request = Request("bound", (0,), 20)
+        for depth in range(2, 33):
+            for stride in range(1, depth):
+                if depth % stride:
+                    continue
+                for second in (None, *range(2, depth // stride)):
+                    with self.subTest(depth=depth, stride=stride, second=second):
+                        schedule = self.upstream["PipelineSchedule"](depth, stride, second)
+                        self.assertEqual(LoopSpec(request, depth, stride, second).max_rows, schedule.max_rows)
+
+    def test_arena_admits_the_pinned_54_row_dual_frontier(self):
+        request = Request("r", (0, 1), 40)
+        cases, records = [("r",)], {"r": (request.prompt, ())}
+        rows, capacity = arena_geometry(
+            cases, records, batch=1, depth=8, draft=1, tokens=request.max_new_tokens,
+            methods=("loopspec_dual",), loopfill_nodes=16,
+        )
+        schedule = self.upstream["PipelineSchedule"](8, 1, 2)
+        self.assertEqual((rows, capacity), (schedule.max_rows, len(request.prompt) + 40 + schedule.max_rows))
+
+        def distinct_drafts(prefix, role, _seed):
+            return (prefix[-1] + (2 if role == "q2" else 1)) % 4
+
+        policy = LoopSpec(request, 8, 1, 2)
+        policies = {"r": policy}
+        executor = TraceExecutor(policies, {"r": 0})
+        with patch(f"{__name__}.predict", side_effect=distinct_drafts):
+            expected, trace, _ = native_trace(self.upstream, request, schedule, 0)
+            result = Runtime(executor, 1, rows).run([request], lambda r: policies[r.request_id])
+        self.assertEqual(result.max_width, 54)
+        self.assertEqual(result.max_width, max(map(len, trace)))
+        self.assertEqual(result.requests["r"].tokens, expected)
 
     def test_real_packed_cycles_match_pinned_loop_spec(self):
         events = Counter()

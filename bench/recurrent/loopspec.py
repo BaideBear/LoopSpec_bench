@@ -30,6 +30,18 @@ class LoopSpec:
         self.frontier: list[_Replica] = []
         self._next_id = 0
 
+    @property
+    def max_rows(self) -> int:
+        """Bound live lanes by the full tree over one verification window."""
+        cycles = self.depth // self.stride
+        if self.q2_depth is None:
+            return cycles
+        second = self.q2_depth // self.stride
+        births = [1] * second
+        for i in range(second, cycles):
+            births.append(births[i - 1] + births[i - second])
+        return sum(births)
+
     def _append(self, token):
         self.output.append(token)
         if token in self.request.eos_ids:

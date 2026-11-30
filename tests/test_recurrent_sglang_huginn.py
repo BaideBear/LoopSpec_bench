@@ -169,7 +169,7 @@ class HuginnTimelineTests(TestCase):
         requests = [Request(k, (1, 2, 3), 6) for k in "abcd"]
         rows, capacity = arena_geometry(
             [tuple(r.request_id for r in requests)], {r.request_id: (r.prompt, ()) for r in requests},
-            batch=4, depth=4, tokens=6, methods=("loopfill",), loopfill_nodes=16, share_prompt_kv=True,
+            batch=4, depth=4, draft=1, tokens=6, methods=("loopfill",), loopfill_nodes=16, share_prompt_kv=True,
         )
         executor = self.executor(4, capacity, (1, 2, 4), _RecordingBridge(self), share_prompt_kv=True)
         a, b, c, d = requests

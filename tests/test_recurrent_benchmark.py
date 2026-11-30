@@ -114,7 +114,7 @@ class SharedBenchmarkTests(TestCase):
 
     def test_packloop_rows_do_not_add_logical_kv_slots(self):
         records = {"a": ((1,) * 78, ()), "b": ((1,) * 42, ())}
-        args = dict(batch=2, depth=32, tokens=128, loopfill_nodes=16)
+        args = dict(batch=2, depth=32, draft=8, tokens=128, loopfill_nodes=16)
         geometry = benchmark.arena_geometry
         cases = [("a", "b")]
         linear = 78 + 42 + 2 * 128
@@ -129,6 +129,22 @@ class SharedBenchmarkTests(TestCase):
                          (2 * 49, 78 + 2 * 128 + 2 * 49))
         self.assertEqual(geometry(cases, records, methods=("loopfill",), **dict(args, share_prompt_kv=True)),
                          (2 * 49, linear + 2 * 49))
+
+    def test_frozen_arena_sizes_unchanged_for_all_models_drafts_and_batches(self):
+        config = read_json(CONFIG)
+        tokens = config["tokens"]
+        methods = benchmark.correctness_methods(config["speculative_methods"])
+        for name, model in config["models"].items():
+            depth = benchmark.HUGINN_DEPTH if name == "huginn-3.5b" else benchmark.OURO_DEPTH
+            for draft in model["draft_depths"]:
+                for batch in config["batch_sizes"]:
+                    with self.subTest(model=name, draft=draft, batch=batch):
+                        rows, capacity = benchmark.arena_geometry(
+                            [("a",) * batch], {"a": ((7,), ())}, batch=batch, depth=depth, draft=draft,
+                            tokens=tokens, methods=methods, loopfill_nodes=16,
+                        )
+                        self.assertEqual(rows, batch * max(49, min(depth * 8, tokens - 1)))
+                        self.assertEqual(capacity, batch * (1 + tokens + 49))
 
     def test_pair_excludes_differences_from_strict_speedup(self):
         requests = [Request("a", (3, 9), 6), Request("b", (2, 5, 8), 7)]
