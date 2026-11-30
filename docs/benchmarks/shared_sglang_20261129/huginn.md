@@ -124,6 +124,20 @@ SDPA 对每组实际派发 16,896 次，每次都只用一个四请求桶。此�
 
 随后保持同一 GPU 和紧凑池，先复现三个原生反例，再在 `RMSNorm 转换 + MLP + RoPE` 上关闭 SGLang 的全局 batch-invariant Torch 运算覆写。保留 Triton attention 时，两个 GSM8K 样本 40 token 均匹配，`math500:3` 第 40 个 token 仍错；再切换 SDPA 或 eager 也没有修复 MATH-500，且三条反例都重新出现。这个消融不只更换了 QKV，不应把端到端结果归因于单层投影。没有候选通过三个反例，未推广到 128-token 正式配置。原始文件 `/gx/LoopSpec_bench_main_1ede596.HyAXw8UW/repo/results/huginn_stock_ab_gpu7.FMXyr2Ix/result.json`，SHA-256 `66026f5a0717c2adf227b303221774f9b6f587952990962cdf044a64cdf50217`。
 
+### 同版本 HF 与共享 AR 的对照
+
+2026-11-30 在 A800 GPU 6 用失败预检的执行源码、紧凑 KV 池和 coda 深度重放，三题都复现了冻结参考的首错。HF 与 SGLang 各自用 Torch 2.11.0、Transformers 5.8.1，自然生成到该位置，不喂入参考答案。表中输出位置从 1 开始计数。
+
+| 样本 | 输出位置 | 冻结 HF | 同版本独立 HF | SGLang AR |
+| --- | ---: | ---: | ---: | ---: |
+| `gsm8k:0` | 21 | 9262 | 9262 | 6500 |
+| `gsm8k:4` | 19 | 57 | 48 | 48 |
+| `math500:3` | 40 | 305 | 291 | 291 |
+
+后两题说明，冻结 HF 与现行 HF 本身就可能在同一前缀选择不同 token；这只覆盖表中的窗口，不能归因给某一个软件包，也不能解释 `gsm8k:0`。三题均在首个 prelude 块的 `norm1` 首次观测到 HF 和共享路径的张量差异，之后的 Q、K 和 V 也不同。保存的 HF 张量以原 stride 重放 SDPA，均逐元素复现其捕获输出，因此不能仅凭输出分歧判定是原生 attention kernel 的问题。
+
+原始捕获位于 `/gx/LoopSpec_bench_huginn_native_d8_1ede596.meFDh3dd/repo/native_d8_capture.IH86poyL/`。`gsm8k_0.shared.json`、`gsm8k_4.shared.json`、`math500_3.shared.json` 的 SHA-256 分别为 `963b578e0d49fb66fa86eaed70b40bd7eef3843467bdde846826b06f16a44a33`、`0834f2ce09274866397f0e34131fbafc46d04162fd5e755715d2c4f920886ae2`、`758bf4be6c132cf0494c1aee85bc0b1584a610121739d4598fd6a2b78689ca2c`。诊断不替换冻结 HF 参照，不计入正式覆盖。
+
 ### `B=64` 容量诊断
 
 2026-11-30，A800 GPU 7，草稿深度 8。两个面板分别按正式 128-token 预算分配紧凑 KV 池，只选总输入最长的一组，每请求生成 6 token。共享 AR、LoopFill、LoopCache M3 和固定宽度 PackLoop 的 packed/split 两条路径均至少一次在同一轮 forward 中推进全部 64 请求。
