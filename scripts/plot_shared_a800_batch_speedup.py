@@ -1,7 +1,7 @@
-"""Plot pooled speedups for the audited Ouro-1.4B historical depth-1 sweep."""
+"""Plot pooled speedups for verified Ouro-1.4B historical batches."""
 import argparse
 import csv
-from itertools import groupby, product
+from itertools import product
 from math import isclose, isfinite
 from pathlib import Path
 import sys
@@ -44,13 +44,14 @@ def pool(rows, metric, field):
     return times["ar"] / times["method"]
 
 
-def load_batch(batch, config, directory=REPORTS):
-    path = directory / f"native_ouro14_historical_b{batch}_summary.json"
+def load_batch(batch, config, directory=REPORTS, *, draft=1):
+    suffix = "" if draft == 1 else f"_d{draft}"
+    path = directory / f"native_ouro14{suffix}_historical_b{batch}_summary.json"
     report = read_json(path)
     s = report["setup"]
     if ((report["kind"], report["status"], s["model"], s["draft"], s["batch"], s["workload"],
          s["dtype"], _profile(s), _kv_regime(s)) !=
-            ("shared_a800_cell_summary", "ok", "ouro-1.4b", 1, batch, "historical",
+            ("shared_a800_cell_summary", "ok", "ouro-1.4b", draft, batch, "historical",
              "float16", "native-packloop", dict(layout="rectangular", shared_prompt_kv=False))
             or (s["tokens"], s["repeats"], s["comparison"]) !=
             (config["tokens"], config["repeats"], config["comparison"])
@@ -72,7 +73,20 @@ def load_batch(batch, config, directory=REPORTS):
     return dict(batch=batch, execution_source=_execution_source(s), summary_sha256=sha256_file(path), values=result)
 
 
-def render(data, output):
+def series_segments(data, batches):
+    """Do not connect measurements across an unmeasured tier or a source change."""
+    groups = []
+    index = {b: i for i, b in enumerate(batches)}
+    for row in data:
+        previous = groups[-1][-1] if groups else None
+        if (previous is None or index[row["batch"]] != index[previous["batch"]] + 1
+                or row["execution_source"] != previous["execution_source"]):
+            groups.append([])
+        groups[-1].append(row)
+    return groups
+
+
+def render(data, output, *, draft=1, batches=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -81,12 +95,14 @@ def render(data, output):
     fig, axes = plt.subplots(1, 2, sharey=True, figsize=(12.8, 6.2))
     fig.subplots_adjust(left=.08, right=.96, top=.77, bottom=.25, wspace=.15)
     fig.text(.08, .949, "Ouro-1.4B  |  Batch speedup", fontsize=24, weight="bold", color="#152332")
-    fig.text(.08, .896, "NVIDIA A800  ·  FP16  ·  Draft depth 1  ·  Historical panel",
+    fig.text(.08, .896, f"NVIDIA A800  ·  FP16  ·  Draft depth {draft}  ·  Historical panel",
              fontsize=12, color="#425469")
     fig.text(.08, .85, "Pooled GSM8K, MATH-500 and HumanEval  |  Paired against shared full-depth SGLang AR",
              fontsize=10, color="#425469")
-    batches = [item["batch"] for item in data]
-    groups = [list(group) for _, group in groupby(data, key=lambda x: x["execution_source"])]
+    batches = [item["batch"] for item in data] if batches is None else batches
+    groups = series_segments(data, batches)
+    first_source = data[0]["execution_source"]
+    missing = len(data) < len(batches)
     values = [value for row in data for method in row["values"].values() for value in method.values()]
     axes[0].set_ylim(min(1, min(values)) - .12, max(1, max(values)) + .18)
     handles = []
@@ -103,22 +119,26 @@ def render(data, output):
         ax.spines[["left", "bottom"]].set_color("#adb9c6")
         ax.tick_params(colors="#34495c")
         if len(groups) > 1:
-            for group in groups[1:]:
-                boundary = group[0]["batch"] / 2**.5
-                ax.axvline(boundary, color="#adb9c6", linewidth=.9)
+            for prior, group in zip(groups, groups[1:]):
+                if prior[-1]["execution_source"] != group[0]["execution_source"]:
+                    boundary = (prior[-1]["batch"] * group[0]["batch"])**.5
+                    ax.axvline(boundary, color="#adb9c6", linewidth=.9)
         for method, (label, color, marker, style) in METHODS.items():
             for i, group in enumerate(groups):
                 line, = ax.plot([r["batch"] for r in group], [r["values"][method][metric] for r in group],
                                 label=label, color=color, marker=marker, linestyle=style, markersize=5.2,
-                                linewidth=1.8, markerfacecolor=color if i == 0 else "white")
+                                linewidth=1.8,
+                                markerfacecolor=color if group[0]["execution_source"] == first_source else "white")
                 if ax is axes[0] and not i:
                     handles.append(line)
     axes[0].set_ylabel("Speedup vs. shared AR")
     axes[0].yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}×"))
     fig.legend(handles=handles, ncols=5, loc="lower center", bbox_to_anchor=(.52, .097),
                frameon=False, fontsize=9)
-    fig.text(.08, .045, "Lines connect only the same execution fingerprint. Open markers use a different fingerprint.",
-             color="#425469", fontsize=10)
+    note = ("Only selected verified tiers are shown. Lines connect adjacent tiers with the same fingerprint."
+            if missing else
+            "Lines connect only the same execution fingerprint. Open markers use a different fingerprint.")
+    fig.text(.08, .045, note, color="#425469", fontsize=10)
     fig.savefig(output.with_suffix(".png"), dpi=180)
     fig.savefig(output.with_suffix(".pdf"), metadata={"CreationDate": None, "ModDate": None})
     plt.close(fig)
@@ -126,18 +146,27 @@ def render(data, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=REPORTS / "native_ouro14_d1_batch_speedup")
+    parser.add_argument("--draft", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--batches", type=int, nargs="+", help="Explicitly choose verified tiers (default: full sweep)")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     config = read_json(CONFIG)
-    data = [load_batch(batch, config) for batch in config["batch_sizes"]]
-    with args.output.with_suffix(".csv").open("w", newline="") as stream:
+    tiers = config["batch_sizes"]
+    selected = tiers if args.batches is None else sorted(args.batches)
+    if len(selected) != len(set(selected)) or not set(selected) <= set(tiers):
+        parser.error("Choose unique batch sizes from the frozen matrix")
+    if selected != tiers and args.output is None:
+        parser.error("Use an explicit output path for a partial sweep")
+    output = args.output or REPORTS / f"native_ouro14_d{args.draft}_batch_speedup"
+    data = [load_batch(batch, config, draft=args.draft) for batch in selected]
+    with output.with_suffix(".csv").open("w", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(("batch", "method", "end_to_end_speedup", "decode_speedup", "execution_source", "summary_sha256"))
         for row in data:
             for method, value in row["values"].items():
                 writer.writerow((row["batch"], method, f'{value["batch"]:.8f}', f'{value["decode"]:.8f}',
                                  row["execution_source"], row["summary_sha256"]))
-    render(data, args.output)
+    render(data, output, draft=args.draft, batches=tiers)
 
 
 if __name__ == "__main__":
