@@ -79,3 +79,50 @@ hf=results/huginn_ar_probe/gsm8k_0_hf_b1.json
 复测 QKV 时，在共享环境中先独立执行 `--backend hf --stage-index 20`，确认 21 个输出仍与历史 HF 匹配。然后以相同 GPU 运行 `--backend sglang --batch 1 --deterministic --stage-index 20 --qkv-replay --compare-hf "$hf"`，使用另一输出路径。该开关不改变正式运行时。RMSNorm 和 QKV 原始诊断记录的 SHA-256 分别为 `6f4ec410b14d835c6d527d0cc0dbe153b6272adbf10307094f37c49e7069ac16`、`3e2a81b320451f86cd79bed358b5fb39e6ee6314729d1e1b547d6f6b3dbcb2d6`。
 
 GPU 5 的同输入复验显示，关闭 PyTorch BF16 低精度归约，或改用最高精度 FP32 矩阵乘再转回 BF16，都不能复现这一处 HF QKV。用零步长权重视图一次执行 strided batched GEMV，行向量与列向量两种布局均仅在 `B=1` 匹配，在 `B=4/8/32/64` 无匹配行。这两个候选均未接入运行时。原始诊断记录 SHA-256 分别为 `c19f0d663e5a5487d439fad81ce90b8c5ff880baee07a5ca721fd8bf010c9e7c`、`5b685fd99b86e38d7534ce3017cf764ab57b6b28f84d011076f9dcfe10a5d276`。
+
+### 完整 AR 预检与 attention 消融
+
+2026-11-30，GPU 5 上的历史 `B=4` 紧凑 KV 预检完整执行了 15 组、每请求 128 token，所有组均达到完整批；只有 6/15 组逐 token 匹配独立 HF。`gsm8k:0` 第 21 个输出仍为共享 AR `6500`、HF `9262`。预检产物在 `/gx/LoopSpec_bench_ar_preflight.vJiKO4AP/repo/results/ar-huginn-hist-b4.0Jq8drhO/result.json`，SHA-256 `5f65e01b4d46b55b3d622b32cd930a1ee608a02bc91ed60f0fce31e80459ac32`。
+
+同卡 `B=1` 历史 AR 预检也完整执行了 15 组，只通过 6/15。按原始样本 ID 和输入哈希对齐后，`B=1` 与 `B=4` 的 15/15 组完整输出哈希都相同，均匀组中的四个副本也互相一致；9 个失败组的首个分歧索引和 token 全同。两次运行的完整执行指纹不同，但 PackLoop attention 开关不作用于共享 AR。这是同题副本的对照，不能推广到异质 batch。`B=1` 原始报告在 `/gx/LoopSpec_bench_main_06dd2c6.M8txiQOK/repo/results/huginn_native_b1_ar.9EBXNk48/result.json`，SHA-256 `65fd9f78a17a9d2dffed43fb0e91ff45c42ef8431b967ed9f2c2c7b0c981820b`。
+
+下一轮消融固定原 GPU、紧凑 KV 池几何和输入，先复现 `gsm8k:4`（索引 18）、`gsm8k:0`（20）和 `math500:3`（39）的原始分歧，再比较 Triton、SDPA 和 eager attention。提交到队列前已用冻结 HF 参考核对三个反例；GPU 重放在 `/gx/LoopSpec_bench_main_06dd2c6.M8txiQOK/repo/results/huginn_attention_replay.CwQzysQe/` 等待，不计入正式覆盖。
+
+随后在同卡、同样 `B=4` 和 128-token 预算下，对四组旧题运行共享调度和物理 KV，分别使用原生 Triton attention 和按精确上下文长度组批的 checkpoint 风格 PyTorch SDPA。两边均启用 RMSNorm 乘权重前转回 BF16、原生 PyTorch 门控激活和 checkpoint RoPE 表。结果是每组四个副本相同的首次分歧位置（从 1 计数）：
+
+| 样本 | 原生 Triton | checkpoint 风格 SDPA |
+| --- | ---: | ---: |
+| `gsm8k:0` | 37 | 无 |
+| `gsm8k:1` | 无 | 无 |
+| `math500:0` | 42 | 85 |
+| `humaneval:0` | 无 | 无 |
+
+SDPA 对每组实际派发 16,896 次，每次都只用一个四请求桶。此消融缩小了差异，但未证明 Huginn KV、投影和 attention 端到端等价。它不进入正式计时。结果在 `/gx/LoopSpec_bench_main_dd151b5.lOcmgCi2/repo/results/huginn_sdpa_ablation.M9zvpdIO/result.json`，SHA-256 `0e30e1fe341ebf2b3a967c1a5df8e907a880c52c0e8f0ca0d9dba7eb1c8aea9d`。
+
+### GPU 7 独立重放
+
+2026-11-30，GPU 7 的 `B=1`、草稿深度 8、紧凑 KV 历史预检完成了 15 组，每请求 128 token，仍为 **6/15** 组逐 token 匹配独立 HF。按样本 ID 和输入哈希对齐，15/15 组的共享 AR 输出哈希及首次分歧均复现了 GPU 5 的 `B=1` 和同题 `B=4` 结果。分歧无需组批即可复现；这不代表独立异题面板通过。
+
+同卡、同一紧凑 KV 池，对三个反例做了 40-token 重放。表中数字为从 1 开始计数的首个不同输出，`无`仅表示 40 个输出均匹配：
+
+| 配置 | `gsm8k:4` | `gsm8k:0` | `math500:3` |
+| --- | ---: | ---: | ---: |
+| 原生 | 19 | 21 | 40 |
+| RMSNorm 转换 + MLP + RoPE | 无 | 37 | 无 |
+| 上一行再替换为 SDPA 或 eager attention | 无 | 无 | 40 |
+| 显式 checkpoint RMSNorm + MLP + RoPE + SDPA | 无 | 无 | 40 |
+
+目前没有候选通过这三个反例，不能进入正式计时。远端原始产物在 `/gx/LoopSpec_bench_main_1ede596.HyAXw8UW/repo/results/huginn_b1_gpu7.PgdFO1R2/`：`preflight.json` SHA-256 `a9bf875ab135ea81e343c32a2f33496d3ad7297acc3dd1f9bef2b7e02166eb04`，`replay.json` SHA-256 `64f1c68705e17d15bfb1f9fa01c1ce683c8fadc207aabe80067f293cc52eb501`。
+
+同卡重跑的独立 HF 与冻结参考的前 40 token 一致。保持同一紧凑 KV 池，比较 `math500:3` 的第 40 个输出，四个变体与 HF 的实际输入前缀一致，各捕获 1,518 个算子边界。原生路径最早在首个 prelude 块的 `norm1` 处分歧；三条使用 checkpoint 风格 RMSNorm 的路径最早在同一块的 QKV 投影处分歧。其中 Triton 变体的第 40 个 token 正确，两个 SDPA 变体仍为 `291`、HF 为 `305`。这是首个**观测到的**张量差异，尚不能把输出分歧归因于单个算子。原始产物在 `/gx/LoopSpec_bench_main_1ede596.HyAXw8UW/repo/results/huginn_math500_stage_gpu7.YUeVF72T/`，`hf.json` SHA-256 `9c70637ac07a1cf1e7decd2e8eca7cc4cd0d7a7cd6de365f4128a059657a14de`，`compare.json` SHA-256 `35008af93397c493efd293fca74cab5f24811bd46074b2796ae32fdd248624e2`。
+
+### `B=64` 容量诊断
+
+2026-11-30，A800 GPU 7，草稿深度 8。两个面板分别按正式 128-token 预算分配紧凑 KV 池，只选总输入最长的一组，每请求生成 6 token。共享 AR、LoopFill、LoopCache M3 和固定宽度 PackLoop 的 packed/split 两条路径均至少一次在同一轮 forward 中推进全部 64 请求。
+
+| 面板 | KV 配置 | PyTorch 峰值显存 | 6-token 对照 |
+| --- | --- | ---: | --- |
+| 历史同题副本 | 紧凑池 + 共享只读 prompt KV | 39.57 GiB | 五条路径均匹配共享 AR 和独立 HF |
+| 独立异题 | 紧凑池，不共享 prompt KV | 69.89 GiB | 固定 packed 有 4/64 请求与共享 AR 不同，其余路径匹配；该次未接入独立 HF 对照 |
+
+这是单组容量和短序列诊断，不覆盖全部算法，不通过正式 128-token 正确性门槛，也不计入正式测速。原始记录位于 `/gx/LoopSpec_bench_huginn_prompt_kv.QMmBtt2X/repo/results/` 下：`huginn_kv_gate.e6HKNKy8/artifacts/historical_b64.json`（SHA-256 `ef24a1017910c404a13f1907df23038b8c432f1dc11c9f017c1b6b6147bd8ba9`）和 `huginn_b64_int64.dLZ7GfMW/result.json`（SHA-256 `2b1d30318c90df32098eb04574135d2d067b491e0a60bcb14fa4d441ef3c4b30`）。
