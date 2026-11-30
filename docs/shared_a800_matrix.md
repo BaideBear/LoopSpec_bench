@@ -15,7 +15,7 @@ LoopCache M2/M3 和校准后的 PackLoop packed/split 已接入同一配对入�
 | 面板 | 同一模型每档位的样本 | 用途 |
 | --- | --- | --- |
 | 历史原样 | GSM8K、MATH-500、HumanEval 各 5 道历史题。同一题的 `B` 个副本具有独立请求状态；共 15 组。 | 回归历史 A800 结果；明确标注为同题副本，不以此评估自然请求多样性。 |
-| 独立扩样 | 同三套数据各按历史版本与顺序取前 128 条；旧题沿用逐模型 canonical token IDs。同一组的 `B` 条输入不同，不跨数据集分组；每个档位完整覆盖 384 条，`B=64` 时每个数据集两个不相交组。 | 真正的固定 batch 横比；不替代独立的连续到达/closed-loop 测试。A800 已固定扩样输入，独立 HF AR 的输出待生成。 |
+| 独立扩样 | 同三套数据各按历史版本与顺序取前 128 条；旧题沿用逐模型 canonical token IDs。同一组的 `B` 条输入不同，不跨数据集分组；每个档位完整覆盖 384 条，`B=64` 时每个数据集两个不相交组。 | 真正的固定 batch 横比；不替代独立的连续到达/closed-loop 测试。三模型的独立 HF AR 参考已齐备；正式计时仍要求共享 AR 与所有方法通过验收。 |
 
 模型是 Ouro-1.4B/2.6B（4 循环，FP16，草稿深度 1、2）和 Huginn-3.5B（32 循环，BF16，同套位置初始化库和 deterministic 内核，草稿深度 8、16）。在固定 128 输出、greedy、五次测量重复下比较 WaveFront、LoopSpec 单/双提议、CopyLoop、LoopCache 1/2/3、LoopFill 和 PackLoop。各算法专用参数应在独立开发集固定；例如 LoopFill 的浅深度是 Ouro `(1,2)`、Huginn `(4,8)`，不受矩阵的单草稿深度字段影响。固定配置出现在两个深度面板时，不作两种独立调参结果。历史面板和固定批扩样面板的 LoopFill 均从 local-only 历史配置开始；在线历史另测。
 
@@ -54,6 +54,8 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=fa
 任务使用历史精度、全循环、种子和上下文，读取冻结 token IDs，并核验 cohort 及 checkpoint 清单。不将 HF 参考的耗时用于倍率。正确性和计时均使用 `bench.recurrent.benchmark`，传 `--a800-assets "$assets" --executor sglang_model_runner --loopfill-index indexed` 和模型、batch、草稿深度、模型根目录、新输出文件；Huginn 加 `--deterministic`。`--workload historical` 不另传参考；`--workload independent` 必须传完整扩样 `--reference`（带 job 清单），逐条核对参考的输入 IDs。
 
 2026-11-30 已独立核验三套 HF 参考：每个模型 384/384 条均覆盖冻结输入，且与历史面板重叠的 15 条输出逐 token 一致。三套 JSONL 的 SHA-256 分别为 Ouro-1.4B `862b7015725e22592944c02b73f5b8ee34408a0a6ea2bd6145fd525e4f770af7`、Ouro-2.6B `59b6c6803f2e6cbb69b79cde3f0d408af63a13417b76e3ba09ab7780f49cb639`、Huginn-3.5B `7b9e1c4863d0417837198de121cd6df71810640f9c99b4491b259f6fc9c20921`。
+
+独立档位的启动器在占卡前校验参考及 job 清单、冻结输入覆盖和历史重叠题的输出。`--dry-run` 也运行这些检查；通过只表示参考可以用于该档，不表示 SGLang AR 已逐 token 对齐。
 
 如 SGLang 默认显存规划给出的 KV 池不足，可在独占 GPU 验证工作区余量后设 `--sglang-memory-fraction`，并在该档的正确性和计时使用同一值。该选项只改变 SGLang 的静态显存预算，不改变 batch、KV 精度或分配不足时的失败条件。
 

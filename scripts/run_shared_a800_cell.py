@@ -17,7 +17,10 @@ from bench.common import MODELS, ROOT, UPSTREAM, decode_json_bytes, git_revision
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
 from bench.recurrent.a800_summary import load_cell
 from bench.recurrent.benchmark import arena_geometry, correctness_methods, method_prefills
-from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, historical_records, sha256_file
+from bench.recurrent.matrix import (
+    CONFIG, EXPANDED_REFERENCE_PROTOCOL, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, historical_records,
+    independent_batches, load_reference, sha256_file, verify_expanded_inputs, verify_reference_job,
+)
 from scripts.audit_shared_a800 import A800, PREFLIGHT, _execution_source, _profile, _verified_checks
 
 
@@ -31,6 +34,39 @@ SUMMARY = "bench.recurrent.a800_summary"
 
 def stage_output(directory, stage):
     return directory / ("timing.json.gz" if stage == "timing" else f"{stage}.json")
+
+
+def verify_independent_reference(args, config):
+    """Reject incomplete or incompatible HF references before acquiring a GPU."""
+    model, path = args.model, args.reference
+    sources = (path, path.with_suffix(".job.json"))
+    hashes = {str(p): sha256_file(p) for p in sources}
+    manifest = read_json(args.assets / "models" / MODELS[model] / "benchmark_manifest.json")
+    if not manifest["weights_verified"]:
+        raise ValueError(f"Unverified model weights: {model}")
+    checkpoint = manifest["manifest_sha256"]
+    historical, (context, seed) = historical_records(config, args.assets, model, checkpoint)
+    job = verify_reference_job(path, model, config["models"][model]["dtype"], config["tokens"],
+                               job_sha=hashes[str(sources[1])])
+    if (job.get("reference_protocol"), job["max_context_tokens"], job["seed"], job.get("datasets"),
+            job.get("samples_per_dataset"), job.get("expected_samples_sha256"),
+            job.get("expected_model_manifest_sha256")) != (
+        EXPANDED_REFERENCE_PROTOCOL, context, seed, config["datasets"], config["independent_samples_per_dataset"],
+        config["independent_cohort_sha256"], checkpoint,
+    ):
+        raise ValueError("Expanded HF reference job differs from the frozen A800 cohort or checkpoint")
+    records = load_reference(path, model, checkpoint, config["tokens"], job_id=job["id"],
+                             initial_state=HUGINN_INITIAL_STATE if model == "huginn-3.5b" else None)
+    verify_expanded_inputs(config, job, records, model)
+    independent_batches(records, historical, config["datasets"], config["independent_samples_per_dataset"], args.batch)
+    for sample, (_, expected) in historical.items():
+        actual = records[sample][1]
+        if actual != expected:
+            index = next(i for i, (a, b) in enumerate(zip(actual, expected, strict=True)) if a != b)
+            raise ValueError(f"Expanded HF output differs from historical HF for {sample} at token index {index}")
+    if hashes != {str(p): sha256_file(p) for p in sources}:
+        raise ValueError("Expanded HF reference changed during verification")
+    return hashes
 
 
 def verify_execution_anchor(report, source, *, model, profile, matrix_sha):
@@ -325,6 +361,7 @@ def main():
             setattr(args, field, value.resolve())
     try:
         steps = build_steps(args, config)
+        reference_inputs = verify_independent_reference(args, config) if args.reference else {}
         source = {}
         if args.execution_anchor or args.ar_preflight_proof or not args.dry_run:
             source = {p.name: sha256_file(p) for p in (ROOT / "bench/recurrent").glob("*.py")}
@@ -362,6 +399,9 @@ def main():
                   if value]
         if args.reference:
             inputs.append(args.reference.with_suffix(".job.json"))
+        input_hashes = {str(p): sha256_file(p) for p in inputs}
+        if any(input_hashes[path] != value for path, value in reference_inputs.items()):
+            raise ValueError("Expanded HF reference changed after verification")
         with lease_directory(args.directory) as output_fd, lease_idle_gpu(args.gpu) as (uuid, gpu_fd):
             if args.ar_preflight_proof and uuid != gpu_uuid:
                 raise ValueError("GPU identity changed after AR preflight verification")
@@ -369,7 +409,7 @@ def main():
                 gpu_uuid=uuid, steps=[[name, module, options] for name, module, options in steps],
                 driver_sha256=sha256_file(Path(__file__)), matrix_sha256=sha256_file(CONFIG),
                 git_commit=git_revision(ROOT), code_sha256=source, upstream=upstream,
-                inputs={str(p): sha256_file(p) for p in inputs} | preflight_inputs,
+                inputs=input_hashes | preflight_inputs,
             )
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=uuid, HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false",
                        OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")

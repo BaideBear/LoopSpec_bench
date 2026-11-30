@@ -1,5 +1,6 @@
 from pathlib import Path
 from copy import deepcopy
+import json
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -7,14 +8,15 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from bench.common import ROOT, digest, read_json, write_json
+from bench.common import ROOT, digest, job_digest, read_json, write_json
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
 from bench.recurrent.benchmark import correctness_methods
-from bench.recurrent.matrix import CONFIG, sha256_file
+from bench.recurrent.matrix import CONFIG, EXPANDED_REFERENCE_PROTOCOL, sha256_file
+from scripts import run_shared_a800_cell as driver
 from scripts.audit_shared_a800 import A800, PREFLIGHT
 from scripts.run_shared_a800_cell import (
     BENCHMARK, CALIBRATE, SUMMARY, WIDTH, build_steps, lease_directory, run_steps,
-    verify_ar_preflight, verify_execution_anchor, verify_preflight_upstream,
+    verify_ar_preflight, verify_execution_anchor, verify_independent_reference, verify_preflight_upstream,
 )
 
 
@@ -87,6 +89,69 @@ class A800CellPipelineTests(TestCase):
         self.assertEqual([name for name, _, _ in reused], ["preflight", "correctness", "timing", "summary"])
         self.assertIn("/archive/cal.json", reused[1][2])
         self.assertIn("/archive/width.json", reused[1][2])
+
+    def test_independent_reference_checks_frozen_inputs_and_historical_output(self):
+        model = "ouro-1.4b"
+        with TemporaryDirectory(dir=ROOT) as temp:
+            root = Path(temp)
+            reference = root / "independent.jsonl"
+            samples = root / "samples.json"
+            write_json(root / "models/Ouro-1.4B/benchmark_manifest.json",
+                       dict(weights_verified=True, manifest_sha256="ckpt"))
+            historical = {"gsm8k:0": ((7, 8), (10, 11))}
+            prompts = ((7, 8), (9,))
+            write_json(samples, {"records": [
+                dict(id=f"gsm8k:{i}", input_ids_by_model={model: p}, input_sha256_by_model={model: digest(p)})
+                for i, p in enumerate(prompts)
+            ]})
+            config = dict(models={model: {"dtype": "float16"}}, tokens=2, datasets=["gsm8k"],
+                          independent_samples_per_dataset=2, independent_cohort_sha256=sha256_file(samples))
+            job_path = reference.with_suffix(".job.json")
+            job = dict(id="expanded", reference_protocol=EXPANDED_REFERENCE_PROTOCOL, model=model,
+                       method="reference", mode="greedy", dtype="float16", max_new_tokens=2, batch_size=1,
+                       fixed_tokens=True, total_depth=4, max_context_tokens=32, seed=72, samples=str(samples),
+                       datasets=["gsm8k"], samples_per_dataset=2, canonical_input_ids=True,
+                       expected_samples_sha256=config["independent_cohort_sha256"],
+                       expected_model_manifest_sha256="ckpt")
+            write_json(job_path, dict(job, config_hash=job_digest(job)))
+            entries = [dict(model=model, model_manifest_sha256="ckpt", method="reference", mode="greedy",
+                            reference_only=True, batch_size=1, job_id="expanded", sample_id=f"gsm8k:{i}",
+                            input_ids=p, input_sha256=digest(p), token_ids=[[10, 11]]) for i, p in enumerate(prompts)]
+
+            def store(rows):
+                reference.write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+            args = self.args(root / "unused", assets=root, batch=2, workload="independent", reference=reference)
+            with patch.object(driver, "historical_records", return_value=(historical, (32, 72))):
+                store(entries)
+                self.assertEqual(verify_independent_reference(args, config),
+                                 {str(p): sha256_file(p) for p in (reference, job_path)})
+                store([dict(entries[0], token_ids=[[10, 12]]), entries[1]])
+                with self.assertRaisesRegex(ValueError, "historical HF for gsm8k:0 at token index 1"):
+                    verify_independent_reference(args, config)
+                store(entries[:1])
+                with self.assertRaisesRegex(ValueError, "exactly the frozen cohort"):
+                    verify_independent_reference(args, config)
+                store(entries)
+                other_job = dict(job, seed=73)
+                write_json(job_path, dict(other_job, config_hash=job_digest(other_job)))
+                with self.assertRaisesRegex(ValueError, "frozen A800 cohort or checkpoint"):
+                    verify_independent_reference(args, config)
+
+    def test_reference_failure_precedes_directory_and_gpu_leases(self):
+        options = ["run", "--assets", str(ROOT), "--model", "ouro-1.4b", "--workload", "independent",
+                   "--batch", "4", "--draft", "1", "--gpu", "4", "--profile", "native-packloop",
+                   "--reference", str(ROOT / "test-unused.jsonl"), "--directory", str(ROOT / "test-unused-run")]
+        with (patch.object(sys, "argv", options),
+              patch.object(driver, "verify_independent_reference", side_effect=ValueError("bad reference")) as verify,
+              patch.object(driver, "lease_directory") as directory,
+              patch.object(driver, "lease_idle_gpu") as gpu,
+              self.assertRaises(SystemExit) as error):
+            driver.main()
+        self.assertEqual(error.exception.code, 2)
+        verify.assert_called_once()
+        directory.assert_not_called()
+        gpu.assert_not_called()
 
     def test_imported_ar_only_removes_the_redundant_preflight(self):
         out = ROOT / "results" / "proof-example"
