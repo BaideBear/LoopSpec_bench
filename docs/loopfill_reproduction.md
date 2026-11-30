@@ -79,6 +79,33 @@ python scripts/freeze_specbench_inputs.py \
 
 `SpecBenchTurns` 校验原始题集顺序、首轮文本摘要和 checkpoint 模板，再用每一臂实际生成的第一轮回答构造后续请求。`Runtime.run(..., continuous=True, on_followup=...)` 在第一轮关闭 KV 后释放后续轮；新请求优先使用空位，其 prefill 仍受同一分块预算限制。第二轮采用独立请求 ID 与位置采样流。这个实现会重新预填对话上下文，不复用第一轮 KV；输入超出上下文时显式失败，不截断。它是共享运行时的工程协议，尚未跑完 GPU 端的 560 轮对话与吞吐验证。
 
+连续回放入口以同一进程和物理 GPU 交替运行 AR 与 LoopFill。计时包括分块预填、解码、后缀检索以及生成后续轮所需的模板编码。
+
+```bash
+CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
+python scripts/run_specbench_shared.py \
+  --source "$specbench_question_jsonl" --cohort "$specbench_cohort" \
+  --cohort-sha256 "$specbench_cohort_sha256" --model-root "$assets/models" \
+  --model ouro-1.4b --batch 2 --temperature 1 --repeats 3 \
+  --output results/specbench_shared/ouro14_b2.json
+```
+
+只有全部重复都覆盖 480 个对话和 560 轮、两个方法都实际达到指定并发、每轮输入和输出逐 token 一致，才生成对共享 AR 的吞吐比。`--limit` 小样本、部分运行或任意分歧都不给倍率。
+
+复验 Table 3 / Table 7 的负载时，两个入口都加 `--profile loopfill-paper-throughput`。此配置固定 BF16、温度 1、单轮最多 1,024 个输出 token，分块预填仍为 128 个 token。默认上下文 4,096 是本实现的容量设置，不是论文参数；任何超长后续轮会报错而非截断。完整配对必须传同配置的独立 HF 参考与文件摘要，且两臂逐轮一致才给吞吐比。记录标为 `shared_sglang`；不填入固定 A800 矩阵，也不能把 A800 的比值当作原论文 L20X 结果。默认 `engineering` 配置仍用于短冒烟。
+
+独立校验先用 `scripts/run_specbench_hf.py` 生成参照。两条命令的题集、模型、精度、温度、seed、长度、上下文和 `--limit` 须相同；下面的 `$common` 指这些共同参数。独立模型环境和 tokenizer 环境可以分开，但聊天模板、答案解码和 EOS 始终用与冻结输入一致的 tokenizer。A800 的 Ouro checkpoint 用 `wfd` 环境加载模型，`loopspec` 环境提供冻结 tokenizer；后者的子进程不使用 GPU。
+
+```bash
+"$assets/.venvs/wfd/bin/python" scripts/run_specbench_hf.py "${common[@]}" \
+  --tokenizer-python "$assets/.venvs/loopspec/bin/python" --output "$hf_reference"
+"$assets/.venvs/loopspec/bin/python" scripts/run_specbench_shared.py "${common[@]}" --batch 2 \
+  --hf-reference "$hf_reference" --hf-reference-sha256 "$hf_reference_sha256" \
+  --output "$paired_result"
+```
+
+参照用同一 checkpoint 的 HF eager 全深度 AR 逐请求生成，按相同的 `(seed, 请求 ID, 输出位置)` 取均匀值，并独立计算逆 CDF。传入参照后，两臂每个重复都要与 HF 对齐；报告区分同输入下的首个 token 分歧和第一轮答案变化导致的第二轮输入分歧。HF 不进入计时或倍率分母。未传参照时只报告共享 AR 的一致性。该诊断检验的是给定随机数下的逐位置一致性，不等同于论文采样分布的统计检验。
+
 ## 采样与来源诊断入口
 
 [目标采样](../bench/recurrent/sampling.py) 已用于 Ouro、SGLang Ouro 和 SGLang Huginn 的 prefill 与全深度读出。共享 AR 和 LoopFill 以 `sha256-position-u24-inverse-cdf-fp32-v1` 复用 `(seed, 稳定请求 ID, 输出位置)` 的均匀值。prefill 使用位置 `0`；decode 读出预测位置是 `lane.position + 1 - len(prompt)`。每个候选分支使用自己的全词表 CDF；浅层概率不消耗随机数。CPU 对照覆盖 CDF 边界、越过浅层 top-k 的真实输出、EOS 前的连续提交、拒绝与批次重排；小型 Ouro 张量模型另与不共享 KV 与采样实现的密集 AR 比较。

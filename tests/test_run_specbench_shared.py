@@ -1,0 +1,158 @@
+from copy import deepcopy
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import patch
+
+from bench.common import digest
+from bench.recurrent.runtime import Readout, Request, Runtime
+from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
+from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_reference, resolve_input_profile, sample_one, verify_reference
+from scripts.run_specbench_shared import finalize, run_pair
+from test_recurrent_runtime import OracleExecutor
+
+
+class ChunkOracle(OracleExecutor):
+    def __init__(self):
+        super().__init__(self.predict_token)
+
+    @staticmethod
+    def predict_token(prefix, kind):
+        token = (sum(prefix) + len(prefix)) % 256
+        return Readout(token, ((token, 0.9),) if kind == "draft" else ())
+
+    def prefill_chunks(self, chunks):
+        return self.prefill(tuple(c.prefill for c in chunks if c.final))
+
+
+class Turns:
+    next_turn = {"specbench:1/0": (None, "specbench:1/1", None)}
+
+    def followup(self, request, result):
+        if request.request_id in self.next_turn:
+            return Request("specbench:1/1", (*request.prompt, *result.tokens, 40), 5)
+
+
+class SpecBenchPairTests(TestCase):
+    def test_common_runtime_records_all_turns_and_actual_batching(self):
+        runtime = Runtime(ChunkOracle(), 2, 8)
+        turns = Turns()
+        requests = [Request("specbench:1/0", (2, 3), 5), Request("specbench:2/0", (20, 11), 8)]
+        pair = run_pair(runtime, turns, requests, 1, depth=4, loopfill=dict(nodes=3, indexed=True),
+                        history_mode="online", synchronize=lambda: None)
+        self.assertEqual(pair["order"], ("loopfill", "ar"))
+        self.assertTrue(pair["shared_ar_match"] and pair["full_concurrency_observed"])
+        self.assertFalse(pair["complete_corpus"])
+        self.assertEqual(set(pair["arms"]["ar"]["turns"]), {"specbench:1/0", "specbench:1/1", "specbench:2/0"})
+        self.assertEqual(pair["arms"]["loopfill"]["final_history"]["sequences"], 3)
+        self.assertIsNone(finalize({"setup": {"repeats": 1}, "pairs": [pair]})["pairs"][0]["shared_ar_throughput_ratio"])
+
+    def test_changed_answer_records_divergent_followup_prompt(self):
+        def measured(runtime, turns, requests, arm, **kwargs):
+            first = "specbench:1/0"
+            second = "specbench:1/1"
+            packets = {first: dict(prompt_sha256="same", stop="length"),
+                       second: dict(prompt_sha256=f"{arm}-specific", stop="length")}
+            return (dict(turns=packets, max_forward_requests=2, mixed_forwards=1, max_prefill_tokens=128),
+                    {first: (1,) if arm == "ar" else (2,), second: (5,)})
+
+        requests = [Request("specbench:1/0", (3,), 5), Request("specbench:2/0", (20,), 8)]
+        with patch("scripts.run_specbench_shared.measure_arm", side_effect=measured):
+            pair = run_pair(Runtime(ChunkOracle(), 2, 8), Turns(), requests, 0, depth=4, loopfill={},
+                            history_mode="local-only", synchronize=lambda: None)
+        self.assertEqual(pair["differences"]["specbench:1/0"]["first_token_difference"],
+                         {"index": 0, "actual": 2, "expected": 1})
+        self.assertTrue(pair["differences"]["specbench:1/1"]["input_differs"])
+        self.assertIsNone(pair["shared_ar_throughput_ratio"])
+
+    def test_ratio_requires_all_repeats_and_real_full_corpus_batches(self):
+        pair = dict(arms={"ar": {"seconds": 4}, "loopfill": {"seconds": 2}}, shared_ar_match=True,
+                    complete_corpus=True, full_concurrency_observed=True, shared_ar_throughput_ratio=None)
+        report = dict(setup={"repeats": 2}, pairs=[pair, deepcopy(pair)])
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            finalize(dict(report, pairs=[pair]))
+        self.assertEqual(finalize(deepcopy(report))["pairs"][0]["shared_ar_throughput_ratio"], 2)
+        for key in ("shared_ar_match", "complete_corpus", "full_concurrency_observed"):
+            altered = deepcopy(report)
+            altered["pairs"][1][key] = False
+            self.assertTrue(all(p["shared_ar_throughput_ratio"] is None for p in finalize(altered)["pairs"]))
+
+        report["independent_reference_sha256"] = "external-reference"
+        report["pairs"][0]["independent_hf_match"] = True
+        report["pairs"][1]["independent_hf_match"] = False
+        result = finalize(report)
+        self.assertEqual(result["status"], "mismatch")
+        self.assertFalse(result["independent_reference_verified"])
+        self.assertTrue(all(p["shared_ar_throughput_ratio"] is None for p in result["pairs"]))
+
+    def test_paper_workload_enforces_generation_settings_and_independent_gate(self):
+        def args(**change):
+            return SimpleNamespace(**(dict(profile=PAPER_THROUGHPUT, context=None,
+                                           max_new_tokens=None, temperature=1, dtype="bfloat16") | change))
+
+        paper = args()
+        resolve_input_profile(paper)
+        self.assertEqual((paper.context, paper.max_new_tokens), (4096, 1024))
+        engineering = args(profile="engineering")
+        resolve_input_profile(engineering)
+        self.assertEqual((engineering.context, engineering.max_new_tokens), (2048, 128))
+        for field, value in (("context", 2048), ("max_new_tokens", 128), ("temperature", 0), ("dtype", "float16")):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "paper throughput"):
+                resolve_input_profile(args(**{field: value}))
+        setup = dict(vars(paper), conversations=480, batch=16, prefill_chunk_tokens=128, repeats=1)
+        pair = dict(arms={"ar": {"seconds": 4}, "loopfill": {"seconds": 2}}, shared_ar_match=True,
+                    complete_corpus=True, full_concurrency_observed=True, independent_hf_match=True)
+        report = dict(setup=setup, pairs=[pair])
+        self.assertIsNone(finalize(deepcopy(report))["pairs"][0]["shared_ar_throughput_ratio"])
+        report["independent_reference_sha256"] = "reference"
+        self.assertEqual(finalize(deepcopy(report))["pairs"][0]["shared_ar_throughput_ratio"], 2)
+        report["setup"]["max_new_tokens"] = 128
+        self.assertIsNone(finalize(deepcopy(report))["pairs"][0]["shared_ar_throughput_ratio"])
+
+    def test_independent_mismatch_is_separate_from_shared_ar_match(self):
+        runtime = Runtime(ChunkOracle(), 2, 8)
+        turns = Turns()
+        first = Request("specbench:1/0", (2, 3), 5)
+        second = Request("specbench:2/0", (20, 11), 8)
+        common = dict(depth=4, loopfill=dict(nodes=3, indexed=True), history_mode="online",
+                      synchronize=lambda: None)
+        runs = run_pair(runtime, turns, [first, second], 0, **common)["arms"]["ar"]["turns"]
+        hf = {rid: dict(row, token_ids=(99,) * row["output_tokens"]) for rid, row in runs.items()}
+        hf["specbench:1/1"]["prompt_sha256"] = "different-prompt"
+        pair = run_pair(runtime, turns, [first, second], 1, hf_turns=hf, **common)
+        self.assertTrue(pair["shared_ar_match"])
+        self.assertFalse(pair["independent_hf_match"])
+        for arm in ("ar", "loopfill"):
+            self.assertEqual(pair["hf_differences"][arm]["specbench:1/0"]["first_token_difference"]["index"], 0)
+            followup = pair["hf_differences"][arm]["specbench:1/1"]
+            self.assertTrue(followup["input_differs"])
+            self.assertIsNone(followup["first_token_difference"])
+
+    def test_reference_validates_followups_and_eos(self):
+        class Reference:
+            def generate(self, prompt, *, budget, choose_token, eos_ids):
+                return {"token_ids": [[7] if 7 in eos_ids else [6] * budget]}
+
+        requests = [Request("specbench:1/0", (2, 3), 5, frozenset({7}),
+                            sampling=PositionSampling(1, 123, "specbench:1/0"))]
+        turns = Turns()
+        rows = collect_reference(Reference(), turns, requests)
+        self.assertEqual(rows["specbench:1/0"]["stop"], "eos")
+        self.assertEqual(rows["specbench:1/1"]["prompt_sha256"], digest((2, 3, 7, 40)))
+        self.assertEqual(rows["specbench:1/1"]["stop"], "length")
+        setup = {"conversations": 1}
+        report = dict(schema_version=1, kind=KIND, status="ok", setup=setup, turns=rows,
+                      turns_sha256=digest(rows), execution={"batch": 1, "attention": "hf_checkpoint_eager"})
+        self.assertEqual(verify_reference(report, setup, turns, requests), rows)
+        rows["specbench:1/1"]["prompt_sha256"] = rows["specbench:1/0"]["prompt_sha256"]
+        report["turns_sha256"] = digest(rows)
+        with self.assertRaisesRegex(ValueError, "turn evidence differs"):
+            verify_reference(report, setup, turns, requests)
+
+    def test_hf_inverse_cdf_replays_shared_draws_with_same_logits(self):
+        import torch
+
+        draws = [SampleDraw(1, 0), SampleDraw(1, 0.25), SampleDraw(1, 0.5), SampleDraw(1, 1 - 2**-24)]
+        for dtype in (torch.float16, torch.bfloat16):
+            logits = torch.tensor([[float("-inf"), 0, float("-inf"), 0, 0, 0]], dtype=dtype)
+            for draw in draws:
+                self.assertEqual(int(sample_one(logits, draw)), int(select_tokens(logits, [draw])))

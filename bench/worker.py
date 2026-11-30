@@ -198,15 +198,23 @@ class ReferenceRuntime:
         else:
             self.model.model.total_ut_steps = 4
 
-    def generate(self, ids, baseline=False, budget=None, *, on_logits=None):
+    def generate(self, ids, baseline=False, budget=None, *, on_logits=None, choose_token=None, eos_ids=()):
         import torch
         from transformers import DynamicCache
         inputs = torch.tensor([ids], device="cuda")
+        tokens = []
+
+        def next_token(logits):
+            if on_logits is not None:
+                on_logits(logits)
+            token = logits.argmax(-1) if choose_token is None else choose_token(logits, len(tokens))
+            tokens.append(int(token))
+            return token.reshape(1, 1)
+
         if self.job["model"] == "huginn-3.5b":
             import sys
             module = sys.modules[type(self.model).__module__]
             cache = module.HuginnDynamicCache()
-            tokens = []
             position = 0
             for _ in range(budget or self.job["max_new_tokens"]):
                 length = inputs.shape[1]
@@ -214,25 +222,20 @@ class ReferenceRuntime:
                     num_steps=self.job["total_depth"],
                     cache_position=torch.arange(position, position + length, device="cuda"),
                     input_states=self.initial_bank[:, position:position + length].clone())
-                token = result.logits[:, -1].argmax(-1)
-                if on_logits is not None:
-                    on_logits(result.logits[:, -1])
-                tokens.append(int(token))
-                inputs = token.reshape(1, 1)
+                inputs = next_token(result.logits[:, -1])
+                if tokens[-1] in eos_ids:
+                    break
                 position += length
                 cache = result.past_key_values
             return {"token_ids": [tokens], "decode_seconds": None, "reference_only": True,
                     "initial_state": "position_bank_fp32_truncated_then_cast"}
         cache = DynamicCache()
-        tokens = []
-        for position in range(budget or self.job["max_new_tokens"]):
+        for _ in range(budget or self.job["max_new_tokens"]):
             result = self.model(input_ids=inputs, past_key_values=cache, use_cache=True,
                                 exit_at_step=3, logits_to_keep=1)
-            token = result.logits[:, -1].argmax(-1)
-            if on_logits is not None:
-                on_logits(result.logits[:, -1])
-            tokens.append(int(token))
-            inputs = token.reshape(1, 1)
+            inputs = next_token(result.logits[:, -1])
+            if tokens[-1] in eos_ids:
+                break
             cache = result.past_key_values
         return {"token_ids": [tokens], "decode_seconds": None, "reference_only": True}
 
