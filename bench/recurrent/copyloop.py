@@ -52,6 +52,7 @@ class CopyLoop:
         self.groups: list[_Chain] = []
         self._next_row = self._next_group = 0
         self.truncations = self.overflow_events = 0
+        self.serialized_frontiers = 0
 
     def _append(self, token):
         self.output.append(token)
@@ -97,7 +98,18 @@ class CopyLoop:
                          for index, row in enumerate(group.rows))
         return tuple(lanes)
 
+    def split_frontier(self, lanes):
+        if len(lanes) <= self.width_cap or len(self.groups) == 1:
+            return ()
+        parts, start = [], 0
+        for chain in self.groups:
+            end = start + len(chain.rows)
+            parts.append(lanes[start:end])
+            start = end
+        return tuple(parts)
+
     def step(self, lanes, readouts):
+        self.serialized_frontiers += len(lanes) > self.width_cap
         old = {lane.key for lane in lanes}
         following, children, verified = [], [], []
         terminal = None

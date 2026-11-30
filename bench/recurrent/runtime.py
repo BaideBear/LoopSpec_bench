@@ -148,6 +148,7 @@ class RunResult:
 class _Active:
     policy: Policy
     first_at: float
+    split: Callable[[tuple[Lane, ...]], tuple[tuple[Lane, ...], ...]] | None = None
     steps: int = 0
     rows: int = 0
 
@@ -277,7 +278,7 @@ class Runtime:
                     for p in ready:
                         p.start(readouts[p.request.request_id].token)
                         if p.stop is None:
-                            active.append(_Active(p, first_at))
+                            active.append(_Active(p, first_at, getattr(p, "split_frontier", None)))
                         else:
                             finish(p.request, p.stop, p.output, first_at=first_at)
 
@@ -288,19 +289,29 @@ class Runtime:
 
                 selected: list[tuple[_Active, tuple[Lane, ...]]] = []
                 lanes: list[Lane] = []
+                partitions = {}
                 if batch_policy is None:
-                    # A frontier is atomic. Unselected requests stay at the front
-                    # of the queue so small frontiers cannot starve a larger one.
+                    # Admission and commit are atomic even when a policy has
+                    # to forward its causal groups in separate phases.
+                    forward_width = 0
                     while active:
                         state = active[0]
                         group = state.policy.plan()
-                        if not group or len(group) > self.max_rows:
+                        parts = state.split(group) if state.split is not None else ()
+                        if parts and (len(parts) < 2 or not all(parts)
+                                      or tuple(lane for part in parts for lane in part) != group):
+                            raise ValueError("frontier split must preserve ordered, nonempty parts")
+                        width = max(map(len, parts)) if parts else len(group)
+                        if not width or width > self.max_rows:
                             raise ValueError("request frontier is empty or exceeds the lane limit")
-                        if len(lanes) + len(group) > self.max_rows:
+                        if forward_width + width > self.max_rows:
                             break
                         active.popleft()
+                        if parts:
+                            partitions[len(selected)] = parts
                         selected.append((state, group))
                         lanes.extend(group)
+                        forward_width += width
                 else:
                     pass_started = self.clock()
                     policies = tuple(state.policy for state in active)
@@ -329,31 +340,45 @@ class Runtime:
                 if any(stride < 1 or any(lane.iterations != stride for lane in group)
                        for stride, (_, group) in zip(strides, selected)):
                     raise ValueError("request frontier must have one positive cycle stride")
+                phases = [(lanes, strides)]
+                if partitions:
+                    # Complete every iteration of an earlier chain before
+                    # admitting its descendants. Requests have disjoint KV.
+                    phases = []
+                    for index in range(max(map(len, partitions.values()))):
+                        phase_lanes, phase_strides = [], []
+                        for slot, ((_, group), stride) in enumerate(zip(selected, strides)):
+                            parts = partitions.get(slot, (group,))
+                            if index < len(parts):
+                                phase_lanes.extend(parts[index])
+                                phase_strides.append(stride)
+                        phases.append((phase_lanes, phase_strides))
                 readouts = {}
-                offsets = max(strides)
-                for offset in range(offsets):
-                    if offsets == 1:
-                        batch = tuple(lanes)
-                    else:
-                        batch = tuple(
-                            replace(lane, loop=lane.loop + offset, iterations=1,
-                                    readout=lane.readout if offset + 1 == lane.iterations else None,
-                                    sample=lane.sample if offset + 1 == lane.iterations else None)
-                            for lane in lanes if offset < lane.iterations
-                        )
-                    result = self.executor.advance(batch)
-                    if result.keys() != {lane.key for lane in batch if lane.readout is not None}:
-                        raise ValueError("executor returned the wrong decode results")
-                    readouts.update(result)
-                    forwards += 1
-                    forward_requests = sum(offset < stride for stride in strides)
-                    mixed += forward_requests > 1
-                    max_forward_requests = max(max_forward_requests, forward_requests)
-                    max_width = max(max_width, len(batch))
+                for phase_lanes, phase_strides in phases:
+                    offsets = max(phase_strides)
+                    for offset in range(offsets):
+                        if offsets == 1:
+                            batch = tuple(phase_lanes)
+                        else:
+                            batch = tuple(
+                                replace(lane, loop=lane.loop + offset, iterations=1,
+                                        readout=lane.readout if offset + 1 == lane.iterations else None,
+                                        sample=lane.sample if offset + 1 == lane.iterations else None)
+                                for lane in phase_lanes if offset < lane.iterations
+                            )
+                        result = self.executor.advance(batch)
+                        if result.keys() != {lane.key for lane in batch if lane.readout is not None}:
+                            raise ValueError("executor returned the wrong decode results")
+                        readouts.update(result)
+                        forwards += 1
+                        forward_requests = sum(offset < stride for stride in phase_strides)
+                        mixed += forward_requests > 1
+                        max_forward_requests = max(max_forward_requests, forward_requests)
+                        max_width = max(max_width, len(batch))
                 verified = []
                 discarded = []
                 completed = []
-                for stride, (state, group) in zip(strides, selected):
+                for slot, (stride, (state, group)) in enumerate(zip(strides, selected)):
                     p = state.policy
                     local = {lane.key: readouts[lane.key] for lane in group if lane.readout is not None}
                     delta = p.step(group, local)
@@ -361,7 +386,7 @@ class Runtime:
                         raise ValueError("request retention contains a foreign node")
                     verified.extend(delta.verified)
                     discarded.extend(delta.discarded)
-                    state.steps += stride
+                    state.steps += stride * (len(partitions[slot]) if slot in partitions else 1)
                     state.rows += len(group) * stride
                     if p.stop is None:
                         active.append(state)
