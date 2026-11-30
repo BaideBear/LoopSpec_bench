@@ -183,8 +183,22 @@ def ar_verdict(packet, tokens, requests, hf_turns, max_active):
                 hf_differences=differences, layout=layout)
 
 
+def compare_shared(results, tokens):
+    ar, spec = results["ar"], results["loopfill"]
+    differences = {}
+    for rid, row in ar["turns"].items():
+        other = spec["turns"][rid]
+        input_differs = row["prompt_sha256"] != other["prompt_sha256"]
+        difference = token_difference(tokens["loopfill"][rid], tokens["ar"][rid])
+        stop_differs = row["stop"] != other["stop"]
+        if input_differs or difference is not None or stop_differs:
+            differences[rid] = dict(input_differs=input_differs, first_token_difference=difference,
+                                    stop_differs=stop_differs)
+    return differences
+
+
 def run_pair(runtime, turns, requests, repeat, *, depth, loopfill, history_mode, synchronize, hf_turns=None,
-             clock=perf_counter, premeasured_ar=None):
+             clock=perf_counter, premeasured_ar=None, archive_outputs=False):
     order = ("ar", "loopfill") if repeat % 2 == 0 else ("loopfill", "ar")
     if premeasured_ar is not None and repeat != 0:
         raise ValueError("Only the first pair may reuse its just-measured AR")
@@ -197,17 +211,8 @@ def run_pair(runtime, turns, requests, repeat, *, depth, loopfill, history_mode,
                 runtime, turns, requests, arm, depth=depth, loopfill=loopfill, history_mode=history_mode,
                 synchronize=synchronize, clock=clock,
             )
-    ar, spec = results["ar"], results["loopfill"]
-    differences = {}
-    for rid, row in ar["turns"].items():
-        other = spec["turns"][rid]
-        input_differs = row["prompt_sha256"] != other["prompt_sha256"]
-        difference = token_difference(tokens["loopfill"][rid], tokens["ar"][rid])
-        stop_differs = row["stop"] != other["stop"]
-        if input_differs or difference is not None or stop_differs:
-            differences[rid] = dict(input_differs=input_differs, first_token_difference=difference,
-                                    stop_differs=stop_differs)
-    full = (len(requests), len(ar["turns"])) == FULL_COUNTS
+    differences = compare_shared(results, tokens)
+    full = (len(requests), len(results["ar"]["turns"])) == FULL_COUNTS
     batched = all(meets_batch_requirement(p, runtime.max_active) for p in results.values())
     hf_differences = None if hf_turns is None else {
         arm: compare_hf(arm, packet, tokens[arm], hf_turns) for arm, packet in results.items()
@@ -218,6 +223,7 @@ def run_pair(runtime, turns, requests, repeat, *, depth, loopfill, history_mode,
         independent_hf_match=None if hf_differences is None else not any(hf_differences.values()),
         hf_differences=hf_differences,
         shared_ar_throughput_ratio=None,
+        **({"output_token_ids": tokens} if archive_outputs else {}),
     )
 
 
@@ -286,7 +292,7 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
             return report
     for repeat in range(repeats):
         pair = run_pair(runtime, turns, requests, repeat, hf_turns=hf_turns,
-                        premeasured_ar=first_ar if repeat == 0 else None, **common)
+                        premeasured_ar=first_ar if repeat == 0 else None, archive_outputs=collecting, **common)
         report["pairs"].append(pair)
         print(f"repeat {repeat + 1}/{repeats}: {len(pair['differences'])} turn differences", flush=True)
         if collecting:

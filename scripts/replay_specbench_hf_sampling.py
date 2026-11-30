@@ -12,7 +12,9 @@ from bench.common import MODELS, decode_json_bytes, digest, project_path, write_
 from bench.recurrent.matrix import sha256_file
 from bench.recurrent.sampling import select_tokens
 from scripts import specbench_tokenizer
+from scripts.audit_specbench_drift import audit_pair
 from scripts.run_specbench_hf import add_input_arguments, load_inputs, resolve_input_profile, sample_one, verify_reference
+from scripts.run_specbench_shared import DRIFT_KIND
 
 
 def pinned_artifact(path, checksum):
@@ -26,7 +28,9 @@ def pinned_artifact(path, checksum):
 
 def replay_cases(shared, reference, reference_sha, turns, requests, repeat):
     setup = reference["setup"]
-    if (shared.get("schema_version") != 1 or shared.get("status") != "mismatch"
+    raw = shared.get("kind") == DRIFT_KIND
+    expected_status = ("collected", "running", "method_disagreement", "insufficient_batch") if raw else ("mismatch",)
+    if (shared.get("schema_version") != 1 or shared.get("status") not in expected_status
             or shared["independent_reference_sha256"] != reference_sha
             or any(shared["setup"].get(k) != v for k, v in setup.items())
             or type(shared["setup"]["batch"]) is not int or not 1 <= shared["setup"]["batch"] <= len(requests)):
@@ -36,10 +40,16 @@ def replay_cases(shared, reference, reference_sha, turns, requests, repeat):
             raise ValueError("Expected one fully batched shared AR preflight")
         differences = shared["hf_differences"]
         captured = shared["first_sample_disagreements"]
-    elif shared["kind"] == "specbench_shared_continuous_pair":
+    elif shared["kind"] == "specbench_shared_continuous_pair" or raw:
         if not 0 <= repeat < len(shared["pairs"]):
             raise ValueError("Missing requested pair")
         pair = shared["pairs"][repeat]
+        if raw:
+            if shared.get("diagnostic_only") is not True or "output_token_ids" not in pair:
+                raise ValueError("Raw SpecBench replay requires the sealed output transcripts")
+            inspected = audit_pair(pair, repeat, turns, requests, reference["turns"], shared["setup"]["batch"])
+            if not inspected["complete_corpus"]:
+                raise ValueError("Raw SpecBench replay requires the full corpus")
         if not pair["full_concurrency_observed"] or pair["independent_hf_match"] is not False:
             raise ValueError("Expected a fully batched pair with a verified HF disagreement")
         differences = pair["hf_differences"]["ar"]

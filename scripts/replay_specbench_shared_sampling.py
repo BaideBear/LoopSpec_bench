@@ -79,10 +79,12 @@ def capture(runtime, turns, requests, reference, examples, *, setup, synchronize
 
 
 def select_examples(shared, reference, ref_sha, turns, requests, request_ids):
-    if (shared["kind"], shared["complete_corpus"], shared["rejected_stage"]) != (
+    if shared["kind"] != shared_runner.DRIFT_KIND and (
+        shared["kind"], shared.get("complete_corpus"), shared.get("rejected_stage")
+    ) != (
         "specbench_shared_ar_preflight", True, "before_first_timed_loopfill_arm",
     ):
-        raise ValueError("Expected a failed full-corpus shared AR timing admission")
+        raise ValueError("Expected a full-corpus shared AR admission or diagnostic pair")
     cases = {case[0].request_id: case for case in replay_cases(shared, reference, ref_sha, turns, requests, 0)}
     initial_ids = {request.request_id for request in requests[:shared["setup"]["batch"]]}
     if (len(set(request_ids)) != len(request_ids)

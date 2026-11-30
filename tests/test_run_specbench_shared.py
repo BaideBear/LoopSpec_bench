@@ -98,6 +98,7 @@ class SpecBenchPairTests(TestCase):
         self.assertEqual(arms, ["ar", "loopfill", "loopfill", "ar", "ar", "loopfill"])
         self.assertEqual(report["status"], "ok")
         self.assertTrue(all(p["shared_ar_throughput_ratio"] for p in report["pairs"]))
+        self.assertTrue(all("output_token_ids" not in p for p in report["pairs"]))
         self.assertTrue(all(p["shared_ar_throughput_ratio"] is None for s in saved[:-1] for p in s["pairs"]))
 
         report, arms, saved = run(collect_drift=True, reject_first=True)
@@ -107,6 +108,8 @@ class SpecBenchPairTests(TestCase):
         self.assertEqual([s["status"] for s in saved], ["running", "running", "collected"])
         self.assertTrue(all(p["shared_ar_match"] and p["independent_hf_match"] is False
                             and p["shared_ar_throughput_ratio"] is None for p in report["pairs"]))
+        self.assertTrue(all(p["output_token_ids"]["ar"] == p["output_token_ids"]["loopfill"]
+                            for p in report["pairs"]))
         with self.assertRaisesRegex(ValueError, "cannot publish"):
             finalize(report)
 

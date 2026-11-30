@@ -1,0 +1,136 @@
+"""Rebuild the causal inputs of every archived SpecBench diagnostic pair."""
+import argparse
+from math import isfinite
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bench.common import digest, project_path, write_json
+from scripts.run_specbench_hf import (
+    FULL_COUNTS, PAPER_THROUGHPUT, add_input_arguments, load_inputs, resolve_input_profile, stop_reason,
+)
+from scripts.run_specbench_shared import (
+    CONCURRENCY, DRIFT_KIND, compare_hf, compare_shared, load_verified_reference, meets_batch_requirement,
+)
+
+
+def rebuilt_requests(turns, initial, generated, rows):
+    seen = {}
+    for request in initial:
+        while request is not None:
+            rid = request.request_id
+            if rid in seen or rid not in generated or rid not in rows:
+                raise ValueError(f"Missing or duplicate archived turn: {rid}")
+            output, row = generated[rid], rows[rid]
+            if (row["prompt_sha256"], row["prompt_tokens"], row["output_sha256"], row["output_tokens"], row["stop"]) != (
+                    digest(request.prompt), len(request.prompt), digest(output), len(output), stop_reason(request, output)):
+                raise ValueError(f"Archived inputs, outputs or stop condition changed: {rid}")
+            seen[rid] = request
+            request = turns.followup(request, SimpleNamespace(tokens=output))
+    if seen.keys() != rows.keys() or seen.keys() != generated.keys():
+        raise ValueError("Archive contains additional turns outside the frozen cohort")
+    return seen
+
+
+def audit_pair(pair, repeat, turns, requests, hf, batch):
+    order = ("ar", "loopfill") if repeat % 2 == 0 else ("loopfill", "ar")
+    arms, tokens = pair["arms"], pair["output_token_ids"]
+    if (pair["repeat"] != repeat or tuple(pair["order"]) != order or pair["shared_ar_throughput_ratio"] is not None
+            or set(arms) != set(tokens) or set(arms) != set(order)):
+        raise ValueError("Expected an alternating diagnostic AR/LoopFill pair without a ratio")
+    by_arm = {}
+    for arm, packet in arms.items():
+        by_arm[arm] = rebuilt_requests(turns, requests, tokens[arm], packet["turns"])
+        elapsed = packet["seconds"]
+        total = sum(len(output) for output in tokens[arm].values())
+        if (type(elapsed) not in (float, int) or not isfinite(elapsed) or elapsed <= 0
+                or packet["tokens"] != total or packet["output_tokens_per_second"] != total / elapsed):
+            raise ValueError(f"Malformed measured arm: {arm}")
+    shared = compare_shared(arms, tokens)
+    hf_diff = {arm: compare_hf(arm, packet, tokens[arm], hf) for arm, packet in arms.items()}
+    complete = (len(requests), len(by_arm["ar"])) == FULL_COUNTS
+    batched = all(meets_batch_requirement(packet, batch) for packet in arms.values())
+    if (pair["differences"] != shared or pair["hf_differences"] != hf_diff
+            or pair["complete_corpus"] is not complete or pair["full_concurrency_observed"] is not batched
+            or pair["shared_ar_match"] is not (not shared) or pair["independent_hf_match"] is not (not any(hf_diff.values()))):
+        raise ValueError("Pair flags disagree with the reconstructed transcripts")
+
+    witnesses = []
+    for comparison, differences, arm in (("loopfill_vs_shared_ar", shared, "loopfill"),
+                                         ("shared_ar_vs_hf", hf_diff["ar"], "ar")):
+        for rid, row in differences.items():
+            difference = row["first_token_difference"]
+            if row["input_differs"] or difference is None:
+                continue
+            index = difference["index"]
+            prefix = (*by_arm[arm][rid].prompt, *tokens[arm][rid][:index])
+            witnesses.append(dict(comparison=comparison, request_id=rid, repeat=repeat, **difference,
+                                  prefix_sha256=digest(prefix), prefix_tokens=len(prefix)))
+    return dict(repeat=repeat, complete_corpus=complete, full_concurrency_observed=batched,
+                shared_ar_match=not shared, shared_turn_differences=len(shared),
+                hf_turn_differences={arm: len(diffs) for arm, diffs in hf_diff.items()},
+                hf_changed_inputs={arm: sum(row["input_differs"] for row in diffs.values())
+                                   for arm, diffs in hf_diff.items()},
+                witnesses=sorted(witnesses, key=lambda w: (w["comparison"], w["request_id"])))
+
+
+def audit(report, setup, turns, requests, hf, hf_sha):
+    if ((report["kind"], report["schema_version"], report["diagnostic_only"],
+         report["independent_reference_verified"], report["independent_reference_sha256"]) != (
+            DRIFT_KIND, 1, True, False, hf_sha)
+            or any(report["setup"].get(key) != value for key, value in setup.items())
+            or setup["profile"] != PAPER_THROUGHPUT or len(requests) != FULL_COUNTS[0] or len(hf) != FULL_COUNTS[1]):
+        raise ValueError("Expected a full SpecBench numerical-drift collection with the pinned HF reference")
+    batch, repeats = (report["setup"][key] for key in ("batch", "repeats"))
+    pairs = report["pairs"]
+    if (type(batch) is not int or batch not in CONCURRENCY or type(repeats) is not int
+            or not 1 <= repeats or len(pairs) > repeats):
+        raise ValueError("Invalid frozen batch or repeat count")
+    results = [audit_pair(pair, i, turns, requests, hf, batch) for i, pair in enumerate(pairs)]
+    failures = [row for row in results if not (row["complete_corpus"] and row["full_concurrency_observed"]
+                                               and row["shared_ar_match"])]
+    if failures:
+        if len(failures) != 1 or failures[0] is not results[-1]:
+            raise ValueError("Collection must stop at the first failed pair")
+        status = "insufficient_batch" if failures[0]["shared_ar_match"] else "method_disagreement"
+    elif len(pairs) == repeats:
+        status = "collected"
+    elif not pairs and report.get("rejected_stage") == "before_first_timed_loopfill_arm":
+        if report["ar_preflight"]["full_concurrency_observed"] is not False:
+            raise ValueError("Baseline preflight did not fail the real-batch gate")
+        status = "insufficient_batch"
+    else:
+        status = "running"
+    if status != report["status"]:
+        raise ValueError("Collection status disagrees with the sealed pairs")
+    return dict(schema_version=1, kind="specbench_numeric_drift_audit", diagnostic_only=True,
+                status=status, batch=batch, compared_repeats=len(results), expected_repeats=repeats, pairs=results)
+
+
+def main():
+    from scripts.replay_specbench_hf_sampling import pinned_artifact
+
+    cli = argparse.ArgumentParser(description=__doc__)
+    add_input_arguments(cli)
+    cli.add_argument("--hf-reference", type=Path, required=True)
+    cli.add_argument("--hf-reference-sha256", required=True)
+    cli.add_argument("--shared-report", type=Path, required=True)
+    cli.add_argument("--shared-report-sha256", required=True)
+    cli.add_argument("--output", type=project_path, required=True)
+    args = cli.parse_args()
+    if args.output.exists():
+        cli.error("Choose a new audit path")
+    resolve_input_profile(args)
+    _, turns, requests, setup = load_inputs(args)
+    hf = load_verified_reference(args.hf_reference, args.hf_reference_sha256, setup, turns, requests)
+    shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
+    report = audit(shared, setup, turns, requests, hf, args.hf_reference_sha256)
+    write_json(args.output, dict(report, shared_report_sha256=args.shared_report_sha256,
+                                independent_reference_sha256=args.hf_reference_sha256))
+
+
+if __name__ == "__main__":
+    main()
