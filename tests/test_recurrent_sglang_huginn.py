@@ -1,5 +1,5 @@
 """Exercise Huginn's role routing without CUDA, with an explicit KV oracle."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest import TestCase, skipIf, skipUnless
@@ -345,6 +345,79 @@ class HuginnTimelineTests(TestCase):
                                      {executor.coda_group[level]})
             self.assertFalse(executor.sequences or executor.request_coda_groups)
             self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
+
+    def test_huginn_depth_four_dual_draft_rolls_back_coda_with_real_batch_geometry(self):
+        def target(prefix):
+            return (sum((i + 1) * t for i, t in enumerate(prefix)) + 2 * len(prefix)) % 10
+
+        def predict(values):
+            depth = values[-1][1]
+            offset = {4: int(len(values) % 3 != 0), 8: 2 * int(len(values) % 3 != 1), 32: 0}[depth]
+            return (target([token for token, _ in values]) + offset) % 10
+
+        def logits(values):
+            return torch.nn.functional.one_hot(torch.tensor(values), 10).float()
+
+        class CausalBridge(_RecordingBridge):
+            def __init__(self, test):
+                super().__init__(test)
+                self.cache = {}
+                self.misses = set()
+                self.peak_lanes_per_request = 0
+
+            def core_lanes(self, lanes, rows, hidden, injected):
+                widths = Counter(lane.key[0] for lane in lanes)
+                self.peak_lanes_per_request = max(self.peak_lanes_per_request, max(widths.values()))
+                return super().core_lanes(lanes, rows, hidden, injected)
+
+            def coda(self, hidden, *, rows=None, batch=None):
+                super().coda(hidden, rows=rows, batch=batch)
+                if batch is not None:
+                    predictions, begin = [], 0
+                    for tokens, slots in batch:
+                        depth = int(hidden[begin, 0]) // 10
+                        values = tuple((token, depth) for token in tokens)
+                        self.cache.update(zip(slots, values, strict=True))
+                        predictions.append(predict(values))
+                        begin += len(tokens)
+                    return logits(predictions)
+                for row, state in zip(rows, hidden, strict=True):
+                    self.cache[row.kv_path[-1]] = (row.token, int(state[0]) // 10)
+                predictions = []
+                for row in rows:
+                    values = [self.cache[slot] for slot in row.kv_path]
+                    self.test.assertEqual({d for _, d in values}, {values[-1][1]})
+                    prediction = predict(values)
+                    if prediction != target([t for t, _ in values]):
+                        self.misses.add(values[-1][1])
+                    predictions.append(prediction)
+                return logits(predictions)
+
+        depth, draft, budget = HUGINN_DEPTH, 4, 32
+        requests = [Request(str(i), prompt, budget) for i, prompt in enumerate(
+            ((7, 3, 8), (6, 1), (1, 1, 9, 7, 2), (9, 3, 3, 0, 6, 4, 5))
+        )]
+        records = {r.request_id: (r.prompt, ()) for r in requests}
+        rows, capacity = arena_geometry([tuple(records)], records, batch=len(requests), depth=depth,
+                                        draft=draft, tokens=budget, methods=("loopspec_dual",), loopfill_nodes=16)
+        self.assertEqual(rows, len(requests) * 54)
+        bridge = CausalBridge(self)
+        executor = self.executor(depth, capacity, (4, 8, depth), bridge)
+        policy = policy_for("loopspec_dual", draft, depth=depth)
+        with patch.object(executor, "retain", wraps=executor.retain) as retained:
+            result = Runtime(executor, len(requests), rows).run(requests, policy)
+        self.assertEqual(result.max_forward_requests, len(requests))
+        self.assertEqual(bridge.peak_lanes_per_request, 54)
+        self.assertTrue(any(c.args[0].discarded for c in retained.call_args_list))
+        self.assertEqual(bridge.misses, {4, 8})
+        self.assertTrue(any({4, 8, depth} <= {d for _, d in call} for call in bridge.coda_decode))
+        for request in requests:
+            independent = list(request.prompt)
+            for _ in range(budget):
+                independent.append(target(independent))
+            self.assertEqual(result.requests[request.request_id].tokens, tuple(independent[len(request.prompt):]))
+        self.assertFalse(executor.sequences or executor.request_coda_groups)
+        self.assertEqual(sorted(executor.free), list(range(capacity)))
 
     def test_chunked_prefill_preserves_role_prefixes_and_only_final_logits(self):
         from bench.recurrent.sglang_huginn import TargetLogitAudit

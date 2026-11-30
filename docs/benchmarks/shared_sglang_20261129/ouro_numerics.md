@@ -43,7 +43,20 @@
 
 捕获和 GPU 重放位于 `/gx/LoopSpec_bench_ouro14_frontier.xNtgDRMu/repo/results/ouro14_b64_frontier.YTgeWj5Y/`；CPU RMSNorm 重放 `replay.json` 位于 `/gx/LoopSpec_bench_packloop_layout.GtejeQym/repo/results/ouro14_b64_norm_replay.27TkPVJF/`，SHA-256 `206f1ddc843f3a47a2c2d854e3cdcf3abe2ab00351c825afe3d0f6da1ee41473`。
 
-下一轮 A/B 在独立快照上保持原 GPU、槽位容量、输入顺序和执行配置，先用未开启候选选项的对照逐请求复现归档输出，再仅启用 `--ouro-checkpoint-rmsnorm`，覆盖独立面板全部 384 条、每条 128 token。[A/B 审计](../../../scripts/compare_ouro_norm_preflights.py) 分别报告恢复、新增和仍然分歧的请求。该作业排在 GPU 6 历史 `B=64` 之后；它是数值诊断，尚不改变正式执行配置。
+### 全量 RMSNorm A/B
+
+GPU 6 上保持相同的输入顺序、KV 槽位容量与确定性执行配置。对照逐请求复现了原归档的 384 条输出；候选仅启用 `--ouro-checkpoint-rmsnorm`。每条仍生成 128 token。
+
+| 数据集 | 原配置精确匹配 | checkpoint RMSNorm 精确匹配 | 修复 | 新增分歧 |
+| --- | ---: | ---: | ---: | ---: |
+| GSM8K | 117/128 | 118/128 | 3 | 2 |
+| MATH-500 | 119/128 | 115/128 | 2 | 6 |
+| HumanEval | 118/128 | 123/128 | 8 | 3 |
+| 合计 | 354/384 | 356/384 | 13 | 11 |
+
+两种配置均为 **0/6** 个批组全过，另有 17 条请求在两种配置下都分歧。对齐这一个算子会改变匹配的样本，不能作为严格 AR 修复；不修改正式配置，也不发布此档的倍率。
+
+原始 `control.json` 和 `candidate.json` 位于 `/gx/LoopSpec_bench_ouro14_norm_ab.nCNeDqgE/repo/results/independent_b64_norm_ab.mTE13f1a/`。[A/B 审计](../../../scripts/compare_ouro_norm_preflights.py) 用冻结输入和独立 HF 对三份 AR 记录重新校验，重算结果与 `/gx/LoopSpec_bench_packloop_layout.GtejeQym/repo/results/independent_b64_norm_audit.YVkm6Ulq/comparison.json` 逐字节相同，SHA-256 `5059d40696f7a9369e6e282f7bd3d5f7275985e5718f5c920f4ab2f60234c9c3`。
 
 ## Ouro-2.6B 独立面板 `B=8`
 
