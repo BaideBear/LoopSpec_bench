@@ -31,6 +31,7 @@ class A800MatrixAuditTests(TestCase):
         proof, timing = deepcopy(self.proof), deepcopy(self.timing)
         common = dict(workload="historical", model="ouro-1.4b", draft=1, gpu=A800,
                       native_packloop_attention=True, model_manifest_sha256="checkpoint",
+                      arena=dict(layout="rectangular", shared_prompt_kv=False),
                       runtime={"sglang": "pinned"}, git_commit="commit",
                       code_sha256={"benchmark.py": "1" * 64, "sglang_compat.py": "2" * 64,
                                    "a800_summary.py": "3" * 64})
@@ -87,6 +88,43 @@ class A800MatrixAuditTests(TestCase):
         partial = self.bundle("partial", workload="independent")
         with self.assertRaisesRegex(ValueError, "exact correctness artifact"):
             self.run_audit((full[0], partial[1]))
+
+    def test_rejects_mixing_kv_layout_or_prompt_reuse_within_one_panel(self):
+        rectangular = dict(layout="rectangular", shared_prompt_kv=False, logical_kv_slots=100)
+        compact = dict(rectangular, layout="huginn_role_compact")
+        huginn = dict(model="huginn-3.5b", draft=8, deterministic=True)
+        old = self.bundle("base", arena=rectangular, **huginn)
+        for index, conflicting in enumerate((compact, dict(rectangular, shared_prompt_kv=True))):
+            new = self.bundle(f"other-{index}", **(huginn | dict(arena=conflicting, draft=16)))
+            for bundles, checks in (((old, new), ()), ((old,), (new[0],))):
+                with self.subTest(conflicting=conflicting, checks=bool(checks)), \
+                        self.assertRaisesRegex(ValueError, "KV layout or prompt KV sharing differs"):
+                    self.run_audit(*bundles, checks=checks)
+
+        next_depth = self.bundle("next-depth", **(huginn | dict(
+            draft=16, arena=dict(rectangular, logical_kv_slots=200, sglang_memory_fraction=0.86))))
+        independent = self.bundle("independent", arena=compact, workload="independent", **huginn)
+        report, _ = self.run_audit(old, next_depth, independent)
+        observed = [cell for cell in report["cells"] if cell["status"] == "ok"]
+        self.assertEqual([(c["workload"], c["kv_regime"]) for c in observed], [
+            ("historical", dict(layout="rectangular", shared_prompt_kv=False)),
+            ("historical", dict(layout="rectangular", shared_prompt_kv=False)),
+            ("independent", dict(layout="huginn_role_compact", shared_prompt_kv=False)),
+        ])
+
+    def test_rejects_invalid_or_unreported_kv_regime(self):
+        for arena, model, workload in (
+            (None, "ouro-1.4b", "historical"),
+            (dict(layout="rectangular", shared_prompt_kv="false"), "ouro-1.4b", "historical"),
+            (dict(layout="huginn_role_compact", shared_prompt_kv=False), "ouro-1.4b", "historical"),
+            (dict(layout="rectangular", shared_prompt_kv=True), "huginn-3.5b", "independent"),
+        ):
+            with self.subTest(arena=arena, model=model, workload=workload), self.assertRaisesRegex(
+                ValueError, "A800 KV arena configuration"
+            ):
+                bundle = self.bundle("invalid", arena=arena, model=model, workload=workload,
+                                     draft=8 if model == "huginn-3.5b" else 1, deterministic=True)
+                self.run_audit(bundle)
 
     def test_rejects_tampered_timing_checkpoint(self):
         proof_path, timing_path = self.bundle("partial", complete=False)

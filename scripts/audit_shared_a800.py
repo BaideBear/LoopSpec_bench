@@ -38,6 +38,18 @@ def _profile(setup):
     return "native-packloop" if native else "unified-decode" if unified else "default"
 
 
+def _kv_regime(setup):
+    arena = setup.get("arena")
+    if not isinstance(arena, dict):
+        raise ValueError("Missing A800 KV arena configuration")
+    layout, shared = arena.get("layout"), arena.get("shared_prompt_kv")
+    if (layout not in ("rectangular", "huginn_role_compact") or type(shared) is not bool
+            or ((shared or layout == "huginn_role_compact") and setup["model"] != "huginn-3.5b")
+            or (shared and (setup["workload"] != "historical" or setup.get("deterministic") is not True))):
+        raise ValueError("Invalid A800 KV arena configuration")
+    return dict(layout=layout, shared_prompt_kv=shared)
+
+
 def _execution_source(setup):
     source = setup.get("code_sha256")
     if (not isinstance(source, dict) or not {"benchmark.py", "sglang_compat.py"} <= source.keys()
@@ -134,6 +146,8 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
     model_sources = {}
+    panel_kv_regimes = {}
+
     def locate(setup):
         key = _key(setup)
         if key not in planned or planned[key]["status"] != "missing":
@@ -153,12 +167,15 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
         source = _execution_source(setup)
         if model_sources.setdefault(model, source) != source:
             raise ValueError(f"{key}: execution source differs across cells")
-        return key, reference
+        kv_regime = _kv_regime(setup)
+        if panel_kv_regimes.setdefault((model, workload), kv_regime) != kv_regime:
+            raise ValueError(f"{key}: KV layout or prompt KV sharing differs within the same model and workload")
+        return key, reference, kv_regime
 
     for proof_path, timing_path in bundles:
         timing, proof, proof_sha, timing_sha = _load_artifacts(proof_path, timing_path)
         setup = require_formal_timing(timing, proof_sha)
-        key, reference = locate(setup)
+        key, reference, kv_regime = locate(setup)
         cases, records = load_cell(config, setup, assets, reference)
         summary = summarize_cell(
             timing, proof, proof_sha, cases, records, config["speculative_methods"], config["datasets"],
@@ -166,7 +183,7 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
         planned[key].update(
             status=summary["status"], expected_pairs=summary["expected_pairs"],
             observed_pairs=summary["observed_pairs"], strict_pairs=summary["strict_pairs"],
-            gpu_uuid=setup["gpu_uuid"], commit=setup["git_commit"],
+            gpu_uuid=setup["gpu_uuid"], commit=setup["git_commit"], kv_regime=kv_regime,
             correctness=dict(path=str(proof_path), sha256=proof_sha),
             timing=dict(path=str(timing_path), sha256=timing_sha),
         )
@@ -184,7 +201,7 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
                 or setup["methods"] != ([] if ar_only else methods)
                 or ar_only and setup["planned_methods"] != methods):
             raise ValueError("Expected frozen AR or full-method correctness evidence")
-        key, reference = locate(setup)
+        key, reference, kv_regime = locate(setup)
         cases, records = load_cell(config, dict(setup, repeats=config["repeats"]), assets, reference,
                                    ar_preflight=ar_only)
         coverage = _verified_checks(proof, setup, cases, records)
@@ -192,7 +209,7 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
             verify_correctness(proof, setup, cases, records)
         prefix = "ar" if ar_only else "correctness"
         status = ("ar_passed" if ar_only else "timing_ready") if proof["status"] == "ok" else f"{prefix}_{proof['status']}"
-        planned[key].update(status=status, gpu_uuid=setup["gpu_uuid"], commit=setup["git_commit"],
+        planned[key].update(status=status, gpu_uuid=setup["gpu_uuid"], commit=setup["git_commit"], kv_regime=kv_regime,
                             evidence=dict(kind=proof["kind"], path=str(path), sha256=sha256(payload).hexdigest()),
                             **coverage)
     counts = Counter(cell["status"] for cell in planned.values())
