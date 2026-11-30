@@ -1,4 +1,5 @@
 from copy import deepcopy
+import csv
 import gzip
 from hashlib import sha256
 import json
@@ -10,7 +11,7 @@ from unittest.mock import patch
 from bench.common import ROOT, digest, read_json
 from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG
-from scripts.audit_shared_a800 import A800, audit
+from scripts.audit_shared_a800 import A800, audit, main
 import test_recurrent_a800_summary as summary_tests
 
 
@@ -31,6 +32,7 @@ class A800MatrixAuditTests(TestCase):
         proof, timing = deepcopy(self.proof), deepcopy(self.timing)
         common = dict(workload="historical", model="ouro-1.4b", draft=1, gpu=A800,
                       native_packloop_attention=True, model_manifest_sha256="checkpoint",
+                      dtype="float16",
                       arena=dict(layout="rectangular", shared_prompt_kv=False),
                       runtime={"sglang": "pinned"}, git_commit="commit",
                       code_sha256={"benchmark.py": "1" * 64, "sglang_compat.py": "2" * 64,
@@ -71,6 +73,39 @@ class A800MatrixAuditTests(TestCase):
         self.assertNotIn("performance", complete)
         self.assertNotIn("performance", pending)
         self.assertEqual(pending["timing"]["sha256"], sha256(partial[1].read_bytes()).hexdigest())
+
+    def test_csv_releases_only_complete_timings_and_binds_artifact_hashes(self):
+        full = self.bundle("full")
+        partial = self.bundle("partial", workload="independent", complete=False)
+        out = self.root / "audit.json"
+        export = self.root / "performance.csv"
+        args = ["audit_shared_a800", "--assets", str(self.root), "--profile", "native-packloop",
+                "--cell", *map(str, full), "--cell", *map(str, partial), "--output", str(out),
+                "--performance-csv", str(export)]
+        with (patch("sys.argv", args),
+              patch("bench.common.ROOT", self.root.resolve()),
+              patch("scripts.audit_shared_a800.read_json", return_value=self.config),
+              patch("scripts.audit_shared_a800.load_cell", return_value=(self.cases, self.records))):
+            self.assertEqual(main(), 1)
+            saved = export.read_bytes()
+            with self.assertRaises(SystemExit):
+                main()
+            self.assertEqual(export.read_bytes(), saved)
+        with export.open(newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        report = read_json(out)
+        self.assertNotIn("performance_rows", report)
+        self.assertEqual(report["performance_export"],
+                         dict(path=str(export.resolve()), rows=len(self.config["datasets"]), sha256=sha256(saved).hexdigest()))
+        self.assertEqual({r["dataset"] for r in rows}, set(self.config["datasets"]))
+        for row in rows:
+            self.assertEqual((row["workload"], row["acceptance_tier"], row["baseline"], row["implementation"]),
+                             ("historical", "strict", "shared_ar", "wavefront"))
+            self.assertEqual(row["timing_sha256"], sha256(full[1].read_bytes()).hexdigest())
+            self.assertEqual(row["execution_source_sha256"], report["execution_source_by_model"]["ouro-1.4b"])
+            self.assertEqual(row["kernel_attributed_pairs"], "0")
+            self.assertEqual(float(row["batch_speedup"]), 2.0)
+            self.assertEqual(float(row["ar_ttft_ms"]), 200.)
 
     def test_rejects_duplicate_wrong_profile_gpu_and_changed_model_runtime(self):
         full = self.bundle("full")

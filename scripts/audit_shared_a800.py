@@ -1,6 +1,7 @@
 """Revalidate strict and kernel-attributed A800 artifacts against the frozen matrix."""
 import argparse
 from collections import Counter, defaultdict
+import csv
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -24,6 +25,14 @@ PREFLIGHT = "shared_a800_ar_preflight"
 STATUSES = ("ok", "incomplete", "mismatch", "timing_ready", "correctness_running", "correctness_failed",
             "correctness_mismatch", "ar_passed", "ar_running", "ar_failed", "ar_mismatch",
             "kernel_attributed", "drift_pending", "missing")
+ARM_METRICS = ("tokens_per_second", "decode_tokens_per_second", "ttft_ms", "tpot_ms", "peak_allocated_bytes")
+PERFORMANCE_FIELDS = (
+    *CELL_FIELDS, "method", "implementation", "dataset", "acceptance_tier", "baseline", "attention_profile",
+    "dtype", "kv_layout", "shared_prompt_kv", "gpu_uuid", "commit", "execution_source_sha256", "timing_sha256",
+    "tokens", "repeats", "cases", "strict_pairs", "kernel_attributed_pairs",
+    *(f"{arm}_{metric}" for arm in ("ar", "method") for metric in ARM_METRICS),
+    *(f"{metric}_speedup{suffix}" for metric in ("batch", "decode") for suffix in ("", "_ci95_lo", "_ci95_hi")),
+)
 
 
 def _key(setup):
@@ -143,11 +152,47 @@ def _verified_checks(report, setup, cases, records):
                 passed_cases_by_arm=passed, hf_differing_requests_by_arm=hf_differences)
 
 
-def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=()):
+def _performance_rows(cell, summary, profile, source):
+    setup = summary["setup"]
+    strict = cell["status"] == "ok"
+    if not strict and cell["status"] != "kernel_attributed":
+        raise ValueError("Cannot export performance from a cell without accepted timing")
+    metadata = {key: cell[key] for key in (*CELL_FIELDS, "baseline", "gpu_uuid", "commit")}
+    metadata.update(
+        acceptance_tier="strict" if strict else "kernel_attributed",
+        attention_profile=profile, dtype=setup["dtype"], tokens=setup["tokens"], repeats=setup["repeats"],
+        kv_layout=cell["kv_regime"]["layout"], shared_prompt_kv=cell["kv_regime"]["shared_prompt_kv"],
+        execution_source_sha256=source, timing_sha256=cell["timing" if strict else "drift_timing"]["sha256"],
+    )
+    for result in summary["results"]:
+        performance = result["performance"]
+        if strict:
+            cases, strict_pairs = result["cases"], result["strict_pairs"]
+            attributed_pairs = 0
+        else:
+            strict_pairs, attributed_pairs = result["strict"], result["common_hf_drift"]
+            cases, remainder = divmod(strict_pairs + attributed_pairs, setup["repeats"])
+            if remainder or result["method_vs_shared_drift"]:
+                raise ValueError("Cannot export a partially attributed case")
+        row = dict(metadata, method=result["method"], dataset=result["dataset"], cases=cases,
+                   implementation=setup["method_implementations"][result["method"]],
+                   strict_pairs=strict_pairs, kernel_attributed_pairs=attributed_pairs)
+        for arm in ("ar", "method"):
+            row.update({f"{arm}_{metric}": performance["arms"][arm][metric] for metric in ARM_METRICS})
+        for metric in ("batch", "decode"):
+            ratio = performance["speedup"][metric]
+            lo, hi = ratio["ci95"] if ratio["ci95"] is not None else (None, None)
+            row.update({f"{metric}_speedup": ratio["value"], f"{metric}_speedup_ci95_lo": lo,
+                        f"{metric}_speedup_ci95_hi": hi})
+        yield row
+
+
+def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=(), include_performance=False):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
     model_sources = {}
     panel_kv_regimes = {}
+    performance_rows = {}
 
     def locate(setup):
         key = _key(setup)
@@ -188,6 +233,8 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
             correctness=dict(path=str(proof_path), sha256=proof_sha),
             timing=dict(path=str(timing_path), sha256=timing_sha),
         )
+        if include_performance and summary["status"] == "ok":
+            performance_rows[key] = list(_performance_rows(planned[key], summary, profile, model_sources[key[1]]))
     for timing_path, sources in drift_cells:
         from scripts.summarize_a800_attributed_drift import load_evidence, summarize
 
@@ -212,6 +259,8 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
             drift_timing=dict(path=str(timing_path), sha256=sha256(payload).hexdigest()),
             replay_sources=[dict(sealed_timing=str(source), replay=str(replay)) for source, replay in sources],
         )
+        if include_performance and attributed:
+            performance_rows[key] = list(_performance_rows(planned[key], summary, profile, model_sources[key[1]]))
     for path in checks:
         payload = path.read_bytes()
         proof = json.loads(payload)
@@ -239,11 +288,13 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
                             **coverage)
     counts = Counter(cell["status"] for cell in planned.values())
     accepted = counts["ok"] + counts["kernel_attributed"]
-    return dict(schema_version=3, kind="shared_a800_matrix_coverage", matrix_sha256=sha256_file(CONFIG),
-                attention_profile=profile, execution_source_by_model=model_sources,
-                status="ok" if accepted == len(planned) else "incomplete", accepted_cells=accepted,
-                counts={state: counts[state] for state in STATUSES},
-                cells=list(planned.values()))
+    report = dict(schema_version=3, kind="shared_a800_matrix_coverage", matrix_sha256=sha256_file(CONFIG),
+                  attention_profile=profile, execution_source_by_model=model_sources,
+                  status="ok" if accepted == len(planned) else "incomplete", accepted_cells=accepted,
+                  counts={state: counts[state] for state in STATUSES}, cells=list(planned.values()))
+    if include_performance:
+        report["performance_rows"] = [row for key in planned for row in performance_rows.get(key, ())]
+    return report
 
 
 def main():
@@ -260,9 +311,12 @@ def main():
                         help="Operator replay for a registered --drift-cell; verifies its tensor sidecar")
     parser.add_argument("--reference", action="append", nargs=2, metavar=("MODEL", "HF_JSONL"), default=[])
     parser.add_argument("--output", type=project_path, required=True)
+    parser.add_argument("--performance-csv", type=project_path,
+                        help="Export per-method and per-dataset metrics only for completely accepted cells")
     args = parser.parse_args()
-    if args.output.exists():
-        parser.error("Choose a new matrix audit output")
+    if args.output.exists() or (args.performance_csv is not None and
+                                (args.performance_csv == args.output or args.performance_csv.exists())):
+        parser.error("Choose new, distinct output paths for the audit and performance export")
     config = read_json(CONFIG)
     reference_paths = {model: Path(path).resolve() for model, path in args.reference}
     if len(reference_paths) != len(args.reference) or set(reference_paths) - config["models"].keys():
@@ -279,9 +333,19 @@ def main():
     try:
         report = audit(config, args.assets, bundles, reference_paths, profile=args.profile,
                        checks=[path.resolve() for path in args.check],
-                       drift_cells=[(path, replay_inputs[path]) for path in drift_paths])
+                       drift_cells=[(path, replay_inputs[path]) for path in drift_paths],
+                       include_performance=args.performance_csv is not None)
     except (KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"Matrix audit rejected an artifact: {error}\n")
+    rows = report.pop("performance_rows", None)
+    if rows is not None:
+        args.performance_csv.parent.mkdir(parents=True, exist_ok=True)
+        with args.performance_csv.open("x", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=PERFORMANCE_FIELDS, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        report["performance_export"] = dict(path=str(args.performance_csv), rows=len(rows),
+                                            sha256=sha256_file(args.performance_csv))
     write_json(args.output, report)
     counts = report["counts"]
     print(f"{report['status']}: {report['accepted_cells']}/{len(report['cells'])} accepted "

@@ -32,7 +32,7 @@ class AttributedSummaryTests(TestCase):
     fixture = fixtures.DriftCollectionTests()
     common = (30, 41, 51)
     setup = dict(fixture.setup, target_depth=HUGINN_DEPTH, initial_state=HUGINN_INITIAL_STATE,
-                 git_commit="pinned")
+                 git_commit="pinned", dtype="bfloat16")
 
     def timing(self, arms=None, *, status="ok"):
         if arms is None:
@@ -55,11 +55,12 @@ class AttributedSummaryTests(TestCase):
     def summarize(self, timing, evidence=None):
         return summarize(timing, self.fixture.cases, self.fixture.records, self.methods, self.datasets, evidence or {})
 
-    def coverage(self, path, sources=(), *, profile="default"):
+    def coverage(self, path, sources=(), *, profile="default", include_performance=False):
         config = read_json(CONFIG)
         config.update(self.config)
         with patch("scripts.audit_shared_a800.load_cell", return_value=(self.fixture.cases, self.fixture.records)):
-            return matrix_audit(config, path.parent, (), {}, profile=profile, drift_cells=[(path, sources)])
+            return matrix_audit(config, path.parent, (), {}, profile=profile, drift_cells=[(path, sources)],
+                                include_performance=include_performance)
 
     def test_only_complete_attributed_common_ar_gets_separate_speedup(self):
         timing = self.timing()
@@ -150,6 +151,14 @@ class AttributedSummaryTests(TestCase):
             self.assertEqual((proof["operator"], proof["native_rows"], proof["shadow_rows"]), (HEAD_OPERATOR, 1, 2))
             self.assertEqual(self.summarize(timing, evidence)["status"], "ok")
             self.assertEqual(self.coverage(source, [(source, path)])["counts"]["kernel_attributed"], 1)
+            self.assertEqual(self.coverage(source, include_performance=True)["performance_rows"], [])
+            coverage = self.coverage(source, [(source, path)], include_performance=True)
+            row, = coverage["performance_rows"]
+            self.assertEqual((row["acceptance_tier"], row["strict_pairs"], row["kernel_attributed_pairs"],
+                              row["cases"], row["repeats"], row["batch_speedup"], row["decode_speedup"]),
+                             ("kernel_attributed", 0, 1, 1, 1, 2., 2.))
+            self.assertEqual(row["timing_sha256"], sha256(raw).hexdigest())
+            self.assertIsNone(row["batch_speedup_ci95_lo"])
 
         op_key = "prefill_head_counterfactual"
         for key, value, pattern in (

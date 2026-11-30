@@ -113,6 +113,8 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" "$assets/.venvs/loopspec/bin/python" \
 
 总表覆盖率可用 `scripts/audit_shared_a800.py` 核对。每档传一份证据：用 `--cell CORRECTNESS TIMING` 核对计时配对；尚未计时时，用 `--check RESULT` 核对共享 AR 预检或多方法正确性文件。独立扩样另传 `--reference MODEL HF_JSONL`；每次审计只接受 `--profile` 指定的数值配置。同一模型还须使用相同的执行源码指纹；允许仅改汇总工具，不混入更换运行时版本后的数据。`ar_mismatch` 表示共享 AR 本身未达门槛，`timing_ready` 表示所有方法都通过正确性检查但尚无完整计时；两者都不计为已完成档位。
 
+在同一命令加 `--performance-csv PATH` 可一并导出已验收的速度表。每行对应一个档位、方法和数据集，记录两臂吞吐、TTFT、TPOT、峰值显存及两种加速比与区间，并保留验收档、GPU、执行指纹和原始计时哈希。未完成、部分通过或未归因的档位只出现在覆盖审计中，不写入速度表。覆盖 JSON 记录输出 CSV 的 SHA-256；矩阵尚未跑齐时仍返回状态码 1。
+
 覆盖审计会保留每档的 KV 布局和 prompt KV 共享模式。同一模型同一面板内不能混用启用和未启用共享的档位，也不能混用紧凑池和矩形池；分别做覆盖审计，避免把预填工作量或 KV 布局变动误读为 batch 收益。不同面板可使用适合自身的配置；容量可按档位调整。
 
 同一执行组的后续档位用 `scripts/run_shared_a800_cell.py --execution-anchor "$anchor"` 固定源码。锚点为该模型、同一矩阵和 attention 配置下已完成的正确性或正式计时 JSON（也支持压缩计时文件）。runner 在占用 GPU 和创建结果目录之前就会拒绝源码不一致的运行，并列出变动文件；`--dry-run` 也执行这个检查。正在运行的旧任务使用原入口继续，不修改其快照和恢复清单。
