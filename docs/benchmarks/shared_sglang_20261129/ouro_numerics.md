@@ -33,3 +33,14 @@
 - `ouro26_checkpoint_norm_independent_b8.VbkO24q0` 和 `ouro26_rounded_residual.JK3djw`：完整组对照与残差消融。
 - `ouro26_qkv_a800.XBBBX5` 和 `ouro26_qkv_batches.9ZRSPa`：双环境形状回放与 `bmm` 对照。
 - `ouro26_qkv_rotary_stage.rohmhD` 和 `ouro26_rotary_ablation.6quFmB`：同前缀算子跟踪与 RoPE 消融。
+
+### 同输入 attention 回放
+
+在 A800 GPU 7 的原批次重放中，仅用于诊断地对齐首个循环第一层的 Norm、QKV 投影形状和 RoPE。抓取实际进入 attention 的张量，并用 HF eager 的运算顺序回放：
+
+| 样本（输出索引） | 对齐后 Q / 当前 K、V 差异 | 历史 K / V 差异元素数 | 原生 context 相对 HF | 用共享输入 eager 回放相对 HF |
+| --- | --- | ---: | ---: | ---: |
+| `math500:115` (0，prefill) | 无 | 0 / 0 | 1,108 / 2,048 | 0 / 2,048 |
+| `gsm8k:75` (1，decode) | 无 | 526 / 993 | 1,301 / 2,048 | 61 / 2,048 |
+
+两条捕获都能从 HF 自己的输入精确重放 HF context。第一条说明即使 Q/K/V 相同，attention 算术也可产生差异；第二条说明仅替换 attention 算术还不够，已进入缓存的历史 K/V 也有差异。它们只定位到算子和缓存，不是端到端修复。证据在上述集群目录的 `ouro26_attention_capture.eCc6Cr`，包括 `eager_replay.json` 和 `kv_by_position.json`。

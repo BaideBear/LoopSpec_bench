@@ -32,3 +32,5 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 "$assets/.venvs/loopspec/bin/python" \
 ```
 
 这组结果只验收组批和正确性。未启用 CUDA Graph、分块 prefill、Radix prefix cache 或 overlap；不替代 A800 历史矩阵，也不作为 LoopFill 论文加速比。
+
+完整通过双 AR 验收的独立配置见 [Ouro-1.4B 历史 B=4 unified-decode 对照](unified_decode_control.md)。该配置与本页的原生组批冒烟分开报告。
