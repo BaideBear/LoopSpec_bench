@@ -3,6 +3,7 @@ from collections import defaultdict
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest import TestCase, skipIf, skipUnless
+from unittest.mock import patch
 
 try:
     import torch
@@ -11,7 +12,9 @@ except ImportError:
 
 from bench.common import digest
 from bench.recurrent.benchmark import HUGINN_DEPTH, arena_geometry, policy_for, run_arm
+from bench.recurrent.copyloop import CopyLoop
 from bench.recurrent.loopcache import LoopCacheDynamic
+from bench.recurrent.loopspec import LoopSpec
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Lane, Prefill, Request, Runtime
 from bench.recurrent.sampling import PositionSampling
@@ -209,6 +212,45 @@ class HuginnTimelineTests(TestCase):
         written = executor.bridge.written
         self.assertTrue(any(("recurrent", slot) in written and ("post", slot) in written
                             for role, slot in written if role == "pre"))
+
+    def test_loopspec_and_copyloop_route_depth_sensitive_coda_in_a_mixed_batch(self):
+        class DepthBridge(_RecordingBridge):
+            def coda(self, hidden, *, rows=None, batch=None):
+                super().coda(hidden, rows=rows, batch=batch)
+                if batch is not None:
+                    last = torch.tensor([len(tokens) for tokens, _ in batch]).cumsum(0) - 1
+                    hidden = hidden.index_select(0, last)
+                values = hidden.flatten()
+                tokens = (2 * (values % 10) + values // 10) % 10
+                return torch.nn.functional.one_hot(tokens, 10).float()
+
+        depth = 8
+        requests = [Request("a", (7, 3, 8), 19), Request("b", (6, 1), 15)]
+        for make_policy, drafts in (
+            (lambda r: LoopSpec(r, depth, 2), (2,)),
+            (lambda r: LoopSpec(r, depth, 1, 2), (1, 2)),
+            (lambda r: CopyLoop(r, depth, 1), (1,)),
+            (lambda r: CopyLoop(r, depth, 1, 2), (1, 2)),
+        ):
+            executor = self.executor(depth, 256, (1, 2, depth), DepthBridge(self))
+            runtime = Runtime(executor, len(requests), 512)
+            with patch.object(executor, "retain", wraps=executor.retain) as retained:
+                spec = runtime.run(requests, make_policy)
+            trace = executor.bridge.coda_decode.copy()
+            ar = runtime.run(requests, lambda r: GreedyPipeline(r, depth))
+            self.assertEqual(spec.max_forward_requests, 2)
+            self.assertGreater(spec.mixed_forwards, 0)
+            self.assertEqual({level for call in trace for _, level in call}, {*drafts, depth})
+            self.assertTrue(any(len({level for _, level in call}) > 1 for call in trace))
+            self.assertTrue(any(c.args[0].discarded for c in retained.call_args_list))
+            for r in requests:
+                self.assertEqual(spec.requests[r.request_id].tokens, ar.requests[r.request_id].tokens)
+            for call in trace:
+                for row, level in call:
+                    self.assertEqual({(slot - 1) // executor.capacity for slot in row.kv_path},
+                                     {executor.coda_group[level]})
+            self.assertFalse(executor.sequences or executor.request_coda_groups)
+            self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
 
     def test_chunked_prefill_preserves_role_prefixes_and_only_final_logits(self):
         from bench.recurrent.sglang_huginn import TargetLogitAudit

@@ -11,6 +11,7 @@ and LoopSpec/CopyLoop use their native `triton` server backend.
 - [A800 unified comparison: TTFT, TPOT, throughput (WFD CUDA Graph), and speculation counters](docs/a800_benchmark_summary.md)
 - [Technical design](docs/technical_design.md)
 - [LoopSpec/SGLang shared batching runtime and experiment plan](docs/unified_recurrent_runtime.md)
+- [Shared baseline fidelity review](docs/shared_baseline_fidelity.md)
 - [LoopFill v1 reproduction specification](docs/loopfill_reproduction.md)
 - [Setup, server migration, and benchmark commands](docs/running.md)
 - Local results, datasets, models, environments, and caches are kept inside this project and ignored by Git.
