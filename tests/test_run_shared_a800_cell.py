@@ -90,6 +90,24 @@ class A800CellPipelineTests(TestCase):
         self.assertIn("/archive/cal.json", reused[1][2])
         self.assertIn("/archive/width.json", reused[1][2])
 
+    def test_drift_collection_cannot_be_published_as_strict(self):
+        from bench.recurrent.a800_summary import require_formal_timing
+
+        config = read_json(CONFIG)
+        out = ROOT / "results" / "example"
+        args = self.args(out, calibration=Path("/archive/cal.json"), width_sweep=Path("/archive/width.json"))
+        args.drift_collection = True
+        [(name, module, options)] = build_steps(args, config)
+        self.assertEqual((name, module), ("drift-timing", BENCHMARK))
+        self.assertIn("--a800-drift-collection", options)
+        self.assertNotIn("--verified-correctness", options)
+        with self.assertRaisesRegex(ValueError, "formal shared-AR"):
+            require_formal_timing({"schema_version": 2, "status": "ok",
+                                   "setup": {"mode": "numeric_drift_collection", "comparison": "shared_ar"}}, None)
+        args.preflight_only = True
+        with self.assertRaises(ValueError):
+            build_steps(args, config)
+
     def test_independent_reference_checks_frozen_inputs_and_historical_output(self):
         model = "ouro-1.4b"
         with TemporaryDirectory(dir=ROOT) as temp:

@@ -144,6 +144,20 @@ GPU 6 也重放了相同三条 40-token 反例，候选统一作用于每个请�
 
 补充原始产物均在 `/gx/LoopSpec_bench_huginn_native_d8_1ede596.meFDh3dd/repo/`：`hf_env_d8_full.Ef98h1qa/comparison.json`（`ebdac35bc324b3485f08ae61509bb636f13e11112f1ce00fc09683502dca9582`），`isolated_norm_gpu6.aCJ0ok9j/ab.json`（`2895c1f7f7a0ae2b230758833a497d5a07cab518fc866c1721b8485b0dfd7d8d`），`norm_rope_qualification.eaY5t2iX/ab.json`（`71b440a32762dae14939e326a4e706526518dc48348296b6568b92e709aa6060`），`mlp_role_qualification.LIi3p39O/ab.json`（`f843997a8a30762ecfaec0d105041d6b1920340fcb06aeea8a6b01054b368998`）。以上哈希均为文件的 SHA-256。
 
+### 旧版 CUDA 归约对照
+
+同一张 A800 GPU 6 上，`gsm8k:1` 的 41-token prompt 不仅比较最后一行，也比较每个算子边界的所有位置。最早观测到的差异是 `recurrent/2/output@4`。这一处的 RMSNorm 输入、权重和 stride 在两套环境中完全相同；跨环境重放已有 15 行的 FP32 `mean` 不同，BF16 转换后只有第 11 个 prompt 位置不同，最终相差 26/216,480 个元素。在后续的 SDPA 边界，捕获的 Q/K/V 已经不同；相同 Q/K/V 与 stride 的跨环境重放则逐元素相同。
+
+CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuffle 顺序。在实际截获的输入上，1、2、3、4、8、15、16、17、41 行的均值与归一化输出都逐元素一致。只在新版独立 HF 中换该归约，`gsm8k:1` 前两个 token 恢复为 `428, 1873`，首步 1,518 个观测边界均一致；随后冻结的 15 题各 128 token 全部匹配。这个对照不改写独立参考，也不计时。
+
+共享 SGLang 在相同历史 `B=1` 紧凑池，用旧归约、checkpoint RoPE 和按精确长度分桶的 SDPA，三条 40-token 反例全部通过，但完整 128-token 面板只通过 **9/15**。只加旧归约可修复两个 GSM8K 短反例，不能修复 `math500:3`。SDPA 探针只覆盖 AR，既不支持投机分支，也不是正式计时路径。这些配置均未晋级到正式矩阵。
+
+原始产物位于同一个集群快照：`hf_prefill_norm_cross.rrGhMjO1/wfd-replay.json`（`2d8311f1820c478424f2ffff537c82e7f1a1a1a34e3bb28a05f073f2e24c6c85`）、`hf_legacy_full_panel.7Bz1kEaH/result.json`（`5374bfaaa38b27303ebd6a4647fbf67ed7494954bc57006b5036f751fdb29b4a`）、`shared_legacy_ab.MMcYwgpm/ab.json`（`392224b6a070a04ba9e231fd8235dc557de593207817db7079315e4db016a522`）。
+
+普通 Torch 线性算子加 checkpoint MLP 将历史 `B=1` 提高到 14/15。唯一差异 `gsm8k:1` 首步的 1,518 个内部观测边界全部与 HF 一致。SGLang 先选末行、再投影词表；HF 先对 41 行 prompt 投影、再选末行。用共享执行器中同一 hidden 和权重做形状消融，单行得到并列的 `logit[345]=logit[428]=13.4375`；整段得到 `logit[428]=13.5`，首 token 恢复。填充至 64 行在该见证中逐元素复现整段投影；32 行仍有 16 个词表值不同。整段头恢复了共享历史 `B=1` 的 15/15 完整 AR，但 `B=4` 的 5 个短案例只有 2 个完全匹配。`gsm8k:4` 第 19 个 token，在同一前缀上首个观测差异位于 `pre/0/attention@1`；固定 decode RMSNorm 的归约形状未消除它。尚未区分这一处的不同缓存数值与 attention 算术，不能直接归因于 kernel。
+
+数值漂移和算法保真分开判定。`run_shared_a800_cell.py --drift-collection` 保留冻结负载、实际满批、同卡共享 AR 计时及首次共同前缀漂移证据，可以在归因之前采集原始数据；`numeric_drift_collection` 不计入严格覆盖，也不会自证算法等价。若共享 AR 和方法一致、两者与冻结 HF 不同，首先排查共同模型路径。若方法与同一共享 AR 分歧，必须在同前缀、同权重、同可见 KV 上用真实张量重放并复现数值差异，同时用固定 logits 核验候选、接受、提交和回滚。因果路径或算法状态不一致归为算法错误；证据不全则保持未归因。已确认的数值漂移可以分开报告，不伪造逐 token 严格一致。
+
 ### `B=64` 容量诊断
 
 2026-11-30，A800 GPU 7，草稿深度 8。两个面板分别按正式 128-token 预算分配紧凑 KV 池，只选总输入最长的一组，每请求生成 6 token。共享 AR、LoopFill、LoopCache M3 和固定宽度 PackLoop 的 packed/split 两条路径均至少一次在同一轮 forward 中推进全部 64 请求。

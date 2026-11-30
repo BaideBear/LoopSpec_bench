@@ -265,7 +265,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
              *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
-             require_full_batch=False, formal=False, prefill_chunk_tokens=None):
+             require_full_batch=False, formal=False, prefill_chunk_tokens=None, drift_evidence=False):
     packets, sequences = {}, {}
     sampled = any(r.sampling is not None for r in requests)
     if sampled and (method != "loopfill" or targets is not None
@@ -329,6 +329,21 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
     publish_speedup = (not formal and prefill_chunk_tokens is None and method not in DIAGNOSTICS
                        and audit is None and not audit_emissions and exact)
     trace = {}
+    if drift_evidence:
+        def first_with_prefix(request, actual, reference):
+            diff = token_difference(actual, reference)
+            if diff is not None:
+                prefix = tuple(request.prompt) + tuple(actual[:diff["index"]])
+                diff.update(prefix_sha256=digest(prefix), prefix_tokens=len(prefix))
+            return diff
+
+        trace["drift_evidence"] = dict(
+            hf={arm: [first_with_prefix(req, actual, expected)
+                      for req, actual, expected in zip(requests, output, targets, strict=True)]
+                for arm, output in sequences.items()},
+            shared=[first_with_prefix(req, actual, expected) for req, actual, expected
+                    in zip(requests, sequences[method], sequences["ar"], strict=True)],
+        )
     if sampled and audit is not None:
         from .logit_audit import sampled_divergences
 
@@ -407,6 +422,8 @@ def main():
                               help="Check every method on a frozen A800 cell without publishing timing ratios")
     verification.add_argument("--a800-ar-preflight", action="store_true",
                               help="Check only shared AR on a frozen cell; cannot authorize timing")
+    verification.add_argument("--a800-drift-collection", action="store_true",
+                              help="Collect paired timings and token drift for attribution, outside strict coverage")
     parser.add_argument("--verified-correctness", type=Path,
                         help="Require a complete matching correctness result before measuring an A800 cell")
     parser.add_argument("--output", type=project_path, required=True)
@@ -461,7 +478,11 @@ def main():
         args.repeats = 1 if verifying else 5
     if verifying and (args.a800_assets is None or args.repeats != 1):
         parser.error("A800 verification requires a full frozen --a800-assets cell and one repeat")
-    formal = args.a800_assets is not None and not verifying
+    collecting = args.a800_drift_collection
+    if collecting and args.a800_assets is None:
+        parser.error("Drift collection requires a frozen --a800-assets cell")
+    matrix_timing = args.a800_assets is not None and not verifying
+    formal = matrix_timing and not collecting
     if args.resume and args.a800_assets is None:
         parser.error("--resume is only supported for frozen --a800-assets cells")
     if formal != (args.verified_correctness is not None):
@@ -534,7 +555,7 @@ def main():
         if (args.packloop_calibration is None or
                 (args.packloop_width_sweep is None and (args.packloop_narrow_at or 0) < 1) or args.audit_target_logits):
             parser.error("Adaptive PackLoop requires calibration, a positive narrowing threshold and no logit audit")
-        if formal and args.packloop_width_sweep is None:
+        if matrix_timing and args.packloop_width_sweep is None:
             parser.error("Formal A800 timing requires a held-out --packloop-width-sweep")
     elif any(x is not None for x in (args.packloop_calibration, args.packloop_narrow_at, args.packloop_width_sweep)):
         parser.error("PackLoop calibration options require an adaptive PackLoop method")
@@ -813,18 +834,24 @@ def main():
     session = nullcontext()
     if formal:
         acceptance.verify_correctness(proof, setup, cases, records)
+    if matrix_timing:
         timed_methods = timing_implementations(matrix["speculative_methods"])
-        setup.update(mode="formal_paired_timing", correctness_sha256=sha256(proof_bytes).hexdigest(),
-                     methods=list(timed_methods), method_implementations=timed_methods)
-        session = CellCheckpoint(args.output, dict(schema_version=2, setup=setup), cases,
-                                 timing=True, resume=args.resume).open()
+        setup.update(methods=list(timed_methods), method_implementations=timed_methods)
+        header = dict(schema_version=2, setup=setup)
+        if collecting:
+            setup["mode"] = "numeric_drift_collection"
+            header["kind"] = "shared_a800_numeric_drift_collection"
+        else:
+            setup.update(mode="formal_paired_timing", correctness_sha256=sha256(proof_bytes).hexdigest())
+        session = CellCheckpoint(args.output, header, cases, timing=True, resume=args.resume).open()
 
     def measure(reqs, targets, method, repeat, history):
         return run_pair(
             runtime, reqs, targets, method, args.draft, repeat, torch.cuda.synchronize,
             torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
             loopfill=loopfill, history=history, cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
-            require_full_batch=formal or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP), formal=formal,
+            require_full_batch=matrix_timing or method in (*CYCLIC_DIAGNOSTICS, *ADAPTIVE_PACKLOOP),
+            formal=matrix_timing, drift_evidence=collecting,
             prefill_chunk_tokens=args.prefill_chunk_tokens,
         )
 
@@ -849,6 +876,9 @@ def main():
                         record["method"] = label
                         record["arms"][label] = record["arms"].pop(method)
                         record["order"] = [label if arm == method else arm for arm in record["order"]]
+                        if collecting:
+                            hf = record["drift_evidence"]["hf"]
+                            hf[label] = hf.pop(method)
                     pair = dict(samples=case, **record)
                     if checkpoint is not None:
                         case_pairs.append(pair)

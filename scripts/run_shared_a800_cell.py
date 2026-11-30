@@ -33,7 +33,7 @@ SUMMARY = "bench.recurrent.a800_summary"
 
 
 def stage_output(directory, stage):
-    return directory / ("timing.json.gz" if stage == "timing" else f"{stage}.json")
+    return directory / (f"{stage}.json.gz" if stage in ("timing", "drift-timing") else f"{stage}.json")
 
 
 def verify_independent_reference(args, config):
@@ -154,12 +154,14 @@ def build_steps(args, config):
     spec = config["models"][model]
     huginn = model == "huginn-3.5b"
     preflight_proof = getattr(args, "ar_preflight_proof", None)
+    collecting = getattr(args, "drift_collection", False)
     if (args.batch not in config["batch_sizes"] or args.draft not in spec["draft_depths"]
             or (args.workload == "independent") != (args.reference is not None)
             or (args.huginn_backend_root is not None) != huginn
             or args.huginn_compact_kv and not huginn
             or args.huginn_share_prompt_kv and (not huginn or args.workload != "historical")
             or preflight_proof is not None and args.preflight_only
+            or collecting and (args.preflight_only or preflight_proof is not None)
             or args.sglang_memory_fraction is not None and not 0 < args.sglang_memory_fraction < 1):
         raise ValueError("Invalid frozen cell, independent reference, or Huginn configuration")
     can_measure_width = model == "ouro-1.4b" and args.draft == 1
@@ -178,7 +180,8 @@ def build_steps(args, config):
               "--workload", args.workload, "--batch", str(args.batch), "--draft", str(args.draft),
               "--executor", config["executor"], "--loopfill-index", "indexed",
               *ref, *deterministic, *attention, *backend, *compact, *shared_prompt, *memory]
-    steps = [] if preflight_proof is not None else [("preflight", BENCHMARK, [*common, "--a800-ar-preflight"])]
+    steps = ([] if preflight_proof is not None or collecting
+             else [("preflight", BENCHMARK, [*common, "--a800-ar-preflight"])])
     if args.preflight_only:
         return steps
 
@@ -196,6 +199,8 @@ def build_steps(args, config):
         steps.append(("width", WIDTH, ["--assets", assets, "--calibration", calibration,
                                       "--max-batch", str(max(config["batch_sizes"])), *attention]))
     qualified = [*common, "--packloop-calibration", calibration, "--packloop-width-sweep", width]
+    if collecting:
+        return [*steps, ("drift-timing", BENCHMARK, [*qualified, "--a800-drift-collection"])]
     steps += [
         ("correctness", BENCHMARK, [*qualified, "--correctness-only"]),
         ("timing", BENCHMARK, [*qualified, "--verified-correctness", f"{out}/correctness.json"]),
@@ -352,6 +357,8 @@ def main():
     parser.add_argument("--huginn-share-prompt-kv", action="store_true")
     parser.add_argument("--sglang-memory-fraction", type=float)
     parser.add_argument("--preflight-only", action="store_true")
+    parser.add_argument("--drift-collection", action="store_true",
+                        help="Collect paired timings for separate numerical attribution; do not certify speedups")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--directory", type=project_path, required=True)
     args = parser.parse_args()
