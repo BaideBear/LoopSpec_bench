@@ -6,7 +6,7 @@ from unittest.mock import patch
 from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
-from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_reference, resolve_input_profile, sample_one, verify_reference
+from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_conversation, resolve_input_profile, sample_one, verify_reference
 from scripts.run_specbench_shared import finalize, run_pair
 from test_recurrent_runtime import OracleExecutor
 
@@ -135,7 +135,7 @@ class SpecBenchPairTests(TestCase):
         requests = [Request("specbench:1/0", (2, 3), 5, frozenset({7}),
                             sampling=PositionSampling(1, 123, "specbench:1/0"))]
         turns = Turns()
-        rows = collect_reference(Reference(), turns, requests)
+        rows = collect_conversation(Reference(), turns, requests[0])
         self.assertEqual(rows["specbench:1/0"]["stop"], "eos")
         self.assertEqual(rows["specbench:1/1"]["prompt_sha256"], digest((2, 3, 7, 40)))
         self.assertEqual(rows["specbench:1/1"]["stop"], "length")

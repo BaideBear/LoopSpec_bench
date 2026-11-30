@@ -1,5 +1,6 @@
 """Run paired AR/LoopFill continuous SpecBench conversations on one ModelRunner."""
 import argparse
+from hashlib import sha256
 from importlib.metadata import version
 import math
 from pathlib import Path
@@ -10,7 +11,7 @@ from time import perf_counter
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.common import ROOT, UPSTREAM, digest, git_revision, project_path, write_json
+from bench.common import ROOT, UPSTREAM, decode_json_bytes, digest, git_revision, project_path, write_json
 from bench.latency import latency_fields
 from bench.recurrent.benchmark import LoopFillHistory, policy_for, token_difference
 from bench.recurrent.matrix import HUGINN_DEPTH, OURO_DEPTH, sha256_file
@@ -23,6 +24,13 @@ from scripts.run_specbench_hf import (
 
 PREFILL_TOKENS = 128
 CONCURRENCY = (1, 2, 4, 8, 16)
+
+
+def load_verified_reference(path, expected_sha256, setup, turns, requests):
+    payload = path.read_bytes()
+    if sha256(payload).hexdigest() != expected_sha256:
+        raise ValueError("HF reference file digest differs")
+    return verify_reference(decode_json_bytes(path, payload), setup, turns, requests)
 
 
 def measure_arm(runtime, turns, requests, arm, *, depth, loopfill, history_mode, synchronize, clock=perf_counter):
@@ -213,13 +221,7 @@ def main():
     model, turns, requests, setup = load_inputs(args)
     hf_turns = None
     if args.hf_reference is not None:
-        import json
-        from hashlib import sha256
-
-        payload = args.hf_reference.read_bytes()
-        if sha256(payload).hexdigest() != args.hf_reference_sha256:
-            raise ValueError("HF reference file digest differs")
-        hf_turns = verify_reference(json.loads(payload), setup, turns, requests)
+        hf_turns = load_verified_reference(args.hf_reference, args.hf_reference_sha256, setup, turns, requests)
     if args.warmup > len(requests):
         raise ValueError("Warmup exceeds the replay request count")
     rows = args.batch * (args.nodes + 1)
