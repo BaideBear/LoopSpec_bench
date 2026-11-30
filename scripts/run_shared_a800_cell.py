@@ -1,0 +1,263 @@
+"""Run one frozen A800 cell on a caller-pinned, idle physical GPU."""
+import argparse
+from contextlib import contextmanager
+from fcntl import LOCK_EX, LOCK_NB, flock
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bench.common import ROOT, UPSTREAM, git_revision, project_path, read_json, write_json
+from bench.recurrent.matrix import CONFIG, sha256_file
+
+
+PROFILES = {"default": (), "native-packloop": ("--native-packloop-attention",),
+            "unified-decode": ("--unified-decode-attention",)}
+BENCHMARK = "bench.recurrent.benchmark"
+CALIBRATE = "bench.recurrent.packloop_calibrate"
+WIDTH = "bench.recurrent.packloop_width"
+SUMMARY = "bench.recurrent.a800_summary"
+
+
+def stage_output(directory, stage):
+    return directory / ("timing.json.gz" if stage == "timing" else f"{stage}.json")
+
+
+def build_steps(args, config):
+    model = args.model
+    spec = config["models"][model]
+    huginn = model == "huginn-3.5b"
+    if (args.batch not in config["batch_sizes"] or args.draft not in spec["draft_depths"]
+            or (args.workload == "independent") != (args.reference is not None)
+            or (args.huginn_backend_root is not None) != huginn
+            or args.huginn_compact_kv and not huginn
+            or args.huginn_share_prompt_kv and (not huginn or args.workload != "historical")
+            or args.sglang_memory_fraction is not None and not 0 < args.sglang_memory_fraction < 1):
+        raise ValueError("Invalid frozen cell, independent reference, or Huginn configuration")
+    can_measure_width = model == "ouro-1.4b" and args.draft == 1
+    if not (args.preflight_only or can_measure_width or args.width_sweep is not None):
+        raise ValueError("Supply a same-GPU Ouro-1.4B depth-1 --width-sweep for this cell")
+    ref = ["--reference", str(args.reference)] if args.reference else []
+    attention = list(PROFILES[args.profile])
+    deterministic = ["--deterministic"] if spec["deterministic"] or attention else []
+    memory = (["--sglang-memory-fraction", str(args.sglang_memory_fraction)]
+              if args.sglang_memory_fraction is not None else [])
+    backend = ["--huginn-backend-root", str(args.huginn_backend_root)] if huginn else []
+    compact = ["--huginn-compact-kv"] if args.huginn_compact_kv else []
+    shared_prompt = ["--huginn-share-prompt-kv"] if args.huginn_share_prompt_kv else []
+    assets, model_root, out = map(str, (args.assets, args.assets / "models", args.directory))
+    common = ["--a800-assets", assets, "--model", model, "--model-root", model_root,
+              "--workload", args.workload, "--batch", str(args.batch), "--draft", str(args.draft),
+              "--executor", config["executor"], "--loopfill-index", "indexed",
+              *ref, *deterministic, *attention, *backend, *compact, *shared_prompt, *memory]
+    steps = [("preflight", BENCHMARK, [*common, "--a800-ar-preflight"])]
+    if args.preflight_only:
+        return steps
+
+    calibration = str(args.calibration or args.directory / "calibration.json")
+    width = str(args.width_sweep or args.directory / "width.json")
+    if args.calibration is None:
+        last_batch = max(config["batch_sizes"]) if args.width_sweep is None else args.batch
+        batches = [str(b) for b in config["batch_sizes"] if b <= last_batch]
+        steps.append(("calibration", CALIBRATE, [
+            "--model", model, "--model-root", model_root, "--draft-depth", str(args.draft),
+            "--batches", *batches, "--contexts", "8", "64", "256", "576", "1024", "1056",
+            *deterministic, *attention, *backend, *compact, *memory,
+        ]))
+    if args.width_sweep is None:
+        steps.append(("width", WIDTH, ["--assets", assets, "--calibration", calibration,
+                                      "--max-batch", str(max(config["batch_sizes"])), *attention]))
+    qualified = [*common, "--packloop-calibration", calibration, "--packloop-width-sweep", width]
+    steps += [
+        ("correctness", BENCHMARK, [*qualified, "--correctness-only"]),
+        ("timing", BENCHMARK, [*qualified, "--verified-correctness", f"{out}/correctness.json"]),
+        ("summary", SUMMARY, ["--assets", assets, "--correctness", f"{out}/correctness.json",
+                              "--timing", str(stage_output(args.directory, "timing")), *ref]),
+    ]
+    return steps
+
+
+@contextmanager
+def lease_directory(directory):
+    """Prevent two workers from publishing to the same result directory."""
+    directory.mkdir(parents=True, exist_ok=True)
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            flock(fd, LOCK_EX | LOCK_NB)
+        except BlockingIOError as error:
+            raise ValueError("A cell runner already owns this result directory") from error
+        yield fd
+    finally:
+        os.close(fd)
+
+
+@contextmanager
+def lease_idle_gpu(index):
+    """Serialize this dispatcher on one physical GPU and reject foreign occupancy."""
+    fields = "index,uuid,memory.used,utilization.gpu"
+    lines = subprocess.check_output(
+        ["nvidia-smi", "-i", str(index), f"--query-gpu={fields}", "--format=csv,noheader,nounits"], text=True,
+    ).strip().splitlines()
+    if len(lines) != 1:
+        raise ValueError("Expected exactly one physical GPU")
+    gpu, uuid, memory, utilization = (part.strip() for part in lines[0].split(","))
+    if gpu != str(index) or not uuid.startswith("GPU-") or not uuid[4:].replace("-", "").isalnum():
+        raise ValueError("GPU index or UUID could not be verified")
+    lock = Path("/gx") / f".loopspec-cell-{uuid}.lock"
+    with lock.open("a") as stream:
+        try:
+            flock(stream, LOCK_EX | LOCK_NB)
+        except BlockingIOError as error:
+            raise ValueError("A cell runner already owns this physical GPU") from error
+        current = subprocess.check_output(
+            ["nvidia-smi", "-i", uuid, "--query-gpu=memory.used,utilization.gpu",
+             "--format=csv,noheader,nounits"], text=True,
+        )
+        if (int(memory), int(utilization), *(int(part.strip()) for part in current.split(","))) != (0, 0, 0, 0):
+            raise ValueError("GPU must be idle at admission")
+        yield uuid, stream.fileno()
+
+
+def verify_upstream(huginn):
+    pins = {}
+    for name in ("loopspec", "copyloop") if huginn else ("loopspec",):
+        path = UPSTREAM[name]
+        entry = subprocess.check_output(
+            ["git", "-C", str(ROOT), "ls-tree", "HEAD", "--", str(path.relative_to(ROOT))], text=True,
+        ).split()
+        if len(entry) != 4 or entry[:2] != ["160000", "commit"]:
+            raise ValueError(f"Missing committed gitlink for {name}")
+        pin = entry[2]
+        current_root = subprocess.check_output(
+            ["git", "-C", str(path), "rev-parse", "--show-toplevel"], text=True,
+        ).strip()
+        if (Path(current_root).resolve() != path.resolve() or git_revision(path) != pin
+                or subprocess.check_output(["git", "-C", str(path), "status", "--porcelain"], text=True).strip()):
+            raise ValueError(f"Use the clean, pinned checkout of {name} ({pin})")
+        pins[name] = pin
+    return pins
+
+
+def run_steps(directory, steps, manifest, run):
+    """Resume only the benchmark's digest-verified complete-case checkpoints."""
+    path = directory / "pipeline.json"
+    if path.exists():
+        state = read_json(path)
+        if state["manifest"] != manifest:
+            raise ValueError("The pipeline directory belongs to a different GPU, code, or command")
+    else:
+        if any(directory.iterdir()):
+            raise ValueError("Use a new directory for this cell")
+        state = dict(manifest=manifest, status="running", completed=[])
+        write_json(path, state)
+    done = state["completed"]
+    # JSON round-trips the ordered prefix and every completed artifact digest.
+    if [row["name"] for row in done] != [name for name, _, _ in steps[:len(done)]]:
+        raise ValueError("Invalid pipeline checkpoint order")
+    for row in done:
+        if sha256_file(stage_output(directory, row["name"])) != row["sha256"]:
+            raise ValueError(f"Completed artifact changed: {row['name']}")
+    if state["status"] == "ok":
+        if len(done) != len(steps):
+            raise ValueError("Terminal pipeline has incomplete stages")
+        return 0
+    if state["status"] == "mismatch":
+        if (len(done) == len(steps) or state["stage"] != steps[len(done)][0]
+                or sha256_file(stage_output(directory, state["stage"])) != state["artifact_sha256"]):
+            raise ValueError("Terminal mismatch artifact changed")
+        return 1
+    for name, module, options in steps[len(done):]:
+        output = stage_output(directory, name)
+        command = [sys.executable, "-u", "-m", module, *options, "--output", str(output)]
+        if output.exists():
+            report = read_json(output)
+            if module == BENCHMARK and report.get("status") in ("running", "failed"):
+                command.append("--resume")
+            else:
+                raise ValueError(f"{name} output exists without a matching completed record: {output}")
+        state.update(status="running", stage=name)
+        state.pop("exit_code", None)
+        write_json(path, state)
+        rc = run(name, command)
+        report = read_json(output) if output.is_file() else {}
+        if rc == 1 and report.get("status") == "mismatch":
+            state.update(status="mismatch", artifact_sha256=sha256_file(output))
+        elif rc != 0 or not report or module != CALIBRATE and report.get("status") != "ok":
+            state.update(status="failed", exit_code=rc)
+            write_json(path, state)
+            return rc or 2
+        else:
+            done.append(dict(name=name, sha256=sha256_file(output)))
+        write_json(path, state)
+        if state["status"] == "mismatch":
+            return 1
+    state.update(status="ok", stage=None)
+    write_json(path, state)
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    config = read_json(CONFIG)
+    parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--model", choices=config["models"], required=True)
+    parser.add_argument("--workload", choices=("historical", "independent"), required=True)
+    parser.add_argument("--batch", type=int, choices=config["batch_sizes"], required=True)
+    parser.add_argument("--draft", type=int, required=True)
+    parser.add_argument("--profile", choices=PROFILES, required=True)
+    parser.add_argument("--gpu", type=int, choices=(4, 5, 6, 7), required=True)
+    parser.add_argument("--reference", type=Path)
+    parser.add_argument("--calibration", type=Path)
+    parser.add_argument("--width-sweep", type=Path)
+    parser.add_argument("--huginn-backend-root", type=Path)
+    parser.add_argument("--huginn-compact-kv", action="store_true")
+    parser.add_argument("--huginn-share-prompt-kv", action="store_true")
+    parser.add_argument("--sglang-memory-fraction", type=float)
+    parser.add_argument("--preflight-only", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--directory", type=project_path, required=True)
+    args = parser.parse_args()
+    for field in ("assets", "reference", "calibration", "width_sweep", "huginn_backend_root"):
+        if value := getattr(args, field):
+            setattr(args, field, value.resolve())
+    try:
+        steps = build_steps(args, config)
+        if args.dry_run:
+            import shlex
+            for name, module, options in steps:
+                print(shlex.join([sys.executable, "-m", module, *options,
+                                  "--output", str(stage_output(args.directory, name))]))
+            return 0
+        inputs = [value for value in (args.reference, args.calibration, args.width_sweep) if value]
+        if args.reference:
+            inputs.append(args.reference.with_suffix(".job.json"))
+        source = {p.name: sha256_file(p) for p in (ROOT / "bench/recurrent").glob("*.py")}
+        upstream = verify_upstream(args.model == "huginn-3.5b")
+        with lease_directory(args.directory) as output_fd, lease_idle_gpu(args.gpu) as (uuid, gpu_fd):
+            manifest = dict(
+                gpu_uuid=uuid, steps=[[name, module, options] for name, module, options in steps],
+                driver_sha256=sha256_file(Path(__file__)), matrix_sha256=sha256_file(CONFIG),
+                git_commit=git_revision(ROOT), code_sha256=source, upstream=upstream,
+                inputs={str(p): sha256_file(p) for p in inputs},
+            )
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=uuid, HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false",
+                       OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")
+
+            def run(name, command):
+                print(f"{uuid} {name}: {args.directory / f'{name}.log'}", flush=True)
+                with (args.directory / f"{name}.log").open("a") as log:
+                    # An orphaned child must retain both leases until it stops writing.
+                    return subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                          pass_fds=(output_fd, gpu_fd)).returncode
+
+            return run_steps(args.directory, steps, manifest, run)
+    except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.exit(2, f"{error}\n")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

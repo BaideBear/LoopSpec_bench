@@ -26,6 +26,8 @@ LoopCache M2/M3 和校准后的 PackLoop packed/split 已接入同一配对入�
 
 ## 运行入口
 
+`scripts/run_shared_a800_cell.py` 可在固定快照和一张空闲物理卡上顺序运行预检、PackLoop 校准、正确性、计时和汇总。`--dry-run` 只打印命令；`--preflight-only` 只检查共享 AR。`--calibration` 与 `--width-sweep` 可复用同卡已有文件，子命令仍正常核对模型、引擎、数值配置和网格。驱动和运行中的子进程共同持有 GPU 与输出目录锁，防止重复派发写同一个档位。结果目录内的 `pipeline.json` 保存执行命令与已完成产物的摘要；同参数重启时，正在运行或失败的 benchmark 阶段由原 checkpoint 校验并续跑。任何逐 token 不一致都会停止该档位。
+
 从 A800 `/gx` 下新建并固定提交的工作树运行只读预检。历史源来自旧项目，只读，不修改其数据、环境或结果：
 
 ```bash
