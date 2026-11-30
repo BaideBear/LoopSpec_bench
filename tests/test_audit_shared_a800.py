@@ -12,7 +12,7 @@ from bench.common import ROOT, digest, read_json
 from bench.recurrent.a800_summary import summarize_cell
 from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG
-from scripts.audit_shared_a800 import A800, audit, main
+from scripts.audit_shared_a800 import A800, _overall_rows, audit, main
 import test_recurrent_a800_summary as summary_tests
 
 
@@ -131,9 +131,10 @@ class A800MatrixAuditTests(TestCase):
         partial = self.bundle("partial", workload="independent", complete=False)
         out = self.root / "audit.json"
         export = self.root / "performance.csv"
+        overall_export = self.root / "overall.csv"
         args = ["audit_shared_a800", "--assets", str(self.root), "--profile", "native-packloop",
                 "--cell", *map(str, full), "--cell", *map(str, partial), "--output", str(out),
-                "--performance-csv", str(export)]
+                "--performance-csv", str(export), "--overall-csv", str(overall_export)]
         with (patch("sys.argv", args),
               patch("bench.common.ROOT", self.root.resolve()),
               patch("scripts.audit_shared_a800.read_json", return_value=self.config),
@@ -149,6 +150,14 @@ class A800MatrixAuditTests(TestCase):
         self.assertNotIn("performance_rows", report)
         self.assertEqual(report["performance_export"],
                          dict(path=str(export.resolve()), rows=len(self.config["datasets"]), sha256=sha256(saved).hexdigest()))
+        self.assertEqual(report["overall_export"], dict(path=str(overall_export.resolve()), rows=1,
+                                                       sha256=sha256(overall_export.read_bytes()).hexdigest()))
+        with overall_export.open(newline="") as stream:
+            overall, = csv.DictReader(stream)
+        self.assertEqual(overall["datasets"], ";".join(self.config["datasets"]))
+        self.assertEqual(overall["strict_pairs"], "9")
+        self.assertEqual(float(overall["batch_speedup"]), 2.)
+        self.assertNotIn("batch_speedup_ci95_lo", overall)
         self.assertEqual({r["dataset"] for r in rows}, set(self.config["datasets"]))
         for row in rows:
             self.assertEqual((row["workload"], row["acceptance_tier"], row["baseline"], row["implementation"]),
@@ -158,6 +167,25 @@ class A800MatrixAuditTests(TestCase):
             self.assertEqual(row["kernel_attributed_pairs"], "0")
             self.assertEqual(float(row["batch_speedup"]), 2.0)
             self.assertEqual(float(row["ar_ttft_ms"]), 200.)
+
+    def test_overall_pools_times_with_case_weights_instead_of_averaging_ratios(self):
+        bundle = self.bundle("full")
+        with patch("scripts.audit_shared_a800.load_cell", return_value=(self.cases, self.records)):
+            report = audit(self.config, ROOT, (bundle,), {}, profile="native-packloop", include_performance=True)
+        template = report["performance_rows"][0]
+        rows = [
+            dict(template, dataset="one", cases=1, strict_pairs=3, ar_tokens_per_second=10.,
+                 method_tokens_per_second=20., method_ttft_ms=50.),
+            dict(template, dataset="two", cases=2, strict_pairs=6, ar_tokens_per_second=10.,
+                 method_tokens_per_second=5., method_ttft_ms=200.),
+        ]
+        overall, = _overall_rows(rows, ("one", "two"))
+        self.assertAlmostEqual(overall["batch_speedup"], (1 / 10 + 2 / 10) / (1 / 20 + 2 / 5))
+        self.assertEqual((overall["cases"], overall["strict_pairs"], overall["method_ttft_ms"]), (3, 9, 150.))
+        with self.assertRaisesRegex(ValueError, "incomplete dataset set"):
+            list(_overall_rows(rows[:1], ("one", "two")))
+        with self.assertRaisesRegex(ValueError, "different timing provenance"):
+            list(_overall_rows([rows[0], dict(rows[1], gpu_uuid="other")], ("one", "two")))
 
     def test_rejects_duplicate_wrong_profile_gpu_and_changed_model_runtime(self):
         full = self.bundle("full")

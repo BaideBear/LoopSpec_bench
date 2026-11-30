@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 import csv
 from hashlib import sha256
 import json
+from math import fsum, isfinite
 from pathlib import Path
 import sys
 
@@ -26,13 +27,19 @@ STATUSES = ("ok", "incomplete", "mismatch", "timing_ready", "correctness_running
             "correctness_mismatch", "ar_passed", "ar_running", "ar_failed", "ar_mismatch",
             "kernel_attributed", "drift_pending", "missing")
 ARM_METRICS = ("tokens_per_second", "decode_tokens_per_second", "ttft_ms", "tpot_ms", "peak_allocated_bytes")
+PERFORMANCE_KEY = (*CELL_FIELDS, "method", "implementation")
+PERFORMANCE_PROVENANCE = (
+    "acceptance_tier", "baseline", "attention_profile", "dtype",
+    "kv_layout", "shared_prompt_kv", "gpu_uuid", "commit", "execution_source_sha256", "timing_sha256", "tokens", "repeats",
+)
+PERFORMANCE_COUNTS = ("cases", "strict_pairs", "kernel_attributed_pairs")
+ARM_FIELDS = tuple(f"{arm}_{metric}" for arm in ("ar", "method") for metric in ARM_METRICS)
 PERFORMANCE_FIELDS = (
-    *CELL_FIELDS, "method", "implementation", "dataset", "acceptance_tier", "baseline", "attention_profile",
-    "dtype", "kv_layout", "shared_prompt_kv", "gpu_uuid", "commit", "execution_source_sha256", "timing_sha256",
-    "tokens", "repeats", "cases", "strict_pairs", "kernel_attributed_pairs",
-    *(f"{arm}_{metric}" for arm in ("ar", "method") for metric in ARM_METRICS),
+    *PERFORMANCE_KEY, "dataset", *PERFORMANCE_PROVENANCE, *PERFORMANCE_COUNTS, *ARM_FIELDS,
     *(f"{metric}_speedup{suffix}" for metric in ("batch", "decode") for suffix in ("", "_ci95_lo", "_ci95_hi")),
 )
+OVERALL_FIELDS = (*PERFORMANCE_KEY, *PERFORMANCE_PROVENANCE, "datasets", *PERFORMANCE_COUNTS, *ARM_FIELDS,
+                  "batch_speedup", "decode_speedup")
 
 
 def _key(setup):
@@ -222,6 +229,52 @@ def _performance_rows(cell, summary, profile, source):
         yield row
 
 
+def _overall_rows(rows, datasets):
+    """Pool the per-case times of one already accepted cell, never the dataset ratios."""
+    groups = defaultdict(dict)
+    for row in rows:
+        key = tuple(row[name] for name in (*CELL_FIELDS, "method"))
+        group = groups[key]
+        if row["dataset"] in group:
+            raise ValueError("Duplicate dataset in accepted cell")
+        group[row["dataset"]] = row
+    for group in groups.values():
+        if group.keys() != set(datasets):
+            raise ValueError("Cannot pool an incomplete dataset set")
+        selected = [group[name] for name in datasets]
+        overall = {name: selected[0][name] for name in (*PERFORMANCE_KEY, *PERFORMANCE_PROVENANCE)}
+        if any(row[name] != value for row in selected for name, value in overall.items()):
+            raise ValueError("Cannot pool datasets with different timing provenance")
+        overall["datasets"] = ";".join(datasets)
+        for name in PERFORMANCE_COUNTS:
+            overall[name] = sum(row[name] for row in selected)
+        cases = overall["cases"]
+        for arm in ("ar", "method"):
+            for metric in ("tokens_per_second", "decode_tokens_per_second"):
+                field = f"{arm}_{metric}"
+                if any(not isfinite(row[field]) or row[field] <= 0 for row in selected):
+                    raise ValueError("Invalid throughput in accepted cell")
+                # The token count per case is fixed within a cell and cancels.
+                overall[field] = cases / fsum(row["cases"] / row[field] for row in selected)
+            for metric in ("ttft_ms", "tpot_ms"):
+                field = f"{arm}_{metric}"
+                overall[field] = fsum(row["cases"] * row[field] for row in selected) / cases
+            field = f"{arm}_peak_allocated_bytes"
+            overall[field] = max(row[field] for row in selected)
+        for metric, rate in (("batch", "tokens_per_second"), ("decode", "decode_tokens_per_second")):
+            overall[f"{metric}_speedup"] = overall[f"method_{rate}"] / overall[f"ar_{rate}"]
+        yield overall
+
+
+def _write_performance_csv(path, rows, fields):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    return dict(path=str(path), rows=len(rows), sha256=sha256_file(path))
+
+
 def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=(),
           pipelines=(), include_performance=False):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
@@ -357,9 +410,11 @@ def main():
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--performance-csv", type=project_path,
                         help="Export per-method and per-dataset metrics only for completely accepted cells")
+    parser.add_argument("--overall-csv", type=project_path,
+                        help="Pool all frozen datasets per accepted cell and method, without confidence intervals")
     args = parser.parse_args()
-    if args.output.exists() or (args.performance_csv is not None and
-                                (args.performance_csv == args.output or args.performance_csv.exists())):
+    outputs = tuple(path for path in (args.output, args.performance_csv, args.overall_csv) if path is not None)
+    if len(set(outputs)) != len(outputs) or any(path.exists() for path in outputs):
         parser.error("Choose new, distinct output paths for the audit and performance export")
     config = read_json(CONFIG)
     reference_paths = {model: Path(path).resolve() for model, path in args.reference}
@@ -379,18 +434,15 @@ def main():
                        checks=[path.resolve() for path in args.check],
                        drift_cells=[(path, replay_inputs[path]) for path in drift_paths],
                        pipelines=[path.resolve() for path in args.pipeline],
-                       include_performance=args.performance_csv is not None)
+                       include_performance=args.performance_csv is not None or args.overall_csv is not None)
+        rows = report.pop("performance_rows", None)
+        pooled = list(_overall_rows(rows, config["datasets"])) if args.overall_csv is not None else None
     except (KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"Matrix audit rejected an artifact: {error}\n")
-    rows = report.pop("performance_rows", None)
-    if rows is not None:
-        args.performance_csv.parent.mkdir(parents=True, exist_ok=True)
-        with args.performance_csv.open("x", newline="", encoding="utf-8") as stream:
-            writer = csv.DictWriter(stream, fieldnames=PERFORMANCE_FIELDS, lineterminator="\n")
-            writer.writeheader()
-            writer.writerows(rows)
-        report["performance_export"] = dict(path=str(args.performance_csv), rows=len(rows),
-                                            sha256=sha256_file(args.performance_csv))
+    if args.performance_csv is not None:
+        report["performance_export"] = _write_performance_csv(args.performance_csv, rows, PERFORMANCE_FIELDS)
+    if args.overall_csv is not None:
+        report["overall_export"] = _write_performance_csv(args.overall_csv, pooled, OVERALL_FIELDS)
     write_json(args.output, report)
     counts = report["counts"]
     print(f"{report['status']}: {report['accepted_cells']}/{len(report['cells'])} accepted "
