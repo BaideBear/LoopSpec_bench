@@ -184,6 +184,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 前六组封存后，270/270 个配对匹配共享 AR，其中 90 个也匹配冻结 HF。将四个首错与 GPU 6 上的两套独立 HF 全量输出逐题对齐，先核对输入哈希、模型、位置初始化、输出预算和首错前缀。与共享 AR 使用同版本 Torch/Transformers 的 HF，在 `gsm8k:4` 的相同前缀选择 `48`，且完整 128 token 与共享 AR 一致。在 `gsm8k:0` 第 21 个和 `math500:0` 第 85 个输出，它仍选择冻结 HF 的 `9262` 和 `394`，没有复现共享 AR 分歧。`gsm8k:1` 的同版本 HF 从首个输出就不同，不能用来解释共享 AR 的第 59 个输出；需在相同的 58-token 生成前缀上重放。该对照用于选取原卡诊断，不改变冻结参考，也不验收任何漂移。原始报告位于 `/gx/LoopSpec_bench_main_5140f6d.drtIWCfH/repo/huginn_sealed_270.XkCrP9f5/hf-environment-comparison.json`。
 
+前九组封存后，405/675 个计划配对已采集，405 个均匹配共享 AR；其中 135 个也匹配冻结 HF，270 个为尚未归因的共同分歧，合并为六条首错见证。新增的 `math500:3` 在第 40 个输出分叉（SGLang `291` / HF `305`）。这是共享执行路径的分歧，不是观察到的方法对 AR 的算法分歧，也不等于已经证明是 kernel 漂移。该档原卡为 A800 GPU 6；快照和审计位于 `/gx/LoopSpec_bench_main_8a1e6eb.rPQvTsf3/ready/huginn-d8-b1-audit.IrXbUCSs/`。
+
 单个 HF 见证可用 `python -m scripts.replay_huginn_hf_witness --assets "$assets" --timing "$timing" --witness-id "$id" --output "$result"` 检查。它走独立 HF 正常 prefill 和逐 token KV 缓存路径，强制目标前的冻结生成 token，目标位置只保存真实 logits 和 argmax。使用 `--plan-only` 可先校验封存输入而不占 GPU。此入口只用于同前缀诊断，不代表自然生成，也不参与计时或倍率验收。
 
 ### `B=64` 容量诊断
