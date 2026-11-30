@@ -10,7 +10,7 @@ import sys
 
 from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, project_path, read_json, write_json
 
-from .matrix import CONFIG, DATASET_FILES, OURO_DEPTH, sha256_file
+from .matrix import CONFIG, DATASET_FILES, OURO_DEPTH, matrix_sha_matches, sha256_file
 from .packloop_calibration import _axis, layout_costs
 
 
@@ -92,9 +92,9 @@ def heldout_prompts(assets, config, encode, count):
 
 def verify_width_artifact(artifact, identity, required_batch, config):
     if (artifact.get("schema"), artifact.get("status"), artifact.get("model"),
-            tuple(artifact.get("contexts", ())), artifact.get("tokens"), artifact.get("matrix_sha256")) != (
-                SCHEMA, "ok", CALIBRATION_MODEL, CONTEXTS, BUDGET, sha256_file(CONFIG),
-            ):
+            tuple(artifact.get("contexts", ())), artifact.get("tokens")) != (
+                SCHEMA, "ok", CALIBRATION_MODEL, CONTEXTS, BUDGET,
+            ) or not matrix_sha_matches(artifact.get("matrix_sha256"), CALIBRATION_MODEL, 1):
         raise ValueError("Expected a complete held-out PackLoop width sweep for this matrix")
     if (any(identity[field] != artifact["identity"][field] for field in HARDWARE_FIELDS)
             or any(identity.get(field) != artifact["identity"].get(field) for field in ATTENTION_PROFILE_FIELDS)):

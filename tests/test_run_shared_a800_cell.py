@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 from bench.common import ROOT, digest, job_digest, read_json, write_json
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
-from bench.recurrent.benchmark import correctness_methods
-from bench.recurrent.matrix import CONFIG, EXPANDED_REFERENCE_PROTOCOL, sha256_file
+from bench.recurrent.benchmark import correctness_methods, cyclic_options, method_prefills
+from bench.recurrent.matrix import CONFIG, EXPANDED_REFERENCE_PROTOCOL, HUGINN_DEPTH, planned_cells, sha256_file
 from scripts import run_shared_a800_cell as driver
 from scripts.audit_shared_a800 import A800, PREFLIGHT
 from scripts.run_shared_a800_cell import (
@@ -228,7 +228,7 @@ class A800CellPipelineTests(TestCase):
 
     def test_independent_huginn_does_not_silently_run_without_its_assets(self):
         config = read_json(CONFIG)
-        args = self.args(ROOT, model="huginn-3.5b", draft=16, workload="independent",
+        args = self.args(ROOT, model="huginn-3.5b", draft=4, workload="independent",
                          reference=Path("/archive/hf.jsonl"), huginn_backend_root=Path("/backend"),
                          huginn_compact_kv=True)
         with self.assertRaisesRegex(ValueError, "same-GPU"):
@@ -241,6 +241,40 @@ class A800CellPipelineTests(TestCase):
         args.huginn_share_prompt_kv = True
         with self.assertRaisesRegex(ValueError, "Huginn configuration"):
             build_steps(args, config)
+
+    def test_huginn_draft_four_replaces_sixteen_without_removing_batch_sixteen(self):
+        config = read_json(CONFIG)
+        model = "huginn-3.5b"
+        cells = planned_cells(config)
+        self.assertEqual(len(cells), 84)
+        self.assertEqual({(c["draft"], c["workload"], c["batch"]) for c in cells if c["model"] == model}, {
+            (draft, workload, batch) for draft in (4, 8) for workload in ("historical", "independent")
+            for batch in (1, 2, 4, 8, 16, 32, 64)
+        })
+        args = self.args(ROOT, model=model, batch=16, draft=4, huginn_backend_root=Path("/backend"),
+                         width_sweep=Path("/archive/width.json"), huginn_compact_kv=True)
+        steps = {stage: options for stage, _, options in build_steps(args, config)}
+        for stage in ("preflight", "correctness", "timing"):
+            options = steps[stage]
+            self.assertEqual(options[options.index("--draft") + 1], "4")
+            self.assertEqual(options[options.index("--batch") + 1], "16")
+        options = steps["calibration"]
+        self.assertEqual(options[options.index("--draft-depth") + 1], "4")
+        args.draft = 16
+        with self.assertRaisesRegex(ValueError, "Invalid frozen cell"):
+            build_steps(args, config)
+
+        methods = correctness_methods(config["speculative_methods"])
+        by_draft = [method_prefills(methods, d, HUGINN_DEPTH, config["tokens"]) for d in (4, 8)]
+        for d, prefills in zip((4, 8), by_draft, strict=True):
+            for method in ("wavefront", "loopspec", "copyloop", *methods[-2:]):
+                self.assertEqual(prefills[method].draft_depths, (d,))
+            self.assertEqual(prefills["loopspec_dual"].draft_depths, (d, 2 * d))
+            self.assertEqual(prefills["loopfill"].draft_depths, (4, 8))
+            self.assertEqual({HUGINN_DEPTH} | {v for p in prefills.values() for v in p.stored_readout_depths},
+                             {4, 8, 32} if d == 4 else {4, 8, 16, 32})
+            for method in ("loopcache2", "loopcache3"):
+                self.assertEqual(cyclic_options(method, model, d, "matrix")["draft_depth"], d)
 
     def test_ar_mismatch_persists_without_calibrating_or_measuring(self):
         with TemporaryDirectory(dir=ROOT) as temp:

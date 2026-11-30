@@ -10,7 +10,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bench.common import ROOT, read_json
-from bench.recurrent.matrix import CONFIG, sha256_file
+from bench.recurrent.matrix import CONFIG, matrix_sha_matches, sha256_file
 from scripts.audit_shared_a800 import _execution_source, _kv_regime, _profile
 
 
@@ -52,8 +52,9 @@ def load_batch(batch, config, directory=REPORTS):
          s["dtype"], _profile(s), _kv_regime(s)) !=
             ("shared_a800_cell_summary", "ok", "ouro-1.4b", 1, batch, "historical",
              "float16", "native-packloop", dict(layout="rectangular", shared_prompt_kv=False))
-            or (s["tokens"], s["repeats"], s["comparison"], s["matrix_sha256"]) !=
-            (config["tokens"], config["repeats"], config["comparison"], sha256_file(CONFIG))):
+            or (s["tokens"], s["repeats"], s["comparison"]) !=
+            (config["tokens"], config["repeats"], config["comparison"])
+            or not matrix_sha_matches(s["matrix_sha256"], s["model"], s["draft"])):
         raise ValueError(f"Not an eligible historical summary: {path}")
     rows = {(r["method"], r["dataset"]): r for r in report["results"]}
     cases = HISTORICAL_CASES_PER_DATASET

@@ -19,7 +19,11 @@ LoopCache M2/M3 和校准后的 PackLoop packed/split 已接入同一配对入�
 | 历史原样 | GSM8K、MATH-500、HumanEval 各 5 道历史题。同一题的 `B` 个副本具有独立请求状态；共 15 组。 | 回归历史 A800 结果；明确标注为同题副本，不以此评估自然请求多样性。 |
 | 独立扩样 | 同三套数据各按历史版本与顺序取前 128 条；旧题沿用逐模型 canonical token IDs。同一组的 `B` 条输入不同，不跨数据集分组；每个档位完整覆盖 384 条，`B=64` 时每个数据集两个不相交组。 | 真正的固定 batch 横比；不替代独立的连续到达/closed-loop 测试。三模型的独立 HF AR 参考已齐备；正式计时仍要求共享 AR 与所有方法通过验收。 |
 
-模型是 Ouro-1.4B/2.6B（4 循环，FP16，草稿深度 1、2）和 Huginn-3.5B（32 循环，BF16，同套位置初始化库和 deterministic 内核，草稿深度 8、16）。在固定 128 输出、greedy、五次测量重复下比较 WaveFront、LoopSpec 单/双提议、CopyLoop、LoopCache 1/2/3、LoopFill 和 PackLoop。各算法专用参数应在独立开发集固定；例如 LoopFill 的浅深度是 Ouro `(1,2)`、Huginn `(4,8)`，不受矩阵的单草稿深度字段影响。固定配置出现在两个深度面板时，不作两种独立调参结果。历史面板和固定批扩样面板的 LoopFill 均从 local-only 历史配置开始；在线历史另测。
+模型是 Ouro-1.4B/2.6B（4 循环，FP16，草稿深度 1、2）和 Huginn-3.5B（32 循环，BF16，同套位置初始化库和 deterministic 内核，草稿深度 8、4）。深度 4 替换了原计划的深度 16（两个面板共 14 档）；外部 batch `B=16` 保留。后续优先级为 Huginn-3.5B / 8 → Ouro-2.6B / 1 → Ouro-1.4B / 2 → Ouro-2.6B / 2 → Huginn-3.5B / 4。
+
+在固定 128 输出、greedy、五次测量重复下比较 WaveFront、LoopSpec 单/双提议、CopyLoop、LoopCache 1/2/3、LoopFill 和 PackLoop。Huginn 的 LoopSpec 双提议在深度 4 档为 `(4,8)`，深度 8 档继续用 `(8,16)`。LoopFill 的浅深度固定为 Ouro `(1,2)`、Huginn `(4,8)`，不受矩阵的单草稿深度字段影响。固定配置出现在两个深度面板时，不作两种独立调参结果。历史面板和固定批扩样面板的 LoopFill 均从 local-only 历史配置开始；在线历史另测。
+
+既有产物保留原矩阵摘要。审计只为未改动的档位接受前一版摘要，不放宽执行源码、数据集、独立参考或同卡配对的校验。旧深度 16 记录不计入新矩阵。
 
 ## AR 与验收
 

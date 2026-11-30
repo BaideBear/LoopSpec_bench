@@ -7,6 +7,8 @@ from pathlib import Path
 from bench.common import MODELS, ROOT, digest, job_digest, project_path, read_json, write_json
 
 CONFIG = ROOT / "configs/shared_a800_matrix.json"
+_MATRIX_BEFORE_HUGINN_D4 = "d2e2efbe03d9ef3c8134688134db2186f781ca4d26b31a07cbdce8e34c18d0e8"
+_MATRIX_WITH_HUGINN_D4 = "2451303b23145c26b6edaa7e52728381d3086ee06f9853c3c87358b51cbc2930"
 OURO_DEPTH = 4
 HUGINN_DEPTH = 32
 HUGINN_INITIAL_STATE = "position_bank_fp32_truncated_then_cast"
@@ -20,6 +22,16 @@ DATASET_FILES = {
 
 def sha256_file(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def matrix_sha_matches(recorded, model, draft):
+    current = sha256_file(CONFIG)
+    if recorded == current:
+        return True
+    # This revision only replaced Huginn draft 16 with draft 4.
+    return (current == _MATRIX_WITH_HUGINN_D4 and recorded == _MATRIX_BEFORE_HUGINN_D4
+            and ((model in ("ouro-1.4b", "ouro-2.6b") and draft in (1, 2))
+                 or (model == "huginn-3.5b" and draft == 8)))
 
 
 def load_reference(path, model, manifest, budget, *, initial_state=None, job_id=None):

@@ -95,7 +95,7 @@ def frozen_outputs(evaluation, holdout):
 
 def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
     huginn = depth == HUGINN_DEPTH
-    dual_first = 8 if huginn else 1
+    dual_first = (4 if draft == 4 else 8) if huginn else 1
     fill_depths = (4, 8) if huginn else (1, 2)
     return {
         "ar": lambda r: GreedyPipeline(r, depth),
@@ -483,7 +483,7 @@ def main():
             parser.error("Sampled diagnostics require LoopFill alone, outside the formal matrix")
         args.methods = ["loopfill"]
     huginn = args.model == "huginn-3.5b"
-    target_depth, dtype, draft_choices = (HUGINN_DEPTH, "bfloat16", (8, 16)) if huginn else (
+    target_depth, dtype, draft_choices = (HUGINN_DEPTH, "bfloat16", (8, 4, 16)) if huginn else (
         OURO_DEPTH, "float16", (1, 2)
     )
     if args.draft is None:

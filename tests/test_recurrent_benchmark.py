@@ -130,7 +130,7 @@ class SharedBenchmarkTests(TestCase):
         self.assertEqual(geometry(cases, records, methods=("loopfill",), **dict(args, share_prompt_kv=True)),
                          (2 * 49, linear + 2 * 49))
 
-    def test_frozen_arena_sizes_unchanged_for_all_models_drafts_and_batches(self):
+    def test_frozen_arena_sizes_cover_all_models_drafts_and_batches(self):
         config = read_json(CONFIG)
         tokens = config["tokens"]
         methods = benchmark.correctness_methods(config["speculative_methods"])
@@ -144,7 +144,9 @@ class SharedBenchmarkTests(TestCase):
                             tokens=tokens, methods=methods, loopfill_nodes=16,
                         )
                         self.assertEqual(rows, batch * max(49, min(depth * 8, tokens - 1)))
-                        self.assertEqual(capacity, batch * (1 + tokens + 49))
+                        # Huginn's (4, 8) dual draft needs 54 live KV slots per request.
+                        reserve = 54 if name == "huginn-3.5b" and draft == 4 else 49
+                        self.assertEqual(capacity, batch * (1 + tokens + reserve))
 
     def test_pair_excludes_differences_from_strict_speedup(self):
         requests = [Request("a", (3, 9), 6), Request("b", (2, 5, 8), 7)]

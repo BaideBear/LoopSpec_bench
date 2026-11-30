@@ -15,8 +15,8 @@ from .acceptance import expected_prompt_kv_reuse, matches_prompt_kv_proof, verif
 from .benchmark import correctness_methods, fixed_batches, timing_implementations
 from .cell_checkpoint import _payload_digest
 from .matrix import (
-    CONFIG, HUGINN_INITIAL_STATE, historical_records, independent_batches, load_reference, sha256_file,
-    verify_expanded_inputs, verify_reference_job,
+    CONFIG, HUGINN_INITIAL_STATE, historical_records, independent_batches, load_reference, matrix_sha_matches,
+    sha256_file, verify_expanded_inputs, verify_reference_job,
 )
 
 
@@ -199,7 +199,7 @@ def load_cell(config, setup, assets, reference, *, ar_preflight=False):
     calibration = setup.get("packloop_adaptive", {}).get("calibration_identity", {})
     calibration_matches = ("packloop_adaptive" not in setup if ar_preflight else
                            native_packloop == bool(calibration.get("native_packloop_sha256")))
-    if (setup["matrix_sha256"] != sha256_file(CONFIG) or batch not in config["batch_sizes"]
+    if (not matrix_sha_matches(setup["matrix_sha256"], model, draft) or batch not in config["batch_sizes"]
             or draft not in spec["draft_depths"] or (setup["tokens"], setup["repeats"]) !=
             (config["tokens"], config["repeats"]) or setup["dtype"] != spec["dtype"]
             or unified and native_packloop

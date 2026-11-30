@@ -95,14 +95,14 @@ class A800MatrixAuditTests(TestCase):
         huginn = dict(model="huginn-3.5b", draft=8, deterministic=True)
         old = self.bundle("base", arena=rectangular, **huginn)
         for index, conflicting in enumerate((compact, dict(rectangular, shared_prompt_kv=True))):
-            new = self.bundle(f"other-{index}", **(huginn | dict(arena=conflicting, draft=16)))
+            new = self.bundle(f"other-{index}", **(huginn | dict(arena=conflicting, draft=4)))
             for bundles, checks in (((old, new), ()), ((old,), (new[0],))):
                 with self.subTest(conflicting=conflicting, checks=bool(checks)), \
                         self.assertRaisesRegex(ValueError, "KV layout or prompt KV sharing differs"):
                     self.run_audit(*bundles, checks=checks)
 
         next_depth = self.bundle("next-depth", **(huginn | dict(
-            draft=16, arena=dict(rectangular, logical_kv_slots=200, sglang_memory_fraction=0.86))))
+            draft=4, arena=dict(rectangular, logical_kv_slots=200, sglang_memory_fraction=0.86))))
         independent = self.bundle("independent", arena=compact, workload="independent", **huginn)
         report, _ = self.run_audit(old, next_depth, independent)
         observed = [cell for cell in report["cells"] if cell["status"] == "ok"]
