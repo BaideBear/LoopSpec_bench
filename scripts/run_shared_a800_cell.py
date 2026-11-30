@@ -36,7 +36,12 @@ def stage_output(directory, stage):
     return directory / (f"{stage}.json.gz" if stage in ("timing", "drift-timing") else f"{stage}.json")
 
 
-def verify_independent_reference(args, config):
+def context_bounds(records, tokens):
+    lengths = [len(prompt) for prompt, _ in records.values()]
+    return min(lengths), max(lengths) + tokens - 1
+
+
+def verify_independent_reference(args, config, *, include_bounds=False):
     """Reject incomplete or incompatible HF references before acquiring a GPU."""
     model, path = args.model, args.reference
     sources = (path, path.with_suffix(".job.json"))
@@ -66,6 +71,57 @@ def verify_independent_reference(args, config):
             raise ValueError(f"Expanded HF output differs from historical HF for {sample} at token index {index}")
     if hashes != {str(p): sha256_file(p) for p in sources}:
         raise ValueError("Expanded HF reference changed during verification")
+    if include_bounds:
+        return hashes, context_bounds(records, config["tokens"])
+    return hashes
+
+
+def verify_packloop_inputs(args, config, gpu_uuid, bounds):
+    """Check supplied calibration inputs before allocating the CUDA model."""
+    from bench.recurrent.packloop_calibration import layout_costs
+    from bench.recurrent.packloop_width import BUDGET, CONTEXTS, verify_width_artifact
+
+    hashes = {}
+
+    def load(path):
+        raw = path.read_bytes()
+        hashes[str(path)] = sha256(raw).hexdigest()
+        return decode_json_bytes(path, raw)
+
+    def check_device(identity):
+        if (identity["gpu_uuid"] != gpu_uuid.removeprefix("GPU-")
+                or identity.get("gpu") != A800
+                or bool(identity.get("native_packloop_sha256")) != (args.profile == "native-packloop")
+                or bool(identity.get("unified_decode_sha256")) != (args.profile == "unified-decode")):
+            raise ValueError("PackLoop input belongs to a different GPU or attention profile")
+
+    identity = None
+    if args.calibration is not None:
+        calibration = load(args.calibration)
+        identity = calibration["identity"]
+        spec = config["models"][args.model]
+        depth = HUGINN_DEPTH if args.model == "huginn-3.5b" else OURO_DEPTH
+        manifest = read_json(args.assets / "models" / MODELS[args.model] / "benchmark_manifest.json")
+        check_device(identity)
+        expected = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
+                        dtype=f"torch.{spec['dtype']}", deterministic=spec["deterministic"] or args.profile != "default")
+        layout = "huginn_role_compact" if args.huginn_compact_kv else "rectangular"
+        if (manifest["weights_verified"] is not True or any(identity[k] != v for k, v in expected.items())
+                or identity.get("kv_layout", "rectangular") != layout):
+            raise ValueError("PackLoop calibration belongs to a different checkpoint, precision, or KV layout")
+        costs = layout_costs(calibration, identity=identity, depth=depth, draft_depth=args.draft,
+                             block=8, require_measured_layouts=True)
+        lo, hi = bounds
+        batch = args.batch
+        if args.width_sweep is None:
+            lo, hi, batch = min(lo, min(CONTEXTS)), max(hi, max(CONTEXTS) + BUDGET - 1), max(config["batch_sizes"])
+        for table in costs.values():
+            table.require_coverage(batch, lo, hi, (3, 8))
+    if args.width_sweep is not None:
+        width = load(args.width_sweep)
+        check_device(width["identity"])
+        required_batch = args.batch if args.drift_collection else max(config["batch_sizes"])
+        verify_width_artifact(width, identity or width["identity"], required_batch, config)
     return hashes
 
 
@@ -368,7 +424,22 @@ def main():
             setattr(args, field, value.resolve())
     try:
         steps = build_steps(args, config)
-        reference_inputs = verify_independent_reference(args, config) if args.reference else {}
+        check_calibration = args.calibration is not None and not args.preflight_only
+        reference_inputs, bounds = {}, None
+        if args.reference is not None:
+            if check_calibration:
+                reference_inputs, bounds = verify_independent_reference(args, config, include_bounds=True)
+            else:
+                reference_inputs = verify_independent_reference(args, config)
+        if check_calibration and bounds is None:
+            manifest = read_json(args.assets / "models" / MODELS[args.model] / "benchmark_manifest.json")
+            historical, _ = historical_records(config, args.assets, args.model, manifest["manifest_sha256"])
+            bounds = context_bounds(historical, config["tokens"])
+        packloop_inputs = {}
+        packloop_gpu = None
+        if not args.preflight_only and (check_calibration or args.width_sweep is not None):
+            packloop_gpu, _, _ = query_gpu(args.gpu)
+            packloop_inputs = verify_packloop_inputs(args, config, packloop_gpu, bounds)
         source = {}
         if args.execution_anchor or args.ar_preflight_proof or not args.dry_run:
             source = {p.name: sha256_file(p) for p in (ROOT / "bench/recurrent").glob("*.py")}
@@ -407,11 +478,11 @@ def main():
         if args.reference:
             inputs.append(args.reference.with_suffix(".job.json"))
         input_hashes = {str(p): sha256_file(p) for p in inputs}
-        if any(input_hashes[path] != value for path, value in reference_inputs.items()):
-            raise ValueError("Expanded HF reference changed after verification")
+        if any(input_hashes[path] != value for path, value in (reference_inputs | packloop_inputs).items()):
+            raise ValueError("Benchmark input changed after verification")
         with lease_directory(args.directory) as output_fd, lease_idle_gpu(args.gpu) as (uuid, gpu_fd):
-            if args.ar_preflight_proof and uuid != gpu_uuid:
-                raise ValueError("GPU identity changed after AR preflight verification")
+            if (packloop_gpu is not None and uuid != packloop_gpu) or (args.ar_preflight_proof and uuid != gpu_uuid):
+                raise ValueError("GPU identity changed after artifact verification")
             manifest = dict(
                 gpu_uuid=uuid, steps=[[name, module, options] for name, module, options in steps],
                 driver_sha256=sha256_file(Path(__file__)), matrix_sha256=sha256_file(CONFIG),

@@ -1,5 +1,6 @@
 from pathlib import Path
 from copy import deepcopy
+from itertools import product
 import json
 import subprocess
 import sys
@@ -8,10 +9,11 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from bench.common import ROOT, digest, job_digest, read_json, write_json
+from bench.common import MODELS, ROOT, digest, job_digest, read_json, write_json
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
 from bench.recurrent.benchmark import correctness_methods, cyclic_options, method_prefills
 from bench.recurrent.matrix import CONFIG, EXPANDED_REFERENCE_PROTOCOL, HUGINN_DEPTH, planned_cells, sha256_file
+from bench.recurrent.packloop_calibration import LAYOUT_SCHEMA, calibration_rows
 from scripts import run_shared_a800_cell as driver
 from scripts.audit_shared_a800 import A800, PREFLIGHT
 from scripts.run_shared_a800_cell import (
@@ -26,7 +28,7 @@ class A800CellPipelineTests(TestCase):
             model="ouro-1.4b", draft=1, batch=8, workload="historical", profile="native-packloop",
             reference=None, assets=Path("/data0/benchmark"), directory=directory, calibration=None, width_sweep=None,
             preflight_only=False, huginn_backend_root=None, huginn_compact_kv=False,
-            huginn_share_prompt_kv=False, sglang_memory_fraction=None,
+            huginn_share_prompt_kv=False, sglang_memory_fraction=None, drift_collection=False,
         ) | overrides))
 
     def test_execution_anchor_uses_auditors_source_identity_and_explains_changed_files(self):
@@ -162,6 +164,68 @@ class A800CellPipelineTests(TestCase):
                    "--reference", str(ROOT / "test-unused.jsonl"), "--directory", str(ROOT / "test-unused-run")]
         with (patch.object(sys, "argv", options),
               patch.object(driver, "verify_independent_reference", side_effect=ValueError("bad reference")) as verify,
+              patch.object(driver, "lease_directory") as directory,
+              patch.object(driver, "lease_idle_gpu") as gpu,
+              self.assertRaises(SystemExit) as error):
+            driver.main()
+        self.assertEqual(error.exception.code, 2)
+        verify.assert_called_once()
+        directory.assert_not_called()
+        gpu.assert_not_called()
+
+    def test_packloop_artifact_checks_gpu_profile_and_both_context_grids(self):
+        from bench.recurrent import packloop_width as width
+
+        config = read_json(CONFIG)
+        batches = config["batch_sizes"]
+        identity = {field: field for field in width.HARDWARE_FIELDS}
+        identity.update(model="ouro-1.4b", model_manifest_sha256="checkpoint", gpu=A800, gpu_uuid="test-card",
+                        dtype="torch.float16", deterministic=True, native_packloop_sha256="native")
+        contexts = (8, 640)
+        rows = calibration_rows((1, 8), contexts, (3, 8), 4, 1, 8, lambda *shape: shape[3] - shape[2])
+        calibration = dict(schema=LAYOUT_SCHEMA, identity=identity, depth=4, draft_depth=1, block=8,
+                           batches=(1, 8), contexts=contexts, widths=(3, 8),
+                           rows_by_layout={"packed": rows, "split": rows})
+        sweep = dict(schema=width.SCHEMA, status="ok", model=width.CALIBRATION_MODEL, contexts=width.CONTEXTS,
+                     tokens=width.BUDGET, matrix_sha256=sha256_file(CONFIG), identity=identity, batches=batches,
+                     repeats=3, heldout_start=config["independent_samples_per_dataset"], narrow_at=1,
+                     crossover_observed=True, measurements=[
+                         dict(batch=b, context=c, repeat=r, shared_ar_match=True, max_forward_requests=b,
+                              width_3_seconds=1, width_8_seconds=2)
+                         for b, c, r in product(batches, width.CONTEXTS, range(3))
+                     ])
+        with TemporaryDirectory(dir=ROOT) as temp:
+            path = Path(temp)
+            manifest = path / "models" / MODELS["ouro-1.4b"] / "benchmark_manifest.json"
+            manifest.parent.mkdir(parents=True)
+            write_json(manifest, dict(manifest_sha256="checkpoint", weights_verified=True))
+            args = self.args(path / "cell", assets=path, calibration=path / "calibration.json",
+                             width_sweep=path / "width.json")
+            write_json(args.calibration, calibration)
+            write_json(args.width_sweep, sweep)
+            bounds = driver.context_bounds({"a": ((1,) * 32, ()), "b": ((1,) * 480, ())}, config["tokens"])
+            self.assertEqual(bounds, (32, 607))
+            self.assertEqual(driver.verify_packloop_inputs(args, config, "GPU-test-card", bounds),
+                             {str(p): sha256_file(p) for p in (args.calibration, args.width_sweep)})
+            with self.assertRaisesRegex(ValueError, "cannot extrapolate 641"):
+                driver.verify_packloop_inputs(args, config, "GPU-test-card", (32, 641))
+            with self.assertRaisesRegex(ValueError, "different GPU"):
+                driver.verify_packloop_inputs(args, config, "GPU-other-card", bounds)
+            with self.assertRaisesRegex(ValueError, "cannot extrapolate 64"):
+                driver.verify_packloop_inputs(SimpleNamespace(**(vars(args) | {"width_sweep": None})),
+                                              config, "GPU-test-card", bounds)
+            write_json(args.width_sweep, dict(sweep, identity=dict(identity, native_packloop_sha256="other")))
+            with self.assertRaisesRegex(ValueError, "different GPU or engine"):
+                driver.verify_packloop_inputs(args, config, "GPU-test-card", bounds)
+
+    def test_packloop_dry_run_checks_supplied_width_before_leases(self):
+        options = ["run", "--assets", str(ROOT), "--model", "ouro-2.6b", "--workload", "historical",
+                   "--batch", "4", "--draft", "1", "--gpu", "4", "--profile", "native-packloop",
+                   "--width-sweep", str(ROOT / "test-width.json"), "--directory", str(ROOT / "test-unused-run"),
+                   "--dry-run"]
+        with (patch.object(sys, "argv", options),
+              patch.object(driver, "query_gpu", return_value=("GPU-test-card", 100, 99)),
+              patch.object(driver, "verify_packloop_inputs", side_effect=ValueError("invalid width")) as verify,
               patch.object(driver, "lease_directory") as directory,
               patch.object(driver, "lease_idle_gpu") as gpu,
               self.assertRaises(SystemExit) as error):
