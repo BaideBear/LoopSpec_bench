@@ -81,6 +81,10 @@ def classify_pair(pair, setup, records):
                     token = hf_diff["actual"] if hf_diff is not None and index == hf_diff["index"] else target[index]
                     if diff[field] != token:
                         raise ValueError(f"First shared-AR difference contradicts recorded {arm} token")
+            # If the first frozen-reference divergences differ, the earlier one
+            # already establishes where the two arms first disagree.
+            if ar_hf != spec_hf and index != min(d["index"] for d in (ar_hf, spec_hf) if d is not None):
+                raise ValueError("First shared-AR difference contradicts the HF divergence positions")
         matches.append(same_output)
 
     shared, hf = all(matches), all(hf_match.values())

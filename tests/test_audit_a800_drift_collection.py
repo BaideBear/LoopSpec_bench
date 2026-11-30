@@ -85,6 +85,20 @@ class DriftCollectionTests(TestCase):
         with self.assertRaisesRegex(ValueError, "alternating"):
             classify_pair(bogus, self.setup, self.records)
 
+    def test_rejects_shared_witness_later_than_divergent_hf_evidence(self):
+        for ar, spec in (((30, 41, 51), (30, 42, 52)), ((31, 41, 51), (30, 42, 52)),
+                         ((30, 41, 51), (31, 42, 52))):
+            with self.subTest(ar=ar, spec=spec):
+                pair = self.pair(ar, spec)
+                self.assertEqual(classify_pair(pair, self.setup, self.records), "method_vs_shared_drift")
+                pair["first_shared_ar_difference"] = [2]
+                pair["drift_evidence"]["shared"] = [
+                    dict(index=2, actual=spec[2], expected=ar[2], prefix_tokens=len(self.prompt) + 2,
+                         prefix_sha256=digest(self.prompt + ar[:2]))
+                ]
+                with self.assertRaisesRegex(ValueError, "HF divergence positions"):
+                    classify_pair(pair, self.setup, self.records)
+
     def test_ckpt_reports_evidence_but_never_certifies_ratios(self):
         report = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, setup=self.setup,
                       pairs=[self.pair((30, 41, 51), (30, 41, 51))], completed_cases=1, status="running")
