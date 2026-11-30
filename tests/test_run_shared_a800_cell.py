@@ -6,8 +6,12 @@ from types import SimpleNamespace
 from unittest import TestCase
 
 from bench.common import ROOT, read_json, write_json
+from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
 from bench.recurrent.matrix import CONFIG, sha256_file
-from scripts.run_shared_a800_cell import BENCHMARK, CALIBRATE, SUMMARY, WIDTH, build_steps, lease_directory, run_steps
+from scripts.audit_shared_a800 import A800
+from scripts.run_shared_a800_cell import (
+    BENCHMARK, CALIBRATE, SUMMARY, WIDTH, build_steps, lease_directory, run_steps, verify_execution_anchor,
+)
 
 
 class A800CellPipelineTests(TestCase):
@@ -18,6 +22,25 @@ class A800CellPipelineTests(TestCase):
             preflight_only=False, huginn_backend_root=None, huginn_compact_kv=False,
             huginn_share_prompt_kv=False, sglang_memory_fraction=None,
         ) | overrides))
+
+    def test_execution_anchor_uses_auditors_source_identity_and_explains_changed_files(self):
+        source = {"benchmark.py": "1" * 64, "sglang_compat.py": "2" * 64, "a800_summary.py": "3" * 64}
+        setup = dict(mode="correctness_only", model="ouro-1.4b", gpu=A800, matrix_sha256="matrix",
+                     native_packloop_attention=True, code_sha256=source)
+        proof = dict(kind=KIND, schema_version=SCHEMA_VERSION, status="ok", setup=setup)
+        timing = dict(schema_version=2, status="ok", setup=dict(setup, mode="formal_paired_timing"))
+        args = dict(model="ouro-1.4b", profile="native-packloop", matrix_sha="matrix")
+        fingerprint = verify_execution_anchor(proof, source, **args)
+        self.assertEqual(verify_execution_anchor(timing, dict(source, **{"a800_summary.py": "4" * 64}), **args),
+                         fingerprint)
+        with self.assertRaisesRegex(ValueError, "fingerprint differs.*runtime.py"):
+            verify_execution_anchor(proof, dict(source, **{"runtime.py": "5" * 64}), **args)
+        with self.assertRaisesRegex(ValueError, "fingerprint differs.*benchmark.py"):
+            verify_execution_anchor(proof, dict(source, **{"benchmark.py": "6" * 64}), **args)
+        for artifact, overloads in ((dict(proof, status="running"), {}), (proof, {"profile": "unified-decode"}),
+                                    (proof, {"model": "ouro-2.6b"}), (proof, {"matrix_sha": "other"})):
+            with self.subTest(overloads=overloads), self.assertRaisesRegex(ValueError, "Execution anchor must"):
+                verify_execution_anchor(artifact, source, **(args | overloads))
 
     def test_directory_lease_survives_parent_close_while_child_holds_it(self):
         with TemporaryDirectory(dir=ROOT) as temp:

@@ -11,7 +11,9 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bench.common import ROOT, UPSTREAM, git_revision, project_path, read_json, write_json
+from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
 from bench.recurrent.matrix import CONFIG, sha256_file
+from scripts.audit_shared_a800 import A800, _execution_source, _profile
 
 
 PROFILES = {"default": (), "native-packloop": ("--native-packloop-attention",),
@@ -24,6 +26,30 @@ SUMMARY = "bench.recurrent.a800_summary"
 
 def stage_output(directory, stage):
     return directory / ("timing.json.gz" if stage == "timing" else f"{stage}.json")
+
+
+def verify_execution_anchor(report, source, *, model, profile, matrix_sha):
+    """Pin executable source before opening a GPU or result-directory lease."""
+    setup = report["setup"]
+    mode = setup["mode"]
+    if (report["status"] != "ok"
+            or (mode, report.get("kind"), report["schema_version"]) not in (
+                ("correctness_only", KIND, SCHEMA_VERSION),
+                ("formal_paired_timing", None, 2),
+            )
+            or (setup["model"], _profile(setup), setup["matrix_sha256"], setup["gpu"])
+            != (model, profile, matrix_sha, A800)):
+        raise ValueError("Execution anchor must be an OK A800 correctness or timing artifact for this model, "
+                         "matrix and attention profile")
+    expected = _execution_source(setup)
+    actual = _execution_source({"code_sha256": source})
+    if expected != actual:
+        old = setup["code_sha256"]
+        changed = sorted(name for name in old.keys() | source.keys()
+                         if name != "a800_summary.py" and old.get(name) != source.get(name))
+        raise ValueError(f"Execution fingerprint differs from anchor ({expected} != {actual}): "
+                         f"{', '.join(changed)}")
+    return actual
 
 
 def build_steps(args, config):
@@ -213,6 +239,8 @@ def main():
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--width-sweep", type=Path)
+    parser.add_argument("--execution-anchor", type=Path,
+                        help="Require the same execution-source fingerprint as this completed A800 artifact")
     parser.add_argument("--huginn-backend-root", type=Path)
     parser.add_argument("--huginn-compact-kv", action="store_true")
     parser.add_argument("--huginn-share-prompt-kv", action="store_true")
@@ -221,21 +249,27 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--directory", type=project_path, required=True)
     args = parser.parse_args()
-    for field in ("assets", "reference", "calibration", "width_sweep", "huginn_backend_root"):
+    for field in ("assets", "reference", "calibration", "width_sweep", "execution_anchor", "huginn_backend_root"):
         if value := getattr(args, field):
             setattr(args, field, value.resolve())
     try:
         steps = build_steps(args, config)
+        source = {}
+        if args.execution_anchor or not args.dry_run:
+            source = {p.name: sha256_file(p) for p in (ROOT / "bench/recurrent").glob("*.py")}
+        if args.execution_anchor is not None:
+            verify_execution_anchor(read_json(args.execution_anchor), source, model=args.model,
+                                    profile=args.profile, matrix_sha=sha256_file(CONFIG))
         if args.dry_run:
             import shlex
             for name, module, options in steps:
                 print(shlex.join([sys.executable, "-m", module, *options,
                                   "--output", str(stage_output(args.directory, name))]))
             return 0
-        inputs = [value for value in (args.reference, args.calibration, args.width_sweep) if value]
+        inputs = [value for value in (args.reference, args.calibration, args.width_sweep, args.execution_anchor)
+                  if value]
         if args.reference:
             inputs.append(args.reference.with_suffix(".job.json"))
-        source = {p.name: sha256_file(p) for p in (ROOT / "bench/recurrent").glob("*.py")}
         upstream = verify_upstream(args.model == "huginn-3.5b")
         with lease_directory(args.directory) as output_fd, lease_idle_gpu(args.gpu) as (uuid, gpu_fd):
             manifest = dict(
