@@ -197,6 +197,10 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 这是单组容量和短序列诊断，不覆盖全部算法，不通过正式 128-token 正确性门槛，也不计入正式测速。原始记录位于 `/gx/LoopSpec_bench_huginn_prompt_kv.QMmBtt2X/repo/results/` 下：`huginn_kv_gate.e6HKNKy8/artifacts/historical_b64.json`（SHA-256 `ef24a1017910c404a13f1907df23038b8c432f1dc11c9f017c1b6b6147bd8ba9`）和 `huginn_b64_int64.dLZ7GfMW/result.json`（SHA-256 `2b1d30318c90df32098eb04574135d2d067b491e0a60bcb14fa4d441ef3c4b30`）。
 
+2026-12-01 在集群 CPU 上用同一组 `humaneval:64–127`、原 6-token 预算和 22,508 个逻辑槽完成[固定 logits 路由回归](../../../tests/test_recurrent_huginn_packloop_routes.py)。此对照在真实 Huginn 调度及 SGLang metadata 生成路径中替换模型前向；两种布局使用同一套以冻结参考定义的 target logits 和可产生错误的 draft logits。packed 与 split 各推进全部 64 条请求，128 次循环 forward 中各核对 16,488 条查询的 token、位置和可见物理 KV 路径，提交/回滚轨迹相同，各丢弃 514 个候选，并归还全部逻辑槽。packed 的 4,304 个多位置组另外检查了 native metadata 的因果路径和 split 边界。原始日志：`/gx/LoopSpec_bench_main_e3ad79f.HET9aIZh/ready/huginn-b64-route-audit.abeDGEPu/cpu-verified.log`。
+
+这只验证了固定 logits 下的调度与地址等价。旧诊断的四条差异是在普通 `EXTEND` 与 split 的比较中观察到的；旧命令未启用 native PackLoop，不能把该差异直接归因到当前 kernel，也不能以 CPU 路由结果验收 GPU token。
+
 PackLoop 的合成校准池不同于正式负载的实际 KV 池。默认 1,056 上下文加 8 个候选位置，深度 8 的 Huginn 校准在 `B=32/64` 分别仅 KV 就需约 88.4/176.8 GiB。持有同卡宽度 sweep 时，可由 `scripts/run_shared_a800_cell.py` 在重新校准时加 `--calibration-context-cap 575`（历史）或 `618`（独立）。上界由冻结 prompt 和 128-token 预算校验，不改变计时命令。`B=32` 裁剪后校准 KV 约 48.4/52.0 GiB，两个 dry-run 都通过，尚无 GPU 实测。`B=64` 即使裁剪，校准 KV 仍约 96.9/104.0 GiB；不能用 `B=32` 成本外推填表，也不能把该问题归为正式 Huginn 前向不支持 `B=64`。
 
 ### 深度 4：组批回归与容量预算
