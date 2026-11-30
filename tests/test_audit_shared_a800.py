@@ -36,13 +36,13 @@ class A800MatrixAuditTests(TestCase):
         common.update(overrides)
         proof["setup"].update(common)
         timing["setup"].update(common)
-        if not complete:
-            timing["status"] = "running"
-            timing["pairs"] = timing["pairs"][:3]
         proof_path = self.root / f"{name}-proof.json"
         proof_bytes = json.dumps(proof).encode()
         proof_path.write_bytes(proof_bytes)
         timing["setup"]["correctness_sha256"] = sha256(proof_bytes).hexdigest()
+        if not complete:
+            timing.update(status="running", pairs=timing["pairs"][:3], completed_cases=1)
+            timing["checkpoint_sha256"] = _payload_digest(timing)
         timing_path = self.root / f"{name}-timing.json"
         timing_path.write_text(json.dumps(timing))
         return proof_path, timing_path
@@ -86,6 +86,31 @@ class A800MatrixAuditTests(TestCase):
         partial = self.bundle("partial", workload="independent")
         with self.assertRaisesRegex(ValueError, "exact correctness artifact"):
             self.run_audit((full[0], partial[1]))
+
+    def test_rejects_tampered_timing_checkpoint(self):
+        proof_path, timing_path = self.bundle("partial", complete=False)
+        original = read_json(timing_path)
+
+        def rewrite(rows):
+            payload = {**original, "pairs": rows}
+            del payload["checkpoint_sha256"]
+            payload["checkpoint_sha256"] = _payload_digest(payload)
+            timing_path.write_text(json.dumps(payload))
+
+        changed = deepcopy(original)
+        changed["pairs"][0]["arms"]["ar"]["batch_seconds"] += 1
+        timing_path.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError, "Corrupt timing checkpoint"):
+            self.run_audit((proof_path, timing_path))
+
+        for rows in (original["pairs"][:-1], original["pairs"][::-1]):
+            rewrite(rows)
+            with self.assertRaisesRegex(ValueError, "ordered prefix of complete cases"):
+                self.run_audit((proof_path, timing_path))
+
+        timing_path.write_text(json.dumps(dict(original, status="ok")))
+        with self.assertRaisesRegex(ValueError, "still contains checkpoint metadata"):
+            self.run_audit((proof_path, timing_path))
 
     def test_execution_fingerprint_ignores_only_the_summary_source(self):
         full = self.bundle("full")

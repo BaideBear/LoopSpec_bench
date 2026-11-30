@@ -13,6 +13,7 @@ from bench.common import digest, project_path, read_json, write_json
 
 from .acceptance import expected_prompt_kv_reuse, matches_prompt_kv_proof, verify_correctness
 from .benchmark import correctness_methods, fixed_batches, timing_implementations
+from .cell_checkpoint import _payload_digest
 from .matrix import (
     CONFIG, HUGINN_INITIAL_STATE, historical_records, independent_batches, load_reference, sha256_file,
     verify_expanded_inputs, verify_reference_job,
@@ -106,6 +107,22 @@ def require_formal_timing(timing, proof_sha):
     return setup
 
 
+def _verify_checkpoint(timing, pair_keys, cases, methods, repeats):
+    if timing["status"] != "running":
+        if "checkpoint_sha256" in timing or "completed_cases" in timing:
+            raise ValueError("Terminal timing artifact still contains checkpoint metadata")
+        return
+    count = timing.get("completed_cases")
+    if type(count) is not int or not 0 <= count <= len(cases):
+        raise ValueError("Invalid timing checkpoint case count")
+    payload = {key: value for key, value in timing.items() if key != "checkpoint_sha256"}
+    if timing.get("checkpoint_sha256") != _payload_digest(payload):
+        raise ValueError("Corrupt timing checkpoint")
+    ordered = ((method, case, repeat) for case in cases[:count] for repeat in repeats for method in methods)
+    if list(pair_keys) != list(ordered):
+        raise ValueError("Timing checkpoint must contain an ordered prefix of complete cases")
+
+
 def summarize_cell(timing, proof, proof_sha, cases, records, methods, datasets, *, draws=1000, seed=20261125):
     if type(draws) is not int or draws < 2:
         raise ValueError("At least two bootstrap resamples are required")
@@ -151,6 +168,7 @@ def summarize_cell(timing, proof, proof_sha, cases, records, methods, datasets, 
                 and pair["both_arms_hf_match"] is True and pair["first_shared_ar_difference"] == [None] * len(case)):
             passing.add(key)
         pairs[key] = pair
+    _verify_checkpoint(timing, pairs, cases, methods, repeats)
     complete = len(pairs) == len(cases) * len(methods) * len(repeats)
     ready = timing["status"] == "ok" and complete and len(passing) == len(pairs)
     rows = []
