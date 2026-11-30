@@ -106,6 +106,8 @@ python scripts/run_specbench_shared.py \
 
 参照用同一 checkpoint 的 HF eager 全深度 AR 逐请求生成，按相同的 `(seed, 请求 ID, 输出位置)` 取均匀值，并独立计算逆 CDF。传入参照后，两臂每个重复都要与 HF 对齐；报告区分同输入下的首个 token 分歧和第一轮答案变化导致的第二轮输入分歧。HF 不进入计时或倍率分母。未传参照时只报告共享 AR 的一致性。该诊断检验的是给定随机数下的逐位置一致性，不等同于论文采样分布的统计检验。
 
+2026-11-30 在 A800 GPU 5 上完成两组工程冒烟：Ouro-1.4B BF16，4 段双轮对话，`B=2`，每轮最多 8 个输出 token，128-token 分块预填和在线历史。贪婪两臂与独立 HF 逐轮一致；温度 1.0 两臂互相一致，但同样偏离 HF：`specbench:81/1` 的索引 6、`specbench:84/0` 的索引 4 首次选出不同 token，后者的第二轮因而构造了不同输入。索引从零计。温度 1.0 不发布严格倍率；两组都不是全量 560 轮吞吐实验。原始报告在 `/gx/LoopSpec_bench_specbench_pair.JhSIZshD/repo/results/independent_hf_ouro14_b2.WJhfLK3G/` 的 `paired-t0.json` 和 `paired-t1.json`。
+
 ## 采样与来源诊断入口
 
 [目标采样](../bench/recurrent/sampling.py) 已用于 Ouro、SGLang Ouro 和 SGLang Huginn 的 prefill 与全深度读出。共享 AR 和 LoopFill 以 `sha256-position-u24-inverse-cdf-fp32-v1` 复用 `(seed, 稳定请求 ID, 输出位置)` 的均匀值。prefill 使用位置 `0`；decode 读出预测位置是 `lane.position + 1 - len(prompt)`。每个候选分支使用自己的全词表 CDF；浅层概率不消耗随机数。CPU 对照覆盖 CDF 边界、越过浅层 top-k 的真实输出、EOS 前的连续提交、拒绝与批次重排；小型 Ouro 张量模型另与不共享 KV 与采样实现的密集 AR 比较。

@@ -23,7 +23,7 @@ def decision(token, position, age, depth):
     return candidate, (0.065 if position % 2 else 0.3)
 
 
-def load_pinned_decoder(module, symbol, *, shared_prefix=None):
+def load_pinned_decoder(module, symbol, *, shared_prefix=None, periodic=None):
     package = ModuleType("_pinned_loopcache_batching")
     package.__path__ = [str(NATIVE)]
     attention = ModuleType(package.__name__ + ".attention")
@@ -32,7 +32,8 @@ def load_pinned_decoder(module, symbol, *, shared_prefix=None):
     def unexpected(*args):
         raise AssertionError("Unexpected tensor-backend call in the scheduler control")
 
-    attention.indexed_batch_attention = attention.periodic_attention = routing.RoutedKV = unexpected
+    attention.indexed_batch_attention = routing.RoutedKV = unexpected
+    attention.periodic_attention = periodic or unexpected
     modules = [package, attention, routing]
     if shared_prefix is not None:
         prefix = ModuleType(package.__name__ + ".shared_prefix")

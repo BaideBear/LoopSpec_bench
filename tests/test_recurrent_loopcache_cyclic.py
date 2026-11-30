@@ -80,6 +80,144 @@ class CyclicRoutingTests(TestCase):
 
 @skipUnless(torch is not None and (NATIVE / "decoder.py").is_file(), "Requires pinned LoopCache and PyTorch")
 class CyclicDifferentialTests(TestCase):
+    def test_huginn_m2_m3_coda_matches_pinned_decoder_through_rollback(self):
+        previous = torch.get_num_threads()
+        self.addCleanup(torch.set_num_threads, previous)
+        torch.set_num_threads(1)
+        depth, width, budget, capacity = 32, 16, 20, 64
+        requests = [Request(str(i), (i,) * size, budget, frozenset({0}))
+                    for i, size in enumerate((3, 6, 9), start=1)]
+
+        def scores(token, position, age):
+            gold = (token * 2 + position + 1) % 11
+            # Keep a wrong shallow prediction long enough for its child to use coda.
+            pred = (gold + 1) % 11 if age < depth and position % 3 else gold
+            values = torch.full((11,), 0.625 if (position + age) % 2 else 0.875)
+            values[pred] = 1.0
+            return values
+
+        for method in (2, 3):
+            for draft in (8, 16):
+                with self.subTest(method=method, draft=draft):
+                    coverage = set()
+                    transient_keys = set()
+
+                    def periodic(model, cache, slot, q, k, v, positions, write, ends, mask, *opts):
+                        return torch.zeros_like(q)
+
+                    def own_attention(q, k, v, ends, *args):
+                        if (ends >= 0).any():
+                            coverage.add("m3-own-depth")
+                        return torch.zeros_like(q)
+
+                    decoder = load_pinned_decoder(
+                        "decoder", "CyclicDecoder", shared_prefix=own_attention, periodic=periodic,
+                    )
+                    states = [LoopCacheCyclic(r, depth, draft, width=width, interval=4, policy="confidence",
+                                              margin=0.125, work_penalty=0) for r in requests]
+                    case = self
+
+                    class Model:
+                        family, device, dtype = "huginn", torch.device("cpu"), torch.float32
+                        batch_size, n_pre, n_core, core_start, total_depth = len(requests), 0, 2, 0, depth
+                        config = SimpleNamespace(hidden_size=3)
+                        slot_devices = dict.fromkeys(range(depth * n_core), "cpu")
+                        context_parallel = None
+                        state_bank = (torch.zeros(capacity, config.hidden_size),)
+                        inner = SimpleNamespace(
+                            prelude=(), core_block=(None, None), coda=(None,), ln_f=lambda x: x,
+                            wte=lambda ids: torch.stack((ids, ids * 0, ids * 0), dim=-1).float(),
+                            adapter=lambda x: torch.stack((x[..., 3], x[..., 1], x[..., 2]), dim=-1),
+                        )
+
+                        def __init__(self):
+                            self.model = SimpleNamespace(lm_head=self.head, emb_scale=1.0)
+                            self.final_writes = set()
+
+                        def batch_freqs(self, x, positions):
+                            return None
+
+                        def _batch_layer(self, name, block, x, rope, cache, slot, positions, valid):
+                            native = self.native
+                            if slot >= 0:
+                                kv = positions[:, None, :, None].float()
+                                native.attention(kv, kv, kv, cache, slot, positions, valid)
+                                if slot % self.n_core == 0:
+                                    return torch.stack((x[..., 0], positions, x[..., 2] + 1), dim=-1)
+                                return x
+                            for b, plan in enumerate(self.plans):
+                                indices = valid[b].nonzero().flatten().tolist()
+                                if plan is None:
+                                    case.assertFalse(indices)
+                                    continue
+                                views = coda_views(plan)
+                                mapped = {row.position - plan.base + (0 if row.trusted else width): row
+                                          for row in plan.rows if row.readout}
+                                case.assertEqual(indices, sorted(mapped))
+                                for j, row in mapped.items():
+                                    view = views[row.id]
+                                    case.assertEqual((int(positions[b, j]), int(x[b, j, 0]), int(x[b, j, 2])),
+                                                     (row.position, row.token, row.loop + 1))
+                                    expected = (int(native.ends[b, j]) + 1, bool(native.write[b, j]))
+                                    case.assertEqual((view.prefix_length, view.write_prefix), expected)
+                                    mask = native.mask[b, j].nonzero().flatten().tolist()
+                                    tail = sorted((mapped[k].position, mapped[k].id) for k in mask)
+                                    case.assertEqual([(ref.position, ref.row_id) for ref in view.tail], tail)
+                                    if view.write_prefix:
+                                        self.final_writes.add(row.key)
+                                    elif not row.trusted:
+                                        transient_keys.add(row.key)
+                                    if j >= width and j - width in mapped and not view.write_prefix:
+                                        coverage.add("overlapping-coda")
+                            return x
+
+                        @staticmethod
+                        def head(x):
+                            return torch.stack([torch.stack([scores(*row.int().tolist()) for row in batch])
+                                                for batch in x])
+
+                    model = Model()
+                    kv = {slot: torch.zeros(len(requests), 1, capacity, 1) for slot in range(depth * model.n_core)}
+                    prepared = SimpleNamespace(
+                        capacity=capacity, cache=SimpleNamespace(keys=kv, values=kv),
+                        lengths=torch.tensor([len(r.prompt) for r in requests]),
+                        logits=torch.nn.functional.one_hot(torch.tensor([r.prompt[-1] for r in requests]), 11),
+                    )
+                    model.native = native = decoder(model, prepared, budget, dict(
+                        max_active=width, draft_depth=draft, readout_interval=4, cyclic_policy="confidence",
+                        margin=0.125, work_penalty=0, split_size=1024, draft_full_layers=2 if method == 3 else 0,
+                        draft_full_gate=((1, 1), (1, 1)),
+                    ), (0,))
+                    for state, request in zip(states, requests, strict=True):
+                        state.start(request.prompt[-1])
+                    for tick in range(budget * depth):
+                        if all(s.stop for s in states):
+                            break
+                        model.plans = [state.plan() if state.stop is None else None for state in states]
+                        model.final_writes.clear()
+                        native.tick(tick % depth)
+                        for i, (state, plan) in enumerate(zip(states, model.plans, strict=True)):
+                            if plan is not None:
+                                reads = {}
+                                for row in plan.rows:
+                                    if row.readout:
+                                        logits = scores(row.token, row.position, row.loop + 1)
+                                        values, tokens = logits.topk(2)
+                                        reads[row.id] = CyclicReadout(int(tokens[0]),
+                                            float(values[0] - logits[row.compare_token])
+                                            if row.compare_token is not None else 0, float(values[0] - values[1]))
+                                delta = state.step(plan, reads)
+                                self.assertLessEqual(set(delta.verified), model.final_writes)
+                                if delta.verified:
+                                    coverage.add("committed-coda")
+                                if transient_keys.intersection(delta.discarded) and not state.stop:
+                                    coverage.add("coda-rollback")
+                            self.assertEqual(state.output, native.output[i, :native.count[i]].tolist())
+                            self.assertEqual(state.stop is not None, bool(native.finished[i]))
+                    self.assertTrue(native.finished.all())
+                    self.assertGreaterEqual(coverage, {"overlapping-coda", "committed-coda", "coda-rollback"})
+                    self.assertEqual("m3-own-depth" in coverage, method == 3)
+
     def test_m3_tails_match_pinned_routed_kv_before_and_after_invalidation(self):
         traces = {}
 
