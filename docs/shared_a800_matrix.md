@@ -105,4 +105,6 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" "$assets/.venvs/loopspec/bin/python" \
 
 同一执行组的后续档位用 `scripts/run_shared_a800_cell.py --execution-anchor "$anchor"` 固定源码。锚点为该模型、同一矩阵和 attention 配置下已完成的正确性或正式计时 JSON（也支持压缩计时文件）。runner 在占用 GPU 和创建结果目录之前就会拒绝源码不一致的运行，并列出变动文件；`--dry-run` 也执行这个检查。正在运行的旧任务使用原入口继续，不修改其快照和恢复清单。
 
+已有同卡、同档位输入的成功 AR-only 预检时可传 `--ar-preflight-proof "$proof"`。runner 会独立复核冻结 token、真实组批、模型、执行指纹、上游版本、运行环境以及目标档位的 KV 池和 coda 深度；变更草稿深度只有在不改变 AR 几何时才允许。该选项只省掉重复的单独 AR 预检，仍需为目标档位运行完整多方法正确性检查及五次同卡配对。`--dry-run` 也会验证证明并读取该物理卡 UUID，但不占卡。先前已完成的档位和计时不因此复用或合并。
+
 独立诊断用 `--methods loopcache2 loopcache3`；默认 `--loopcache-cyclic-profile matrix` 采用本矩阵的草稿档位，`upstream-tuned` 采用原实现选定的模型参数。输出明确标记 `fixed_active_compaction`，不能直接当作原生固定形状 Graph 的速度。PackLoop 独立诊断用 `--methods packloop_adaptive_packed packloop_adaptive_split --packloop-calibration "$calibration" --packloop-narrow-at 4`。两种布局按自身轮时作 EOQ 决策，配对结果记录校准和准入轨迹；诊断阈值不是论文 `w_n` 的校准结果。

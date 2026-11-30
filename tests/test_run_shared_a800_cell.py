@@ -1,16 +1,20 @@
 from pathlib import Path
+from copy import deepcopy
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
-from bench.common import ROOT, read_json, write_json
+from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
+from bench.recurrent.benchmark import correctness_methods
 from bench.recurrent.matrix import CONFIG, sha256_file
-from scripts.audit_shared_a800 import A800
+from scripts.audit_shared_a800 import A800, PREFLIGHT
 from scripts.run_shared_a800_cell import (
-    BENCHMARK, CALIBRATE, SUMMARY, WIDTH, build_steps, lease_directory, run_steps, verify_execution_anchor,
+    BENCHMARK, CALIBRATE, SUMMARY, WIDTH, build_steps, lease_directory, run_steps,
+    verify_ar_preflight, verify_execution_anchor, verify_preflight_upstream,
 )
 
 
@@ -83,6 +87,79 @@ class A800CellPipelineTests(TestCase):
         self.assertEqual([name for name, _, _ in reused], ["preflight", "correctness", "timing", "summary"])
         self.assertIn("/archive/cal.json", reused[1][2])
         self.assertIn("/archive/width.json", reused[1][2])
+
+    def test_imported_ar_only_removes_the_redundant_preflight(self):
+        out = ROOT / "results" / "proof-example"
+        config = read_json(CONFIG)
+        args = self.args(out, ar_preflight_proof=Path("/archive/preflight.json"), width_sweep=Path("/archive/width.json"),
+                         calibration=Path("/archive/calibration.json"))
+        steps = build_steps(args, config)
+        self.assertEqual([name for name, _, _ in steps], ["correctness", "timing", "summary"])
+        self.assertIn("--correctness-only", steps[0][2])
+        i = steps[1][2].index("--verified-correctness")
+        self.assertEqual(steps[1][2][i + 1], str(out / "correctness.json"))
+        args.preflight_only = True
+        with self.assertRaisesRegex(ValueError, "Invalid frozen cell"):
+            build_steps(args, config)
+
+    def test_preflight_verifies_frozen_tokens_and_same_ar_geometry_across_drafts(self):
+        config = read_json(CONFIG)
+        args = self.args(ROOT, draft=2, batch=1)
+        methods = correctness_methods(config["speculative_methods"])
+        source = {"benchmark.py": "1" * 64, "sglang_compat.py": "2" * 64, "runtime.py": "3" * 64}
+        versions = {"torch": "test"}
+        ctx = dict(gpu_uuid="GPU-matched", host="n1", versions=versions)
+        tokens = config["tokens"]
+        cases = [("gsm8k:0",)]
+        prompt, output = (1, 3), tuple(range(tokens))
+        records = {"gsm8k:0": (prompt, output)}
+        setup = dict(mode="ar_preflight", model="ouro-1.4b", workload="historical", batch=1, draft=1,
+                     backend="shared_eager_sglang_model_runner", model_manifest_sha256="manifest",
+                     runtime=versions, host="n1", gpu=A800, gpu_uuid="matched", target_depth=4,
+                     dtype="float16", tokens=tokens, repeats=1, methods=[], planned_methods=methods,
+                     shared_ar_runs_per_case=1, hf_reference_role="independent_token_reference",
+                     comparison=config["comparison"], audit_target_logits=False, coda_depths=None,
+                     code_sha256=source, native_packloop_attention=True, context=2048, seed=20261125,
+                     case_count=1, cases_sha256=digest(cases),
+                     arena=dict(mapping_rows=49, logical_kv_slots=49 + tokens + len(prompt),
+                                sglang_memory_fraction=None, shared_prompt_kv=False, layout="rectangular"))
+        row = dict(request_id="gsm8k:0/0", input_sha256=digest(prompt), output_tokens=tokens,
+                   output_sha256=digest(output), first_hf_ar_difference=None, first_shared_ar_difference=None)
+        arm = dict(requests=[row], max_forward_requests=1, recurrent_forwards=1,
+                   mixed_forwards=0, full_batch=True, hf_ar_match=True, shared_ar_match=True, strict_match=True)
+        report = dict(setup=setup, kind=PREFLIGHT, schema_version=SCHEMA_VERSION, status="ok",
+                      cases=[dict(samples=cases[0], arms={"ar": arm})], passed_cases_by_arm={"ar": 1})
+        with (
+            patch("scripts.run_shared_a800_cell.read_json",
+                  return_value={"weights_verified": True, "manifest_sha256": "manifest"}),
+            patch("scripts.run_shared_a800_cell.load_cell", return_value=(cases, records)),
+            patch("scripts.run_shared_a800_cell.historical_records", return_value=(records, (2048, 20261125))),
+        ):
+            verified = verify_ar_preflight(report, args, config, source, **ctx)
+            self.assertEqual(verified["passed_cases_by_arm"], {"ar": 1})
+            for field, value, error in (
+                ("gpu_uuid", "other", "identity"),
+                ("code_sha256", dict(source, **{"runtime.py": "4" * 64}), "identity"),
+                ("arena", dict(setup["arena"], mapping_rows=50), "arena"),
+                ("coda_depths", [4], "coda"),
+                ("seed", 3, "seed"),
+            ):
+                changed = dict(report, setup=dict(setup, **{field: value}))
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, error):
+                    verify_ar_preflight(changed, args, config, source, **ctx)
+            changed = deepcopy(report)
+            changed["cases"][0]["arms"]["ar"]["requests"][0]["output_sha256"] = "a" * 64
+            with self.assertRaisesRegex(ValueError, "Token hash or count"):
+                verify_ar_preflight(changed, args, config, source, **ctx)
+
+    def test_preflight_rejects_upstream_checkout_changes(self):
+        commit, pin = "a" * 40, "b" * 40
+        with patch("scripts.run_shared_a800_cell.subprocess.check_output",
+                   return_value=f"160000 commit {pin}\tthird_party/loopspec\n") as git:
+            verify_preflight_upstream(commit, {"loopspec": pin})
+            self.assertIn(commit, git.call_args.args[0])
+            with self.assertRaisesRegex(ValueError, "different upstream pin"):
+                verify_preflight_upstream(commit, {"loopspec": "c" * 40})
 
     def test_independent_huginn_does_not_silently_run_without_its_assets(self):
         config = read_json(CONFIG)

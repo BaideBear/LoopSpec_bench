@@ -2,18 +2,23 @@
 import argparse
 from contextlib import contextmanager
 from fcntl import LOCK_EX, LOCK_NB, flock
+from hashlib import sha256
+from importlib.metadata import version
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.common import ROOT, UPSTREAM, git_revision, project_path, read_json, write_json
+from bench.common import MODELS, ROOT, UPSTREAM, decode_json_bytes, git_revision, project_path, read_json, write_json
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
-from bench.recurrent.matrix import CONFIG, sha256_file
-from scripts.audit_shared_a800 import A800, _execution_source, _profile
+from bench.recurrent.a800_summary import load_cell
+from bench.recurrent.benchmark import arena_geometry, correctness_methods, method_prefills
+from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, historical_records, sha256_file
+from scripts.audit_shared_a800 import A800, PREFLIGHT, _execution_source, _profile, _verified_checks
 
 
 PROFILES = {"default": (), "native-packloop": ("--native-packloop-attention",),
@@ -52,15 +57,73 @@ def verify_execution_anchor(report, source, *, model, profile, matrix_sha):
     return actual
 
 
+def verify_ar_preflight(report, args, config, source, *, gpu_uuid, host, versions, backend_manifest=None):
+    """Reuse only the untimed AR gate, when the target AR has identical inputs and geometry."""
+    setup = report["setup"]
+    methods = correctness_methods(config["speculative_methods"])
+    model = args.model
+    huginn = model == "huginn-3.5b"
+    depth = HUGINN_DEPTH if huginn else OURO_DEPTH
+    spec = config["models"][model]
+    manifest = read_json(args.assets / "models" / MODELS[model] / "benchmark_manifest.json")
+    expected = dict(
+        mode="ar_preflight", model=model, workload=args.workload, batch=args.batch,
+        backend="shared_eager_sglang_model_runner", model_manifest_sha256=manifest["manifest_sha256"],
+        runtime=versions, host=host, gpu=A800, gpu_uuid=gpu_uuid.removeprefix("GPU-"),
+        target_depth=depth, initial_state=HUGINN_INITIAL_STATE if huginn else None,
+        backend_manifest_sha256=backend_manifest, dtype=spec["dtype"],
+        tokens=config["tokens"], repeats=1, methods=[], planned_methods=methods,
+        shared_ar_runs_per_case=1, hf_reference_role="independent_token_reference",
+        comparison=config["comparison"], audit_target_logits=False,
+    )
+    if args.workload == "historical":
+        expected.update(reference_sha256=None, reference_job_sha256=None)
+    if ((report["kind"], report["schema_version"], report["status"]) != (PREFLIGHT, SCHEMA_VERSION, "ok")
+            or not manifest["weights_verified"] or any(setup.get(key) != value for key, value in expected.items())
+            or _profile(setup) != args.profile or _execution_source(setup) != _execution_source({"code_sha256": source})
+            or any(k in setup for k in ("ouro_checkpoint_rmsnorm_sha256", "prefill_chunk_tokens", "sampling"))):
+        raise ValueError("AR preflight identity differs from the current frozen run")
+    cases, records = load_cell(config, dict(setup, repeats=config["repeats"]), args.assets, args.reference,
+                               ar_preflight=True)
+    _, (context, seed) = historical_records(config, args.assets, model, manifest["manifest_sha256"])
+    rows, slots = arena_geometry(
+        cases, records, batch=args.batch, depth=depth, draft=args.draft, tokens=config["tokens"],
+        methods=methods, loopfill_nodes=16, share_prompt_kv=args.huginn_share_prompt_kv,
+    )
+    arena = dict(mapping_rows=rows, logical_kv_slots=slots, sglang_memory_fraction=args.sglang_memory_fraction,
+                 shared_prompt_kv=args.huginn_share_prompt_kv,
+                 layout="huginn_role_compact" if args.huginn_compact_kv else "rectangular")
+    coda = None
+    if huginn:
+        prefills = method_prefills(methods, args.draft, depth, config["tokens"])
+        coda = sorted({depth} | {d for prefill in prefills.values() for d in prefill.stored_readout_depths})
+    if (setup["arena"], setup["coda_depths"], setup["context"], setup["seed"]) != (arena, coda, context, seed):
+        raise ValueError("AR preflight arena, coda depths, context, or seed differs")
+    return _verified_checks(report, setup, cases, records)
+
+
+def verify_preflight_upstream(commit, pins):
+    if not isinstance(commit, str) or len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit):
+        raise ValueError("Expected an exact preflight Git commit")
+    for name, pin in pins.items():
+        path = UPSTREAM[name].relative_to(ROOT)
+        entry = subprocess.check_output(["git", "-C", str(ROOT), "ls-tree", commit, "--", str(path)],
+                                        text=True).split()
+        if entry != ["160000", "commit", pin, str(path)]:
+            raise ValueError(f"AR preflight used a different upstream pin for {name}")
+
+
 def build_steps(args, config):
     model = args.model
     spec = config["models"][model]
     huginn = model == "huginn-3.5b"
+    preflight_proof = getattr(args, "ar_preflight_proof", None)
     if (args.batch not in config["batch_sizes"] or args.draft not in spec["draft_depths"]
             or (args.workload == "independent") != (args.reference is not None)
             or (args.huginn_backend_root is not None) != huginn
             or args.huginn_compact_kv and not huginn
             or args.huginn_share_prompt_kv and (not huginn or args.workload != "historical")
+            or preflight_proof is not None and args.preflight_only
             or args.sglang_memory_fraction is not None and not 0 < args.sglang_memory_fraction < 1):
         raise ValueError("Invalid frozen cell, independent reference, or Huginn configuration")
     can_measure_width = model == "ouro-1.4b" and args.draft == 1
@@ -79,7 +142,7 @@ def build_steps(args, config):
               "--workload", args.workload, "--batch", str(args.batch), "--draft", str(args.draft),
               "--executor", config["executor"], "--loopfill-index", "indexed",
               *ref, *deterministic, *attention, *backend, *compact, *shared_prompt, *memory]
-    steps = [("preflight", BENCHMARK, [*common, "--a800-ar-preflight"])]
+    steps = [] if preflight_proof is not None else [("preflight", BENCHMARK, [*common, "--a800-ar-preflight"])]
     if args.preflight_only:
         return steps
 
@@ -121,9 +184,7 @@ def lease_directory(directory):
         os.close(fd)
 
 
-@contextmanager
-def lease_idle_gpu(index):
-    """Serialize this dispatcher on one physical GPU and reject foreign occupancy."""
+def query_gpu(index):
     fields = "index,uuid,memory.used,utilization.gpu"
     lines = subprocess.check_output(
         ["nvidia-smi", "-i", str(index), f"--query-gpu={fields}", "--format=csv,noheader,nounits"], text=True,
@@ -133,6 +194,13 @@ def lease_idle_gpu(index):
     gpu, uuid, memory, utilization = (part.strip() for part in lines[0].split(","))
     if gpu != str(index) or not uuid.startswith("GPU-") or not uuid[4:].replace("-", "").isalnum():
         raise ValueError("GPU index or UUID could not be verified")
+    return uuid, int(memory), int(utilization)
+
+
+@contextmanager
+def lease_idle_gpu(index):
+    """Serialize this dispatcher on one physical GPU and reject foreign occupancy."""
+    uuid, memory, utilization = query_gpu(index)
     lock = Path("/gx") / f".loopspec-cell-{uuid}.lock"
     with lock.open("a") as stream:
         try:
@@ -143,7 +211,7 @@ def lease_idle_gpu(index):
             ["nvidia-smi", "-i", uuid, "--query-gpu=memory.used,utilization.gpu",
              "--format=csv,noheader,nounits"], text=True,
         )
-        if (int(memory), int(utilization), *(int(part.strip()) for part in current.split(","))) != (0, 0, 0, 0):
+        if (memory, utilization, *(int(part.strip()) for part in current.split(","))) != (0, 0, 0, 0):
             raise ValueError("GPU must be idle at admission")
         yield uuid, stream.fileno()
 
@@ -241,6 +309,8 @@ def main():
     parser.add_argument("--width-sweep", type=Path)
     parser.add_argument("--execution-anchor", type=Path,
                         help="Require the same execution-source fingerprint as this completed A800 artifact")
+    parser.add_argument("--ar-preflight-proof", type=Path,
+                        help="Reuse an audited same-geometry AR-only preflight, not method correctness or timing")
     parser.add_argument("--huginn-backend-root", type=Path)
     parser.add_argument("--huginn-compact-kv", action="store_true")
     parser.add_argument("--huginn-share-prompt-kv", action="store_true")
@@ -249,17 +319,39 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--directory", type=project_path, required=True)
     args = parser.parse_args()
-    for field in ("assets", "reference", "calibration", "width_sweep", "execution_anchor", "huginn_backend_root"):
+    for field in ("assets", "reference", "calibration", "width_sweep", "execution_anchor", "huginn_backend_root",
+                  "ar_preflight_proof"):
         if value := getattr(args, field):
             setattr(args, field, value.resolve())
     try:
         steps = build_steps(args, config)
         source = {}
-        if args.execution_anchor or not args.dry_run:
+        if args.execution_anchor or args.ar_preflight_proof or not args.dry_run:
             source = {p.name: sha256_file(p) for p in (ROOT / "bench/recurrent").glob("*.py")}
         if args.execution_anchor is not None:
             verify_execution_anchor(read_json(args.execution_anchor), source, model=args.model,
                                     profile=args.profile, matrix_sha=sha256_file(CONFIG))
+        huginn = args.model == "huginn-3.5b"
+        upstream = verify_upstream(huginn) if args.ar_preflight_proof or not args.dry_run else None
+        preflight_inputs = {}
+        if args.ar_preflight_proof:
+            gpu_uuid, _, _ = query_gpu(args.gpu)
+            backend_manifest = None
+            if huginn:
+                from bench.recurrent.sglang_huginn import verify_huginn_backend
+
+                backend_manifest = verify_huginn_backend(
+                    args.huginn_backend_root, loopspec_commit=upstream["loopspec"], copyloop_commit=upstream["copyloop"],
+                )
+            proof_bytes = args.ar_preflight_proof.read_bytes()
+            proof = decode_json_bytes(args.ar_preflight_proof, proof_bytes)
+            verify_preflight_upstream(proof["setup"]["git_commit"], upstream)
+            verify_ar_preflight(
+                proof, args, config, source, gpu_uuid=gpu_uuid, host=socket.gethostname(),
+                versions={pkg: version(pkg) for pkg in ("torch", "triton", "transformers", "sglang")},
+                backend_manifest=backend_manifest,
+            )
+            preflight_inputs[str(args.ar_preflight_proof)] = sha256(proof_bytes).hexdigest()
         if args.dry_run:
             import shlex
             for name, module, options in steps:
@@ -270,13 +362,14 @@ def main():
                   if value]
         if args.reference:
             inputs.append(args.reference.with_suffix(".job.json"))
-        upstream = verify_upstream(args.model == "huginn-3.5b")
         with lease_directory(args.directory) as output_fd, lease_idle_gpu(args.gpu) as (uuid, gpu_fd):
+            if args.ar_preflight_proof and uuid != gpu_uuid:
+                raise ValueError("GPU identity changed after AR preflight verification")
             manifest = dict(
                 gpu_uuid=uuid, steps=[[name, module, options] for name, module, options in steps],
                 driver_sha256=sha256_file(Path(__file__)), matrix_sha256=sha256_file(CONFIG),
                 git_commit=git_revision(ROOT), code_sha256=source, upstream=upstream,
-                inputs={str(p): sha256_file(p) for p in inputs},
+                inputs={str(p): sha256_file(p) for p in inputs} | preflight_inputs,
             )
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=uuid, HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false",
                        OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")
