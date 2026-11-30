@@ -101,6 +101,53 @@ def first_difference_witnesses(pair):
                 yield dict(comparison=comparison, arm=arm, samples=pair["samples"], request_row=row, **diff)
 
 
+def attribution_worklist(pairs, setup, case_indices):
+    """Deduplicate replay work only when the entire observed batch outcome agrees."""
+    settings_sha256 = digest(setup)
+    items = {}
+    ar_outcomes = defaultdict(dict)
+
+    def add(evidence, method, repeat):
+        witness_id = digest(dict(settings_sha256=settings_sha256, **evidence))
+        item = items.setdefault(witness_id, dict(witness_id=witness_id, **evidence, pairs=[]))
+        item["pairs"].append(dict(method=method, repeat=repeat))
+
+    for pair in pairs:
+        case = tuple(pair["samples"])
+        method, repeat = pair["method"], pair["repeat"]
+        arms, evidence = pair["arms"], pair["drift_evidence"]
+        ar_outputs = tuple(row["output_sha256"] for row in arms["ar"]["requests"])
+        method_outputs = tuple(row["output_sha256"] for row in arms[method]["requests"])
+        ar_differences = evidence["hf"]["ar"]
+        ar = ar_outcomes[case].setdefault(ar_outputs, dict(differences=ar_differences, pairs=0))
+        if ar["differences"] != ar_differences:
+            raise ValueError("Identical shared-AR batch outputs have inconsistent HF witnesses across pairs")
+        ar["pairs"] += 1
+        context = dict(case_index=case_indices[case], samples=list(case), ar_output_sha256=list(ar_outputs))
+        for row, difference in enumerate(ar_differences):
+            if difference is not None:
+                add(dict(**context, comparison="shared_ar_vs_hf", request_row=row, difference=difference),
+                    method, repeat)
+        for row, difference in enumerate(evidence["shared"]):
+            if difference is not None:
+                add(dict(**context, comparison="method_vs_shared_ar", request_row=row, difference=difference,
+                         method=method, method_output_sha256=list(method_outputs)), method, repeat)
+
+    return dict(
+        settings_sha256=settings_sha256,
+        pending=sorted(items.values(), key=lambda w: (
+            w["comparison"] != "method_vs_shared_ar", w["case_index"], w["request_row"],
+            w["difference"]["index"], w["witness_id"],
+        )),
+        multiple_ar_outcomes=[
+            dict(case_index=case_indices[case], samples=list(case),
+                 outcomes=[dict(ar_output_sha256=list(outputs), pairs=outcome["pairs"])
+                           for outputs, outcome in sorted(outcomes.items())])
+            for case, outcomes in ar_outcomes.items() if len(outcomes) > 1
+        ],
+    )
+
+
 def audit(timing, cases, records, methods, datasets):
     setup = timing["setup"]
     if (timing["kind"], timing["schema_version"], setup["mode"], setup["comparison"], setup["gpu"]) != (
@@ -145,6 +192,9 @@ def audit(timing, cases, records, methods, datasets):
                 **provenance,
                 completed_cases=count, expected_cases=len(cases), observed_pairs=len(keys),
                 expected_pairs=len(cases) * len(methods) * len(repeats),
+                attribution_worklist=attribution_worklist(timing["pairs"], setup, {
+                    case: index for index, case in enumerate(cases)
+                }),
                 first_difference_witnesses=[
                     dict(row, pair_methods=sorted(row["pair_methods"]))
                     for row in sorted(witnesses.values(), key=lambda w: (

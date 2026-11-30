@@ -20,34 +20,44 @@ from scripts.audit_a800_drift_collection import audit
 from scripts.run_shared_a800_cell import verify_preflight_upstream, verify_upstream
 
 
-def plan_witness(timing, timing_sha, cases, records, config, case_index, row):
+def plan_witness(timing, timing_sha, cases, records, config, case_index=None, row=None, *, witness_id=None):
     setup = timing["setup"]
     if (setup["model"], setup["target_depth"], setup["initial_state"]) != (
         "huginn-3.5b", HUGINN_DEPTH, HUGINN_INITIAL_STATE,
     ) or setup.get("audit_target_logits") or setup.get("prefill_chunk_tokens") is not None:
         raise ValueError("Expected a fixed-batch native Huginn timing artifact")
     report = audit(timing, cases, records, config["speculative_methods"], config["datasets"])
-    if not 0 <= case_index < report["completed_cases"] or not 0 <= row < setup["batch"]:
+    work = report["attribution_worklist"]
+    if witness_id is not None:
+        if case_index is not None or row is not None:
+            raise ValueError("Select a witness ID or case and row, not both")
+        witness = next((w for w in work["pending"] if w["witness_id"] == witness_id), None)
+        if witness is None or witness["comparison"] != "shared_ar_vs_hf":
+            raise ValueError("Choose a shared-AR versus HF witness from this timing artifact")
+        case_index, row = witness["case_index"], witness["request_row"]
+    else:
+        row = 0 if row is None else row
+    if (type(case_index) is not int or type(row) is not int
+            or not 0 <= case_index < report["completed_cases"] or not 0 <= row < setup["batch"]):
         raise ValueError("Choose a request row from an already sealed case")
     samples = cases[case_index]
     offset = case_index * setup["repeats"] * len(setup["methods"])
     pairs = timing["pairs"][offset:offset + setup["repeats"] * len(setup["methods"])]
-    if not pairs:
-        raise ValueError("No paired AR executions for this case")
-    first = pairs[0]
-    outputs = [r["output_sha256"] for r in first["arms"]["ar"]["requests"]]
-    difference = first["drift_evidence"]["hf"]["ar"][row]
-    if difference is None:
-        raise ValueError("The selected shared AR request has no first HF difference")
-    if any([r["output_sha256"] for r in pair["arms"]["ar"]["requests"]] != outputs
-           or pair["drift_evidence"]["hf"]["ar"][row] != difference for pair in pairs):
-        raise ValueError("Shared AR has multiple outcomes in this case; cannot bind a single replay")
+    if witness_id is None:
+        if any(w["case_index"] == case_index for w in work["multiple_ar_outcomes"]):
+            raise ValueError("Shared AR has multiple outcomes in this case; select an explicit witness ID")
+        witness = next((w for w in work["pending"] if w["comparison"] == "shared_ar_vs_hf"
+                        and (w["case_index"], w["request_row"]) == (case_index, row)), None)
+        if witness is None:
+            raise ValueError("The selected shared AR request has no first HF difference")
+    pair_keys = {(p["method"], p["repeat"]) for p in witness["pairs"]}
+    pairs = [p for p in pairs if (p["method"], p["repeat"]) in pair_keys]
     return dict(
         schema_version=1, kind="huginn_shared_ar_witness_plan", diagnostic_only=True,
-        timing_sha256=timing_sha, settings_sha256=digest(setup),
+        timing_sha256=timing_sha, settings_sha256=work["settings_sha256"], witness_id=witness["witness_id"],
         execution_source_sha256=report["execution_source_sha256"], gpu_uuid=setup["gpu_uuid"],
-        case_index=case_index, samples=list(samples), request_row=row, difference=difference,
-        ar_output_sha256=outputs, archived_pairs=len(pairs),
+        case_index=case_index, samples=list(samples), request_row=row, difference=witness["difference"],
+        ar_output_sha256=witness["ar_output_sha256"], archived_pairs=len(pairs),
         shared_ar_matching_pairs=sum(p["shared_ar_match"] for p in pairs),
     )
 
@@ -212,12 +222,16 @@ def main():
     cli.add_argument("--timing", type=Path, required=True)
     cli.add_argument("--reference", type=Path)
     cli.add_argument("--huginn-backend-root", type=Path)
-    cli.add_argument("--case-index", type=int, required=True, help="Zero-based frozen case index")
-    cli.add_argument("--request-row", type=int, default=0)
+    selection = cli.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--case-index", type=int, help="Zero-based frozen case index")
+    selection.add_argument("--witness-id", help="Shared-AR witness ID from the attribution worklist")
+    cli.add_argument("--request-row", type=int, help="Zero-based request row (defaults to 0 with --case-index)")
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-only", type=project_path, metavar="OUTPUT", help="Write validated inputs without CUDA")
     mode.add_argument("--output", type=project_path, help="Run untimed native AR and save the witnessed target logits")
     args = cli.parse_args()
+    if args.witness_id is not None and args.request_row is not None:
+        cli.error("--request-row requires --case-index")
     output = args.plan_only or args.output
     sidecar = output.with_suffix(".logits.safetensors")
     if output.exists() or (args.output and sidecar.exists()):
@@ -226,7 +240,8 @@ def main():
     timing = decode_json_bytes(args.timing, payload)
     setup, config = timing["setup"], read_json(CONFIG)
     cases, records = load_cell(config, setup, args.assets, args.reference)
-    plan = plan_witness(timing, sha256(payload).hexdigest(), cases, records, config, args.case_index, args.request_row)
+    plan = plan_witness(timing, sha256(payload).hexdigest(), cases, records, config, args.case_index, args.request_row,
+                        witness_id=args.witness_id)
     if args.plan_only is not None:
         write_json(output, plan)
         return

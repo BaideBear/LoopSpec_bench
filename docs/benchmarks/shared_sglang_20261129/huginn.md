@@ -162,7 +162,11 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 可在 CPU 上对运行中的原子检查点或完整采集执行 `python scripts/audit_a800_drift_collection.py --assets "$assets" --timing "$timing" --output "$audit"`；独立异题面板加 `--reference "$reference"`。报告校验冻结输入、完整样本组、真实 batch 和交替配对，分类为 `strict`、`common_hf_drift`、`method_vs_shared_drift`。同一首错见证按 batch 中的请求位置及前缀去重，优先列出方法对共享 AR 的分歧；报告绑定原始文件哈希及执行指纹，不发放归因资格或加速比。正式计时分母仍是同卡共享 SGLang AR，独立 HF 只提供 token 对照。
 
-`python -m scripts.replay_huginn_drift --assets "$assets" --timing "$timing" --case-index 0 --plan-only "$plan"` 可从已经保存的检查点提取指定请求行的共享 AR 首错，并绑定计时文件、批次设置、完整输出哈希和前缀。重放时用原执行快照、软件版本和物理卡，将 `--plan-only` 换成 `--output`，保留全部外部请求和 128-token 预算，核对实际 coda 路径并保存未修改的目标 logits。它只重放共享 AR，不证明算法有错或哪个 kernel 引起分歧，也不输出加速比。
+`attribution_worklist` 是归因待办，不是已验收名单。它按执行配置、冻结 batch、请求位置、首错前缀及**整批**输出哈希建立见证：相同共享 AR 结果跨方法和重复合并；方法对共享 AR 的差异单独排在最前，并保留具体方法和配对编号。即使首错 token 相同，整批输出不同也不合并；`multiple_ar_outcomes` 把同一组的多个共享 AR 结果单列，不能用一次重放给所有结果背书。封存的严格配对不需要归因。采集不因 HF 首错停掉，但只有完成整档、且每个所需见证有因果证据后，才能按“已归因数值漂移”单列倍率。
+
+`python -m scripts.replay_huginn_drift --assets "$assets" --timing "$timing" --case-index 0 --plan-only "$plan"` 可从已经保存的检查点提取指定请求行的共享 AR 首错，并绑定计时文件、批次设置、完整输出哈希和前缀。同组有多个共享 AR 结果时，须用 `--witness-id` 替代 `--case-index`，选定该结果对应的配对。重放时用原执行快照、软件版本和物理卡，将 `--plan-only` 换成 `--output`，保留全部外部请求和 128-token 预算，核对实际 coda 路径并保存未修改的目标 logits。它只重放共享 AR，不证明算法有错或哪个 kernel 引起分歧，也不输出加速比。
+
+2026-12-01，深度 8 原生历史 `B=1` 的前两组已封存。90/90 个配对逐 token 匹配共享 AR，0/90 匹配冻结 HF，没有同组多种共享 AR 输出。归因待办合并为 `gsm8k:0` 第 21 个输出（SGLang `6500` / HF `9262`）和 `gsm8k:1` 第 59 个输出（`12523` / `3412`），每处对应 45 个配对。两份原生重放计划已通过 CPU 预检；完整的 GPU 重放和单 kernel 反事实尚未完成。原始快照和审计位于 `/gx/LoopSpec_bench_main_5140f6d.drtIWCfH/repo/drift_worklist.oAC7WygP/`，`audit.json` SHA-256 `7c6ac5ecd654dbe8ef5564f290a74125519fb2bfc051f4b16d996312c0b697dd`。
 
 ### `B=64` 容量诊断
 

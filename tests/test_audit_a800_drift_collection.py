@@ -116,6 +116,48 @@ class DriftCollectionTests(TestCase):
         self.assertEqual(report["cell"]["draft"], 8)
         self.assertFalse(report["certified"])
 
+    def test_worklist_binds_replays_to_full_output_and_deduplicates_by_scope(self):
+        first = self.pair((30, 41, 51), (30, 41, 51))
+        second = self.pair((30, 41, 51), (30, 41, 54))
+        third = self.pair((30, 41, 52), (30, 41, 52))
+        timing = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, status="ok",
+                      setup=dict(self.setup, repeats=3),
+                      pairs=[first, dict(second, repeat=1, order=["wavefront", "ar"]), dict(third, repeat=2)])
+        report = audit(timing, self.cases, self.records, ["wavefront"], ["gsm8k"])
+        work = report["attribution_worklist"]
+        mismatch, *ar = work["pending"]
+        self.assertEqual(mismatch["comparison"], "method_vs_shared_ar")
+        self.assertEqual(mismatch["method"], "wavefront")
+        self.assertEqual(mismatch["method_output_sha256"], [digest((30, 41, 54))])
+        self.assertEqual(mismatch["pairs"], [dict(method="wavefront", repeat=1)])
+        self.assertEqual(len(ar), 2)
+        self.assertEqual(ar[0]["difference"], ar[1]["difference"])
+        self.assertNotEqual(ar[0]["witness_id"], ar[1]["witness_id"])
+        by_output = {w["ar_output_sha256"][0]: w["pairs"] for w in ar}
+        self.assertEqual(by_output[digest((30, 41, 51))], [
+            dict(method="wavefront", repeat=0), dict(method="wavefront", repeat=1),
+        ])
+        self.assertEqual([(c["case_index"], sorted(o["pairs"] for o in c["outcomes"]))
+                          for c in work["multiple_ar_outcomes"]], [(0, [1, 2])])
+        other_setup = dict(timing["setup"], gpu_uuid="12345678-abcd-abcd-abcd-123456789abd")
+        other_work = audit(dict(timing, setup=other_setup), self.cases, self.records,
+                           ["wavefront"], ["gsm8k"])["attribution_worklist"]
+        self.assertTrue({w["witness_id"] for w in work["pending"]}.isdisjoint(
+            w["witness_id"] for w in other_work["pending"]
+        ))
+
+    def test_worklist_rejects_conflicting_hf_witnesses_for_one_ar_outcome(self):
+        common = (30, 41, 51)
+        first = self.pair(common, common)
+        second = self.pair(common, common)
+        for diffs in second["drift_evidence"]["hf"].values():
+            diffs[0]["actual"] = 42
+        timing = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, status="ok",
+                      setup=dict(self.setup, repeats=2),
+                      pairs=[first, dict(second, repeat=1, order=["wavefront", "ar"])])
+        with self.assertRaisesRegex(ValueError, "inconsistent HF witnesses across pairs"):
+            audit(timing, self.cases, self.records, ["wavefront"], ["gsm8k"])
+
     def test_native_replay_targets_only_sealed_and_consistent_shared_ar(self):
         common = (30, 41, 51)
         first = self.pair(common, common)
@@ -128,6 +170,8 @@ class DriftCollectionTests(TestCase):
         self.assertEqual(plan["difference"]["prefix_sha256"], digest((10, 20, 30)))
         self.assertEqual(plan["ar_output_sha256"], [digest(common)])
         self.assertEqual(plan["shared_ar_matching_pairs"], 2)
+        self.assertEqual(plan, plan_witness(timing, "raw", self.cases, self.records, config,
+                                            witness_id=plan["witness_id"]))
         self.assertNotIn("speedup", plan)
         with self.assertRaisesRegex(ValueError, "already sealed"):
             plan_witness(timing, "raw", self.cases, self.records, config, 1, 0)
@@ -135,3 +179,17 @@ class DriftCollectionTests(TestCase):
         timing["pairs"][1] = dict(other, repeat=1, order=["wavefront", "ar"])
         with self.assertRaisesRegex(ValueError, "multiple outcomes"):
             plan_witness(timing, "raw", self.cases, self.records, config, 0, 0)
+        selected = plan_witness(timing, "raw", self.cases, self.records, config, witness_id=plan["witness_id"])
+        self.assertEqual(selected["ar_output_sha256"], [digest(common)])
+        self.assertEqual(selected["archived_pairs"], 1)
+
+    def test_native_ar_replay_refuses_a_method_witness(self):
+        timing = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, status="ok",
+                      setup=dict(self.setup, target_depth=HUGINN_DEPTH, initial_state=HUGINN_INITIAL_STATE),
+                      pairs=[self.pair(self.target, (30, 41, 52))])
+        config = dict(speculative_methods=["wavefront"], datasets=["gsm8k"])
+        work = audit(timing, self.cases, self.records, ["wavefront"], ["gsm8k"])["attribution_worklist"]
+        witness = work["pending"][0]
+        self.assertEqual(witness["comparison"], "method_vs_shared_ar")
+        with self.assertRaisesRegex(ValueError, "Choose a shared-AR versus HF witness"):
+            plan_witness(timing, "raw", self.cases, self.records, config, witness_id=witness["witness_id"])
