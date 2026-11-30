@@ -2,7 +2,7 @@
 
 **状态（2026-11-30）：** `native-packloop` 同一旧版执行指纹已验收 **6/84** 档：Ouro-1.4B 历史面板、草稿档位 1 的 [B=1](benchmarks/shared_sglang_20261129/native_ouro14_historical_b1.md)、[B=2](benchmarks/shared_sglang_20261129/native_ouro14_historical_b2.md)、[B=4](benchmarks/shared_sglang_20261129/native_ouro14_historical_b4.md)、[B=8](benchmarks/shared_sglang_20261129/native_ouro14_historical_b8.md)、[B=16](benchmarks/shared_sglang_20261129/native_ouro14_historical_b16.md) 和 [B=32](benchmarks/shared_sglang_20261129/native_ouro14_historical_b32.md)。共 4050/4050 个计时配对通过双 AR 验收。[`unified-decode` 对照](benchmarks/shared_sglang_20261129/unified_decode_control.md)独立计为 1/84；不同执行指纹、旧框架、工程试跑和论文数字不计入上述覆盖。
 
-应用 CopyLoop 分链提交等修正的新版执行源码另算一组。该指纹已验收 **1/84** 档：Ouro-1.4B 历史面板、草稿档位 1 的 [B=64](benchmarks/shared_sglang_20261129/native_ouro14_historical_b64.md)，**675/675** 个计时配对通过双 AR 验收。不同源码指纹的原始结果分别保留；不能在同一模型的表内混算。
+应用 CopyLoop 分链提交等修正的新版执行源码另算一组。该指纹已验收 **2/84** 档：Ouro-1.4B 历史面板的[深度 1、B=64](benchmarks/shared_sglang_20261129/native_ouro14_historical_b64.md)与[深度 2、B=1](benchmarks/shared_sglang_20261129/native_ouro14_d2_historical_b1.md)，共 **1350/1350** 个计时配对通过双 AR 验收。不同源码指纹的原始结果分别保留；不能在同一模型的表内混算。
 
 Ouro-1.4B 历史面板、草稿档位 1 的[总体加速折线图（PNG）](benchmarks/shared_sglang_20261129/native_ouro14_d1_batch_speedup.png)同时给出端到端与仅解码倍率。三数据集先各自按请求组取重复耗时中位数，再汇总两臂耗时求比，不平均各数据集倍率。`B=64` 用异指纹的独立空心点表示。[PDF](benchmarks/shared_sglang_20261129/native_ouro14_d1_batch_speedup.pdf) · [数值与执行指纹（CSV）](benchmarks/shared_sglang_20261129/native_ouro14_d1_batch_speedup.csv)。
 
