@@ -14,6 +14,9 @@ class _Wave:
 
 
 class WaveFront:
+    # The pinned Huginn scheduler rewrites one coda timeline at both endpoints.
+    share_readout_cache = True
+
     def __init__(self, request: Request, depth: int, draft_depth: int):
         if not 1 <= draft_depth < depth:
             raise ValueError("WaveFront draft depth must be inside the recurrent stack")

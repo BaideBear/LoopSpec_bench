@@ -11,14 +11,16 @@ except ImportError:
     torch = None
 
 from bench.common import digest
-from bench.recurrent.benchmark import HUGINN_DEPTH, arena_geometry, policy_for, run_arm
+from bench.recurrent.benchmark import HUGINN_DEPTH, arena_geometry, method_prefills, policy_for, run_arm
 from bench.recurrent.copyloop import CopyLoop
 from bench.recurrent.loopcache import LoopCacheDynamic
 from bench.recurrent.loopspec import LoopSpec
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Lane, Prefill, Request, Runtime
 from bench.recurrent.sampling import PositionSampling
+from bench.recurrent.wavefront import WaveFront
 from test_recurrent_loopcache import NATIVE, load_dynamic_decoder
+import test_recurrent_wavefront as native_wfd
 
 
 class _RecordingBridge:
@@ -212,6 +214,98 @@ class HuginnTimelineTests(TestCase):
         written = executor.bridge.written
         self.assertTrue(any(("recurrent", slot) in written and ("post", slot) in written
                             for role, slot in written if role == "pre"))
+
+    @skipUnless((native_wfd.UPSTREAM / "src/decoding/scheduler_batch.py").is_file(),
+                "Requires the pinned WaveFront submodule")
+    def test_wavefront_shared_coda_matches_native_after_rollback(self):
+        depth, draft, budget = 6, 2, 24
+        prompts = ((2, 3, 5), (7, 1, 8), (1, 1, 2))
+        requests = [Request(str(i), prompt, budget) for i, prompt in enumerate(prompts)]
+        policy = method_prefills(("wavefront",), draft, depth, budget)["wavefront"]
+        self.assertEqual(policy.stored_readout_depths, (depth,))
+        self.assertEqual(policy.draft_depths, (draft,))
+
+        def predict(values):
+            token = (len(values) + sum((i + 1) * (token + 3 * level)
+                                       for i, (token, level) in enumerate(values))) % 10
+            if values[-1][1] < depth:
+                token = (token + len(values) % 2) % 10
+            return token
+
+        def logits(tokens):
+            return torch.nn.functional.one_hot(torch.tensor(tokens), 10).float()
+
+        class NativeCache(native_wfd.NativeOracleCache):
+            def __init__(self, prompts):
+                super().__init__(prompts)
+                self.coda = [dict(enumerate((token, depth) for token in prompt)) for prompt in prompts]
+
+            def drop_positions_at_and_after(self, idx, position):
+                super().drop_positions_at_and_after(idx, position)
+                self.coda[idx] = {p: value for p, value in self.coda[idx].items() if p < position}
+
+        class Native(native_wfd.NativeOracleBlocks):
+            def __init__(self):
+                super().__init__()
+                self.coda_trace = []
+
+            def prefill(self, inputs):
+                self.cache = NativeCache(inputs.tolist())
+                return self.cache, logits([predict(tuple(row.values())) for row in self.cache.coda])
+
+            def coda_argmax_union(self, ids, rows, cache):
+                for idx, row in zip(ids, rows, strict=True):
+                    cache.coda[idx][row.position] = (row.token_id, row.step)
+                views = tuple((idx, row.position, tuple(cache.coda[idx][p] for p in range(row.position + 1)))
+                              for idx, row in zip(ids, rows, strict=True))
+                self.coda_trace.append(views)
+                return [predict(values) for _, _, values in views]
+
+        class Bridge(_RecordingBridge):
+            def __init__(self, test):
+                super().__init__(test)
+                self.cache = {}
+                self.coda_trace = []
+                self.prefill_levels = []
+
+            def coda(self, hidden, *, rows=None, batch=None):
+                if batch is not None:
+                    predictions, begin = [], 0
+                    for tokens, slots in batch:
+                        level = int(hidden[begin, 0]) // 10
+                        self.prefill_levels.append(level)
+                        values = tuple((token, level) for token in tokens)
+                        self.cache.update(zip(slots, values, strict=True))
+                        predictions.append(predict(values))
+                        begin += len(tokens)
+                    return logits(predictions)
+                for row, h in zip(rows, hidden, strict=True):
+                    self.cache[row.kv_path[-1]] = (row.token, int(h[0]) // 10)
+                views = tuple((int(row.request_id), row.position, tuple(self.cache[s] for s in row.kv_path))
+                              for row in rows)
+                self.coda_trace.append(views)
+                return logits([predict(values) for _, _, values in views])
+
+        native = Native()
+        official = native_wfd.native_scheduler()(
+            native, torch.tensor(prompts), budget, SimpleNamespace(T_total=depth, T_draft=draft), emus=None,
+        )
+        bridge = Bridge(self)
+        executor = self.executor(depth, 256, (depth,), bridge)
+        policies = {req.request_id: WaveFront(req, depth, draft) for req in requests}
+        actual = Runtime(executor, len(requests), 48).run(requests, lambda r: policies[r.request_id])
+        self.assertEqual(bridge.prefill_levels, [depth] * len(requests))
+        self.assertEqual(bridge.coda_trace, native.coda_trace)
+        self.assertEqual(actual.max_forward_requests, len(requests))
+        self.assertGreater(sum(policy.acceptances for policy in policies.values()), 0)
+        self.assertGreater(sum(policy.rejections for policy in policies.values()), 0)
+        for req, reference in zip(requests, official.per_seq, strict=True):
+            policy = policies[req.request_id]
+            self.assertEqual(actual.requests[req.request_id].tokens, tuple(reference.tokens))
+            self.assertEqual((policy.acceptances, policy.rejections),
+                             (reference.n_drafts_accepted, reference.n_rollback_events))
+        self.assertFalse(executor.sequences or executor.request_coda_groups)
+        self.assertEqual(sorted(executor.free), list(range(executor.capacity)))
 
     def test_loopspec_and_copyloop_route_depth_sensitive_coda_in_a_mixed_batch(self):
         class DepthBridge(_RecordingBridge):
