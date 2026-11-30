@@ -11,6 +11,17 @@
 
 论文主网格是真机 Ouro BF16、GSM8K、固定 128 输出，按上下文 256/1024/4096 和持续并发测试；论文 Huginn 是轨迹 replay 的预测，不是实机端到端结论。A800 Huginn 的实现与性能是额外验证；不在验收前把缺项记为 `PackLoop` 已复现。
 
+## 持续并发的冻结输入
+
+[GSM8K 冻结器](../scripts/freeze_packloop_gsm8k.py) 为两个 Ouro checkpoint 生成 8 个不重叠的 64 请求队列。排除固定 A800 独立面板的前 128 行；接下来 128 行仅使用无答案的问题文本作填充，后续问题作为目标。每一档用相同题目和目标后缀，左侧填充到准确的 256/1024/4096 token；不截断目标问题，不重复填充 token 序列。产物保存 tokenizer 和 checkpoint 摘要、目标行号以及每个模型、上下文和队列的实际输入摘要。填充和队列顺序是可复核的工程约定，不声称是论文作者未公开的输入。
+
+```bash
+"$assets/.venvs/loopspec/bin/python" scripts/freeze_packloop_gsm8k.py \
+  --assets "$assets" --sample-sets 8 --output results/packloop_gsm8k_grid/cohort.json.gz
+```
+
+A800 集群 CPU 已冻结并校验每模型 512 条输入；目标行 `256–767`，文件 `/gx/LoopSpec_bench_main_1ede596.HyAXw8UW/repo/results/packloop_gsm8k_grid.iPQ2Qjv5/cohort.json.gz`，SHA-256 `78858d157e9e8a7e3d924c7cde45f13f60d4e3912a53122e3403585bf3fb3f0a`。这只是输入产物；独立 BF16 AR 参照、持续并发正确性和吞吐仍须单独生成。
+
 ## 固定 cadence 诊断
 
 `packloop_fixed_packed` 与 `packloop_fixed_split` 共用同一条候选链、浅层筛选、深层流水、回滚和尾部排空策略；差别只在 recurrent role 使用 `EXTEND` 还是 `DECODE`。固定每请求门槛 3、宽度 8。不加入默认方法或正式矩阵，也不产出 `strict_*_speedup`。CPU 对照覆盖异长双请求成块、多位置读出、随机拒绝以及 EOS，但只比较调度轨迹；实际 Ouro checkpoint 的逐位置 logits 差分和 Triton 元数据验收使用 `RECURRENT_PACKLOOP_OURO`。

@@ -1,6 +1,6 @@
 # A800 统一性能矩阵
 
-**状态（2026-11-30）：** `native-packloop` 已完成 **3/84** 档：Ouro-1.4B 历史面板、草稿档位 1 的 [B=4](benchmarks/shared_sglang_20261129/native_ouro14_historical_b4.md)、[B=8](benchmarks/shared_sglang_20261129/native_ouro14_historical_b8.md) 和 [B=16](benchmarks/shared_sglang_20261129/native_ouro14_historical_b16.md)。三档执行指纹相同，2025/2025 个计时配对通过双 AR 验收。[`unified-decode` 对照](benchmarks/shared_sglang_20261129/unified_decode_control.md)独立计为 1/84，不并入原生矩阵。旧框架、工程试跑和论文数字也不进入矩阵。
+**状态（2026-11-30）：** `native-packloop` 已完成 **4/84** 档：Ouro-1.4B 历史面板、草稿档位 1 的 [B=1](benchmarks/shared_sglang_20261129/native_ouro14_historical_b1.md)、[B=4](benchmarks/shared_sglang_20261129/native_ouro14_historical_b4.md)、[B=8](benchmarks/shared_sglang_20261129/native_ouro14_historical_b8.md) 和 [B=16](benchmarks/shared_sglang_20261129/native_ouro14_historical_b16.md)。四档执行指纹相同，2700/2700 个计时配对通过双 AR 验收。[`unified-decode` 对照](benchmarks/shared_sglang_20261129/unified_decode_control.md)独立计为 1/84，不并入原生矩阵。旧框架、工程试跑和论文数字也不进入矩阵。
 
 应用 CopyLoop 分链提交等修正的新版执行源码另算一组。该组的历史 `B=64` 已通过 15/15 组、全部方法的双 AR 验收并进入计时，尚不计入上面的三档。不同源码指纹的原始结果分别保留；不能在同一模型的表内混算。
 
