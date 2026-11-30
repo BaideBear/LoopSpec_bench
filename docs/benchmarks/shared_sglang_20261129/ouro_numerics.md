@@ -15,9 +15,41 @@
 
 默认 SGLang 对照关闭确定性选项，使用同一 GPU、同序请求与相同输入哈希，也达到同样的实际组批规模。它恢复 13 条请求、同时新增 8 条分歧。这是 AR 自身的分歧，不是某一投机策略的正确性失败。这个档位没有进入正式计时。两份原始报告在集群 `/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/` 下：`native_ouro14_independent_b64_preflight.F8HPXe/result.json` 和 `plain_ouro14_independent_b64_preflight.2s60O6/result.json`。
 
+### `B=4` 与 `B=64` 的按请求对齐
+
+确定性原生 `B=4` 在 GPU 4 通过 68/96 个独立批组，`B=64` 在 GPU 6 通过 0/6 组。组通过率看似差异很大，但按冻结样本 ID 和输入摘要对齐后，**384/384 条完整生成序列的哈希相同**。两档均有 **354/384** 条匹配独立 HF；剩下 30 条的首个分歧位置和两侧 token 完全相同。按数据集，GSM8K、MATH-500、HumanEval 分别为 117、119、118 条匹配。这两次运行的 GPU、KV 池和执行源码指纹不同，不是只改变 batch 的受控实验；它说明这批已观察到的分歧在 `B=4` 同样存在，且组通过率不能替代请求级比较。
+
+[对齐工具](../../../scripts/compare_a800_independent_ar.py) 先独立审计两个终态预检的真实组批、冻结输入和 HF 参考，再按请求比较。集群产物为 `/gx/LoopSpec_bench_packloop_pair_cc644e8.RZZKT30u/repo/results/ouro14_independent_b4_b64_compare.ZwK2UsQ4/comparison.json`，SHA-256 `13415985b7da6343008a6a86698b488742ca1cdf04dc925106cf2dda1a53a5d0`。
+
+### 算子定位
+
+按请求 ID 和原输入摘要对齐后，17 条请求在两配置下均有分歧，16 条的首个分歧位置、候选 token 和 HF token 三者全同。三个最早的共同反例已用独立参照核对：
+
+| 样本 | 输出索引（从零开始） | HF | 两种共享 AR |
+| --- | ---: | ---: | ---: |
+| `math500:19` | 0 | 2959 | 1626 |
+| `math500:46` | 0 | 378 | 19573 |
+| `gsm8k:76` | 1 | 3346 | 5482 |
+
+首 token 反例在 prefill 检查；第三条保留一次已提交 token 来检查 decode。`local/ouro_stage_probe.py` 已在原 `B=64` 请求组、GPU 6 和 KV 池尺寸下用原生确定性与默认配置各重放一次。六个重放都保持相同前缀，复现了预检中的错误 token，且第一层 RMSNorm 输入与 HF 逐元素相同。最早观察到的不一致是该层 RMSNorm 输出。
+
+| 样本 | RMSNorm 输出与 HF 不同的元素（每种共享配置） | 先转 FP16 再乘权重，与 HF 不同 | 乘权重后转 FP16，与共享配置不同 |
+| --- | ---: | ---: | ---: |
+| `math500:19` | 535 / 2,048 | 0 | 0 |
+| `math500:46` | 535 / 2,048 | 0 | 0 |
+| `gsm8k:76` | 550 / 2,048 | 0 | 0 |
+
+用同一归档输入和 checkpoint 权重在 CPU 重放时，FP32 与 FP64 归约得到相同的上述结论。这定位了这三条反例的首个算子差异，不证明修改 RMSNorm 就能恢复整个序列。GPU 上用原 HF 布局和运算重放 attention 时，六个对照均能从 HF 的 Q/K/V 精确重现 HF context；换成共享路径采集的 Q/K/V 后仍有 1,312–1,435 / 2,048 个 context 元素不同。因此不能把原生 attention 的差异单独当成起因。
+
+捕获和 GPU 重放位于 `/gx/LoopSpec_bench_ouro14_frontier.xNtgDRMu/repo/results/ouro14_b64_frontier.YTgeWj5Y/`；CPU RMSNorm 重放 `replay.json` 位于 `/gx/LoopSpec_bench_packloop_layout.GtejeQym/repo/results/ouro14_b64_norm_replay.27TkPVJF/`，SHA-256 `206f1ddc843f3a47a2c2d854e3cdcf3abe2ab00351c825afe3d0f6da1ee41473`。
+
+下一轮 A/B 在独立快照上保持原 GPU、槽位容量、输入顺序和执行配置，先用未开启候选选项的对照逐请求复现归档输出，再仅启用 `--ouro-checkpoint-rmsnorm`，覆盖独立面板全部 384 条、每条 128 token。[A/B 审计](../../../scripts/compare_ouro_norm_preflights.py) 分别报告恢复、新增和仍然分歧的请求。该作业排在 GPU 6 历史 `B=64` 之后；它是数值诊断，尚不改变正式执行配置。
+
 ## Ouro-2.6B 独立面板 `B=8`
 
 全部 48 个冻结组上，原配置和只调整 RMSNorm 乘权重前 FP16 舍入的候选均为 34/48；候选恢复 5 组，同时新增 5 组分歧。在另外 5 个定向选取的 48-token 小组中，仅调整残差舍入为 2/5 组全对，与原配置相同。两种候选都未纳入正式配置。
+
+请求级别，原配置和 RMSNorm 候选分别有 16/384 和 18/384 条分歧。9 条同时分歧，其中 8 条首个分歧事件相同；候选恢复 7 条请求，同时引入 9 条。相同的组通过数掩盖了这一变化，不能当作修复证据。
 
 以下两行都验证了与归档 HF 相同的实际 token 前缀，并在各自原 `B=8` 分组中跟踪首个循环的第一层目标行。索引从零开始。
 
