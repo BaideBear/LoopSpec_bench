@@ -1,12 +1,29 @@
 # LoopFill / PackLoop 论文行为审计
 
-基线代码：`12964d8`。论文版本：[LoopFill v1](https://arxiv.org/html/2611.19649v1)（2026-11-14）、[PackLoop v1](https://arxiv.org/html/2611.30205v1)（2026-11-23）。未查到可独立核验的作者代码；PackLoop 的 Code Availability 写明待发布。本文核对的是**公开规格、现有代码和可重复证据**，不是对作者内部实现的比对。输出等于 AR、候选轨迹等价、论文性能可比是三个不同的判定。
+首轮审计代码：`12964d8`。论文版本：[LoopFill v1](https://arxiv.org/html/2611.19649v1)（2026-11-14）、[PackLoop v1](https://arxiv.org/html/2611.30205v1)（2026-11-23）。未查到可独立核验的作者代码；PackLoop 的 Code Availability 写明待发布。本文核对的是**公开规格、现有代码和可重复证据**，不是对作者内部实现的比对。输出等于 AR、候选轨迹等价、论文性能可比是三个不同的判定。
 
-## 增量复核
+## 当前验收状态（2026-11-30）
 
-本轮三个指定模型均已提交复核。此前开源基线的对照仍然只覆盖选定的 greedy 轨迹：[WaveFront `4345209`](../tests/test_recurrent_wavefront.py)、[LoopSpec `41aa710`](../tests/test_recurrent_loopspec.py)、[CopyLoop `75f802e`](../tests/test_recurrent_copyloop.py)；它们不验收 CUDA 数值等价、采样行为或论文计时。
+统一矩阵的两臂都用共享 SGLang `ModelRunner`。同进程、同物理 GPU 的全深度 AR 是唯一计时分母，HF 只校验输出。下表是已验证的现状；后文按旧快照保留，不是当前功能清单。
 
-以下审计保留所审版本的证据。后续 [LoopFill 采样与候选来源诊断](loopfill_reproduction.md#采样与来源诊断入口) 已补入共享执行器并通过 CPU 对照；仍无独立采样 HF AR 或 A800 采样性能证据。
+| 范围 | 已验证 | 尚未验证 |
+| --- | --- | --- |
+| A800 固定批 | LoopFill 和校准后的 adaptive PackLoop 都已进入[统一矩阵](shared_a800_matrix.md)。Ouro-1.4B FP16，历史深度 1，旧指纹 `B=1/2/4/8/16/32` 共 4,050/4,050 个配对通过；新版 `B=64` 另有 675/675。PackLoop 的 packed 与 split 都做正确性检查，正式速比使用矩阵指定的 packed 路径。 | 不合并执行指纹；这些是三套历史题、同题副本、greedy，不能用来证明两篇论文的性能数字。 |
+| LoopFill 连续组批 | [SpecBench 冒烟](loopfill_reproduction.md#specbench-输入准备)在同一 SGLang 底座上实测了 `B=2`、128-token 分块预填和在线历史。四段双轮对话、每轮最多 8 输出 token：greedy 两臂匹配独立 HF；温度 1 两臂相互一致，但有两个同前缀首次分歧，另有由上一轮回答引起的输入差异。没有给部分样本倍率。 | 完整温度 1 面板与独立 HF 的一致性尚未通过。论文 §5 的 5.85×（Ouro-2.6B）和 5.13×（Huginn-3.5B）是 L20X BF16、七套任务的单请求 greedy **decode** 均值；Table 3/7 是另一个 SpecBench **端到端**吞吐负载，不能用 A800 固定批数字替代。 |
+| PackLoop 持续并发 | [EOQ 与设备校准](packloop_reproduction.md#eoq-调度验收)已接入统一固定批。另做过 BF16 GSM8K 闭环 AR 预检：GPU 7、Ouro-1.4B、`B=4`、每条 128 输出，256/4096 上下文各 64 条，各自有 40/64、27/64 条与独立 HF 一致；两档均观察到真实四请求前向。 | BF16 闭环没有通过模型正确性门槛，未启动正式 PackLoop 计时。即使通过，本地有限队列端到端吞吐与论文 §5.1 的稳态吞吐也要分列。论文摘要的中位 1.25× 对的是每档最强既有调度，不是相对 AR。 |
+
+### 新增结果的原始产物
+
+| 证据 | 集群路径 | SHA-256 |
+| --- | --- | --- |
+| LoopFill greedy 冒烟 | `/gx/LoopSpec_bench_specbench_pair.JhSIZshD/repo/results/independent_hf_ouro14_b2.WJhfLK3G/paired-t0.json` | `91386c84bf76af593c516fc16dfc4feb24b639e767256f3e4a7e972781c01306` |
+| LoopFill 温度 1 冒烟 | 同上目录的 `paired-t1.json` | `58f9e097bd235b6e9d32c61fdac88df78eaf16fbd00fa7dbe1f7762a8460ef56` |
+| PackLoop 256 上下文 AR 预检 | `/gx/LoopSpec_bench_packloop_queue_cc644e8.fE0CNQED/repo/results/packloop_bf16_ctx256_gpu7.yHnn3d0e/preflight.json.gz` | `4fb2f69d1b02c19f71a7652e0538eb6debfdae613e7da47f0730df8fef6024d0` |
+| PackLoop 4096 上下文 AR 预检 | `/gx/LoopSpec_bench_packloop_queue_cc644e8.fE0CNQED/repo/results/packloop_ar_ouro14_ctx4096_b4_set0.kJW3kzzo/preflight.json.gz` | `ac852b4730b3ca543177d37af535c5d911ea781152c5101fbe2bb5bd1e51ce60` |
+
+## 历史审计记录
+
+三个指定模型均已提交复核。此前开源基线的对照仍然只覆盖选定的 greedy 轨迹：[WaveFront `4345209`](../tests/test_recurrent_wavefront.py)、[LoopSpec `41aa710`](../tests/test_recurrent_loopspec.py)、[CopyLoop `75f802e`](../tests/test_recurrent_copyloop.py)；它们不验收 CUDA 数值等价、采样行为或论文计时。以下结论按当时所审版本保留。
 
 - **LoopFill，GPT-6.2 Astra。** §3 式 (5) 的随机数按输出位置复用，不能按请求的实际执行次数消费 RNG。prefill 对应输出位置 `0`，输入位置为 `lane.position` 的读出对应 `lane.position + 1 - len(prompt)`。同一请求位置的各分支用同一均匀样本、各自全词表 CDF；匹配浅层 top-k 不是采样条件。共享 AR 也要用同一采样规则，跨 batch 重排时不能把批内下标用作稳定标识。现有独立参考及正式门槛仍为 greedy。
 - **LoopFill 归因。** §5 与附录 A.4 的 `r/T` 记录晋升前**匹配子节点**已执行的轮数，不记录已完成 `T` 轮的验证根。记录子节点的首次创建来源、浅层深度和 rank（不可被后续重打分覆盖），并区分缺失候选、可用但尚未计算的子节点、过晚提议、以及提早出现但被剪掉的候选。现有图 3 风格 CPU 例，开启 requery 后五个输出的 `r` 为 `2,3,3,2,0`；关闭为 `2,2,2,2,0`，输出相同。这是诊断轨迹，不是论文统计。
@@ -14,6 +31,8 @@
 - **LoopCache，GLM-5.3 Flash。** 核对了 M2/M3 单请求 cyclic 引擎及论文中 exact/spec 分支与浅层解耦。统一底座以公开的 **batch** 入口为对照；即使使用同一配置，也不能用单请求引擎的轨迹代替。组批路线和门槛整理在 [Huginn 正确性诊断](huginn_correctness_diagnosis.md)。
 
 ## LoopFill
+
+以下为首轮审计及当时所记的增量诊断。
 
 **结论：已实现 §3 的 greedy 状态机主体；当前 A800 配置是固定权重、仅本地历史的工程对照，不是论文完整方法或性能复验。**
 
@@ -33,6 +52,8 @@
 - A800 历史固定 `B=4`、每请求 128 输出 token、local-only。Ouro-1.4B FP16（`82927fa`）已完成：LoopFill **50/50 配对**同时通过共享 AR 和独立 HF AR。确定性 Huginn-3.5B BF16（`9ba9648`）尚在运行：已读快照 **9/9 配对**与共享 AR 一致，**0/9 配对**通过双臂独立 HF AR 校验。配对含同一提示的并发副本及重复轮次，并非同等数量的不同样本。不外推到其他 batch、数据集或历史模式。Huginn 小样本的 [同 token 前缀首次 logits 分歧](benchmarks/shared_sglang_20261129/huginn.md) 也不等于证明所有不一致同源。
 
 ## PackLoop
+
+以下为首轮审计及当时所记的增量诊断。
 
 **结论：有行内打包、greedy 筛选和深层块推进，但现有入口组合了固定 cadence 和 pack/split 两个消融维度，不是论文 Table 3/4 的某一行，也不具备 §4.3 的完整 PackLoop。**
 
