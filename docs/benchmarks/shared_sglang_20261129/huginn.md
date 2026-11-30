@@ -170,11 +170,11 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 同一份计时快照、同一种算子干预，可以用重复的 `--witness-id` 加 `--output-dir` 一次重放多个见证，只加载一次模型。每个见证还原空 KV 池和槽分配顺序，仍单独校验完整输出哈希、保存报告与张量，不复用前一见证的 KV。
 
-仅对首个输出 token 的见证，可以加 `--prefill-head-counterfactual`。在同一次前向中先跑原生 SGLang 末行投影，再将该请求的完整 prompt hidden 送入同一个词表头并读取末行。两次投影使用同一末行 hidden 和权重，不重跑 coda、不修改 KV，也不改变原生生成。该路径目前仅输出诊断证据，不参与倍率验收。
+仅对首个输出 token 的见证，可以加 `--prefill-head-counterfactual`。在同一次前向中先跑原生 SGLang 末行投影，再将该请求的完整 prompt hidden 送入同一个词表头并读取末行。不重跑 coda、不修改 KV，也不改变原生生成。新格式记录两次末行 hidden、两个争议 token 的权重行和实际 coda 路径；验证器还要求原卡复现整批原生输出，并从保存的 logits 重算出冻结参考 token 翻转。缺少这些操作数的旧报告仍仅供诊断。
 
 解码见证也可以用 `--norm-counterfactual recurrent --norm-loop L --norm-block K` 定位一次递归块的输出 RMSNorm（`norm_4`）。轮次和块均从零开始。审计会核对位置、调用次数，以及两臂历史 KV 是否完整覆盖 2 层 prelude、32 轮各 4 层 recurrent 和 2 层 coda；任一项不符都不能用来验收。
 
-用于共同 AR 漂移的单独汇总入口是 `python -m scripts.summarize_a800_attributed_drift --assets "$assets" --timing "$final_timing" --evidence "$sealed_source" "$replay_report" --output "$summary"`。每个见证提供一组 `--evidence`，早期封存检查点必须与最终计时的设置、逐次配对和原始耗时完全一致。只接收在原物理卡上复现整批原生输出、且同一前缀只替换一次 prelude、recurrent 或 coda RMSNorm 就恢复冻结 token 的重放。原生臂仍须生成完整序列并匹配封存哈希；反事实臂使用原请求预算与整批 AR 调度，在见证 token 正常提交后停止，不再生成后续 token。两臂分别对当步可见的历史 K/V 按实际缓存槽读取并验哈希；仅地址一致不算证据。验证器还读取张量文件并重算 argmax。非原卡、缺见证、未跑完整档、同组 AR 有多个结果，或方法偏离共享 AR，都不生成倍率。该入口不写入严格矩阵，倍率仍只来自原始的未干预计时。
+用于共同 AR 漂移的单独汇总入口是 `python -m scripts.summarize_a800_attributed_drift --assets "$assets" --timing "$final_timing" --evidence "$sealed_source" "$replay_report" --output "$summary"`。每个见证提供一组 `--evidence`，早期封存检查点必须与最终计时的设置、逐次配对和原始耗时完全一致。解码见证只接收在原物理卡上复现整批原生输出、且同一前缀只替换一次 prelude、recurrent 或 coda RMSNorm 就恢复冻结 token 的重放；首 token 则可使用上面的同次 prefill 词表投影证据。RMSNorm 反事实臂使用原请求预算与整批 AR 调度，在见证 token 正常提交后停止；两臂分别按实际缓存槽对可见历史 K/V 验哈希，仅地址一致不算证据。所有证据都必须复现原生完整序列并匹配封存哈希，且由验证器读取张量重算 argmax。非原卡、缺见证、未跑完整档、同组 AR 有多个结果，或方法偏离共享 AR，都不生成倍率。该入口不写入严格矩阵，倍率仍只来自原始的未干预计时。
 
 统一覆盖率审计 `scripts/audit_shared_a800.py` 可用 `--drift-cell TIMING` 登记原始计时，并用重复的 `--drift-evidence TIMING SEALED_SOURCE REPLAY` 绑定该档位的重放。审计重读原始文件及 replay 的张量文件，不信任预先生成的汇总。`accepted_cells` 是严格通过与 `kernel_attributed` 两栏之和，`counts.ok` 仍只统计严格档；`drift_pending` 不计入通过。每档只能提交一种证据，不能同时用 `--cell`、`--check` 或 `--drift-cell` 重复登记。
 

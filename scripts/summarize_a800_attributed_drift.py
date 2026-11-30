@@ -16,6 +16,7 @@ from bench.recurrent.benchmark import token_difference
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH
 from scripts.audit_a800_drift_collection import _sha, audit
 from scripts.huginn_norm_counterfactual import fingerprint
+from scripts.huginn_prefill_head_counterfactual import HEAD_OPERATOR, HEAD_PROOF_SCHEMA
 from scripts.replay_huginn_drift import plan_witness
 
 
@@ -143,6 +144,87 @@ def verify_norm_report(report, sidecar, plan, records):
                 historical_kv_sha256=digest(history), **site)
 
 
+def verify_prefill_head_report(report, sidecar, plan, setup, records):
+    """Verify a shadow projection from the same original prefill, not a second KV execution."""
+    import torch
+    from safetensors.torch import load
+
+    if (report["kind"], report["schema_version"], report["diagnostic_only"], report["plan"]) != (
+            "huginn_native_ar_drift_replay", 1, True, plan):
+        raise ValueError("Expected an untimed Huginn replay bound to this sealed timing case")
+    if report["original_gpu"] is not True or report["replay_gpu_uuid"] != plan["gpu_uuid"]:
+        raise ValueError("Huginn vocabulary head replay is not on the original A800")
+    if sha256(sidecar).hexdigest() != report["logits_sha256"]:
+        raise ValueError("Vocabulary head replay tensor digest mismatch")
+
+    op = report["prefill_head_counterfactual"]
+    if (type(op.get("proof_schema")) is not int
+            or (op["proof_schema"], op.get("operator")) != (HEAD_PROOF_SCHEMA, HEAD_OPERATOR)):
+        raise ValueError("Expected the same-forward vocabulary head proof schema")
+    diff, row = plan["difference"], plan["request_row"]
+    actual, expected = diff["actual"], diff["expected"]
+    samples, outputs = plan["samples"], op["observed_native_tokens"]
+    prompt, target = records[samples[row]]
+    if (diff["index"] != 0 or len(outputs) != len(samples)
+            or any(len(tokens) != len(records[sample][1]) or any(type(t) is not int or t < 0 for t in tokens)
+                   for tokens, sample in zip(outputs, samples, strict=True))
+            or [digest(tokens) for tokens in outputs] != plan["ar_output_sha256"]
+            or token_difference(outputs[row], target) != dict(index=0, actual=actual, expected=expected)):
+        raise ValueError("Vocabulary head replay changed the archived full batch")
+
+    prompts = [tuple(records[sample][0]) for sample in samples]
+    shared = setup["arena"]["shared_prompt_kv"]
+    owners = list(dict.fromkeys(prompts)) if shared else prompts
+    owner = owners.index(tuple(prompt)) if shared else row
+    readout = report["readout"]
+    path = readout["physical_slots"]
+    if (any(type(op[key]) is not int for key in ("native_rows", "native_row", "shadow_rows"))
+            or (op["native_rows"], op["native_row"], op["shadow_rows"]) != (len(owners), owner, len(prompt))
+            or op["native_rows"] == op["shadow_rows"]
+            or len(prompt) != diff["prefix_tokens"]
+            or digest(prompt) != diff["prefix_sha256"]
+            or (readout["prefix_sha256"], readout["prefix_tokens"], readout["actual"]) != (
+                diff["prefix_sha256"], len(prompt), actual)
+            or (op["projected_prompt_sha256"], op["coda_physical_slots"]) != (diff["prefix_sha256"], path)
+            or len(path) != len(prompt) or len(set(path)) != len(path)
+            or any(type(slot) is not int or slot < 0 for slot in path)):
+        raise ValueError("Vocabulary head replay changed the archived prompt or coda path")
+
+    tensors = load(sidecar)
+    names = {"prefill_head_input", "prefill_head_shadow_input", "prefill_head_weight_rows", "prefill_head_logits"}
+    if set(tensors) != names | {"logits"} or set(op["tensors"]) != names:
+        raise ValueError("Missing same-forward vocabulary head operands")
+    if (any(fingerprint(tensors[name]) != op["tensors"][name] for name in names)
+            or fingerprint(tensors["logits"]) != op["native_logits"]):
+        raise ValueError("Vocabulary head sidecar disagrees with captured operands")
+    native_input, shadow_input, weight_rows, right, left = (
+        tensors[key] for key in ("prefill_head_input", "prefill_head_shadow_input",
+                                  "prefill_head_weight_rows", "prefill_head_logits", "logits")
+    )
+    shape = op["weight_shape"]
+    if (native_input.ndim != 1 or not native_input.numel()
+            or any(t.dtype != torch.bfloat16 for t in (native_input, shadow_input, weight_rows))
+            or not torch.equal(native_input, shadow_input) or weight_rows.shape != (2, len(native_input))
+            or len(shape) != 2 or any(type(n) is not int or n < 1 for n in shape)
+            or shape[1] != len(native_input) or op["weight_token_ids"] != [actual, expected]
+            or left.ndim != 1 or left.shape != right.shape or len(left) > shape[0]
+            or left.dtype != right.dtype or str(left.dtype) != readout["logits_dtype"]
+            or not 0 <= min(actual, expected) <= max(actual, expected) < len(left)):
+        raise ValueError("Vocabulary head operands or logit geometry changed")
+
+    recomputed = dict(status="restored_reference_token", native_argmax=int(left.argmax()),
+                      shadow_argmax=int(right.argmax()), reference_token=expected,
+                      logits_changed_elements=int((left != right).sum()),
+                      native_margin=float(left[actual].float() - left[expected].float()),
+                      shadow_margin=float(right[actual].float() - right[expected].float()))
+    if ((recomputed["native_argmax"], recomputed["shadow_argmax"]) != (actual, expected)
+            or not recomputed["logits_changed_elements"] or any(op[key] != value for key, value in recomputed.items())):
+        raise ValueError("Vocabulary head replay does not demonstrate the recorded token flip")
+    return dict(witness_id=plan["witness_id"], sidecar_sha256=report["logits_sha256"],
+                source_timing_sha256=plan["timing_sha256"], operator=HEAD_OPERATOR,
+                native_rows=op["native_rows"], shadow_rows=op["shadow_rows"], coda_path_sha256=digest(path))
+
+
 def verify_ouro_report(report, sidecar, plan, setup, records):
     """Admit flips at the attention-free readout of the exact archived Ouro batch."""
     import torch
@@ -252,7 +334,14 @@ def load_evidence(sources, timing, cases, records, config):
         elif report["kind"] == "huginn_native_ar_drift_replay":
             witness_id = report["plan"]["witness_id"]
             plan = plan_witness(source, source_sha, cases, records, config, witness_id=witness_id)
-            verified = {witness_id: verify_norm_report(report, sidecar, plan, records)}
+            operators = report.keys() & {"norm_counterfactual", "prefill_head_counterfactual"}
+            if operators == {"prefill_head_counterfactual"}:
+                proof = verify_prefill_head_report(report, sidecar, plan, source["setup"], records)
+            elif operators == {"norm_counterfactual"}:
+                proof = verify_norm_report(report, sidecar, plan, records)
+            else:
+                raise ValueError("Expected exactly one Huginn operator intervention")
+            verified = {witness_id: proof}
         else:
             raise ValueError("Expected a sealed-timing operator replay, not an AR-only preflight")
         if evidence.keys() & verified.keys():

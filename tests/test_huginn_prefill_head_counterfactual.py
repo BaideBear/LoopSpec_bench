@@ -30,7 +30,7 @@ class PrefillHeadCounterfactualTests(TestCase):
             return NS(next_token_logits=self._get_logits(hidden[batch.last], head, batch.meta))
 
     def capture(self, *, shared):
-        self.head, self.processor = object(), self.Processor()
+        self.head, self.processor = NS(weight=torch.ones((2, 2), dtype=torch.bfloat16)), self.Processor()
         post = NS(logits_processor=self.processor, lm_head=self.head)
         requests = [Request("a", (11, 12), 4), Request("b", (21, 22, 23), 4),
                     Request("b-replica", (21, 22, 23), 4)]
@@ -41,9 +41,10 @@ class PrefillHeadCounterfactualTests(TestCase):
         meta = NS(extend_return_logprob=False, next_token_logits_buffer=None)
         batch = NS(extend_seq_lens_cpu=lengths, extend_prefix_lens_cpu=[0] * len(lengths),
                    forward_mode=NS(is_extend=lambda: True),
-                   last=[1, 4] if shared else [1, 4, 7], meta=meta)
+                   last=[1, 4] if shared else [1, 4, 7], meta=meta,
+                   out_cache_loc=torch.arange(10, 10 + sum(lengths)))
         ids = torch.tensor([11, 12, 21, 22, 23] + ([] if shared else [21, 22, 23]))
-        hidden = torch.arange(2 * len(ids), dtype=torch.float).reshape(len(ids), 2)
+        hidden = torch.arange(2 * len(ids), dtype=torch.bfloat16).reshape(len(ids), 2)
         return probe, ids, hidden, batch
 
     def test_shared_alias_uses_actual_owner_and_shadow_does_not_change_native_output(self):
@@ -61,6 +62,8 @@ class PrefillHeadCounterfactualTests(TestCase):
         self.assertEqual((result["native_row"], result["native_rows"], result["shadow_rows"]), (1, 2, 3))
         self.assertEqual((result["native_argmax"], result["shadow_argmax"], result["status"]),
                          (0, 1, "restored_reference_token"))
+        self.assertEqual(result["coda_physical_slots"], [12, 13, 14])
+        self.assertEqual(result["weight_token_ids"], [0, 1])
         self.assertEqual(out[1].tolist(), [8, 7])
 
     def test_unshared_duplicate_uses_requested_row_and_does_not_claim_an_unchanged_token(self):

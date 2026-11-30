@@ -3,17 +3,20 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase, skipIf
 from unittest.mock import patch
 
 from bench.common import digest, read_json
 from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE
+from bench.recurrent.runtime import Request
 from scripts.audit_a800_drift_collection import audit
 from scripts.audit_shared_a800 import audit as matrix_audit
 from scripts.huginn_norm_counterfactual import fingerprint
+from scripts.huginn_prefill_head_counterfactual import HEAD_OPERATOR, PrefillHeadCounterfactual
 from scripts.replay_huginn_drift import gpu_uuid, plan_witness
-from scripts.summarize_a800_attributed_drift import load_evidence, summarize, verify_norm_report
+from scripts.summarize_a800_attributed_drift import load_evidence, summarize, verify_norm_report, verify_prefill_head_report
 import test_audit_a800_drift_collection as fixtures
 
 try:
@@ -86,6 +89,102 @@ class AttributedSummaryTests(TestCase):
                 report = self.summarize(self.timing(arms))
                 self.assertEqual(report["status"], status)
                 self.assertIsNone(report["results"][0]["performance"])
+
+    def prefill_report(self, plan, outputs, *, mutate_weight=False):
+        prompt = self.fixture.prompt
+        head = SimpleNamespace(weight=torch.ones((64, 3), dtype=torch.bfloat16))
+        meta = SimpleNamespace(next_token_logits_buffer=None, extend_return_logprob=False)
+        processor = SimpleNamespace(do_tensor_parallel_all_gather=False, do_tensor_parallel_all_gather_dp_attn=False)
+        diff = plan["difference"]
+
+        def project(hidden, layer, metadata):
+            self.assertIs(layer, head)
+            self.assertIs(metadata, meta)
+            logits = torch.zeros((len(hidden), 64))
+            logits[:, diff["actual"]] = 2.
+            if len(hidden) > 1:
+                logits[:, diff["expected"]] = 3.
+                if mutate_weight:
+                    layer.weight[diff["actual"], 0] = 0.
+            return logits
+
+        processor._get_logits = project
+        processor.forward = lambda ids, hidden, lm_head, batch: processor._get_logits(hidden[-1:], lm_head, meta)
+        post = SimpleNamespace(logits_processor=processor, lm_head=head)
+        executor = SimpleNamespace(model=SimpleNamespace(post_executor=post))
+        requests = [Request(f"{sample}/{j}", prompt, 3) for j, sample in enumerate(plan["samples"])]
+        hook = PrefillHeadCounterfactual(executor, requests, plan["request_row"], diff, share_prompt_kv=True)
+        batch = SimpleNamespace(extend_seq_lens_cpu=[len(prompt)], extend_prefix_lens_cpu=[0],
+                                forward_mode=SimpleNamespace(is_extend=lambda: True),
+                                out_cache_loc=torch.tensor([12, 13]))
+        hidden = torch.arange(6, dtype=torch.bfloat16).reshape(2, 3)
+        with hook.install():
+            logits = processor.forward(torch.tensor(prompt), hidden, head, batch)[0]
+        self.assertIs(processor._get_logits, project)
+        self.assertEqual(int(logits.argmax()), diff["actual"])
+        tensors = dict(hook.tensors, logits=logits.clone())
+        report = dict(kind="huginn_native_ar_drift_replay", schema_version=1, diagnostic_only=True,
+                      plan=plan, original_gpu=True, replay_gpu_uuid=plan["gpu_uuid"],
+                      readout=dict(prefix_sha256=diff["prefix_sha256"], prefix_tokens=len(prompt),
+                                   physical_slots=[12, 13], actual=diff["actual"], logits_dtype=str(logits.dtype)),
+                      prefill_head_counterfactual=dict(hook.report(logits), observed_native_tokens=outputs))
+        payload = save(tensors)
+        return dict(report, logits_sha256=sha256(payload).hexdigest()), payload, tensors
+
+    @skipIf(torch is None, "requires torch and safetensors")
+    def test_same_forward_prefill_evidence_reaches_attributed_tier_and_rejects_mutations(self):
+        changed = (31, 40, 50)
+        timing = self.timing([(changed, changed)])
+        cases, records = self.fixture.cases, self.fixture.records
+        raw = json.dumps(timing).encode()
+        timing = json.loads(raw)
+        plan = plan_witness(timing, sha256(raw).hexdigest(), cases, records, self.config, case_index=0)
+        report, payload, tensors = self.prefill_report(plan, [changed])
+        with TemporaryDirectory() as tmp:
+            source, path = [Path(tmp) / name for name in ("source.json", "prefill.json")]
+            source.write_bytes(raw)
+            path.write_text(json.dumps(report))
+            path.with_suffix(".logits.safetensors").write_bytes(payload)
+            evidence = load_evidence([(source, path)], timing, cases, records, self.config)
+            proof, = evidence.values()
+            self.assertEqual((proof["operator"], proof["native_rows"], proof["shadow_rows"]), (HEAD_OPERATOR, 1, 2))
+            self.assertEqual(self.summarize(timing, evidence)["status"], "ok")
+            self.assertEqual(self.coverage(source, [(source, path)])["counts"]["kernel_attributed"], 1)
+
+        op_key = "prefill_head_counterfactual"
+        for key, value, pattern in (
+            ("proof_schema", 0, "schema"),
+            ("observed_native_tokens", [(31, 41, 50)], "full batch"),
+            ("coda_physical_slots", [13, 12], "coda path"),
+            ("native_rows", 2, "coda path"),
+            ("reference_token", 32, "token flip"),
+        ):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, pattern):
+                invalid = deepcopy(report)
+                invalid[op_key][key] = value
+                verify_prefill_head_report(invalid, payload, plan, timing["setup"], records)
+        with self.assertRaisesRegex(ValueError, "original A800"):
+            verify_prefill_head_report(dict(report, original_gpu=False), payload, plan, timing["setup"], records)
+        with self.assertRaisesRegex(ValueError, "tensor digest"):
+            verify_prefill_head_report(report, payload + b"0", plan, timing["setup"], records)
+        invalid = deepcopy(report)
+        name = "prefill_head_shadow_input"
+        altered = dict(tensors, **{name: tensors[name] + 1})
+        invalid[op_key]["tensors"][name] = fingerprint(altered[name])
+        modified = save(altered)
+        invalid["logits_sha256"] = sha256(modified).hexdigest()
+        with self.assertRaisesRegex(ValueError, "operands or logit geometry"):
+            verify_prefill_head_report(invalid, modified, plan, timing["setup"], records)
+        with self.assertRaisesRegex(ValueError, "changed the operands"):
+            self.prefill_report(plan, [changed], mutate_weight=True)
+
+        alias = dict(plan, samples=["gsm8k:0", "gsm8k:0"], request_row=1,
+                     ar_output_sha256=[digest(changed)] * 2)
+        report, payload, _ = self.prefill_report(alias, [changed] * 2)
+        shared_setup = dict(timing["setup"], arena=dict(timing["setup"]["arena"], shared_prompt_kv=True))
+        self.assertEqual(verify_prefill_head_report(report, payload, alias, shared_setup, records)["native_rows"], 1)
+        with self.assertRaisesRegex(ValueError, "coda path"):
+            verify_prefill_head_report(report, payload, alias, timing["setup"], records)
 
     def test_matrix_never_counts_pending_drift_as_accepted(self):
         for timing, status, counts in (
