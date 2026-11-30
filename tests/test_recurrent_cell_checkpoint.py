@@ -1,4 +1,5 @@
 from copy import deepcopy
+import gzip
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -82,3 +83,27 @@ class CellCheckpointTests(TestCase):
             self.assertEqual(len(result["pairs"]), 8)
             self.assertEqual(result["pairs"][:4], archived["pairs"])
             self.assertNotIn("checkpoint_sha256", result)
+
+    def test_compressed_timing_resumes_and_preserves_the_original_json(self):
+        with TemporaryDirectory(dir=ROOT) as temp:
+            root = Path(temp)
+            path = root / "timing.json.gz"
+            header = dict(schema_version=2, setup=dict(methods=["loopfill"], repeats=1))
+            pairs = [dict(samples=case, method="loopfill", repeat=0, label=r"exact\input")
+                     for case in self.cases]
+            with CellCheckpoint(path, header, self.cases, timing=True, resume=False).open() as run:
+                run.append(pairs[:1])
+            working = path.read_bytes()
+            path.write_bytes(working[:-1])
+            with self.assertRaisesRegex(ValueError, "Invalid gzip JSON artifact"):
+                with CellCheckpoint(path, header, self.cases, timing=True, resume=True).open():
+                    self.fail("truncated compressed checkpoint")
+            path.write_bytes(working)
+            with CellCheckpoint(path, header, self.cases, timing=True, resume=True).open() as run:
+                self.assertEqual(run.completed_cases, 1)
+                run.append(pairs[1:])
+                run.finish("ok")
+            plain = root / "timing.json"
+            write_json(plain, dict(header, status="ok", pairs=pairs))
+            self.assertEqual(gzip.decompress(path.read_bytes()), plain.read_bytes())
+            self.assertEqual(read_json(plain), read_json(path))

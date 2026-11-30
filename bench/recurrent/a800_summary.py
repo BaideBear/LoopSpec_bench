@@ -9,7 +9,7 @@ from pathlib import Path
 from random import Random
 from statistics import mean, median
 
-from bench.common import digest, project_path, read_json, write_json
+from bench.common import decode_json_bytes, digest, project_path, read_json, write_json
 
 from .acceptance import expected_prompt_kv_reuse, matches_prompt_kv_proof, verify_correctness
 from .benchmark import correctness_methods, fixed_batches, timing_implementations
@@ -237,7 +237,7 @@ def main():
     if args.output.exists():
         parser.error("Choose a new summary path")
     timing_bytes, proof_bytes = args.timing.read_bytes(), args.correctness.read_bytes()
-    timing = json.loads(timing_bytes)
+    timing = decode_json_bytes(args.timing, timing_bytes)
     proof_sha = sha256(proof_bytes).hexdigest()
     setup = require_formal_timing(timing, proof_sha)
     config = read_json(CONFIG)

@@ -9,7 +9,7 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.common import digest, project_path, read_json, write_json
+from bench.common import decode_json_bytes, digest, project_path, read_json, write_json
 from bench.recurrent.a800_summary import load_cell, require_formal_timing, summarize_cell
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION, expected_prompt_kv_reuse, matches_prompt_kv_proof, verify_correctness
 from bench.recurrent.benchmark import correctness_methods
@@ -50,7 +50,7 @@ def _execution_source(setup):
 def _load_artifacts(proof_path, timing_path):
     proof_bytes, timing_bytes = (path.read_bytes() for path in (proof_path, timing_path))
     proof_sha, timing_sha = (sha256(data).hexdigest() for data in (proof_bytes, timing_bytes))
-    timing, proof = (json.loads(data) for data in (timing_bytes, proof_bytes))
+    timing, proof = decode_json_bytes(timing_path, timing_bytes), json.loads(proof_bytes)
     return timing, proof, proof_sha, timing_sha
 
 

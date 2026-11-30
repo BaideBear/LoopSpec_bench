@@ -1,6 +1,8 @@
+import gzip
 import hashlib
 import json
 import subprocess
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,15 +24,28 @@ def project_path(value):
     return path
 
 
+def decode_json_bytes(path, data):
+    if Path(path).suffixes[-2:] == [".json", ".gz"]:
+        try:
+            data = gzip.decompress(data)
+        except (OSError, EOFError, zlib.error) as error:
+            raise ValueError(f"Invalid gzip JSON artifact: {path}") from error
+    return json.loads(data)
+
+
 def read_json(path):
-    return json.loads(Path(path).read_text())
+    return decode_json_bytes(path, Path(path).read_bytes())
 
 
 def write_json(path, value):
     path = project_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
+    data = json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    if path.suffixes[-2:] == [".json", ".gz"]:
+        temporary.write_bytes(gzip.compress(data.encode("utf-8"), compresslevel=1, mtime=0))
+    else:
+        temporary.write_text(data, encoding="utf-8")
     temporary.replace(path)
 
 

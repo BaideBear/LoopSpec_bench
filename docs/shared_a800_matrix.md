@@ -93,6 +93,8 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" "$assets/.venvs/loopspec/bin/python" \
 
 两种正式入口都在完整样本组结束后保存 checkpoint。中断后在同一张空闲物理卡上重复原命令，加 `--resume` 并保留原 `--output`。续跑校验 checkpoint 摘要和完整配置（含代码、模型、GPU、输入及计时所用的正确性证明），从下一个样本组重新预热；半组不合并，完整组中的不一致仍计为失败。终态或未带 checkpoint 的旧记录不覆盖、不续跑。
 
+根盘空间有限时，正式计时建议使用 `--output results/<cell>/timing.json.gz`；正确性证明仍写为 `.json`。压缩仅在写入完整组的 checkpoint 时发生，计时范围、可恢复性和逐 token 校验不变。汇总和矩阵审计都直接接受压缩或未压缩的计时文件，并记录实际输入文件的 SHA-256。
+
 单个档位可用 `python -m bench.recurrent.a800_summary --assets "$assets" --correctness "$verified_result" --timing "$timing" --output "$summary"` 在 CPU 上汇总。独立扩样另传计时用的 `--reference`。汇总重新核对冻结参考、资格文件和所有重复；缺失配对或 token 不一致时，只报告覆盖数，不给任何该档位的性能数字。完整档位按方法和数据集输出 TTFT、TPOT、峰值显存、整批输出吞吐、decode 吞吐及相对共享 AR 的两种倍率。时间先按请求组取重复中位数；倍率为同一组集的 AR 总时间除以方法总时间。区间按请求组配对重抽样 1000 次，单组不估区间；少数组的区间不宜外推。
 
 总表覆盖率可用 `scripts/audit_shared_a800.py` 核对。每档传一份证据：用 `--cell CORRECTNESS TIMING` 核对计时配对；尚未计时时，用 `--check RESULT` 核对共享 AR 预检或多方法正确性文件。独立扩样另传 `--reference MODEL HF_JSONL`；每次审计只接受 `--profile` 指定的数值配置。同一模型还须使用相同的执行源码指纹；允许仅改汇总工具，不混入更换运行时版本后的数据。`ar_mismatch` 表示共享 AR 本身未达门槛，`timing_ready` 表示所有方法都通过正确性检查但尚无完整计时；两者都不计为已完成档位。

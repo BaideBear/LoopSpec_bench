@@ -1,4 +1,5 @@
 from copy import deepcopy
+import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -111,6 +112,21 @@ class A800MatrixAuditTests(TestCase):
         timing_path.write_text(json.dumps(dict(original, status="ok")))
         with self.assertRaisesRegex(ValueError, "still contains checkpoint metadata"):
             self.run_audit((proof_path, timing_path))
+
+    def test_audits_compressed_timing_and_keeps_the_stored_artifact_hash(self):
+        for complete in (False, True):
+            proof, plain = self.bundle("artifact", complete=complete)
+            compressed = plain.with_suffix(".json.gz")
+            wire = gzip.compress(plain.read_bytes(), compresslevel=1, mtime=0)
+            compressed.write_bytes(wire)
+            raw_report, _ = self.run_audit((proof, plain))
+            packed_report, _ = self.run_audit((proof, compressed))
+            self.assertEqual(packed_report["counts"], raw_report["counts"])
+            raw_cell = next(c for c in raw_report["cells"] if c["status"] != "missing")
+            packed_cell = next(c for c in packed_report["cells"] if c["status"] != "missing")
+            self.assertEqual(packed_cell.pop("timing"), dict(path=str(compressed), sha256=sha256(wire).hexdigest()))
+            raw_cell.pop("timing")
+            self.assertEqual(packed_cell, raw_cell)
 
     def test_execution_fingerprint_ignores_only_the_summary_source(self):
         full = self.bundle("full")
