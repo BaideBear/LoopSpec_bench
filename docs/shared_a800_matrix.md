@@ -4,6 +4,8 @@
 
 应用 CopyLoop 分链提交等修正的新版执行源码另算一组。该指纹已验收 **1/84** 档：Ouro-1.4B 历史面板、草稿档位 1 的 [B=64](benchmarks/shared_sglang_20261129/native_ouro14_historical_b64.md)，**675/675** 个计时配对通过双 AR 验收。不同源码指纹的原始结果分别保留；不能在同一模型的表内混算。
 
+Ouro-1.4B 历史面板、草稿档位 1 的[总体加速折线图（PNG）](benchmarks/shared_sglang_20261129/native_ouro14_d1_batch_speedup.png)同时给出端到端与仅解码倍率。三数据集先各自按请求组取重复耗时中位数，再汇总两臂耗时求比，不平均各数据集倍率。`B=64` 用异指纹的独立空心点表示。[PDF](benchmarks/shared_sglang_20261129/native_ouro14_d1_batch_speedup.pdf) · [数值与执行指纹（CSV）](benchmarks/shared_sglang_20261129/native_ouro14_d1_batch_speedup.csv)。
+
 LoopCache M2/M3 和校准后的 PackLoop packed/split 已接入同一配对入口。2026-11-30 在 A800 GPU 4 上，两组 Ouro-1.4B `B=4` 异长输入各生成 32 token：四种诊断均真正同轮推进 4 条请求，合计 8 个配对匹配共享与独立 AR。Huginn-3.5B 的两组 `B=2`、32-token 输入，M2/M3 共 4 个配对匹配共享 AR，2 个配对通过双 AR；另两对均因共享 AR 在 `gsm8k:0` 的第 21 个 token 与 HF AR 不同而失败。原始诊断在集群 `/gx/LoopSpec_bench_pairs.fTU29LM5/repo/results/paired_diagnostics/`。诊断不发布严格倍率，不纳入正式矩阵。`setup.method_draft_depths` 记录各方法实际草稿深度；`setup.draft` 是矩阵选定的档位。
 
 ## 档位与输入
