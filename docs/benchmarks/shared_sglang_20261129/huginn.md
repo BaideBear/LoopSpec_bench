@@ -174,6 +174,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 用于共同 AR 漂移的单独汇总入口是 `python -m scripts.summarize_a800_attributed_drift --assets "$assets" --timing "$final_timing" --evidence "$sealed_source" "$replay_report" --output "$summary"`。每个见证提供一组 `--evidence`，早期封存检查点必须与最终计时的设置、逐次配对和原始耗时完全一致。只接收在原物理卡上复现整批原生输出、且同一前缀只替换一次 prelude、recurrent 或 coda RMSNorm 就恢复冻结 token 的重放。原生臂仍须生成完整序列并匹配封存哈希；反事实臂使用原请求预算与整批 AR 调度，在见证 token 正常提交后停止，不再生成后续 token。两臂分别对当步可见的历史 K/V 按实际缓存槽读取并验哈希；仅地址一致不算证据。验证器还读取张量文件并重算 argmax。非原卡、缺见证、未跑完整档、同组 AR 有多个结果，或方法偏离共享 AR，都不生成倍率。该入口不写入严格矩阵，倍率仍只来自原始的未干预计时。
 
+统一覆盖率审计 `scripts/audit_shared_a800.py` 可用 `--drift-cell TIMING` 登记原始计时，并用重复的 `--drift-evidence TIMING SEALED_SOURCE REPLAY` 绑定该档位的重放。审计重读原始文件及 replay 的张量文件，不信任预先生成的汇总。`accepted_cells` 是严格通过与 `kernel_attributed` 两栏之和，`counts.ok` 仍只统计严格档；`drift_pending` 不计入通过。每档只能提交一种证据，不能同时用 `--cell`、`--check` 或 `--drift-cell` 重复登记。
+
 2026-12-01 的 [共享 KV 池回归](../../../tests/test_recurrent_sglang_huginn.py)用可控 logits 对四条异长请求执行 AR、WaveFront、LoopSpec 单/双草稿、CopyLoop、LoopCache M1、LoopFill 和 PackLoop packed/split。各路径达到真实的四请求同轮调度，输出与独立标量 oracle 一致，EOS 后结束并完全归还槽位。LoopFill、LoopSpec 双草稿和 PackLoop 都实际剪掉候选；PackLoop 两种布局每轮提交与丢弃的节点相同。LoopCache M2/M3 另跑相位路由与私有槽复用回归。两项在集群快照 `5140f6d` 的 CPU 上通过；它们核对调度与 KV 语义，不验收 CUDA 数值或性能。
 
 2026-12-01，深度 8 原生历史 `B=1` 的前两组已封存。90/90 个配对逐 token 匹配共享 AR，0/90 匹配冻结 HF，没有同组多种共享 AR 输出。归因待办合并为 `gsm8k:0` 第 21 个输出（SGLang `6500` / HF `9262`）和 `gsm8k:1` 第 59 个输出（`12523` / `3412`），每处对应 45 个配对。两份原生重放计划已通过 CPU 预检；完整的 GPU 重放和单 kernel 反事实尚未完成。原始快照和审计位于 `/gx/LoopSpec_bench_main_5140f6d.drtIWCfH/repo/drift_worklist.oAC7WygP/`，`audit.json` SHA-256 `7c6ac5ecd654dbe8ef5564f290a74125519fb2bfc051f4b16d996312c0b697dd`。

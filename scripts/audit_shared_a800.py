@@ -1,6 +1,6 @@
-"""Revalidate formal A800 cell artifacts and report frozen matrix coverage."""
+"""Revalidate strict and kernel-attributed A800 artifacts against the frozen matrix."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -22,7 +22,8 @@ CELL_FIELDS = ("workload", "model", "draft", "batch")
 A800 = "NVIDIA A800-SXM4-80GB"
 PREFLIGHT = "shared_a800_ar_preflight"
 STATUSES = ("ok", "incomplete", "mismatch", "timing_ready", "correctness_running", "correctness_failed",
-            "correctness_mismatch", "ar_passed", "ar_running", "ar_failed", "ar_mismatch", "missing")
+            "correctness_mismatch", "ar_passed", "ar_running", "ar_failed", "ar_mismatch",
+            "kernel_attributed", "drift_pending", "missing")
 
 
 def _key(setup):
@@ -142,7 +143,7 @@ def _verified_checks(report, setup, cases, records):
                 passed_cases_by_arm=passed, hf_differing_requests_by_arm=hf_differences)
 
 
-def audit(config, assets, bundles, references, *, profile, checks=()):
+def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=()):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
     model_sources = {}
@@ -187,6 +188,30 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
             correctness=dict(path=str(proof_path), sha256=proof_sha),
             timing=dict(path=str(timing_path), sha256=timing_sha),
         )
+    for timing_path, sources in drift_cells:
+        from scripts.summarize_a800_attributed_drift import load_evidence, summarize
+
+        payload = timing_path.read_bytes()
+        timing = decode_json_bytes(timing_path, payload)
+        setup = timing["setup"]
+        key, reference, kv_regime = locate(setup)
+        cases, records = load_cell(config, setup, assets, reference)
+        evidence = load_evidence(sources, timing, cases, records, config)
+        summary = summarize(timing, cases, records, config["speculative_methods"], config["datasets"], evidence)
+        attributed = summary["status"] == "ok"
+        counts = {name: sum(row[name] for row in summary["results"])
+                  for name in ("strict", "common_hf_drift", "method_vs_shared_drift")}
+        planned[key].update(
+            status="kernel_attributed" if attributed else "drift_pending", attribution_status=summary["status"],
+            expected_pairs=summary["expected_pairs"], observed_pairs=summary["observed_pairs"],
+            strict_pairs=counts["strict"], common_hf_drift_pairs=counts["common_hf_drift"],
+            method_vs_shared_drift_pairs=counts["method_vs_shared_drift"],
+            kernel_attributed_pairs=counts["common_hf_drift"] if attributed else 0,
+            unresolved_witnesses=summary["unresolved_witnesses"], verified_witnesses=summary["evidence"],
+            gpu_uuid=setup["gpu_uuid"], commit=setup["git_commit"], kv_regime=kv_regime,
+            drift_timing=dict(path=str(timing_path), sha256=sha256(payload).hexdigest()),
+            replay_sources=[dict(sealed_timing=str(source), replay=str(replay)) for source, replay in sources],
+        )
     for path in checks:
         payload = path.read_bytes()
         proof = json.loads(payload)
@@ -213,9 +238,10 @@ def audit(config, assets, bundles, references, *, profile, checks=()):
                             evidence=dict(kind=proof["kind"], path=str(path), sha256=sha256(payload).hexdigest()),
                             **coverage)
     counts = Counter(cell["status"] for cell in planned.values())
-    return dict(schema_version=2, kind="shared_a800_matrix_coverage", matrix_sha256=sha256_file(CONFIG),
+    accepted = counts["ok"] + counts["kernel_attributed"]
+    return dict(schema_version=3, kind="shared_a800_matrix_coverage", matrix_sha256=sha256_file(CONFIG),
                 attention_profile=profile, execution_source_by_model=model_sources,
-                status="ok" if counts["ok"] == len(planned) else "incomplete",
+                status="ok" if accepted == len(planned) else "incomplete", accepted_cells=accepted,
                 counts={state: counts[state] for state in STATUSES},
                 cells=list(planned.values()))
 
@@ -227,6 +253,11 @@ def main():
     parser.add_argument("--cell", action="append", nargs=2, metavar=("CORRECTNESS", "TIMING"), default=[])
     parser.add_argument("--check", action="append", type=Path, default=[],
                         help="AR preflight or correctness artifact for a cell without a timing bundle")
+    parser.add_argument("--drift-cell", action="append", type=Path, default=[], metavar="TIMING",
+                        help="Raw drift timing; unproven or incomplete cells are not accepted")
+    parser.add_argument("--drift-evidence", action="append", type=Path, nargs=3, default=[],
+                        metavar=("TIMING", "SEALED_SOURCE", "REPLAY"),
+                        help="Operator replay for a registered --drift-cell; verifies its tensor sidecar")
     parser.add_argument("--reference", action="append", nargs=2, metavar=("MODEL", "HF_JSONL"), default=[])
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
@@ -237,13 +268,25 @@ def main():
     if len(reference_paths) != len(args.reference) or set(reference_paths) - config["models"].keys():
         parser.error("Use at most one independent reference per configured model")
     bundles = [(Path(proof).resolve(), Path(timing).resolve()) for proof, timing in args.cell]
+    drift_paths = [path.resolve() for path in args.drift_cell]
+    if len(set(drift_paths)) != len(drift_paths):
+        parser.error("Specify each --drift-cell timing file only once")
+    replay_inputs = defaultdict(list)
+    for timing, source, replay in args.drift_evidence:
+        if timing.resolve() not in drift_paths:
+            parser.error("Each --drift-evidence must refer to a registered --drift-cell timing")
+        replay_inputs[timing.resolve()].append((source.resolve(), replay.resolve()))
     try:
         report = audit(config, args.assets, bundles, reference_paths, profile=args.profile,
-                       checks=[path.resolve() for path in args.check])
+                       checks=[path.resolve() for path in args.check],
+                       drift_cells=[(path, replay_inputs[path]) for path in drift_paths])
     except (KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"Matrix audit rejected an artifact: {error}\n")
     write_json(args.output, report)
-    print(f"{report['status']}: {report['counts']['ok']}/{len(report['cells'])} complete strict cells")
+    counts = report["counts"]
+    print(f"{report['status']}: {report['accepted_cells']}/{len(report['cells'])} accepted "
+          f"({counts['ok']} strict, {counts['kernel_attributed']} kernel-attributed); "
+          f"{counts['drift_pending']} drift cells pending")
     return 0 if report["status"] == "ok" else 1
 
 

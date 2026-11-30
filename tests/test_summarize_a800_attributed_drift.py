@@ -4,11 +4,13 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipIf
+from unittest.mock import patch
 
-from bench.common import digest
+from bench.common import digest, read_json
 from bench.recurrent.cell_checkpoint import _payload_digest
-from bench.recurrent.matrix import HUGINN_DEPTH, HUGINN_INITIAL_STATE
+from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE
 from scripts.audit_a800_drift_collection import audit
+from scripts.audit_shared_a800 import audit as matrix_audit
 from scripts.huginn_norm_counterfactual import fingerprint
 from scripts.replay_huginn_drift import gpu_uuid, plan_witness
 from scripts.summarize_a800_attributed_drift import load_evidence, summarize, verify_norm_report
@@ -26,7 +28,8 @@ class AttributedSummaryTests(TestCase):
     config = dict(speculative_methods=methods, datasets=datasets)
     fixture = fixtures.DriftCollectionTests()
     common = (30, 41, 51)
-    setup = dict(fixture.setup, target_depth=HUGINN_DEPTH, initial_state=HUGINN_INITIAL_STATE)
+    setup = dict(fixture.setup, target_depth=HUGINN_DEPTH, initial_state=HUGINN_INITIAL_STATE,
+                 git_commit="pinned")
 
     def timing(self, arms=None, *, status="ok"):
         if arms is None:
@@ -48,6 +51,12 @@ class AttributedSummaryTests(TestCase):
 
     def summarize(self, timing, evidence=None):
         return summarize(timing, self.fixture.cases, self.fixture.records, self.methods, self.datasets, evidence or {})
+
+    def coverage(self, path, sources=(), *, profile="default"):
+        config = read_json(CONFIG)
+        config.update(self.config)
+        with patch("scripts.audit_shared_a800.load_cell", return_value=(self.fixture.cases, self.fixture.records)):
+            return matrix_audit(config, path.parent, (), {}, profile=profile, drift_cells=[(path, sources)])
 
     def test_only_complete_attributed_common_ar_gets_separate_speedup(self):
         timing = self.timing()
@@ -77,6 +86,29 @@ class AttributedSummaryTests(TestCase):
                 report = self.summarize(self.timing(arms))
                 self.assertEqual(report["status"], status)
                 self.assertIsNone(report["results"][0]["performance"])
+
+    def test_matrix_never_counts_pending_drift_as_accepted(self):
+        for timing, status, counts in (
+            (self.timing(status="running"), "incomplete", (0, 1, 0)),
+            (self.timing(), "unattributed", (0, 1, 0)),
+            (self.timing([(self.common, (30, 41, 52))]), "method_review_required", (0, 0, 1)),
+            (self.timing([(self.fixture.target, self.fixture.target)]), "use_formal_pipeline", (1, 0, 0)),
+        ):
+            with self.subTest(status=status), TemporaryDirectory() as tmp:
+                path = Path(tmp) / "timing.json"
+                raw = json.dumps(timing).encode()
+                path.write_bytes(raw)
+                coverage = self.coverage(path)
+                self.assertEqual(coverage["accepted_cells"], 0)
+                self.assertEqual(coverage["counts"]["drift_pending"], 1)
+                cell, = (c for c in coverage["cells"] if c["status"] == "drift_pending")
+                self.assertEqual(cell["attribution_status"], status)
+                self.assertEqual(tuple(cell[k] for k in (
+                    "strict_pairs", "common_hf_drift_pairs", "method_vs_shared_drift_pairs")), counts)
+                self.assertEqual(cell["drift_timing"], dict(path=str(path), sha256=sha256(raw).hexdigest()))
+                self.assertNotIn("performance", cell)
+                with self.assertRaisesRegex(ValueError, "attention profile"):
+                    self.coverage(path, profile="native-packloop")
 
     def test_nvidia_smi_and_torch_gpu_uuid_formats_match(self):
         self.assertEqual(gpu_uuid("GPU-" + self.setup["gpu_uuid"]), gpu_uuid(self.setup["gpu_uuid"]))
@@ -126,6 +158,27 @@ class AttributedSummaryTests(TestCase):
             args = fixture.cases, fixture.records, self.config
             evidence = load_evidence([(src, path)], timing, *args)
             self.assertEqual(self.summarize(timing, evidence)["status"], "ok")
+            final = Path(tmp) / "timing.json"
+            final.write_text(json.dumps(timing))
+            coverage = self.coverage(final, [(src, path)])
+            self.assertEqual((coverage["accepted_cells"], coverage["counts"]["ok"],
+                               coverage["counts"]["kernel_attributed"]), (1, 0, 1))
+            cell, = (c for c in coverage["cells"] if c["status"] == "kernel_attributed")
+            self.assertEqual((cell["strict_pairs"], cell["kernel_attributed_pairs"]), (0, 1))
+            self.assertEqual(cell["verified_witnesses"], list(evidence.values()))
+            self.assertEqual(cell["unresolved_witnesses"], [])
+            self.assertNotIn("performance", cell)
+            changed_timing = Path(tmp) / "changed-timing.json"
+            mutated = deepcopy(timing)
+            mutated["pairs"][0]["arms"]["ar"]["batch_seconds"] = 12.
+            changed_timing.write_text(json.dumps(mutated))
+            with self.assertRaisesRegex(ValueError, "exact prefix"):
+                self.coverage(changed_timing, [(src, path)])
+            with path.with_suffix(".logits.safetensors").open("ab") as sidecar:
+                sidecar.write(b"0")
+            with self.assertRaisesRegex(ValueError, "tensor digest"):
+                self.coverage(final, [(src, path)])
+            path.with_suffix(".logits.safetensors").write_bytes(tensors)
             self.assertEqual(len(audit(timing, *args[:2], self.methods, self.datasets)["attribution_worklist"]["pending"]), 1)
             short = deepcopy(report)
             arm = short["norm_counterfactual"]
