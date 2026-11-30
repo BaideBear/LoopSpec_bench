@@ -1,8 +1,8 @@
 # A800 统一性能矩阵
 
-**状态（2026-11-30）：** `native-packloop` 已完成 **4/84** 档：Ouro-1.4B 历史面板、草稿档位 1 的 [B=1](benchmarks/shared_sglang_20261129/native_ouro14_historical_b1.md)、[B=4](benchmarks/shared_sglang_20261129/native_ouro14_historical_b4.md)、[B=8](benchmarks/shared_sglang_20261129/native_ouro14_historical_b8.md) 和 [B=16](benchmarks/shared_sglang_20261129/native_ouro14_historical_b16.md)。四档执行指纹相同，2700/2700 个计时配对通过双 AR 验收。[`unified-decode` 对照](benchmarks/shared_sglang_20261129/unified_decode_control.md)独立计为 1/84，不并入原生矩阵。旧框架、工程试跑和论文数字也不进入矩阵。
+**状态（2026-11-30）：** `native-packloop` 同一旧版执行指纹已验收 **5/84** 档：Ouro-1.4B 历史面板、草稿档位 1 的 [B=1](benchmarks/shared_sglang_20261129/native_ouro14_historical_b1.md)、[B=2](benchmarks/shared_sglang_20261129/native_ouro14_historical_b2.md)、[B=4](benchmarks/shared_sglang_20261129/native_ouro14_historical_b4.md)、[B=8](benchmarks/shared_sglang_20261129/native_ouro14_historical_b8.md) 和 [B=16](benchmarks/shared_sglang_20261129/native_ouro14_historical_b16.md)。共 3375/3375 个计时配对通过双 AR 验收。[`unified-decode` 对照](benchmarks/shared_sglang_20261129/unified_decode_control.md)独立计为 1/84；不同执行指纹、旧框架、工程试跑和论文数字不计入上述覆盖。
 
-应用 CopyLoop 分链提交等修正的新版执行源码另算一组。该组的历史 `B=64` 已通过 15/15 组、全部方法的双 AR 验收并进入计时，尚不计入上面的三档。不同源码指纹的原始结果分别保留；不能在同一模型的表内混算。
+应用 CopyLoop 分链提交等修正的新版执行源码另算一组。该组的历史 `B=64` 已通过 15/15 组、全部方法的双 AR 验收并进入计时，尚不计入上述覆盖。不同源码指纹的原始结果分别保留；不能在同一模型的表内混算。
 
 LoopCache M2/M3 和校准后的 PackLoop packed/split 已接入同一配对入口。2026-11-30 在 A800 GPU 4 上，两组 Ouro-1.4B `B=4` 异长输入各生成 32 token：四种诊断均真正同轮推进 4 条请求，合计 8 个配对匹配共享与独立 AR。Huginn-3.5B 的两组 `B=2`、32-token 输入，M2/M3 共 4 个配对匹配共享 AR，2 个配对通过双 AR；另两对均因共享 AR 在 `gsm8k:0` 的第 21 个 token 与 HF AR 不同而失败。原始诊断在集群 `/gx/LoopSpec_bench_pairs.fTU29LM5/repo/results/paired_diagnostics/`。诊断不发布严格倍率，不纳入正式矩阵。`setup.method_draft_depths` 记录各方法实际草稿深度；`setup.draft` 是矩阵选定的档位。
 
