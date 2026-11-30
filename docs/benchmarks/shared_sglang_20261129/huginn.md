@@ -166,6 +166,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 `python -m scripts.replay_huginn_drift --assets "$assets" --timing "$timing" --case-index 0 --plan-only "$plan"` 可从已经保存的检查点提取指定请求行的共享 AR 首错，并绑定计时文件、批次设置、完整输出哈希和前缀。同组有多个共享 AR 结果时，须用 `--witness-id` 替代 `--case-index`，选定该结果对应的配对。重放时用原执行快照、软件版本和物理卡，将 `--plan-only` 换成 `--output`，保留全部外部请求和 128-token 预算，核对实际 coda 路径并保存未修改的目标 logits。它只重放共享 AR，不证明算法有错或哪个 kernel 引起分歧，也不输出加速比。
 
+在原主机与原运行快照中，`--plan-only` 可加 `--verify-runtime`，不启用 CUDA 即核对执行源码、Git 提交、依赖版本、上游 pin、权重清单和 Huginn 后端清单。计划格式不变；实际 CUDA 重放仍会重新校验，并额外核对物理 GPU。
+
 同一份计时快照、同一种算子干预，可以用重复的 `--witness-id` 加 `--output-dir` 一次重放多个见证，只加载一次模型。每个见证还原空 KV 池和槽分配顺序，仍单独校验完整输出哈希、保存报告与张量，不复用前一见证的 KV。
 
 仅对首个输出 token 的见证，可以加 `--prefill-head-counterfactual`。在同一次前向中先跑原生 SGLang 末行投影，再将该请求的完整 prompt hidden 送入同一个词表头并读取末行。两次投影使用同一末行 hidden 和权重，不重跑 coda、不修改 KV，也不改变原生生成。该路径目前仅输出诊断证据，不参与倍率验收。

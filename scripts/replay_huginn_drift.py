@@ -12,7 +12,7 @@ from uuid import UUID
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.common import MODELS, ROOT, UPSTREAM, decode_json_bytes, digest, git_revision, project_path, read_json, write_json
+from bench.common import MODELS, ROOT, decode_json_bytes, digest, git_revision, project_path, read_json, write_json
 from bench.recurrent.a800_summary import load_cell
 from bench.recurrent.benchmark import run_arm, token_difference
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, historical_records, sha256_file
@@ -193,23 +193,16 @@ class WitnessPrefixRuntime(Runtime):
         return super().run(requests, make_truncated_policy, **kwargs)
 
 
-def load_replay_executor(args, setup):
-    import torch
-
-    from bench.recurrent.sglang_huginn import load_sglang_huginn, verify_huginn_backend
+def validate_replay_inputs(args, setup):
+    from bench.recurrent.sglang_huginn import verify_huginn_backend
 
     source = {p.name: sha256_file(p) for p in (ROOT / "bench/recurrent").glob("*.py")}
     if (source != setup["code_sha256"] or git_revision(ROOT) != setup["git_commit"]
             or socket.gethostname() != setup["host"]
             or {pkg: version(pkg) for pkg in setup["runtime"]} != setup["runtime"]):
         raise ValueError("Use the exact archived execution snapshot, host and runtime")
-    verify_preflight_upstream(setup["git_commit"], verify_upstream(True))
-    if torch.cuda.device_count() != 1:
-        raise ValueError("Pin the original single A800")
-    device = torch.cuda.get_device_properties(0)
-    replay_uuid = gpu_uuid(device.uuid)
-    if (replay_uuid, device.name) != (gpu_uuid(args.replay_gpu_uuid or setup["gpu_uuid"]), setup["gpu"]):
-        raise ValueError("Pin the original A800 or the explicitly selected equivalent A800")
+    upstream = verify_upstream(True)
+    verify_preflight_upstream(setup["git_commit"], upstream)
     path = args.assets / "models" / MODELS[setup["model"]]
     manifest = read_json(path / "benchmark_manifest.json")
     if (manifest["weights_verified"] is not True
@@ -220,9 +213,24 @@ def load_replay_executor(args, setup):
     if (context, seed) != (setup["context"], setup["seed"]):
         raise ValueError("Archived context or position-bank seed differs")
     backend = (args.huginn_backend_root or args.assets / "local/huginn_backends/loopspec").resolve()
-    if verify_huginn_backend(backend, loopspec_commit=git_revision(UPSTREAM["loopspec"]),
-                             copyloop_commit=git_revision(UPSTREAM["copyloop"])) != setup["backend_manifest_sha256"]:
+    if verify_huginn_backend(backend, loopspec_commit=upstream["loopspec"],
+                             copyloop_commit=upstream["copyloop"]) != setup["backend_manifest_sha256"]:
         raise ValueError("Shared model backend differs from the recorded backend")
+    return path, backend, context, seed
+
+
+def load_replay_executor(args, setup):
+    import torch
+
+    from bench.recurrent.sglang_huginn import load_sglang_huginn
+
+    path, backend, context, seed = validate_replay_inputs(args, setup)
+    if torch.cuda.device_count() != 1:
+        raise ValueError("Pin the original single A800")
+    device = torch.cuda.get_device_properties(0)
+    replay_uuid = gpu_uuid(device.uuid)
+    if (replay_uuid, device.name) != (gpu_uuid(args.replay_gpu_uuid or setup["gpu_uuid"]), setup["gpu"]):
+        raise ValueError("Pin the original A800 or the explicitly selected equivalent A800")
     arena = setup["arena"]
     sys.path.insert(0, str(backend))
     try:
@@ -350,6 +358,8 @@ def main():
     mode.add_argument("--plan-only", type=project_path, metavar="OUTPUT", help="Write validated inputs without CUDA")
     mode.add_argument("--output", type=project_path, help="Run untimed native AR and save the witnessed target logits")
     mode.add_argument("--output-dir", type=project_path, help="Write one replay and tensor file per witness")
+    cli.add_argument("--verify-runtime", action="store_true",
+                     help="With --plan-only, also verify the archived execution snapshot without opening CUDA")
     args = cli.parse_args()
     if args.norm_counterfactual == "recurrent":
         if args.norm_loop is None or args.norm_block is None or min(args.norm_loop, args.norm_block) < 0:
@@ -360,6 +370,8 @@ def main():
         cli.error("--request-row requires --case-index")
     if args.plan_only is not None and (args.replay_gpu_uuid or args.norm_counterfactual or args.prefill_head_counterfactual):
         cli.error("Counterfactual and alternate GPU options require --output or --output-dir")
+    if args.verify_runtime and args.plan_only is None:
+        cli.error("--verify-runtime requires --plan-only; CUDA runs always verify the runtime")
     witness_ids = args.witness_id or [None]
     if (len(witness_ids) != len(set(witness_ids))
             or (len(witness_ids) > 1 and args.output_dir is None)
@@ -376,6 +388,8 @@ def main():
     plans = [plan_witness(timing, timing_sha, cases, records, config, args.case_index, args.request_row,
                           witness_id=witness_id) for witness_id in witness_ids]
     if args.plan_only is not None:
+        if args.verify_runtime:
+            validate_replay_inputs(args, setup)
         write_json(output, plans[0])
         return
 

@@ -1,3 +1,5 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace as NS
 from unittest import TestCase, skipIf
 from unittest.mock import patch
@@ -55,6 +57,37 @@ class PreparedReplayTests(TestCase):
                     with self.assertRaisesRegex(ValueError, "complete KV lease"):
                         next(iterator)
                     run.assert_called_once()
+
+
+@skipIf(torch is None, "requires torch")
+class ReplayProvenanceTests(TestCase):
+    def test_preflight_checks_source_checkpoint_and_backend_without_cuda(self):
+        with TemporaryDirectory() as directory:
+            assets = Path(directory)
+            args = NS(assets=assets, huginn_backend_root=None)
+            setup = dict(code_sha256={}, git_commit="revision", host="n1", runtime={"torch": "version"},
+                         model="huginn-3.5b", model_manifest_sha256="manifest", context=2048, seed=10,
+                         backend_manifest_sha256="backend")
+            with (patch.object(replay_huginn_drift, "ROOT", assets),
+                  patch.object(replay_huginn_drift, "git_revision", return_value="revision"),
+                  patch.object(replay_huginn_drift.socket, "gethostname", return_value="n1"),
+                  patch.object(replay_huginn_drift, "version", return_value="version"),
+                  patch.object(replay_huginn_drift, "verify_upstream",
+                               return_value={"loopspec": "pin1", "copyloop": "pin2"}),
+                  patch.object(replay_huginn_drift, "verify_preflight_upstream"),
+                  patch.object(replay_huginn_drift, "read_json",
+                               return_value={"weights_verified": True, "manifest_sha256": "manifest"}),
+                  patch.object(replay_huginn_drift, "historical_records", return_value=({}, (2048, 10))),
+                  patch("bench.recurrent.sglang_huginn.verify_huginn_backend", return_value="backend") as verify,
+                  patch.object(torch.cuda, "device_count", side_effect=AssertionError("CPU preflight queried CUDA"))):
+                model, backend, context, seed = replay_huginn_drift.validate_replay_inputs(args, setup)
+                self.assertEqual(model, assets / "models/Huginn-3.5B")
+                self.assertEqual((context, seed), (2048, 10))
+                verify.assert_called_once_with(backend, loopspec_commit="pin1", copyloop_commit="pin2")
+                with self.assertRaisesRegex(ValueError, "exact archived execution snapshot"):
+                    replay_huginn_drift.validate_replay_inputs(args, dict(setup, code_sha256={"foreign.py": "hash"}))
+                with self.assertRaisesRegex(ValueError, "Shared model backend differs"):
+                    replay_huginn_drift.validate_replay_inputs(args, dict(setup, backend_manifest_sha256="foreign"))
 
 
 @skipIf(torch is None, "requires torch")
