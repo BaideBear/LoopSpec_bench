@@ -13,12 +13,13 @@ from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE
 from bench.recurrent.runtime import Request
 from scripts.audit_a800_drift_collection import audit
+from scripts.audit_huginn_norm_replay import audit_reports
 from scripts.audit_shared_a800 import audit as matrix_audit
 from scripts.huginn_norm_counterfactual import checkpoint_norm, fingerprint
 from scripts.huginn_prefill_head_counterfactual import HEAD_OPERATOR, PrefillHeadCounterfactual
 from scripts.replay_huginn_drift import gpu_uuid, plan_witness
 from scripts.summarize_a800_attributed_drift import (
-    load_evidence, summarize, verify_norm_replacement, verify_norm_report, verify_prefill_head_report,
+    inspect_norm_report, load_evidence, summarize, verify_norm_replacement, verify_norm_report, verify_prefill_head_report,
 )
 import test_audit_a800_drift_collection as fixtures
 
@@ -422,3 +423,40 @@ class AttributedSummaryTests(TestCase):
             bogus["pairs"][0]["arms"]["ar"]["batch_seconds"] = 12.
             with self.assertRaisesRegex(ValueError, "exact prefix"):
                 load_evidence([(src, path)], bogus, *args)
+
+            for token, alternative, status in (
+                (41, left.clone(), "same_token"),
+                (41, left * 2, "same_token"),
+                (42, torch.nn.functional.one_hot(torch.tensor(42), num_classes=48).float(),
+                 "changed_to_other_token"),
+            ):
+                with self.subTest(token=token, status=status, changed=not torch.equal(left, alternative)):
+                    candidate = deepcopy(short)
+                    arm = candidate["norm_counterfactual"]
+                    output = [30, token]
+                    arm.update(status=status, counterfactual_argmax=token, output_sha256=[digest(output)],
+                               observed_tokens=dict(native=[self.common], counterfactual=[output]),
+                               logits_changed_elements=int((left != alternative).sum()),
+                               counterfactual_margin=float(alternative[41] - alternative[40]))
+                    arm["readout"]["actual"] = token
+                    sidecar = save(dict(**inputs, norm_replacement=replacement, logits=left,
+                                         counterfactual_logits=alternative))
+                    candidate["logits_sha256"] = sha256(sidecar).hexdigest()
+                    inspected = inspect_norm_report(candidate, sidecar, witness, fixture.records)
+                    self.assertTrue(inspected["diagnostic_only"])
+                    self.assertEqual(inspected["outcome"]["status"], status)
+                    self.assertEqual(inspected["outcome"]["logits_changed_elements"], int((left != alternative).sum()))
+                    with self.assertRaisesRegex(ValueError, "did not restore"):
+                        verify_norm_report(candidate, sidecar, witness, fixture.records)
+                    path.write_text(json.dumps(candidate))
+                    path.with_suffix(".logits.safetensors").write_bytes(sidecar)
+                    resolve = lambda **kwargs: witness if kwargs == {"witness_id": witness["witness_id"]} else None
+                    [replay] = audit_reports([path], resolve, fixture.records)
+                    self.assertEqual(replay["outcome"], inspected["outcome"])
+                    with self.assertRaisesRegex(ValueError, "one replay per witness"):
+                        audit_reports([path, path], resolve, fixture.records)
+                    with self.assertRaisesRegex(ValueError, "did not restore"):
+                        load_evidence([(src, path)], timing, *args)
+                    candidate["norm_counterfactual"]["status"] = "restored_reference_token"
+                    with self.assertRaisesRegex(ValueError, "recorded token flip"):
+                        inspect_norm_report(candidate, sidecar, witness, fixture.records)

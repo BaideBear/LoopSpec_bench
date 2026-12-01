@@ -49,8 +49,8 @@ def verify_norm_replacement(x, weight, replacement, eps):
         raise ValueError("Replacement is not the checkpoint RMSNorm of the captured input")
 
 
-def verify_norm_report(report, sidecar, plan, records):
-    """Recompute the witnessed outcome from original, single-device replay artifacts."""
+def inspect_norm_report(report, sidecar, plan, records):
+    """Recompute both positive and negative original-card RMSNorm replay outcomes."""
     from safetensors.torch import load
 
     if (report["kind"], report["schema_version"], report["diagnostic_only"]) != (
@@ -61,6 +61,8 @@ def verify_norm_report(report, sidecar, plan, records):
         raise ValueError("Replay is not on the original A800 or does not match the archived witness")
     if sha256(sidecar).hexdigest() != report["logits_sha256"]:
         raise ValueError("RMSNorm replay tensor digest mismatch")
+    if {key for key in report if key.endswith(("_counterfactual", "_screen"))} != {"norm_counterfactual"}:
+        raise ValueError("Expected exactly one Huginn RMSNorm intervention")
     change = report["norm_counterfactual"]
     difference = plan["difference"]
     i, row = difference["index"], plan["request_row"]
@@ -79,18 +81,19 @@ def verify_norm_report(report, sidecar, plan, records):
             or [digest(out) for out in tokens["native"]] != plan["ar_output_sha256"]
             or [digest(out) for out in tokens["counterfactual"]] != change["output_sha256"]
             or any(tuple(a[:i]) != tuple(b[:i]) for a, b in zip(tokens["native"], tokens["counterfactual"], strict=True))
-            or (tokens["native"][row][i], tokens["counterfactual"][row][i]) != (actual, expected)
+            or token_difference(tokens["native"][row], target) != dict(index=i, actual=actual, expected=expected)
             or digest(tuple(prompt) + tuple(tokens["native"][row][:i])) != difference["prefix_sha256"]):
-        raise ValueError("Counterfactual did not preserve the entire batch prefix and restore the target token")
+        raise ValueError("Counterfactual did not preserve the entire batch prefix and archived native divergence")
 
     native, alternate = report["readout"], change["readout"]
+    alternate_token = tokens["counterfactual"][row][i]
     path = native["physical_slots"]
     if (any(native[k] != alternate[k] for k in ("prefix_sha256", "prefix_tokens", "physical_slots", "logits_dtype"))
             or (native["prefix_sha256"], native["prefix_tokens"]) != (
                 difference["prefix_sha256"], difference["prefix_tokens"])
             or len(path) != difference["prefix_tokens"] or len(set(path)) != len(path)
             or any(type(slot) is not int or slot < 0 for slot in path)
-            or (native["actual"], alternate["actual"]) != (actual, expected)):
+            or (native["actual"], alternate["actual"]) != (actual, alternate_token)):
         raise ValueError("Replay did not follow the original readout prefix and KV route")
     operator = change["operator"]
     role = operator["role"]
@@ -151,23 +154,34 @@ def verify_norm_report(report, sidecar, plan, records):
     if (x.ndim != 2 or len(x) != n or w.shape != x.shape[-1:] or norm.shape != x.shape
             or replacement.shape != x.shape or any(v.dtype != x.dtype for v in (w, norm, replacement))
             or left.ndim != 1 or left.shape != right.shape or left.dtype != right.dtype
-            or str(left.dtype) != native["logits_dtype"] or not 0 <= min(actual, expected)
-            or max(actual, expected) >= len(left)):
+            or str(left.dtype) != native["logits_dtype"] or not 0 <= min(actual, expected, alternate_token)
+            or max(actual, expected, alternate_token) >= len(left)):
         raise ValueError("Unexpected RMSNorm or target logit geometry")
     verify_norm_replacement(x, w, replacement, operator["eps"])
     norm_delta, logit_delta = int((norm != replacement).sum()), int((left != right).sum())
     native_margin, counterfactual_margin = (
         float(v[actual].float() - v[expected].float()) for v in (left, right)
     )
-    recomputed = dict(status="restored_reference_token", native_argmax=actual, counterfactual_argmax=expected,
+    status = ("restored_reference_token" if alternate_token == expected else
+              "same_token" if alternate_token == actual else "changed_to_other_token")
+    recomputed = dict(status=status, native_argmax=actual, counterfactual_argmax=alternate_token,
                       reference_token=expected, norm_changed_elements=norm_delta, logits_changed_elements=logit_delta,
                       native_margin=native_margin, counterfactual_margin=counterfactual_margin)
-    if (not norm_delta or not logit_delta or (int(left.argmax()), int(right.argmax())) != (actual, expected)
+    if (not norm_delta and logit_delta or (int(left.argmax()), int(right.argmax())) != (actual, alternate_token)
             or any(change[key] != value for key, value in recomputed.items())):
-        raise ValueError("Tensor replay does not demonstrate the recorded token flip")
+        raise ValueError("Tensor replay does not demonstrate the recorded token flip or unchanged outcome")
     return dict(witness_id=plan["witness_id"], sidecar_sha256=report["logits_sha256"],
                 source_timing_sha256=plan["timing_sha256"], operator=f"{role}_rmsnorm",
-                historical_kv_sha256=digest(history), **site)
+                historical_kv_sha256=digest(history), diagnostic_only=True, outcome=recomputed, **site)
+
+
+def verify_norm_report(report, sidecar, plan, records):
+    """Only restored reference tokens are eligible for formal causal attribution."""
+    checked = inspect_norm_report(report, sidecar, plan, records)
+    if checked.pop("outcome")["status"] != "restored_reference_token":
+        raise ValueError("RMSNorm replay did not restore the archived reference token")
+    del checked["diagnostic_only"]
+    return checked
 
 
 def verify_prefill_head_report(report, sidecar, plan, setup, records):
