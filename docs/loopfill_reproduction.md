@@ -132,6 +132,8 @@ HF 入口在完整对话结束后写原子检查点。中断后，在同一源�
 
 2026-12-01，GPU 7 在真实 `B=2` 读出上复现 `specbench:81/0`（索引 14，SGLang/HF token `253/260`）及 `specbench:82/0`（索引 159，`2667/2545`）。两边使用完全相同的 token 前缀与随机数。交换采样器后，两处输出都跟随 logits 的来源：独立采样器用共享 logits 选 `253/2667`，共享采样器用 HF logits 在单行和两行复制对照中均选 `260/2545`。第一处的归一化抽样点紧邻 token `253` 的 CDF 上边界，logits 变化移动了采样区间。证据排除了这两个反例由采样实现造成，不足以判定是哪个上游模型算子，也不代表其余 421 个同输入分歧已归因。共享产物为同一快照的 `specbench_shared_sampling_replay.snFW7hmG/capture.json`（SHA-256 `5259f75f1c54a2cc4dddeba203cd3e0155403553d3e4099149081d585089e501`）；独立 HF 产物 `/gx/LoopSpec_bench_main_a126ad7.2oVWKxzm/repo/specbench_hf_sampling_witness.ulpt9cRk/replay.json`（SHA-256 `9681aa9cd431ae934f574c391607763a6a85ae25e76d9e4673fd6ccb38cc37bd`）。
 
+[`audit_specbench_sampler_swap.py`](../scripts/audit_specbench_sampler_swap.py) 在 CPU 上固定原失败报告、独立 HF 参考和两份回放的 SHA-256，重建同输入见证并核对抽样点、半开 CDF 区间和实际读出批。真实产物经此复核覆盖 **2/423** 个候选见证，两处换采样器后均跟随原 logits 来源。归档只保存了观测到的区间与选择，没有完整的全词表 logits；这是对交换采样器记录的复核，不是重算模型算子，也不是全量漂移归因或吞吐验收。
+
 ## 采样与来源诊断入口
 
 [目标采样](../bench/recurrent/sampling.py) 已用于 Ouro、SGLang Ouro 和 SGLang Huginn 的 prefill 与全深度读出。共享 AR 和 LoopFill 以 `sha256-position-u24-inverse-cdf-fp32-v1` 复用 `(seed, 稳定请求 ID, 输出位置)` 的均匀值。prefill 使用位置 `0`；decode 读出预测位置是 `lane.position + 1 - len(prompt)`。每个候选分支使用自己的全词表 CDF；浅层概率不消耗随机数。CPU 对照覆盖 CDF 边界、越过浅层 top-k 的真实输出、EOS 前的连续提交、拒绝与批次重排；小型 Ouro 张量模型另与不共享 KV 与采样实现的密集 AR 比较。
