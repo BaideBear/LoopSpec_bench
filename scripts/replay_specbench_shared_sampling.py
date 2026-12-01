@@ -23,6 +23,10 @@ class _Captured(Exception):
     pass
 
 
+class _SelectedTurnsCompleted(Exception):
+    pass
+
+
 class TargetedSampleAudit(shared_runner.FirstSampleAudit):
     def __init__(self, reference, examples):
         super().__init__(reference)
@@ -123,6 +127,7 @@ class MethodSampleAudit:
         self.witnesses = witnesses
         self.tokens = {}
         self.traces = {rid: [] for rid in witnesses}
+        self.max_readout_requests = 0
 
     def write(self, slots, tokens):
         self.tokens.update(zip(slots, tokens, strict=True))
@@ -130,6 +135,7 @@ class MethodSampleAudit:
     def record(self, request_ids, paths, logits, *, samples):
         import torch
 
+        self.max_readout_requests = max(self.max_readout_requests, len(set(request_ids)))
         for index, (rid, path, sample) in enumerate(zip(request_ids, paths, samples, strict=True)):
             witness = self.witnesses.get(rid)
             if witness is None or len(path) != witness["prefix_tokens"]:
@@ -151,7 +157,33 @@ class MethodSampleAudit:
             ))
 
 
-def capture_method(runtime, turns, requests, pair, witnesses, *, setup, synchronize):
+class _CompletionPrefixRuntime:
+    """Drive the original queue and stop only after verified emitted outputs."""
+
+    def __init__(self, runtime, turns, outputs, selected):
+        self.runtime, self.executor = runtime, runtime.executor
+        self.remaining = iter(turns.items())
+        self.outputs = outputs
+        self.selected = set(selected)
+        self.completed = []
+
+    def run(self, requests, policy, *, on_complete, **kwargs):
+        def checked_finish(request, result):
+            rid = request.request_id
+            expected, row = next(self.remaining, (None, None))
+            if (rid != expected or tuple(result.tokens) != tuple(self.outputs[rid])
+                    or digest(request.prompt) != row["prompt_sha256"] or result.stop != row["stop"]):
+                raise ValueError(f"Archived completion prefix no longer reproduces: {rid}")
+            on_complete(request, result)
+            self.completed.append(rid)
+            self.selected.discard(rid)
+            if not self.selected:
+                raise _SelectedTurnsCompleted
+
+        return self.runtime.run(requests, policy, on_complete=checked_finish, **kwargs)
+
+
+def capture_method(runtime, turns, requests, pair, witnesses, *, setup, synchronize, completion_prefix=None):
     executor = runtime.executor
     if not hasattr(executor, "audit") or executor.audit is not None:
         raise ValueError("Sample replay requires an idle shared executor")
@@ -163,20 +195,39 @@ def capture_method(runtime, turns, requests, pair, witnesses, *, setup, synchron
     traces = {rid: dict(witness=witness) for rid, witness in witnesses.items()}
     for arm in pair["order"]:
         audit = MethodSampleAudit(witnesses)
-        executor.audit = audit
-        try:
-            packet, tokens = shared_runner.measure_arm(runtime, turns, requests, arm, **common)
-        finally:
-            executor.audit = None
         original = pair["arms"][arm]
         archived = pair["output_token_ids"][arm]
-        if (tokens.keys() != archived.keys() or any(tuple(tokens[rid]) != tuple(archived[rid]) for rid in tokens)
-                or list(packet["turns"]) != list(original["turns"])
-                or packet["final_history"] != original["final_history"]
-                or any(row["prompt_sha256"] != original["turns"][rid]["prompt_sha256"]
-                       for rid, row in packet["turns"].items())
-                or not shared_runner.meets_batch_requirement(packet, setup["batch"])):
-            raise ValueError(f"Archived full-batch transcript or history no longer reproduces: {arm}")
+        driver = runtime if completion_prefix is None else _CompletionPrefixRuntime(
+            runtime, original["turns"], archived, witnesses,
+        )
+        executor.audit = audit
+        try:
+            packet, tokens = shared_runner.measure_arm(driver, turns, requests, arm, **common)
+        except _SelectedTurnsCompleted:
+            if completion_prefix is None:
+                raise
+            synchronize()
+            if (driver.selected or audit.max_readout_requests != setup["batch"]
+                    or any(not rows for rows in audit.traces.values())):
+                raise ValueError("Completion prefix lacks selected target readouts or a full-batch readout")
+            completion_prefix[arm] = dict(
+                verified_turns=len(driver.completed), last_completed=driver.completed[-1],
+                completion_order_sha256=digest(driver.completed), max_readout_requests=audit.max_readout_requests,
+            )
+            # Each selected turn's actual completed output was already checked against these bytes.
+            tokens = archived
+        else:
+            if completion_prefix is not None:
+                raise ValueError(f"Replay completed without observing all selected turns: {arm}")
+            if (tokens.keys() != archived.keys() or any(tuple(tokens[rid]) != tuple(archived[rid]) for rid in tokens)
+                    or list(packet["turns"]) != list(original["turns"])
+                    or packet["final_history"] != original["final_history"]
+                    or any(row["prompt_sha256"] != original["turns"][rid]["prompt_sha256"]
+                           for rid, row in packet["turns"].items())
+                    or not shared_runner.meets_batch_requirement(packet, setup["batch"])):
+                raise ValueError(f"Archived full-batch transcript or history no longer reproduces: {arm}")
+        finally:
+            executor.audit = None
         for rid, witness in witnesses.items():
             emitted = tokens[rid][witness["index"]]
             reads = audit.traces[rid]
@@ -197,6 +248,8 @@ def main():
     parser.add_argument("--comparison", choices=("shared_ar_vs_hf", "loopfill_vs_shared_ar"), default="shared_ar_vs_hf")
     parser.add_argument("--allow-later-turns", action="store_true",
                         help="Select later admissions or unchanged-input follow-ups; still replay the original queue")
+    parser.add_argument("--through-selected-turns", action="store_true",
+                        help="For method replay, stop each arm after the selected turns complete and verify the prefix only")
     parser.add_argument("--huginn-backend-root", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-only", action="store_true")
@@ -212,6 +265,8 @@ def main():
     shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
     archived = shared["setup"]
     method_replay = args.comparison == "loopfill_vs_shared_ar"
+    if args.through_selected_turns and not method_replay:
+        parser.error("--through-selected-turns requires --comparison loopfill_vs_shared_ar")
     if method_replay:
         pair, witnesses = select_method_witnesses(shared, reference, args.hf_reference_sha256, turns, requests,
                                                  args.request_id, 0)
@@ -247,6 +302,7 @@ def main():
     if (str(device.uuid), device.name) != (archived["gpu_uuid"], archived["gpu"]):
         raise ValueError("Pin the one original shared AR GPU")
     args.deterministic, args.mem_fraction = archived["deterministic"], archived["memory_fraction"]
+    completion_prefix = {} if args.through_selected_turns else None
     with torch.inference_mode():
         executor, backend_sha = shared_runner.load_executor(
             args, model, archived["logical_kv_slots"], archived["mapping_rows"],
@@ -256,7 +312,7 @@ def main():
         runtime = Runtime(executor, archived["batch"], archived["mapping_rows"])
         if method_replay:
             traces = capture_method(runtime, turns, requests, pair, witnesses, setup=archived,
-                                    synchronize=torch.cuda.synchronize)
+                                    synchronize=torch.cuda.synchronize, completion_prefix=completion_prefix)
         else:
             traces = capture(runtime, turns, requests, reference["turns"], examples,
                              setup=archived, synchronize=torch.cuda.synchronize)
@@ -265,6 +321,7 @@ def main():
         else "specbench_shared_ar_sampling_replay", diagnostic_only=True, status="ok",
         shared_report_sha256=args.shared_report_sha256, independent_reference_sha256=args.hf_reference_sha256,
         driver_sha256=sha256_file(Path(__file__)), setup=archived, traces=traces,
+        **({"completion_prefix": completion_prefix} if completion_prefix is not None else {}),
     ))
 
 

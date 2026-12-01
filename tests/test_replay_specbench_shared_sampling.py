@@ -4,7 +4,7 @@ from unittest.mock import patch
 import importlib.util
 
 from bench.common import digest
-from bench.recurrent.runtime import Request
+from bench.recurrent.runtime import Request, RequestResult
 from bench.recurrent.sampling import PositionSampling, select_tokens
 from scripts.replay_specbench_shared_sampling import capture, capture_method, select_examples
 
@@ -143,3 +143,80 @@ class SharedSamplingReplayTests(TestCase):
             capture_method(self.runtime, None, [self.a, self.b], changed, {rid: witness}, setup=self.setup,
                            synchronize=lambda: None)
         self.assertIsNone(self.runtime.executor.audit)
+
+    def completion_prefix_fixture(self, fault=None):
+        import torch
+
+        tail = Request("unrelated-tail", (30,), 10)
+        requests = [self.a, self.b, tail]
+        draw = self.a.sampling.draw(1)
+        witness = dict(index=1, prefix_tokens=2, prefix_sha256=digest((10, 1)), actual=2, expected=1,
+                       sample_draw=dict(temperature=draw.temperature, uniform=draw.uniform))
+        archived = {
+            arm: {"b": [2], "a": [1, token], tail.request_id: [0]}
+            for arm, token in (("ar", 1), ("loopfill", 2))
+        }
+        by_id = {r.request_id: r for r in requests}
+        rows = {rid: dict(prompt_sha256=digest(by_id[rid].prompt), stop="eos") for rid in archived["ar"]}
+        pair = dict(arms={arm: dict(turns=rows) for arm in archived},
+                    order=list(archived), output_token_ids=archived)
+        calls = []
+
+        def result(tokens, reason="eos"):
+            return RequestResult(tuple(tokens), reason, 1, 1, 0.1, 0.2)
+
+        def run(received, policy, *, on_complete, on_followup, continuous, prefill_chunk_tokens):
+            self.assertIs(requests, received)
+            self.assertTrue(continuous)
+            self.assertGreater(prefill_chunk_tokens, 0)
+            arm = pair["order"][len(calls)]
+            calls.append(arm)
+            if fault == "order":
+                on_complete(self.a, result(archived[arm]["a"]))
+            other = Request("b", (99,), 10) if fault == "prompt" else self.b
+            on_complete(other, result([0] if fault == "tokens" else [2],
+                                      "length" if fault == "stop" else "eos"))
+            if arm == "loopfill":
+                self.assertEqual(policy(self.a).history.matching_tails((2,), 1, 1), [[()]])
+            audit = self.runtime.executor.audit
+            audit.write([10, 11, 20], [10, 0 if fault == "readout" else 1, 20])
+            token = archived[arm]["a"][1]
+            scores = torch.tensor([[-100., 100. if token == 1 else -100., 100. if token == 2 else -100.]] * 2)
+            intervals = {}
+            select_tokens(scores, [draw, draw], intervals=intervals)
+            ids = ["a"] if fault == "batch" else ["a", "b"]
+            audit.record(ids, [(10, 11), (20,)][:len(ids)], scores[:len(ids)],
+                         samples=[intervals[i] for i in range(len(ids))])
+            on_complete(self.a, result(archived[arm]["a"]))
+            self.fail("The replay must stop before the unrelated tail completes")
+
+        self.runtime.run = run
+        return requests, pair, {"a": witness}, calls
+
+    def test_completion_prefix_runs_the_full_queue_until_selected_turns_complete(self):
+        requests, pair, witnesses, calls = self.completion_prefix_fixture()
+        receipt = {}
+        turns = SimpleNamespace(followup=lambda *_: None)
+        traces = capture_method(self.runtime, turns, requests, pair, witnesses,
+                                setup=dict(self.setup, warmup=0), synchronize=lambda: None,
+                                completion_prefix=receipt)
+        self.assertEqual(calls, pair["order"])
+        self.assertEqual(receipt, {arm: dict(verified_turns=2, last_completed="a", max_readout_requests=2,
+                                           completion_order_sha256=digest(["b", "a"]))
+                                   for arm in pair["order"]})
+        self.assertTrue(all(traces["a"][arm]["emitted_with_expected_draw"] for arm in pair["order"]))
+        self.assertIsNone(self.runtime.executor.audit)
+
+    def test_completion_prefix_never_certifies_changed_history_or_missing_readouts(self):
+        turns = SimpleNamespace(followup=lambda *_: None)
+        for fault in ("order", "prompt", "tokens", "stop", "batch", "readout"):
+            with self.subTest(fault=fault):
+                requests, pair, witnesses, _ = self.completion_prefix_fixture(fault)
+                receipt = {}
+                error = "lacks selected target readouts" if fault in ("batch", "readout") else "no longer reproduces"
+                with self.assertRaisesRegex(ValueError, error):
+                    capture_method(self.runtime, turns, requests, pair, witnesses,
+                                   setup=dict(self.setup, warmup=0), synchronize=lambda: None,
+                                   completion_prefix=receipt)
+                self.assertFalse(receipt)
+                self.assertIsNone(self.runtime.executor.audit)
