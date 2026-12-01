@@ -9,6 +9,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+from time import monotonic, sleep
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -31,6 +32,8 @@ BENCHMARK = "bench.recurrent.benchmark"
 CALIBRATE = "bench.recurrent.packloop_calibrate"
 WIDTH = "bench.recurrent.packloop_width"
 SUMMARY = "bench.recurrent.a800_summary"
+GPU_LOCK_ROOT = Path("/gx")
+GPU_ADMISSION_POLL_SECONDS = 2
 CALIBRATION_CONTEXTS = (8, 64, 256, 576, 1024, 1056)
 CALIBRATION_WIDTHS = (3, 8)
 CALIBRATION_BLOCK = 8
@@ -371,22 +374,41 @@ def query_gpu_capacity(uuid):
 
 
 @contextmanager
-def lease_idle_gpu(index):
-    """Serialize this dispatcher on one physical GPU and reject foreign occupancy."""
-    uuid, memory, utilization = query_gpu(index)
-    lock = Path("/gx") / f".loopspec-cell-{uuid}.lock"
-    with lock.open("a") as stream:
-        try:
-            flock(stream, LOCK_EX | LOCK_NB)
-        except BlockingIOError as error:
-            raise ValueError("A cell runner already owns this physical GPU") from error
-        current = subprocess.check_output(
-            ["nvidia-smi", "-i", uuid, "--query-gpu=memory.used,utilization.gpu",
-             "--format=csv,noheader,nounits"], text=True,
-        )
-        if (memory, utilization, *(int(part.strip()) for part in current.split(","))) != (0, 0, 0, 0):
-            raise ValueError("GPU must be idle at admission")
-        yield uuid, stream.fileno()
+def lease_idle_gpu(index, *, wait_seconds=0):
+    """Retry busy admission without holding a GPU lock between attempts."""
+    deadline = monotonic() + wait_seconds
+    uuid = None
+    while True:
+        observed, memory, utilization = query_gpu(index)
+        if uuid is not None and observed != uuid:
+            raise ValueError("GPU identity changed during admission")
+        uuid = observed
+        reason = "GPU must be idle at admission"
+        if (memory, utilization) == (0, 0):
+            lock = GPU_LOCK_ROOT / f".loopspec-cell-{uuid}.lock"
+            with lock.open("a") as stream:
+                try:
+                    flock(stream, LOCK_EX | LOCK_NB)
+                except BlockingIOError:
+                    reason = "A cell runner already owns this physical GPU"
+                else:
+                    observed, memory, utilization = query_gpu(index)
+                    if observed != uuid:
+                        raise ValueError("GPU identity changed during admission")
+                    if (memory, utilization) == (0, 0):
+                        processes = subprocess.check_output(
+                            ["nvidia-smi", "-i", uuid, "--query-compute-apps=pid",
+                             "--format=csv,noheader,nounits"], text=True,
+                        )
+                        if not processes.strip():
+                            yield uuid, stream.fileno()
+                            return
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise ValueError(reason)
+        sleep(min(remaining, GPU_ADMISSION_POLL_SECONDS))
+        if monotonic() >= deadline:
+            raise ValueError(reason)
 
 
 def verify_upstream(huginn):
@@ -477,6 +499,8 @@ def main():
     parser.add_argument("--draft", type=int, required=True)
     parser.add_argument("--profile", choices=PROFILES, required=True)
     parser.add_argument("--gpu", type=int, choices=(4, 5, 6, 7), required=True)
+    parser.add_argument("--gpu-admission-wait-seconds", type=int, default=15, metavar="SECONDS",
+                        help="Wait up to this many seconds for idle GPU admission (default 15, use 0 to fail fast)")
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--width-sweep", type=Path)
@@ -496,6 +520,8 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--directory", type=project_path, required=True)
     args = parser.parse_args()
+    if not 0 <= args.gpu_admission_wait_seconds <= 300:
+        parser.error("--gpu-admission-wait-seconds must be between 0 and 300")
     for field in ("assets", "reference", "calibration", "width_sweep", "execution_anchor", "huginn_backend_root",
                   "ar_preflight_proof"):
         if value := getattr(args, field):
@@ -565,14 +591,18 @@ def main():
         input_hashes = {str(p): sha256_file(p) for p in inputs}
         if any(input_hashes[path] != value for path, value in (reference_inputs | packloop_inputs).items()):
             raise ValueError("Benchmark input changed after verification")
-        with lease_directory(args.directory) as output_fd, lease_idle_gpu(args.gpu) as (uuid, gpu_fd):
+        with (lease_directory(args.directory) as output_fd,
+              lease_idle_gpu(args.gpu, wait_seconds=args.gpu_admission_wait_seconds) as (uuid, gpu_fd)):
             if (packloop_gpu is not None and uuid != packloop_gpu) or (args.ar_preflight_proof and uuid != gpu_uuid):
                 raise ValueError("GPU identity changed after artifact verification")
+            input_hashes |= preflight_inputs
+            if any(sha256_file(Path(path)) != value for path, value in input_hashes.items()):
+                raise ValueError("Benchmark input changed before GPU admission")
             manifest = dict(
                 gpu_uuid=uuid, steps=[[name, module, options] for name, module, options in steps],
                 driver_sha256=sha256_file(Path(__file__)), matrix_sha256=sha256_file(CONFIG),
                 git_commit=git_revision(ROOT), code_sha256=source, upstream=upstream,
-                inputs=input_hashes | preflight_inputs,
+                inputs=input_hashes,
             )
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=uuid, HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false",
                        OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")

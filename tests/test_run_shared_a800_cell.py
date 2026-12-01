@@ -1,6 +1,7 @@
 from pathlib import Path
 from copy import deepcopy
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
+from fcntl import LOCK_EX, LOCK_NB, flock
 from io import StringIO
 from itertools import product
 import json
@@ -23,6 +24,74 @@ from scripts.run_shared_a800_cell import (
     BENCHMARK, CALIBRATE, SUMMARY, WIDTH, build_steps, lease_directory, run_steps,
     verify_ar_preflight, verify_execution_anchor, verify_independent_reference, verify_preflight_upstream,
 )
+
+
+class GPUAdmissionTests(TestCase):
+    uuid = "GPU-test-card"
+
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.lock = Path(temp.name) / f".loopspec-cell-{self.uuid}.lock"
+        self.enterContext(patch.object(driver, "GPU_LOCK_ROOT", self.lock.parent))
+        self.now = 0
+        self.sleeps = []
+        self.probe = self.enterContext(patch.object(driver, "query_gpu", return_value=(self.uuid, 0, 0)))
+        self.processes = self.enterContext(patch.object(driver.subprocess, "check_output", return_value=""))
+        self.enterContext(patch.object(driver, "monotonic", side_effect=lambda: self.now))
+        self.enterContext(patch.object(driver, "sleep", side_effect=self.sleep))
+
+    def sleep(self, seconds):
+        # A different open-file description must be able to claim the lock while this waiter sleeps.
+        with self.lock.open("a") as stream:
+            flock(stream, LOCK_EX | LOCK_NB)
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+    def test_retries_after_previous_gpu_work_drains_without_holding_a_lease(self):
+        self.probe.side_effect = [(self.uuid, 10, 20), (self.uuid, 0, 0), (self.uuid, 0, 0)]
+        with driver.lease_idle_gpu(6, wait_seconds=5) as (uuid, _):
+            self.assertEqual(uuid, self.uuid)
+            with self.lock.open("a") as stream, self.assertRaises(BlockingIOError):
+                flock(stream, LOCK_EX | LOCK_NB)
+        self.assertEqual(self.sleeps, [2])
+        self.processes.assert_called_once_with(
+            ["nvidia-smi", "-i", self.uuid, "--query-compute-apps=pid", "--format=csv,noheader,nounits"], text=True,
+        )
+
+    def test_releases_lock_after_busy_confirmation_or_nonempty_process_list(self):
+        self.probe.side_effect = [(self.uuid, 0, 0), (self.uuid, 0, 70), *[(self.uuid, 0, 0)] * 4]
+        self.processes.side_effect = ["1234\n", ""]
+        with driver.lease_idle_gpu(6, wait_seconds=7):
+            self.assertEqual(self.sleeps, [2, 2])
+        self.assertEqual(self.processes.call_count, 2)
+
+    def test_busy_lock_without_wait_fails_without_querying_compute_processes(self):
+        with self.lock.open("a") as stream:
+            flock(stream, LOCK_EX | LOCK_NB)
+            with self.assertRaisesRegex(ValueError, "already owns this physical GPU"):
+                with driver.lease_idle_gpu(6):
+                    self.fail("a competing worker was admitted")
+        self.processes.assert_not_called()
+        self.assertEqual(self.sleeps, [])
+
+    def test_busy_device_stops_at_deadline_without_another_attempt(self):
+        self.probe.return_value = self.uuid, 0, 1
+        with self.assertRaisesRegex(ValueError, "GPU must be idle"):
+            with driver.lease_idle_gpu(6, wait_seconds=3):
+                self.fail("a busy GPU was admitted")
+        self.assertEqual(self.sleeps, [2, 1])
+        self.assertEqual(self.probe.call_count, 2)
+        self.processes.assert_not_called()
+
+    def test_uuid_change_is_not_a_retryable_admission_failure(self):
+        for first in ((self.uuid, 0, 0), (self.uuid, 1, 0)):
+            with self.subTest(first=first):
+                self.probe.side_effect = [first, ("GPU-different-card", 0, 0)]
+                with self.assertRaisesRegex(ValueError, "GPU identity changed"):
+                    with driver.lease_idle_gpu(6, wait_seconds=5):
+                        self.fail("the selected index was remapped")
+        self.processes.assert_not_called()
 
 
 class A800CellPipelineTests(TestCase):
@@ -290,6 +359,33 @@ class A800CellPipelineTests(TestCase):
         verify.assert_called_once()
         directory.assert_not_called()
         gpu.assert_not_called()
+
+    def test_input_mutation_during_admission_cannot_start_a_pipeline(self):
+        with TemporaryDirectory(dir=ROOT) as tmp:
+            root = Path(tmp)
+            anchor = root / "anchor.json"
+            write_json(anchor, {"test": "verified"})
+            out = root / "cell"
+            options = ["run", "--assets", str(ROOT), "--model", "ouro-1.4b", "--workload", "historical",
+                       "--batch", "4", "--draft", "1", "--gpu", "4", "--profile", "native-packloop",
+                       "--preflight-only", "--execution-anchor", str(anchor), "--directory", str(out)]
+
+            @contextmanager
+            def mutate_before_lease(index, *, wait_seconds):
+                self.assertEqual((index, wait_seconds), (4, 15))
+                write_json(anchor, {"test": "changed"})
+                yield "GPU-test-card", None
+
+            with (patch.object(sys, "argv", options),
+                  patch.object(driver, "verify_execution_anchor"),
+                  patch.object(driver, "verify_upstream", return_value={}),
+                  patch.object(driver, "lease_idle_gpu", mutate_before_lease),
+                  patch.object(driver, "run_steps") as run,
+                  self.assertRaises(SystemExit) as error):
+                driver.main()
+            self.assertEqual(error.exception.code, 2)
+            run.assert_not_called()
+            self.assertFalse((out / "pipeline.json").exists())
 
     def test_packloop_artifact_checks_gpu_profile_and_both_context_grids(self):
         from bench.recurrent import packloop_width as width
