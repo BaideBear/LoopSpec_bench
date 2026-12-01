@@ -1,4 +1,6 @@
 from copy import deepcopy
+import gzip
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,9 +10,9 @@ from unittest.mock import patch
 from bench.common import digest
 from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import HUGINN_DEPTH, HUGINN_INITIAL_STATE
-from scripts.audit_a800_drift_collection import audit, classify_pair
+from scripts import audit_a800_drift_collection, replay_huginn_drift
+from scripts.audit_a800_drift_collection import audit, classify_pair, verify_sealed_prefix
 from scripts.audit_shared_a800 import A800
-from scripts import replay_huginn_drift
 from scripts.replay_huginn_drift import plan_witness
 
 
@@ -63,6 +65,63 @@ class DriftCollectionTests(TestCase):
         ):
             with self.subTest(label=label, spec=spec):
                 self.assertEqual(classify_pair(self.pair(ar, spec), self.setup, self.records), label)
+
+    def two_seals(self):
+        second = ("gsm8k:1",)
+        cases = [*self.cases, second]
+        records = dict(self.records, **{second[0]: (self.prompt, self.target)})
+        common = (30, 41, 51)
+        first, last = self.pair(self.target, self.target), self.pair(common, common)
+        last["samples"] = second
+        for arm in last["arms"].values():
+            arm["requests"][0]["request_id"] = f"{second[0]}/0"
+        setup = dict(self.setup, cases_sha256=digest(cases), case_count=len(cases))
+        final = dict(kind="shared_a800_numeric_drift_collection", schema_version=2,
+                     setup=setup, status="ok", pairs=[first, last])
+        early = deepcopy(dict(final, status="running", completed_cases=1, pairs=[first]))
+        early["checkpoint_sha256"] = _payload_digest(early)
+        return early, final, cases, records
+
+    def test_sealed_prefix_cannot_be_rewritten_or_regressed(self):
+        early, final, cases, records = self.two_seals()
+        inputs = cases, records, self.setup["methods"], ["gsm8k"]
+        self.assertEqual(verify_sealed_prefix(early, final, *inputs)["observed_pairs"], 1)
+        self.assertEqual(verify_sealed_prefix(final, final, *inputs)["observed_pairs"], 2)
+        with self.assertRaisesRegex(ValueError, "Corrupt timing checkpoint"):
+            verify_sealed_prefix(dict(early, checkpoint_sha256="0" * 64), final, *inputs)
+        rewritten = deepcopy(final)
+        rewritten["pairs"][0]["arms"]["ar"]["batch_seconds"] += 1
+        self.assertEqual(audit(rewritten, *inputs)["observed_pairs"], 2)
+        with self.assertRaisesRegex(ValueError, "preserved sealed prefix"):
+            verify_sealed_prefix(early, rewritten, *inputs)
+        moved = dict(final, setup=dict(final["setup"], gpu_uuid="aaaaaaaa-abcd-abcd-abcd-123456789abc"))
+        with self.assertRaisesRegex(ValueError, "preserved sealed prefix"):
+            verify_sealed_prefix(early, moved, *inputs)
+        with self.assertRaisesRegex(ValueError, "preserved sealed prefix"):
+            verify_sealed_prefix(final, early, *inputs)
+
+    def test_cli_records_exact_predecessor_hash_and_new_classifications(self):
+        early, final, cases, records = self.two_seals()
+        config = dict(speculative_methods=self.setup["methods"], datasets=["gsm8k"])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            previous, current, result = [root / name for name in ("previous.json.gz", "current.json", "audit.json")]
+            raw = gzip.compress(json.dumps(early).encode())
+            previous.write_bytes(raw)
+            current.write_text(json.dumps(final))
+            args = ["audit_a800_drift_collection", "--assets", tmp, "--timing", str(current),
+                    "--previous-timing", str(previous), "--output", str(result)]
+            with (patch("sys.argv", args), patch("bench.common.ROOT", root),
+                  patch.object(audit_a800_drift_collection, "read_json", return_value=config),
+                  patch.object(audit_a800_drift_collection, "load_cell", return_value=(cases, records))):
+                audit_a800_drift_collection.main()
+            report = json.loads(result.read_text())
+            self.assertFalse(report["certified"])
+            self.assertEqual(report["sealed_prefix"], dict(
+                timing_sha256=sha256(raw).hexdigest(), previous_cases=1, previous_pairs=1,
+                appended_cases=1, appended_pairs=1,
+                appended_classifications=dict(strict=0, common_hf_drift=1, method_vs_shared_drift=0),
+            ))
 
     def test_checks_prefix_flags_and_actual_batch(self):
         pair = self.pair((30, 41, 51), self.target)

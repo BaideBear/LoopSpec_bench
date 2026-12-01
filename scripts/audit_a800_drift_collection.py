@@ -211,11 +211,24 @@ def audit(timing, cases, records, methods, datasets):
                          for m in methods for d in datasets])
 
 
+def verify_sealed_prefix(previous, timing, cases, records, methods, datasets):
+    """Audit the predecessor and reject any rewrite of the already-sealed pairs."""
+    report = audit(previous, cases, records, methods, datasets)
+    old, new = previous["pairs"], timing["pairs"]
+    if (digest(previous["setup"]) != digest(timing["setup"])
+            or len(old) > len(new) or digest(old) != digest(new[:len(old)])
+            or (previous["status"] == "ok" and timing["status"] != "ok")):
+        raise ValueError("Previous timing is not a preserved sealed prefix of this cell")
+    return report
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--assets", type=Path, required=True)
     cli.add_argument("--timing", type=Path, required=True)
     cli.add_argument("--reference", type=Path)
+    cli.add_argument("--previous-timing", type=Path,
+                     help="Audit an earlier seal and verify all its pairs remain unchanged")
     cli.add_argument("--output", type=project_path, required=True)
     args = cli.parse_args()
     if args.output.exists():
@@ -224,7 +237,23 @@ def main():
     timing = decode_json_bytes(args.timing, raw)
     config = read_json(CONFIG)
     cases, records = load_cell(config, timing["setup"], args.assets, args.reference)
-    report = audit(timing, cases, records, config["speculative_methods"], config["datasets"])
+    inputs = cases, records, config["speculative_methods"], config["datasets"]
+    report = audit(timing, *inputs)
+    if args.previous_timing is not None:
+        previous_raw = args.previous_timing.read_bytes()
+        previous = decode_json_bytes(args.previous_timing, previous_raw)
+        prefix = verify_sealed_prefix(previous, timing, *inputs)
+        delta = Counter()
+        for before, after in zip(prefix["results"], report["results"], strict=True):
+            for name in ("strict", "common_hf_drift", "method_vs_shared_drift"):
+                delta[name] += after[name] - before[name]
+        report["sealed_prefix"] = dict(
+            timing_sha256=sha256(previous_raw).hexdigest(), previous_cases=prefix["completed_cases"],
+            previous_pairs=prefix["observed_pairs"],
+            appended_cases=report["completed_cases"] - prefix["completed_cases"],
+            appended_pairs=report["observed_pairs"] - prefix["observed_pairs"],
+            appended_classifications=dict(delta),
+        )
     write_json(args.output, dict(report, timing_sha256=sha256(raw).hexdigest()))
 
 
