@@ -8,7 +8,7 @@ from bench.recurrent.sampling import PositionSampling
 from scripts.audit_specbench_drift import audit, audit_pair, classify_differences
 from scripts.freeze_specbench_inputs import SpecBenchTurns, freeze
 from scripts.replay_specbench_hf_sampling import replay_cases
-from scripts.replay_specbench_shared_sampling import select_examples
+from scripts.replay_specbench_shared_sampling import select_examples, select_method_witnesses
 from scripts.run_specbench_hf import PAPER_THROUGHPUT, collect_conversation
 from scripts.run_specbench_shared import DRIFT_KIND, compare_hf, measure_arm, run_pair
 from test_run_specbench_shared import ChunkOracle, Turns
@@ -152,6 +152,22 @@ class SpecBenchDriftAuditTests(TestCase):
             corrupt = dict(pair, shared_ar_match=False)
             with self.assertRaisesRegex(ValueError, "Pair flags"):
                 replay_cases(self.report(corrupt), reference, "reference", self.turns, self.requests, 0)
+
+    def test_method_replay_selects_same_prefix_but_not_propagated_followup(self):
+        pair = self.capture(spec_bias=1)
+        reference = dict(setup=self.setup, turns=self.hf)
+        raw = self.report(pair, status="method_disagreement")
+        with patch("scripts.audit_specbench_drift.FULL_COUNTS", (2, 3)):
+            archived, selected = select_method_witnesses(raw, reference, "reference", self.turns, self.requests,
+                                                        ["specbench:1/0"], 0)
+            self.assertIs(archived, pair)
+            self.assertEqual(selected["specbench:1/0"]["comparison"], "loopfill_vs_shared_ar")
+            for ids in (["specbench:1/1"], ["specbench:1/0", "specbench:1/0"]):
+                with self.assertRaisesRegex(ValueError, "unique same-prefix"):
+                    select_method_witnesses(raw, reference, "reference", self.turns, self.requests, ids, 0)
+            with self.assertRaisesRegex(ValueError, "terminal full"):
+                select_method_witnesses(dict(raw, status="running"), reference, "reference", self.turns, self.requests,
+                                        ["specbench:1/0"], 0)
 
     def test_fixed_logits_sampled_transcripts_with_real_followup_and_chunked_prefill(self):
         import torch

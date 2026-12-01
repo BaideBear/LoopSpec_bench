@@ -6,7 +6,7 @@ import importlib.util
 from bench.common import digest
 from bench.recurrent.runtime import Request
 from bench.recurrent.sampling import PositionSampling, select_tokens
-from scripts.replay_specbench_shared_sampling import capture, select_examples
+from scripts.replay_specbench_shared_sampling import capture, capture_method, select_examples
 
 
 @skipUnless(importlib.util.find_spec("torch"), "requires tensor sampler")
@@ -98,3 +98,48 @@ class SharedSamplingReplayTests(TestCase):
         self.assertEqual(calls[-1], ("ar", ["a", "later", "b"]))
         self.assertEqual(list(traces), ["b"])
         self.assertEqual(traces["b"]["prefix_sha256"], digest((20, 1)))
+
+    def test_captures_both_method_arms_on_the_archived_path_and_draw(self):
+        import torch
+
+        rid = self.a.request_id
+        draw = self.a.sampling.draw(1)
+        witness = dict(index=1, prefix_tokens=2, prefix_sha256=digest((10, 1)), actual=2, expected=1,
+                       sample_draw=dict(temperature=draw.temperature, uniform=draw.uniform))
+        outputs = {"ar": {"a": [1, 1], "b": [0]}, "loopfill": {"a": [1, 2], "b": [0]}}
+        packet = dict(turns={"a": {"prompt_sha256": digest((10,))}, "b": {"prompt_sha256": digest((20,))}},
+                      final_history=None, max_forward_requests=2, mixed_forwards=1, max_prefill_tokens=2)
+        arms = {"ar": packet, "loopfill": dict(packet, final_history={"sequences": 2})}
+        pair = dict(arms=arms, order=["ar", "loopfill"], output_token_ids=outputs)
+        calls = []
+
+        def measure(runtime, turns, requests, arm, **kwargs):
+            calls.append(arm)
+            audit = runtime.executor.audit
+            if audit is None:
+                return
+            audit.write([10, 11, 12], [10, 1, 0])
+            token = outputs[arm][rid][1]
+            scores = torch.tensor([[-100., 100. if token == 1 else -100., 100. if token == 2 else -100.]])
+            intervals = {}
+            select_tokens(scores, [draw], intervals=intervals)
+            audit.record([rid], [(10, 12)], scores, samples=[None])  # Ignore a different branch.
+            audit.record([rid], [(10, 11)], scores, samples=[intervals[0]])
+            return arms[arm], outputs[arm]
+
+        with patch("scripts.run_specbench_shared.measure_arm", side_effect=measure):
+            traces = capture_method(self.runtime, None, [self.a, self.b], pair, {rid: witness}, setup=self.setup,
+                                    synchronize=lambda: None)
+        self.assertEqual(calls, ["ar", "loopfill", "ar", "loopfill"])
+        self.assertIsNone(self.runtime.executor.audit)
+        self.assertTrue(all(traces[rid][arm]["emitted_with_expected_draw"] for arm in arms))
+        ar, loopfill = [traces[rid][arm]["target_readouts"] for arm in arms]
+        self.assertEqual(([r["independent_sampler_token"] for r in ar],
+                          [r["independent_sampler_token"] for r in loopfill]), ([1], [2]))
+        self.assertNotEqual(ar[0]["logits_sha256"], loopfill[0]["logits_sha256"])
+        changed = dict(pair, output_token_ids={"ar": outputs["ar"], "loopfill": {"a": [1, 0], "b": [0]}})
+        with patch("scripts.run_specbench_shared.measure_arm", side_effect=measure), \
+                self.assertRaisesRegex(ValueError, "transcript or history no longer reproduces"):
+            capture_method(self.runtime, None, [self.a, self.b], changed, {rid: witness}, setup=self.setup,
+                           synchronize=lambda: None)
+        self.assertIsNone(self.runtime.executor.audit)
