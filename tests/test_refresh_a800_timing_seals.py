@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -6,7 +7,7 @@ from unittest.mock import patch
 from bench.common import ROOT, read_json, write_json
 from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG, planned_cells, sha256_file
-from scripts.refresh_a800_timing_seals import refresh
+from scripts.refresh_a800_timing_seals import refresh, verify_preflight_promotion
 import test_audit_a800_drift_collection as drift_tests
 import test_audit_shared_a800 as matrix_tests
 
@@ -125,3 +126,55 @@ class RefreshA800TimingSealsTests(TestCase):
             self.assertEqual((cell["status"], cell["observed_pairs"], cell["common_hf_drift_pairs"]),
                              ("drift_pending", 2, 1))
             self.assertEqual((report["accepted_cells"], report["overall_export"]["rows"]), (0, 0))
+
+    def test_promotes_ar_preflight_without_releasing_partial_timing(self):
+        fixture = matrix_tests.A800MatrixAuditTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        root, config = fixture.root.resolve(), fixture.config
+        with patch("bench.common.ROOT", root), \
+                patch("scripts.audit_shared_a800.load_cell", return_value=(fixture.cases, fixture.records)):
+            proof, timing_path = fixture.bundle("promotion", packloop_adaptive={"calibration_sha256": "pinned"})
+            preflight = read_json(proof)
+            preflight["kind"] = "shared_a800_ar_preflight"
+            preflight["setup"].update(mode="ar_preflight", methods=[], planned_methods=["wavefront"], git_commit="old")
+            preflight["setup"].pop("packloop_adaptive")
+            preflight["setup"]["code_sha256"]["a800_summary.py"] = "4" * 64
+            preflight["passed_cases_by_arm"].pop("wavefront")
+            for case in preflight["cases"]:
+                case["arms"].pop("wavefront")
+            preflight_path = root / "preflight.json"
+            write_json(preflight_path, preflight)
+            previous, _ = fixture.run_audit(checks=(preflight_path,))
+            old, = [c for c in previous["cells"] if c["status"] == "ar_passed"]
+            timing = read_json(timing_path)
+            live = root / "timing.json.gz"
+            partial = dict(timing, status="running", completed_cases=1, pairs=timing["pairs"][:3])
+            write_json(live, dict(partial, checkpoint_sha256=_payload_digest(partial)))
+            with self.assertRaisesRegex(ValueError, "unregistered"):
+                refresh(config, root, previous, [], root / "implicit", {}, new_strict=[(proof, live)])
+            report = refresh(config, root, previous, [], root / "promoted", {}, promote_ar_passed=[(proof, live)])
+            promoted, = [c for c in report["cells"] if c["status"] == "incomplete"]
+            self.assertEqual(promoted["ar_preflight"], old["evidence"])
+            self.assertEqual((report["accepted_cells"], report["overall_export"]["rows"]), (0, 0))
+            write_json(live, timing)
+            final = refresh(config, root, report, [live], root / "finished", {})
+            accepted, = [c for c in final["cells"] if c["status"] == "ok"]
+            self.assertEqual(accepted["ar_preflight"], old["evidence"])
+            self.assertEqual((final["accepted_cells"], final["overall_export"]["rows"]), (1, 1))
+            proof_contents = read_json(proof)
+            for mutate, error in (
+                (lambda p: p["setup"].update(gpu_uuid="another-a800"), "setup differs"),
+                (lambda p: p["setup"]["arena"].update(shared_prompt_kv=True), "setup differs"),
+                (lambda p: p["setup"]["code_sha256"].update({"benchmark.py": "5" * 64}), "setup differs"),
+                (lambda p: p["setup"].update(planned_methods=["copyloop"]), "same planned methods"),
+                (lambda p: p["cases"][0]["arms"]["ar"]["requests"][0].update(output_sha256="0" * 64),
+                 "request evidence differs"),
+            ):
+                with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                    changed = deepcopy(preflight)
+                    mutate(changed)
+                    verify_preflight_promotion(changed, proof_contents)
+            write_json(preflight_path, dict(preflight, modified=True))
+            with self.assertRaisesRegex(ValueError, "Previous artifact digest differs"):
+                refresh(config, root, report, [live], root / "modified-preflight", {})
