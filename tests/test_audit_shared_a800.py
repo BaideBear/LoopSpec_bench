@@ -58,10 +58,20 @@ class A800MatrixAuditTests(TestCase):
                            checks=checks, pipelines=pipelines)
         return report, load
 
-    def pipeline(self):
+    def pipeline(self, *, managed_calibration=True, managed_width=False):
         directory = self.root / "sealed"
         directory.mkdir()
-        proof_path, timing_path = self.bundle("pipeline", matrix_sha256="matrix")
+        paths = {
+            "calibration": (directory if managed_calibration else self.root) / "calibration.json",
+            "width": (directory if managed_width else self.root) / "width.json",
+        }
+        paths["calibration"].write_text('{"calibration":true}')
+        paths["width"].write_text('{"width":true}')
+        packloop = {name: sha256(path.read_bytes()).hexdigest() for name, path in paths.items()}
+        proof_path, timing_path = self.bundle(
+            "pipeline", matrix_sha256="matrix",
+            packloop_adaptive={"calibration_sha256": packloop["calibration"], "width_sweep_sha256": packloop["width"]},
+        )
         proof_sha = sha256(proof_path.read_bytes()).hexdigest()
         compressed = gzip.compress(timing_path.read_bytes())
         timing_sha = sha256(compressed).hexdigest()
@@ -72,12 +82,18 @@ class A800MatrixAuditTests(TestCase):
         (directory / "correctness.json").write_bytes(proof_path.read_bytes())
         (directory / "timing.json.gz").write_bytes(compressed)
         (directory / "summary.json").write_text(json.dumps(dict(summary, timing_sha256=timing_sha)))
-        names = ("correctness", "timing", "summary")
+        managed = {name: path for name, path in paths.items() if path.parent == directory}
+        names = (*managed, "correctness", "timing", "summary")
+        args = ["--packloop-calibration", str(paths["calibration"]),
+                "--packloop-width-sweep", str(paths["width"])]
         state = dict(status="ok", stage=None, manifest=dict(
-            steps=[[name, "module", []] for name in names], gpu_uuid="GPU-" + setup["gpu_uuid"],
-            git_commit=setup["git_commit"], matrix_sha256=setup["matrix_sha256"],
+            steps=[[name, "module", list(args) if name in ("timing", "correctness") else []] for name in names],
+            gpu_uuid="GPU-" + setup["gpu_uuid"],
+            git_commit=setup["git_commit"], matrix_sha256=setup["matrix_sha256"], code_sha256=setup["code_sha256"],
+            inputs={str(path): packloop[name] for name, path in paths.items() if name not in managed},
         ), completed=[dict(name=name, sha256=stored) for name, stored in zip(
-            names, (proof_sha, timing_sha, sha256((directory / "summary.json").read_bytes()).hexdigest()), strict=True,
+            names, (*(packloop[name] for name in managed), proof_sha, timing_sha,
+                    sha256((directory / "summary.json").read_bytes()).hexdigest()), strict=True,
         )])
         (directory / "pipeline.json").write_text(json.dumps(state))
         return directory, state
@@ -107,6 +123,40 @@ class A800MatrixAuditTests(TestCase):
         pipeline_path.write_text(json.dumps(state))
         with self.assertRaisesRegex(ValueError, "identity differs"):
             self.run_audit(pipelines=(directory,))
+
+    def test_rejects_different_code_or_calibration_in_strict_pipeline(self):
+        directory, state = self.pipeline()
+        receipt = directory / "pipeline.json"
+        for field, error in (
+            ("code", "identity differs"),
+            ("external width", "width digest differs"),
+            ("different arguments", "correctness and timing used different PackLoop width"),
+        ):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, error):
+                broken = deepcopy(state)
+                manifest = broken["manifest"]
+                if field == "code":
+                    manifest["code_sha256"]["benchmark.py"] = "0" * 64
+                elif field == "external width":
+                    manifest["inputs"][str(self.root / "width.json")] = "0" * 64
+                else:
+                    next(args for stage, _, args in manifest["steps"] if stage == "correctness")[-1] += ".other"
+                receipt.write_text(json.dumps(broken))
+                self.run_audit(pipelines=(directory,))
+
+        # Even if a replacement calibration is resealed, it cannot stand in
+        # for the calibration hash recorded by the benchmark itself.
+        calibration = directory / "calibration.json"
+        calibration.write_text("{}")
+        state["completed"][0]["sha256"] = sha256(calibration.read_bytes()).hexdigest()
+        receipt.write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError, "calibration digest differs"):
+            self.run_audit(pipelines=(directory,))
+
+    def test_accepts_external_calibration_and_pipeline_generated_width(self):
+        directory, _ = self.pipeline(managed_calibration=False, managed_width=True)
+        report, _ = self.run_audit(pipelines=(directory,))
+        self.assertEqual(report["counts"]["ok"], 1)
 
     def test_empty_matrix_reports_all_84_missing(self):
         report, _ = self.run_audit()

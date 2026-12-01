@@ -102,6 +102,46 @@ def _pipeline_seal(directory):
     return dict(paths=paths, hashes=hashes, manifest=state["manifest"], sha256=sha256(raw).hexdigest())
 
 
+def _verify_pipeline_identity(manifest, setup, label):
+    fields = ("git_commit", "matrix_sha256", "code_sha256")
+    if (manifest.get("gpu_uuid") != "GPU-" + setup["gpu_uuid"]
+            or any(manifest.get(key) != setup[key] for key in fields)):
+        raise ValueError(f"{label} identity differs from paired timing")
+
+
+def _verify_packloop_bindings(manifest, hashes, setup, *stages):
+    """Bind the calibrated inputs actually used by the benchmark to the receipt."""
+    calibration = setup.get("packloop_adaptive", {})
+    inputs = manifest.get("inputs", {})
+    commands = {stage: args for stage, _, args in manifest["steps"] if stage in stages}
+    for artifact, flag, field in (
+        ("calibration", "--packloop-calibration", "calibration_sha256"),
+        ("width", "--packloop-width-sweep", "width_sweep_sha256"),
+    ):
+        path = None
+        for index, stage in enumerate(stages):
+            args = commands[stage]
+            positions = [i for i, arg in enumerate(args) if arg == flag]
+            if len(positions) > 1 or positions and positions[0] + 1 == len(args):
+                raise ValueError(f"Invalid PackLoop {artifact} arguments in pipeline")
+            value = args[positions[0] + 1] if positions else None
+            if value is not None and (not Path(value).is_absolute() or value.startswith("--")):
+                raise ValueError(f"Invalid PackLoop {artifact} path in pipeline")
+            if index and value != path:
+                raise ValueError(f"Pipeline correctness and timing used different PackLoop {artifact} inputs")
+            path = value
+        expected = calibration.get(field)
+        if artifact in hashes:
+            bound = path is not None and Path(path).name == f"{artifact}.json" and path not in inputs
+            matched = bound and expected == hashes[artifact]
+        elif path is not None:
+            matched = path in inputs and expected is not None and expected == inputs[path]
+        else:
+            matched = expected is None
+        if not matched:
+            raise ValueError(f"PackLoop {artifact} digest differs between pipeline and paired timing")
+
+
 def _verify_pipeline_summary(seal, setup, summary, proof_sha, timing_sha):
     path = seal["paths"]["summary"]
     raw = path.read_bytes()
@@ -109,9 +149,8 @@ def _verify_pipeline_summary(seal, setup, summary, proof_sha, timing_sha):
     if (hashes["correctness"], hashes["timing"], hashes["summary"]) != (
             proof_sha, timing_sha, sha256(raw).hexdigest()):
         raise ValueError("Pipeline correctness, timing, or summary digest mismatch")
-    if (manifest["gpu_uuid"], manifest["git_commit"], manifest["matrix_sha256"]) != (
-            "GPU-" + setup["gpu_uuid"], setup["git_commit"], setup["matrix_sha256"]):
-        raise ValueError("Pipeline identity differs from paired timing")
+    _verify_pipeline_identity(manifest, setup, "Pipeline")
+    _verify_packloop_bindings(manifest, hashes, setup, "correctness", "timing")
     if summary["status"] != "ok" or digest(json.loads(raw)) != digest(dict(summary, timing_sha256=timing_sha)):
         raise ValueError("Pipeline summary differs from recomputed paired timing")
     return dict(path=str(path.parent / "pipeline.json"), sha256=seal["sha256"],
@@ -130,14 +169,14 @@ def _verify_drift_pipeline(directory, setup, timing_status, timing_sha):
             or names[-1:] != order[-1:] or names != tuple(name for name in order if name in names)
             or names != tuple(step[0] for step in manifest["steps"])):
         raise ValueError("Expected a complete, sealed drift timing pipeline")
-    if (manifest["gpu_uuid"], manifest["git_commit"], manifest["matrix_sha256"], manifest["code_sha256"]) != (
-            "GPU-" + setup["gpu_uuid"], setup["git_commit"], setup["matrix_sha256"], setup["code_sha256"]):
-        raise ValueError("Drift pipeline identity differs from paired timing")
+    _verify_pipeline_identity(manifest, setup, "Drift pipeline")
+    hashes = {row["name"]: row["sha256"] for row in state["completed"]}
     for row in state["completed"]:
         name = row["name"]
         observed = timing_sha if name == "drift-timing" else sha256_file(directory / f"{name}.json")
         if row["sha256"] != observed:
             raise ValueError(f"Drift pipeline {name} digest mismatch")
+    _verify_packloop_bindings(manifest, hashes, setup, "drift-timing")
     return dict(path=str(path), sha256=sha256(raw).hexdigest())
 
 

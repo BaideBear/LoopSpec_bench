@@ -73,12 +73,16 @@ class AttributedSummaryTests(TestCase):
             setup["matrix_sha256"] = "a" * 64
             calibration = root / "calibration.json"
             calibration.write_text("{}")
+            setup["packloop_adaptive"] = dict(calibration_sha256=sha256(calibration.read_bytes()).hexdigest())
             path.write_bytes(gzip.compress(json.dumps(timing).encode()))
             terminal = root / "pipeline.json"
             identity = dict(gpu_uuid="GPU-" + setup["gpu_uuid"], git_commit=setup["git_commit"],
                             matrix_sha256=setup["matrix_sha256"], code_sha256=setup["code_sha256"])
             names = [("calibration", calibration), ("drift-timing", path)]
-            manifest = dict(identity, steps=[[name, "module", []] for name, _ in names])
+            manifest = dict(identity, inputs={}, steps=[
+                ["calibration", "module", []],
+                ["drift-timing", "module", ["--packloop-calibration", str(calibration)]],
+            ])
             receipt = dict(status="ok", stage=None, manifest=manifest,
                            completed=[dict(name=name, sha256=sha256(file.read_bytes()).hexdigest())
                                       for name, file in names])
@@ -95,6 +99,7 @@ class AttributedSummaryTests(TestCase):
                 (lambda r: r["manifest"]["code_sha256"].update({"benchmark.py": "0" * 64}), "identity differs"),
                 (lambda r: r["completed"][-1].update(sha256="0" * 64), "drift-timing digest mismatch"),
                 (lambda r: r["completed"][0].update(sha256="0" * 64), "calibration digest mismatch"),
+                (lambda r: r["manifest"]["steps"][-1][2].clear(), "calibration digest differs"),
             ):
                 damaged = deepcopy(receipt)
                 mutate(damaged)
