@@ -4,9 +4,11 @@ from unittest import TestCase
 
 from bench.common import digest
 from scripts.audit_huginn_ragged_calibration import (
-    A800, ARMS, BATCH, DRAFTS, HUGINN_DEPTH, LAYOUTS, PROGRESS_KIND, SHAPES, WIDTHS, verify_plan, verify_report,
+    A800, ARMS, BATCH, DRAFTS, HUGINN_DEPTH, LAYOUTS, PROGRESS_KIND, SHAPES, TAIL_KIND, WIDTHS, separated_interval,
+    tail_holdout,
+    verify_plan, verify_report,
 )
-from scripts.plan_huginn_ragged_calibration import progress_shapes
+from scripts.plan_huginn_ragged_calibration import progress_shapes, ragged_plan, tail_progress_shapes
 
 
 class HuginnRaggedReceiptTests(TestCase):
@@ -62,6 +64,33 @@ class HuginnRaggedReceiptTests(TestCase):
         result = verify_report(self.plan, self.report, self.gpu_uuid)
         self.assertEqual(len(result), 2)
         self.assertEqual(result[1]["layouts"]["split"], dict(paired_shapes=8, timing_pairs=24))
+
+    def test_reports_decision_boundaries_without_claiming_realized_schedule(self):
+        result = verify_report(self.plan, self.report, self.gpu_uuid, include_decision_intervals=True)
+        first = result[0]["layouts"]["packed"]["decision_intervals"][0]
+        self.assertEqual((first["draft"], first["width"]), (4, 3))
+        expected = dict(
+            pipeline_pass_seconds=dict(lower=210., upper=420., lower_inclusive=False, upper_inclusive=True,
+                                       early_arm="four_bank"),
+            eoq_normalized_backlog=dict(lower=sqrt(224.), upper=sqrt(448.), lower_inclusive=True,
+                                        upper_inclusive=False, early_arm="four_bank"),
+        )
+        self.assertEqual(first["paired_intervals"], [expected] * 3)
+
+    def test_equal_costs_have_no_disagreement_interval(self):
+        for row in self.report["cases"]:
+            for layout in row["layouts"].values():
+                for shape in layout["seconds"]:
+                    for pair in shape["pairs"]:
+                        pair["two_bank"] = pair["four_bank"]
+                for group in layout["component_ratios"]:
+                    group["medians"] = dict.fromkeys(group["medians"], 1.)
+                    group["ratios"] = [dict(group["medians"]) for _ in group["ratios"]]
+        result = verify_report(self.plan, self.report, self.gpu_uuid, include_decision_intervals=True)
+        first = result[0]["layouts"]["packed"]["decision_intervals"][0]
+        self.assertEqual(first["paired_intervals"], [
+            dict(pipeline_pass_seconds=None, eoq_normalized_backlog=None)
+        ] * 3)
 
     def test_rejects_shortened_input_or_wrong_bank_extent(self):
         self.plan["cases"][1]["prompt_lengths"][-1] -= 1
@@ -132,3 +161,88 @@ class HuginnRaggedReceiptTests(TestCase):
                 mutate(self.plan)
                 with self.assertRaisesRegex(ValueError, error):
                     self.verify_plan()
+
+    def test_tail_plan_requires_every_requested_occupancy_and_address(self):
+        active_counts, names = [38, 61], ["skewed", "last"]
+        rows = []
+        for row, (_, (case,), records) in zip(self.plan["cases"], self.panels, strict=True):
+            plan = ragged_plan([records[k][0] for k in case], 127, 8,
+                               share_identical_prompts=row["shared_identical_prompts"])
+            for n in active_counts:
+                for _, shape in tail_progress_shapes(plan, 8, n):
+                    if shape["shape"] in names:
+                        rows.append(dict(row, progress=shape, max_context=max(shape["contexts"]),
+                                         arena_max_context=row["max_context"]))
+        self.plan.update(kind=TAIL_KIND, active_counts=active_counts, progress_shapes=names,
+                         arena_max_context=self.plan["max_context"], cases=rows)
+        self.verify_plan()
+        report = dict(deepcopy(self.plan), status="ok", identity=self.report["identity"],
+                      peak_allocated_bytes=self.report["peak_allocated_bytes"])
+        for row in report["cases"]:
+            row["layouts"] = {name: self.layout() for name in LAYOUTS}
+        checked = verify_report(self.plan, report, self.gpu_uuid)
+        self.assertEqual([row["active_requests"] for row in checked], [38, 38, 61, 61] * 2)
+        saved = deepcopy(self.plan)
+        for change, error in (
+            (lambda p: p["active_counts"].append(64), "frozen workload"),
+            (lambda p: p["cases"].pop(), "Missing planned"),
+            (lambda p: p["cases"][0]["progress"]["active_rows"].reverse(), "full-batch shape"),
+        ):
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                self.plan = deepcopy(saved)
+                change(self.plan)
+                self.verify_plan()
+
+    def test_tail_holdout_interpolates_neighbors_but_does_not_hide_interior_error(self):
+        rows = []
+        for n, factor in ((38, 38), (44, 88), (61, 61), (63, 63)):
+            layout = self.layout()
+            for shape in layout["seconds"]:
+                for pair in shape["pairs"]:
+                    for bank in ARMS:
+                        pair[bank] *= factor
+            rows.append(dict(case="independent/gsm8k:0", progress=dict(shape="last", active_requests=n),
+                             layouts={name: layout for name in LAYOUTS}))
+        report = dict(kind=TAIL_KIND, status="ok", active_counts=[38, 44, 61, 63], cases=rows)
+        results = tail_holdout(report)
+        self.assertEqual(len(results), 32)
+        held_out = [row for row in results if row["active"] == 44]
+        self.assertEqual(len(held_out), 16)
+        for row in held_out:
+            self.assertEqual(row["brackets"], [38, 61])
+            self.assertAlmostEqual(row["fn_relative_error"], .5)
+            self.assertAlmostEqual(row["fw_relative_error"], .5)
+            self.assertEqual(row["pipeline_pass_seconds"]["early_arm"], "interpolated")
+            self.assertEqual(row["eoq_normalized_backlog"]["early_arm"], "interpolated")
+            for gate in ("pipeline_pass_seconds", "eoq_normalized_backlog"):
+                self.assertEqual(row[f"repeat_separated_{gate}"], row[gate])
+        for update in (dict(status="plan"), dict(kind=PROGRESS_KIND), dict(active_counts=[38, 63])):
+            with self.subTest(update=update), self.assertRaisesRegex(ValueError, "finished tail report"):
+                tail_holdout(dict(report, **update))
+
+    def test_tail_holdout_distinguishes_median_difference_from_repeat_separation(self):
+        rows = []
+        for n, factors in ((38, (36, 38, 46)), (44, (43, 49, 53)), (61, (52, 61, 69))):
+            layout = self.layout()
+            for shape in layout["seconds"]:
+                for pair, factor in zip(shape["pairs"], factors, strict=True):
+                    for bank in ARMS:
+                        pair[bank] *= factor
+            rows.append(dict(case="independent/gsm8k:0", progress=dict(shape="last", active_requests=n),
+                             layouts=dict.fromkeys(LAYOUTS, layout)))
+        report = dict(kind=TAIL_KIND, status="ok", active_counts=[38, 44, 61], cases=rows)
+        result = tail_holdout(report)[0]
+        self.assertEqual(result["repeat_ranges_seconds"]["measured"]["fn"], [43 * 84, 53 * 84])
+        self.assertAlmostEqual(result["repeat_ranges_seconds"]["interpolated"]["fn"][0],
+                               (36 * 17 + 52 * 6) / 23 * 84)
+        self.assertGreater(result["fn_relative_error"], 0)
+        self.assertIsNotNone(result["pipeline_pass_seconds"])
+        self.assertIsNone(result["repeat_separated_pipeline_pass_seconds"])
+        self.assertIsNone(result["repeat_separated_eoq_normalized_backlog"])
+
+    def test_repeat_separation_uses_nearest_edges_and_correct_inequalities(self):
+        self.assertEqual(separated_interval((1., 2.), (3., 4.), lower_inclusive=True),
+                         dict(lower=2., upper=3., lower_inclusive=True, upper_inclusive=False, early_arm="measured"))
+        self.assertEqual(separated_interval((3., 4.), (1., 2.), lower_inclusive=False),
+                         dict(lower=2., upper=3., lower_inclusive=False, upper_inclusive=True, early_arm="interpolated"))
+        self.assertIsNone(separated_interval((1., 2.), (2., 3.), lower_inclusive=False))

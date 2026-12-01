@@ -32,6 +32,17 @@ class RaggedKVPlan:
             raise ValueError("Progress must cover each request within its reserved decode budget")
         return replace(self, generated_by_row=values)
 
+    def select_rows(self, indices):
+        """Drop completed requests without relocating live KV or changing loop strides."""
+        rows = tuple(indices)
+        if (not rows or any(type(row) is not int or not 0 <= row < len(self.prompt_paths) for row in rows)
+                or rows != tuple(sorted(set(rows)))):
+            raise ValueError("Active rows must be distinct and preserve frozen order")
+        progress = self.generated_by_row
+        return replace(self, prompt_paths=tuple(self.prompt_paths[row] for row in rows),
+                       private_paths=tuple(self.private_paths[row] for row in rows),
+                       generated_by_row=None if progress is None else tuple(progress[row] for row in rows))
+
     @property
     def contexts(self):
         progress = self.generated_by_row
@@ -114,8 +125,8 @@ def bounds(prompts, generated, width, case):
                 homogeneous_distinct_kv_bytes=bytes_for(homogeneous, homogeneous))
 
 
-def progress_shapes(prompts, generated, width, *, share_identical_prompts):
-    plan = ragged_plan(prompts, generated, width, share_identical_prompts=share_identical_prompts)
+def _progress_shapes(plan, width):
+    prompts, generated = plan.prompt_paths, plan.generated
     advanced = max(range(len(prompts)), key=lambda i: len(prompts[i]))
     skewed = [i * generated // max(1, len(prompts) - 1) for i in range(len(prompts))]
     skewed[advanced], skewed[-1] = skewed[-1], skewed[advanced]
@@ -130,7 +141,7 @@ def progress_shapes(prompts, generated, width, *, share_identical_prompts):
         routes = [view.paths(row, HUGINN_DEPTH - 1, width) for row in range(len(prompts))]
         owners = {slot for prefix, _ in routes for slot in prefix}
         writes = {slot for _, candidate in routes for slot in candidate}
-        prompt_slots = sum(map(len, set(map(tuple, prompts)) if share_identical_prompts else prompts))
+        prompt_slots = sum(map(len, set(prompts)))
         visible = owners | writes
         if (len(owners) != prompt_slots + sum(lengths) or len(writes) != len(prompts) * width
                 or owners & writes or min(visible) <= (HUGINN_DEPTH - 1) * plan.capacity
@@ -139,6 +150,25 @@ def progress_shapes(prompts, generated, width, *, share_identical_prompts):
             raise ValueError("Ragged progress does not preserve private decode paths and exact contexts")
         yield dict(shape=name, generated_by_row=lengths, contexts=list(view.contexts),
                    visible_history_slots=len(owners), candidate_slots=len(writes), route_sha256=digest(routes))
+
+
+def progress_shapes(prompts, generated, width, *, share_identical_prompts):
+    plan = ragged_plan(prompts, generated, width, share_identical_prompts=share_identical_prompts)
+    yield from _progress_shapes(plan, width)
+
+
+def tail_progress_shapes(plan, width, active):
+    """Use evenly spaced prompt-length ranks for a partial-occupancy control."""
+    count = len(plan.prompt_paths)
+    if type(active) is not int or not 2 <= active < count:
+        raise ValueError("Tail active count must be at least two and below the frozen batch")
+    ranked = sorted(range(count), key=lambda row: (len(plan.prompt_paths[row]), row))
+    indices = sorted(ranked[i * (count - 1) // (active - 1)] for i in range(active))
+    tail = plan.select_rows(indices)
+    for shape in _progress_shapes(tail, width):
+        yield tail.at_progress(shape["generated_by_row"]), dict(
+            shape, active_rows=indices, active_requests=active,
+        )
 
 
 def main():
