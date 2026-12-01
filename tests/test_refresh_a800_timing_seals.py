@@ -4,8 +4,11 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from bench.common import ROOT, read_json, write_json
+from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG, planned_cells, sha256_file
 from scripts.refresh_a800_timing_seals import refresh
+import test_audit_a800_drift_collection as drift_tests
+import test_audit_shared_a800 as matrix_tests
 
 
 class RefreshA800TimingSealsTests(TestCase):
@@ -68,3 +71,57 @@ class RefreshA800TimingSealsTests(TestCase):
         for fault in ("changed_artifact", "duplicate_unchanged", "accepted"):
             with TemporaryDirectory(dir=ROOT) as root, self.subTest(fault=fault):
                 self.run_refresh(Path(root), fault=fault)
+
+    def test_registers_first_checkpoint_and_waits_for_terminal_receipt(self):
+        fixture = matrix_tests.A800MatrixAuditTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        config, root = fixture.config, fixture.root
+        proof, fixture_timing = fixture.bundle("full")
+        terminal = read_json(fixture_timing)
+        live = dict(terminal, status="running", completed_cases=len(fixture.cases))
+        source = root / "timing.json.gz"
+        with patch("scripts.audit_shared_a800.load_cell", return_value=(fixture.cases, fixture.records)), \
+                patch("bench.common.ROOT", root.resolve()):
+            write_json(source, dict(live, checkpoint_sha256=_payload_digest(live)))
+            empty, _ = fixture.run_audit()
+            registered = refresh(config, root, empty, [], root / "registered", {}, new_strict=[(proof, source)])
+            review, = [cell for cell in registered["cells"] if cell["status"] != "missing"]
+            self.assertEqual((review["status"], review["observed_pairs"], review["expected_pairs"]),
+                             ("incomplete", 9, 9))
+            self.assertEqual(registered["overall_export"]["rows"], 0)
+            self.assertEqual(Path(review["correctness"]["path"]).read_bytes(), proof.read_bytes())
+            self.assertEqual(Path(review["timing"]["path"]).read_bytes(), source.read_bytes())
+            with self.assertRaisesRegex(ValueError, "unregistered"):
+                refresh(config, root, registered, [], root / "duplicate", {}, new_strict=[(proof, source)])
+
+            write_json(source, terminal)
+            complete = refresh(config, root, registered, [source], root / "finished", {})
+            result, = [cell for cell in complete["cells"] if cell["status"] != "missing"]
+            self.assertEqual((complete["accepted_cells"], complete["overall_export"]["rows"]), (1, 1))
+            self.assertEqual(result["sealed_prefix"]["appended_pairs"], 0)
+            self.assertEqual(result["sealed_prefix"]["sha256"], review["timing"]["sha256"])
+
+            terminal["pairs"][0]["arms"]["ar"]["batch_seconds"] += 1
+            write_json(source, terminal)
+            with self.assertRaisesRegex(ValueError, "sealed prefix"):
+                refresh(config, root, registered, [source], root / "rewritten", {})
+
+    def test_drift_admission_does_not_certify_a_finished_collection(self):
+        fixture = drift_tests.DriftCollectionTests()
+        _, timing, cases, records = fixture.two_seals()
+        timing["setup"].update(native_packloop_attention=True, dtype="bfloat16", runtime={"sglang": "pinned"},
+                               model_manifest_sha256="checkpoint", git_commit="commit")
+        config = read_json(CONFIG)
+        config.update(speculative_methods=timing["setup"]["methods"], datasets=["gsm8k"])
+        with TemporaryDirectory(dir=ROOT) as root, \
+                patch("scripts.audit_shared_a800.load_cell", return_value=(cases, records)):
+            root = Path(root).resolve()
+            source = root / "drift.json.gz"
+            write_json(source, timing)
+            empty = matrix_tests.audit(config, root, [], {}, profile="native-packloop")
+            report = refresh(config, root, empty, [], root / "registered", {}, new_drift=[source])
+            cell, = [cell for cell in report["cells"] if cell["status"] != "missing"]
+            self.assertEqual((cell["status"], cell["observed_pairs"], cell["common_hf_drift_pairs"]),
+                             ("drift_pending", 2, 1))
+            self.assertEqual((report["accepted_cells"], report["overall_export"]["rows"]), (0, 0))
