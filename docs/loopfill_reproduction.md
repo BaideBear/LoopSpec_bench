@@ -124,7 +124,7 @@ HF 入口在完整对话结束后写原子检查点。中断后，在同一源�
 
 [`replay_specbench_hf_sampling.py`](../scripts/replay_specbench_hf_sampling.py) 用两个产物的摘要固定共享报告和独立 HF 参考，在原 HF 环境及物理卡上只重跑这些同前缀反例。它不强制喂入参考答案，只有 HF 自然采样逐 token 重现归档前缀才比较。然后分别将同一份 HF logits 交给独立和共享采样器；共享侧同时测试单行和复制到该档并发宽度的相同 logits。这能检验替换采样实现本身是否重现分歧，不能替代真实多请求激活或直接定位模型算子。`--plan-only` 不用 GPU，只验证源文件、环境和回放目标。
 
-[`replay_specbench_shared_sampling.py`](../scripts/replay_specbench_shared_sampling.py) 在原共享运行时快照保留完整准入队列和预热，在 `--request-id` 指定的首批请求分歧全部复现后停止，无需再次跑完 560 轮。只有实际可见前缀、采样位置、随机数和首错 token 与原记录匹配才保存。捕获的原始共享 logits 也用独立采样器复算；两个诊断入口都不输出吞吐。
+[`replay_specbench_shared_sampling.py`](../scripts/replay_specbench_shared_sampling.py) 在原共享运行时快照保留完整准入队列和预热，在 `--request-id` 指定的分歧全部复现后停止，无需再次跑完 560 轮。默认只允许首批请求；加 `--allow-later-turns` 可选后续入队的请求或输入未变的续轮，不抽出这些请求单独推理。只有实际可见前缀、采样位置、随机数和首错 token 与原记录匹配才保存。捕获的原始共享 logits 也用独立采样器复算；两个诊断入口都不输出吞吐。
 
 2026-12-01，GPU 7 在真实 `B=2` 读出上复现 `specbench:81/0`（索引 14，SGLang/HF token `253/260`）及 `specbench:82/0`（索引 159，`2667/2545`）。两边使用完全相同的 token 前缀与随机数。交换采样器后，两处输出都跟随 logits 的来源：独立采样器用共享 logits 选 `253/2667`，共享采样器用 HF logits 在单行和两行复制对照中均选 `260/2545`。第一处的归一化抽样点紧邻 token `253` 的 CDF 上边界，logits 变化移动了采样区间。证据排除了这两个反例由采样实现造成，不足以判定是哪个上游模型算子，也不代表其余 421 个同输入分歧已归因。共享产物为同一快照的 `specbench_shared_sampling_replay.snFW7hmG/capture.json`（SHA-256 `5259f75f1c54a2cc4dddeba203cd3e0155403553d3e4099149081d585089e501`）；独立 HF 产物 `/gx/LoopSpec_bench_main_a126ad7.2oVWKxzm/repo/specbench_hf_sampling_witness.ulpt9cRk/replay.json`（SHA-256 `9681aa9cd431ae934f574c391607763a6a85ae25e76d9e4673fd6ccb38cc37bd`）。
 

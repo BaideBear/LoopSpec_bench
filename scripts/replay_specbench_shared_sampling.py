@@ -1,4 +1,4 @@
-"""Capture selected first-turn sampling disagreements from the original shared AR queue."""
+"""Capture selected same-prefix sampling disagreements from the original shared AR queue."""
 import argparse
 from importlib.metadata import version
 from pathlib import Path
@@ -78,18 +78,20 @@ def capture(runtime, turns, requests, reference, examples, *, setup, synchronize
     raise ValueError("Shared AR completed without replaying the selected disagreements")
 
 
-def select_examples(shared, reference, ref_sha, turns, requests, request_ids):
-    if shared["kind"] != shared_runner.DRIFT_KIND and (
+def select_examples(shared, reference, ref_sha, turns, requests, request_ids, *, allow_later_turns=False):
+    is_preflight = (
         shared["kind"], shared.get("complete_corpus"), shared.get("rejected_stage")
-    ) != (
+    ) == (
         "specbench_shared_ar_preflight", True, "before_first_timed_loopfill_arm",
-    ):
+    )
+    if not is_preflight and shared["kind"] != getattr(shared_runner, "DRIFT_KIND", None):
         raise ValueError("Expected a full-corpus shared AR admission or diagnostic pair")
     cases = {case[0].request_id: case for case in replay_cases(shared, reference, ref_sha, turns, requests, 0)}
     initial_ids = {request.request_id for request in requests[:shared["setup"]["batch"]]}
-    if (len(set(request_ids)) != len(request_ids)
-            or not set(request_ids) <= cases.keys() & initial_ids):
-        raise ValueError("Choose unique same-prefix disagreements from the initial request batch")
+    eligible = cases.keys() if allow_later_turns else cases.keys() & initial_ids
+    if len(set(request_ids)) != len(request_ids) or not set(request_ids) <= eligible:
+        scope = "the original queue" if allow_later_turns else "the initial request batch"
+        raise ValueError(f"Choose unique same-prefix disagreements from {scope}")
     return [cases[rid] for rid in request_ids]
 
 
@@ -101,6 +103,8 @@ def main():
     parser.add_argument("--shared-report", type=Path, required=True)
     parser.add_argument("--shared-report-sha256", required=True)
     parser.add_argument("--request-id", nargs="+", required=True)
+    parser.add_argument("--allow-later-turns", action="store_true",
+                        help="Select later admissions or unchanged-input follow-ups; still replay the original queue")
     parser.add_argument("--huginn-backend-root", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-only", action="store_true")
@@ -115,7 +119,8 @@ def main():
     verify_reference(reference, setup, turns, requests)
     shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
     archived = shared["setup"]
-    examples = select_examples(shared, reference, args.hf_reference_sha256, turns, requests, args.request_id)
+    examples = select_examples(shared, reference, args.hf_reference_sha256, turns, requests, args.request_id,
+                               allow_later_turns=args.allow_later_turns)
     if (archived["git_commit"] != git_revision(ROOT)
             or archived["driver_sha256"] != sha256_file(Path(shared_runner.__file__))
             or archived["runtime"] != {pkg: version(pkg) for pkg in ("sglang", "torch", "triton")}

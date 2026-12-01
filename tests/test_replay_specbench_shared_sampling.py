@@ -80,3 +80,21 @@ class SharedSamplingReplayTests(TestCase):
             for ids in (["b"], ["a", "a"]):
                 with self.assertRaisesRegex(ValueError, "initial request batch"):
                     select_examples(report, {}, "ref", None, [self.a, self.b], ids)
+
+    def test_later_targets_keep_the_original_queue_and_reject_unverified_turns(self):
+        later = Request("later", (30,), 10, sampling=PositionSampling(1.0, 42, "later"))
+        report = dict(kind="specbench_shared_ar_preflight", complete_corpus=True,
+                      rejected_stage="before_first_timed_loopfill_arm", setup=self.setup)
+        initial = [self.a, later, self.b]
+        with patch("scripts.replay_specbench_shared_sampling.replay_cases", return_value=self.examples):
+            selected = select_examples(report, {}, "ref", None, initial, ["b"], allow_later_turns=True)
+            self.assertEqual(selected, self.examples[1:])
+            with self.assertRaisesRegex(ValueError, "original queue"):
+                select_examples(report, {}, "ref", None, initial, ["b", "changed-input/1"], allow_later_turns=True)
+        calls, measure = self.dispatch()
+        with patch("scripts.run_specbench_shared.measure_arm", side_effect=measure):
+            traces = capture(self.runtime, None, initial, self.reference, selected, setup=self.setup,
+                             synchronize=lambda: None)
+        self.assertEqual(calls[-1], ("ar", ["a", "later", "b"]))
+        self.assertEqual(list(traces), ["b"])
+        self.assertEqual(traces["b"]["prefix_sha256"], digest((20, 1)))
