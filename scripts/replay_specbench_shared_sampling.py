@@ -87,8 +87,8 @@ def select_examples(shared, reference, ref_sha, turns, requests, request_ids, *,
     ) == (
         "specbench_shared_ar_preflight", True, "before_first_timed_loopfill_arm",
     )
-    if not is_preflight and shared["kind"] != getattr(shared_runner, "DRIFT_KIND", None):
-        raise ValueError("Expected a full-corpus shared AR admission or diagnostic pair")
+    if not is_preflight and shared["kind"] not in (shared_runner.DRIFT_KIND, shared_runner.FIRST_AR_KIND):
+        raise ValueError("Expected a full-corpus shared AR admission, transcript or diagnostic pair")
     cases = {case[0].request_id: case for case in replay_cases(shared, reference, ref_sha, turns, requests, 0)}
     initial_ids = {request.request_id for request in requests[:shared["setup"]["batch"]]}
     eligible = cases.keys() if allow_later_turns else cases.keys() & initial_ids

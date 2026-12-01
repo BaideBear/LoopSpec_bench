@@ -70,11 +70,25 @@ class SpecBenchDriftAuditTests(TestCase):
             self.assertEqual(result["witnesses"], [w for w in paired["witnesses"] if w["comparison"] == "shared_ar_vs_hf"])
             self.assertEqual(len(result["witnesses"]), 2)
             self.assertEqual(len(result["changed_inputs"]), 1)
+            reference = dict(setup=self.setup, turns=self.hf)
+            replay = replay_cases(transcript, reference, "reference", self.turns, self.requests, 0)
+            self.assertEqual(replay, replay_cases(report, reference, "reference", self.turns, self.requests, 0))
+            first_id = self.requests[0].request_id
+            self.assertEqual(select_examples(transcript, reference, "reference", self.turns, self.requests, [first_id]),
+                             [case for case in replay if case[0].request_id == first_id])
+            with self.assertRaisesRegex(ValueError, "only the first AR execution"):
+                replay_cases(transcript, reference, "reference", self.turns, self.requests, 1)
+            with self.assertRaisesRegex(ValueError, "terminal full SpecBench pair"):
+                select_method_witnesses(transcript, reference, "reference", self.turns, self.requests, [first_id], 0)
+            damaged = deepcopy(transcript)
+            damaged["layout"] = dict.fromkeys(damaged["layout"], 1)
+            with self.assertRaisesRegex(ValueError, "fully batched standalone"):
+                replay_cases(damaged, reference, "reference", self.turns, self.requests, 0)
             damaged = deepcopy(transcript)
             original = damaged["output_token_ids"]["specbench:1/0"]
             damaged["output_token_ids"]["specbench:1/0"] = (original[0] + 1, *original[1:])
             with self.assertRaisesRegex(ValueError, "Archived inputs"):
-                audit_first_ar(damaged, self.setup, self.turns, self.requests, self.hf, "reference")
+                replay_cases(damaged, reference, "reference", self.turns, self.requests, 0)
             damaged = deepcopy(transcript)
             damaged["turns"]["specbench:1/0"]["seconds"] = 1.0
             with self.assertRaisesRegex(ValueError, "Malformed"):

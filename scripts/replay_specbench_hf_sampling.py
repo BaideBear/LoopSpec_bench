@@ -12,9 +12,9 @@ from bench.common import MODELS, decode_json_bytes, digest, project_path, write_
 from bench.recurrent.matrix import sha256_file
 from bench.recurrent.sampling import select_tokens
 from scripts import specbench_tokenizer
-from scripts.audit_specbench_drift import audit_pair
+from scripts.audit_specbench_drift import audit_first_ar, audit_pair
 from scripts.run_specbench_hf import add_input_arguments, load_inputs, resolve_input_profile, sample_one, verify_reference
-from scripts.run_specbench_shared import DRIFT_KIND
+from scripts.run_specbench_shared import DRIFT_KIND, FIRST_AR_KIND
 
 
 def pinned_artifact(path, checksum):
@@ -29,7 +29,13 @@ def pinned_artifact(path, checksum):
 def replay_cases(shared, reference, reference_sha, turns, requests, repeat):
     setup = reference["setup"]
     raw = shared.get("kind") == DRIFT_KIND
-    expected_status = ("collected", "running", "method_disagreement", "insufficient_batch") if raw else ("mismatch",)
+    unpaired = shared.get("kind") == FIRST_AR_KIND
+    if raw:
+        expected_status = ("collected", "running", "method_disagreement", "insufficient_batch")
+    elif unpaired:
+        expected_status = ("unpaired",)
+    else:
+        expected_status = ("mismatch",)
     if (shared.get("schema_version") != 1 or shared.get("status") not in expected_status
             or shared["independent_reference_sha256"] != reference_sha
             or any(shared["setup"].get(k) != v for k, v in setup.items())
@@ -40,6 +46,15 @@ def replay_cases(shared, reference, reference_sha, turns, requests, repeat):
             raise ValueError("Expected one fully batched shared AR preflight")
         differences = shared["hf_differences"]
         captured = shared["first_sample_disagreements"]
+    elif unpaired:
+        if type(repeat) is not int or repeat != 0:
+            raise ValueError("A standalone AR transcript has only the first AR execution")
+        inspected = audit_first_ar(shared, setup, turns, requests, reference["turns"], reference_sha)
+        if not inspected["full_concurrency_observed"]:
+            raise ValueError("Expected a fully batched standalone shared AR transcript")
+        differences = {row["request_id"]: dict(input_differs=False, first_token_difference=row)
+                       for row in inspected["witnesses"]}
+        captured = None
     elif shared["kind"] == "specbench_shared_continuous_pair" or raw:
         if not 0 <= repeat < len(shared["pairs"]):
             raise ValueError("Missing requested pair")
