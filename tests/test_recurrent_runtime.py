@@ -247,6 +247,19 @@ class RuntimeTests(TestCase):
         self.assertEqual(tree, (SuffixEdge((3,), 0.5, 0.5),))
         self.assertEqual(best_suffix_tree((9,), (), ((9,), (3, 4)), 8), ())
 
+    def test_suffix_postings_keep_terminal_matches_and_smallest_token_ties(self):
+        history = SuffixIndex()
+        for tokens in ((7, 9, 4), (7, 9, 2), (7, 9), (9,), (2, 7)):
+            history.append_sequence(tokens)
+        self.assertEqual(best_suffix_tree((9,), (), history, 4), (SuffixEdge((2,), .25, .25),))
+        self.assertEqual(best_suffix_tree((7, 9), (), history, 4),
+                         (SuffixEdge((2,), 1 / 3, 1 / 3), SuffixEdge((4,), 1 / 3, 1 / 3)))
+        self.assertEqual(best_suffix_tree((9, 2), (), history, 4), (SuffixEdge((7,), .5, .5),))
+        local = LocalSuffixIndex((7, 9))
+        self.assertEqual(best_suffix_tree((7, 9), local, SuffixIndex(), 4), ())
+        local.append(2)
+        self.assertEqual(best_suffix_tree((7, 9), local, SuffixIndex(), 4), (SuffixEdge((2,), 1., 1.),))
+
     def test_indexed_suffix_matches_scanning_after_each_append(self):
         rng = Random(764)
         for _ in range(50):

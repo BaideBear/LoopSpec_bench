@@ -1,7 +1,7 @@
 """Scan oracle and token-posting index for exact LoopFill suffix lookup."""
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 import heapq
 
@@ -42,35 +42,73 @@ def _candidate_tree(tails, budget):
 class SuffixIndex:
     """One posting per token; each posting stays within its original sequence."""
 
-    def __init__(self):
+    def __init__(self, *, bigrams=True):
         self._ends = defaultdict(list)
+        self._pairs = (defaultdict(list), defaultdict(Counter)) if bigrams else None
+
+    def _append_posting(self, sequence, end):
+        token = sequence[end - 1]
+        posting = (sequence, end)
+        self._ends[token].append(posting)
+        if self._pairs is not None and end > 1:
+            previous = sequence[end - 2]
+            ends, successors = self._pairs
+            ends[(previous, token)].append(posting)
+            successors[previous][token] += 1
 
     def append_sequence(self, tokens):
         # Own the sequence so subsequent caller mutations cannot alter history.
         tokens = tuple(tokens)
-        for end, token in enumerate(tokens, 1):
-            self._ends[token].append((tokens, end))
+        for end in range(1, len(tokens) + 1):
+            self._append_posting(tokens, end)
 
     def matching_tails(self, query, width_limit, budget):
-        tails = [[] for _ in range(width_limit)]
         if not width_limit:
-            return tails
-        for sequence, end in self._ends.get(query[-1], ()):
-            width = 1
+            return []
+        return self._matching_tails(self._ends.get(query[-1], ()), query, width_limit, budget, 1)
+
+    @staticmethod
+    def _matching_tails(postings, query, width_limit, budget, first_width):
+        tails = [[] for _ in range(width_limit - first_width + 1)]
+        for sequence, end in postings:
+            width = first_width
             cap = min(end, width_limit)
             while width < cap and sequence[end - width - 1] == query[-width - 1]:
                 width += 1
             tail = sequence[end:end + budget]
-            for bucket in range(width):
+            for bucket in range(width - first_width + 1):
                 tails[bucket].append(tail)
         return tails
+
+    def _candidate_trees(self, query, width_limit, budget):
+        if not width_limit:
+            return
+        if self._pairs is None:
+            for width, tails in enumerate(self.matching_tails(query, width_limit, budget), 1):
+                if tails:
+                    yield _candidate_tree(tails, min(budget, width))
+            return
+        ends, successors = self._pairs
+        # The one-token suffix can only produce one edge. Its denominator
+        # still includes terminal matches and its ties prefer the smaller ID.
+        counts = successors.get(query[-1])
+        if counts:
+            token = min(counts, key=lambda key: (-counts[key], key))
+            q = counts[token] / len(self._ends[query[-1]])
+            yield (SuffixEdge((token,), q, q),)
+        if width_limit > 1:
+            postings = ends.get((query[-2], query[-1]), ())
+            for width, tails in enumerate(self._matching_tails(postings, query, width_limit, budget, 2), 2):
+                if tails:
+                    yield _candidate_tree(tails, min(budget, width))
 
 
 class LocalSuffixIndex(SuffixIndex):
     """One request's prompt plus committed tokens, never speculative tokens."""
 
     def __init__(self, prompt):
-        super().__init__()
+        # The shared history can outgrow a request by orders of magnitude.
+        super().__init__(bigrams=False)
         self._sequence = []
         for token in prompt:
             self.append(token)
@@ -97,18 +135,15 @@ def best_suffix_tree(query, local, history, budget: int, max_suffix: int = 64) -
     width_limit = min(max_suffix, len(query))
     for index in (local if isinstance(local, LocalSuffixIndex) else (local,), history):
         if isinstance(index, SuffixIndex):
-            matches = index.matching_tails(query, width_limit, budget)
+            trees = index._candidate_trees(query, width_limit, budget)
         else:
-            matches = (
-                [sequence[end:end + budget] for sequence in index
-                 for end in range(width, len(sequence) + 1)
-                 if sequence[end - width:end] == query[-width:]]
+            trees = (
+                _candidate_tree([sequence[end:end + budget] for sequence in index
+                                 for end in range(width, len(sequence) + 1)
+                                 if sequence[end - width:end] == query[-width:]], min(budget, width))
                 for width in range(1, width_limit + 1)
             )
-        for width, tails in enumerate(matches, 1):
-            if not tails:
-                continue
-            tree = _candidate_tree(tails, min(budget, width))
+        for tree in trees:
             total = sum(edge.score for edge in tree)
             if total > best_score:
                 best, best_score = tree, total
