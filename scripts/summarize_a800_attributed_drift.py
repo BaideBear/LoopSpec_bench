@@ -24,6 +24,31 @@ from scripts.replay_huginn_drift import witness_planner
 HUGINN_LAYERS = {"pre": 2, "recurrent": 4, "post": 2}
 
 
+def verify_norm_replacement(x, weight, replacement, eps):
+    """Check the checkpoint-style RMSNorm without requiring an identical CUDA reduction."""
+    import torch
+
+    width = x.shape[-1]
+    if x.dtype != torch.bfloat16 or not 0 < width <= 65536:
+        raise ValueError("Expected Huginn BF16 RMSNorm operands")
+    values = x.double()
+    squared = values.square()
+    base = squared.mean(-1, keepdim=True) + eps
+    fp32 = torch.finfo(torch.float32)
+    if not bool((squared.sum(-1) <= fp32.max).all() and ((base >= fp32.tiny) & (base <= fp32.max)).all()):
+        raise ValueError("Unsupported RMSNorm float32 accumulation range")
+
+    # Positive FP32 squares are reduced before rsqrt. Bound the reduction
+    # error independent of summation order, with room for the scalar ops.
+    normalized = values * base.rsqrt()
+    slack = normalized.abs() * ((width + 16) * (fp32.eps / 2))
+    lower = (normalized - slack).to(x.dtype) * weight
+    upper = (normalized + slack).to(x.dtype) * weight
+    if not bool(((replacement >= torch.minimum(lower, upper)) &
+                 (replacement <= torch.maximum(lower, upper))).all()):
+        raise ValueError("Replacement is not the checkpoint RMSNorm of the captured input")
+
+
 def verify_norm_report(report, sidecar, plan, records):
     """Recompute the witnessed outcome from original, single-device replay artifacts."""
     from safetensors.torch import load
@@ -129,6 +154,7 @@ def verify_norm_report(report, sidecar, plan, records):
             or str(left.dtype) != native["logits_dtype"] or not 0 <= min(actual, expected)
             or max(actual, expected) >= len(left)):
         raise ValueError("Unexpected RMSNorm or target logit geometry")
+    verify_norm_replacement(x, w, replacement, operator["eps"])
     norm_delta, logit_delta = int((norm != replacement).sum()), int((left != right).sum())
     native_margin, counterfactual_margin = (
         float(v[actual].float() - v[expected].float()) for v in (left, right)

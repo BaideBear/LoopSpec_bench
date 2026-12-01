@@ -14,10 +14,12 @@ from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE
 from bench.recurrent.runtime import Request
 from scripts.audit_a800_drift_collection import audit
 from scripts.audit_shared_a800 import audit as matrix_audit
-from scripts.huginn_norm_counterfactual import fingerprint
+from scripts.huginn_norm_counterfactual import checkpoint_norm, fingerprint
 from scripts.huginn_prefill_head_counterfactual import HEAD_OPERATOR, PrefillHeadCounterfactual
 from scripts.replay_huginn_drift import gpu_uuid, plan_witness
-from scripts.summarize_a800_attributed_drift import load_evidence, summarize, verify_norm_report, verify_prefill_head_report
+from scripts.summarize_a800_attributed_drift import (
+    load_evidence, summarize, verify_norm_replacement, verify_norm_report, verify_prefill_head_report,
+)
 import test_audit_a800_drift_collection as fixtures
 
 try:
@@ -267,6 +269,19 @@ class AttributedSummaryTests(TestCase):
         self.assertEqual(gpu_uuid("GPU-" + self.setup["gpu_uuid"]), gpu_uuid(self.setup["gpu_uuid"]))
 
     @skipIf(torch is None, "requires torch and safetensors")
+    def test_norm_replacement_checks_bf16_rounding_and_negative_weights(self):
+        x = torch.ones((2, 1), dtype=torch.bfloat16)
+        weight = torch.tensor([-1.], dtype=torch.bfloat16)
+        midpoint = 1. - 2**-9
+        eps = 1 / midpoint**2 - 1
+        adjacent = torch.tensor([[-1.], [-(1. - 2**-8)]], dtype=x.dtype)
+        verify_norm_replacement(x, weight, adjacent, eps)
+        invalid = adjacent.clone()
+        invalid[1, 0] = -(1. - 2**-7)
+        with self.assertRaisesRegex(ValueError, "not the checkpoint RMSNorm"):
+            verify_norm_replacement(x, weight, invalid, eps)
+
+    @skipIf(torch is None, "requires torch and safetensors")
     def test_evidence_recomputes_logits_and_only_accepts_exact_checkpoint_prefix(self):
         fixture = self.fixture
         timing = json.loads(json.dumps(self.timing()))
@@ -278,7 +293,9 @@ class AttributedSummaryTests(TestCase):
                                    self.config, 0, 0)
             x = torch.tensor([[2., 4.]], dtype=torch.bfloat16)
             weight = torch.tensor([1., 2.], dtype=torch.bfloat16)
-            norm, replacement = x * weight, x.clone()
+            replacement = checkpoint_norm(x, weight, 1e-6)
+            norm = replacement.clone()
+            norm[0, 1] += 1
             left, right = torch.zeros(48), torch.zeros(48)
             left[41], right[40] = 2., 3.
             inputs = dict(norm_input=x, norm_weight=weight, norm_native=norm)
@@ -361,6 +378,12 @@ class AttributedSummaryTests(TestCase):
                 verify_norm_report(dict(report, original_gpu=False), tensors, witness, fixture.records)
             with self.assertRaisesRegex(ValueError, "tensor digest"):
                 verify_norm_report(report, tensors + b"0", witness, fixture.records)
+            invalid = replacement.clone()
+            invalid[0, 1] += 2
+            invalid_tensors = save(dict(**inputs, norm_replacement=invalid, logits=left, counterfactual_logits=right))
+            with self.assertRaisesRegex(ValueError, "not the checkpoint RMSNorm"):
+                verify_norm_report(dict(report, logits_sha256=sha256(invalid_tensors).hexdigest()),
+                                   invalid_tensors, witness, fixture.records)
             bogus = deepcopy(report)
             bogus["norm_counterfactual"]["historical_kv"]["counterfactual"]["sha256_by_role"]["post"] = "4" * 64
             with self.assertRaisesRegex(ValueError, "actual historical KV"):
