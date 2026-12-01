@@ -1,4 +1,4 @@
-"""Reaudit a frozen A800 matrix with newer immutable copies of live timings."""
+"""Reaudit a frozen A800 matrix with sealed timing updates and verified replays."""
 import argparse
 from hashlib import sha256
 from itertools import chain
@@ -22,7 +22,8 @@ def checked_path(record):
     return path
 
 
-def refresh(config, assets, previous, timings, output_dir, references, *, new_strict=(), new_drift=()):
+def refresh(config, assets, previous, timings, output_dir, references, *,
+            new_strict=(), new_drift=(), new_evidence=()):
     profile = previous["attention_profile"]
     cells = {cell_key(row): row for row in previous["cells"]}
     if ((previous["kind"], previous["schema_version"], previous["matrix_sha256"]) !=
@@ -74,6 +75,24 @@ def refresh(config, assets, previous, timings, output_dir, references, *, new_st
             sealed_proof.write_bytes(proof.read_bytes())
         admissions[key] = (sealed_proof, target)
 
+    additions, evidence_digests = {}, {}
+    for source, replay in new_evidence:
+        source, replay = source.resolve(), replay.resolve()
+        raw = source.read_bytes()
+        key = cell_key(decode_json_bytes(source, raw)["setup"])
+        old = cells.get(key)
+        if old is None or old["status"] != "drift_pending":
+            raise ValueError(f"Replay requires a registered pending drift cell: {key}")
+        known = {(Path(row["sealed_timing"]).resolve(), Path(row["replay"]).resolve())
+                 for row in old["replay_sources"]}
+        sources = additions.setdefault(key, [])
+        hashes = evidence_digests.setdefault(key, set())
+        receipt = (sha256(raw).hexdigest(), sha256_file(replay))
+        if (source, replay) in known or receipt in hashes:
+            raise ValueError(f"Duplicate replay for pending drift cell: {key}")
+        sources.append((source, replay))
+        hashes.add(receipt)
+
     strict, checks, drift, strict_pipes, drift_pipes = [], [], [], [], []
     guards, drift_guards, check_guards = {}, {}, {}
     for key, old in cells.items():
@@ -110,6 +129,7 @@ def refresh(config, assets, previous, timings, output_dir, references, *, new_st
                 if pipeline is not None and source != pipeline / "drift-timing.json.gz":
                     raise ValueError("Drift pipeline timing differs from pinned artifact")
                 replay = [(Path(item["sealed_timing"]), Path(item["replay"])) for item in old["replay_sources"]]
+                replay.extend(additions.get(key, ()))
                 (drift if pipeline is None else drift_pipes).append((source if pipeline is None else pipeline, replay))
         elif "evidence" in old:
             proof = checked_path(old["evidence"])
@@ -127,11 +147,23 @@ def refresh(config, assets, previous, timings, output_dir, references, *, new_st
         if key in admissions:
             if cell["status"] == "missing":
                 raise ValueError(f"Audit did not register the new timing: {key}")
+        elif key in additions:
+            prior = {row["witness_id"]: row for row in old["verified_witnesses"]}
+            verified = {row["witness_id"]: row for row in cell["verified_witnesses"]}
+            if (cell.get("pipeline") != old.get("pipeline")
+                    or cell["status"] not in ("drift_pending", "kernel_attributed")
+                    or any(verified.get(witness) != row for witness, row in prior.items())):
+                raise ValueError(f"Replay refresh changed previously sealed evidence: {key}")
+            receipts = {(verified[w]["source_timing_sha256"], verified[w]["replay_sha256"])
+                        for w in verified.keys() - prior.keys()}
+            if receipts != evidence_digests[key]:
+                raise ValueError(f"Every new replay must verify at least one new drift witness: {key}")
         else:
             for name in ("verified_witnesses", "pipeline"):
                 if cell.get(name) != old.get(name):
                     raise ValueError(f"Refresh changed previous {name}: {key}")
-        if key not in replacements and key not in admissions and cell["status"] != old["status"]:
+        if (key not in replacements and key not in admissions and key not in additions
+                and cell["status"] != old["status"]):
             raise ValueError(f"Refresh changed an unselected cell: {key}")
     pooled = list(_overall_rows(rows, config["datasets"]))
     report["overall_export"] = _write_performance_csv(output_dir / "overall.csv", pooled, OVERALL_FIELDS)
@@ -149,11 +181,13 @@ def main():
                      metavar=("CORRECTNESS", "TIMING"), help="Seal a first strict timing and its correctness proof")
     cli.add_argument("--new-drift", type=Path, action="append", default=[], metavar="TIMING",
                      help="Seal a first drift-collection timing without granting acceptance")
+    cli.add_argument("--new-drift-evidence", type=Path, nargs=2, action="append", default=[],
+                     metavar=("SEALED_TIMING", "REPLAY"), help="Add a verified replay for a pending drift cell")
     cli.add_argument("--reference", nargs=2, action="append", default=[], metavar=("MODEL", "HF_JSONL"))
     cli.add_argument("--output-dir", type=project_path, required=True)
     args = cli.parse_args()
-    if not (args.timing or args.new_strict or args.new_drift):
-        cli.error("Provide at least one timing to refresh or register")
+    if not (args.timing or args.new_strict or args.new_drift or args.new_drift_evidence):
+        cli.error("Provide at least one timing to refresh or register, or a new drift replay")
     try:
         config = read_json(CONFIG)
         previous = args.previous.read_bytes()
@@ -163,7 +197,8 @@ def main():
         if len(references) != len(args.reference) or set(references) - config["models"].keys():
             raise ValueError("Use at most one independent reference per configured model")
         report = refresh(config, args.assets, decode_json_bytes(args.previous, previous),
-                         args.timing, args.output_dir, references, new_strict=args.new_strict, new_drift=args.new_drift)
+                         args.timing, args.output_dir, references, new_strict=args.new_strict,
+                         new_drift=args.new_drift, new_evidence=args.new_drift_evidence)
     except (KeyError, OSError, TypeError, ValueError) as error:
         cli.exit(2, f"A800 seal refresh rejected an artifact: {error}\n")
     print(f"{report['accepted_cells']}/{len(report['cells'])} accepted; {args.output_dir / 'coverage.json'}")

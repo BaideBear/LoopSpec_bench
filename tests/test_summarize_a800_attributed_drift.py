@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest import TestCase, skipIf
 from unittest.mock import patch
 
-from bench.common import digest, read_json
+from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE
 from bench.recurrent.runtime import Request
@@ -17,6 +17,7 @@ from scripts.audit_huginn_norm_replay import audit_reports
 from scripts.audit_shared_a800 import audit as matrix_audit
 from scripts.huginn_norm_counterfactual import checkpoint_norm, fingerprint
 from scripts.huginn_prefill_head_counterfactual import HEAD_OPERATOR, PrefillHeadCounterfactual
+from scripts.refresh_a800_timing_seals import refresh
 from scripts.replay_huginn_drift import gpu_uuid, plan_witness
 from scripts.summarize_a800_attributed_drift import (
     inspect_norm_report, load_evidence, summarize, verify_norm_replacement, verify_norm_report, verify_prefill_head_report,
@@ -328,7 +329,7 @@ class AttributedSummaryTests(TestCase):
     def test_evidence_recomputes_logits_and_only_accepts_exact_checkpoint_prefix(self):
         fixture = self.fixture
         timing = json.loads(json.dumps(self.timing()))
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(dir=ROOT) as tmp:
             src, path = Path(tmp) / "checkpoint.json", Path(tmp) / "replay.json"
             raw = json.dumps(self.timing(status="running")).encode()
             src.write_bytes(raw)
@@ -371,6 +372,37 @@ class AttributedSummaryTests(TestCase):
             args = fixture.cases, fixture.records, self.config
             evidence = load_evidence([(src, path)], timing, *args)
             self.assertEqual(self.summarize(timing, evidence)["status"], "ok")
+            root = Path(tmp).resolve()
+            config = dict(read_json(CONFIG), **self.config)
+            previous = self.coverage(src)
+            with patch("scripts.audit_shared_a800.load_cell", return_value=args[:2]):
+                with patch("scripts.summarize_a800_attributed_drift.load_evidence", return_value={}):
+                    out = root / "no-contribution"
+                    with self.assertRaisesRegex(ValueError, "must verify at least one new"):
+                        refresh(config, root, previous, [], out, {}, new_evidence=[(src, path)])
+                    self.assertFalse((out / "overall.csv").exists())
+
+                partial = refresh(config, root, previous, [], root / "evidence", {}, new_evidence=[(src, path)])
+                cell = next(c for c in partial["cells"] if c["status"] == "drift_pending")
+                self.assertEqual(cell["verified_witnesses"], list(evidence.values()))
+                self.assertEqual(cell["unresolved_witnesses"], [])
+                self.assertEqual((partial["accepted_cells"], partial["overall_export"]["rows"]), (0, 0))
+                with self.assertRaisesRegex(ValueError, "Duplicate replay"):
+                    refresh(config, root, partial, [], root / "duplicate", {}, new_evidence=[(src, path)])
+
+                finished = root / "finished.json.gz"
+                write_json(finished, timing)
+                path.write_text(json.dumps(report, indent=2))
+                with self.assertRaisesRegex(ValueError, "changed previous verified_witnesses"):
+                    refresh(config, root, partial, [finished], root / "reencoded-replay", {})
+                path.write_text(json.dumps(report))
+                final_review = refresh(config, root, partial, [finished], root / "accepted", {})
+                cell = next(c for c in final_review["cells"] if c["status"] == "kernel_attributed")
+                self.assertEqual(cell["verified_witnesses"], list(evidence.values()))
+                self.assertEqual((final_review["accepted_cells"], final_review["overall_export"]["rows"]), (1, 1))
+                with self.assertRaisesRegex(ValueError, "registered pending drift cell"):
+                    refresh(config, root, final_review, [], root / "already-accepted", {},
+                            new_evidence=[(src, path)])
             for extra in ("prefill_head_counterfactual", "qkv_counterfactual", "recurrent_norm_screen",
                           "future_counterfactual"):
                 with self.subTest(extra=extra):
