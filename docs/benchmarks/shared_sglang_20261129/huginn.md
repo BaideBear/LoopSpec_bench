@@ -209,6 +209,8 @@ PackLoop 的合成校准池不同于正式负载的实际 KV 池。默认 1,056 
 
 2026-12-01 的[异长校准规划器](../../../scripts/plan_huginn_ragged_calibration.py)在集群 CPU 上核对历史 15 组及独立 6 组冻结 `B=64` 请求。按每条请求自己的 prompt 长度、127 个已生成位置和 8 个候选槽计，独立面板的四个独立 recurrent KV bank 最多需 **49.90 GiB**，仍保留真实最长的 618-token 上下文。历史面板只共享相同输入的只读 prompt KV，生成位置和候选仍全部私有，预算为 **22.88 GiB**；若不共享则需 **93.94 GiB**。这只核对地址和 KV 字节数，不含权重、映射及工作区，尚未执行 CUDA 对照，不能替代所有 64 条请求同时达到最大上下文的均匀校准。集群产物：`/gx/LoopSpec_bench_main_43cbd12.DLA8sQXb/ready/results/huginn-b64-ragged-budget.RJ2Ui4ge/plan.json`，SHA-256 `9611e39dd92c028decfb7ee415b5370272aee4b405164585e05eed5c52dc5534`。
 
+两个与四个 KV bank 的异长对照可以用[离线审计入口](../../../scripts/audit_huginn_ragged_calibration.py)核对。`--assets`、`--reference`、`--plan`、`--probe-source` 校验冻结请求、探针源码和内存几何。对照完成后，再传 `--report` 与 `--gpu-uuid`，核对原卡、packed/split 的完整配对，以及由原始耗时重算的两个草稿深度的成本和 EOQ 阈值比。审计检查探针是否报告了逐位相同的 attention 输出，不从耗时记录推断逐位等价；它不生成正式校准表或加速比。
+
 ### 深度 4：组批回归与容量预算
 
 [CPU 路由回归](../../../tests/test_recurrent_sglang_huginn.py)用四条异长请求运行真实的共享执行器调度，替换的仅是计算张量的 bridge。LoopSpec 双草稿在单个请求达到 54 条活跃分支，两个浅层均产生错误候选，回滚前后使用 `(4, 8, 32)` 三条 coda 时间线。四条输出均匹配独立的标量 AR，且结束后槽位全部归还。它不是 A800 算子或 checkpoint 的逐 token 校验。
