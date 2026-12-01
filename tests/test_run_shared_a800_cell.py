@@ -1,7 +1,10 @@
 from pathlib import Path
 from copy import deepcopy
+from contextlib import redirect_stdout
+from io import StringIO
 from itertools import product
 import json
+import shlex
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -112,6 +115,31 @@ class A800CellPipelineTests(TestCase):
                         dict(calibration_context_cap=8), dict(calibration_context_cap=1057)):
             with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "Calibration context cap"):
                 build_steps(SimpleNamespace(**(vars(args) | changes)), config)
+
+    def test_saved_width_defaults_to_a_frozen_context_cap_in_the_cli(self):
+        opts = ["driver", "--assets", str(ROOT), "--model", "ouro-2.6b", "--workload", "historical",
+                "--batch", "32", "--draft", "1", "--profile", "native-packloop", "--gpu", "5",
+                "--width-sweep", str(ROOT / "width.json"), "--directory", str(ROOT / "unused-run"), "--dry-run"]
+        prompts = {"short": ([0] * 32, None), "long": ([0] * 418, None)}
+        cfg = read_json(CONFIG)
+        for flags, expected in (([], ("8", "64", "256", "545")),
+                                (["--calibration-context-cap", "576"], ("8", "64", "256", "576"))):
+            output = StringIO()
+            with (self.subTest(flags=flags), patch.object(sys, "argv", opts + flags),
+                  patch.object(driver, "read_json", side_effect=[cfg, {"manifest_sha256": "checkpoint"}]),
+                  patch.object(driver, "historical_records", return_value=(prompts, (2048, 0))),
+                  patch.object(driver, "query_gpu", return_value=("GPU-test-card", 100, 99)),
+                  patch.object(driver, "verify_packloop_inputs") as verify,
+                  patch.object(driver, "lease_idle_gpu") as lease, redirect_stdout(output)):
+                self.assertEqual(driver.main(), 0)
+            verify.assert_called_once()
+            self.assertEqual(verify.call_args.args[-1], (32, 545))
+            lease.assert_not_called()
+            commands = [shlex.split(line) for line in output.getvalue().splitlines()]
+            calibration = next(row for row in commands if CALIBRATE in row)
+            self.assertEqual(tuple(calibration[calibration.index("--contexts") + 1:
+                                                calibration.index("--deterministic")]), expected)
+            self.assertTrue(all("--contexts" not in row for row in commands if row is not calibration))
 
     def test_independent_cap_checks_frozen_prompt_bounds_before_gpu_admission(self):
         options = ["driver", "--assets", str(ROOT), "--model", "huginn-3.5b", "--workload", "independent",
@@ -324,6 +352,8 @@ class A800CellPipelineTests(TestCase):
                    "--width-sweep", str(ROOT / "test-width.json"), "--directory", str(ROOT / "test-unused-run"),
                    "--dry-run"]
         with (patch.object(sys, "argv", options),
+              patch.object(driver, "read_json", side_effect=[read_json(CONFIG), {"manifest_sha256": "checkpoint"}]),
+              patch.object(driver, "historical_records", return_value=({"case": ([0] * 32, None)}, (2048, 0))),
               patch.object(driver, "query_gpu", return_value=("GPU-test-card", 100, 99)),
               patch.object(driver, "verify_packloop_inputs", side_effect=ValueError("invalid width")) as verify,
               patch.object(driver, "lease_directory") as directory,

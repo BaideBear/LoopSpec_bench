@@ -50,6 +50,18 @@ def verify_calibration_context_cap(cap, bounds):
         raise ValueError(f"Calibration context cap {cap} does not cover frozen positions {bounds[0]}..{bounds[1]}")
 
 
+def uses_frozen_calibration_bound(args):
+    return not args.preflight_only and args.calibration is None and args.width_sweep is not None
+
+
+def frozen_calibration_context_cap(bounds, requested):
+    cap = requested if requested is not None else min(
+        CALIBRATION_CONTEXTS[-1], max(CALIBRATION_CONTEXTS[0] + 1, bounds[1]),
+    )
+    verify_calibration_context_cap(cap, bounds)
+    return cap
+
+
 def calibration_grid(args, config):
     cap = getattr(args, "calibration_context_cap", None)
     last_batch = max(config["batch_sizes"]) if args.width_sweep is None else args.batch
@@ -469,7 +481,7 @@ def main():
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--width-sweep", type=Path)
     parser.add_argument("--calibration-context-cap", type=int,
-                        help="Bound the new calibration grid without changing timed inputs; needs a saved width sweep")
+                        help="Override the frozen context bound for new calibration with a saved width sweep")
     parser.add_argument("--execution-anchor", type=Path,
                         help="Require the same execution-source fingerprint as this completed A800 artifact")
     parser.add_argument("--ar-preflight-proof", type=Path,
@@ -491,7 +503,8 @@ def main():
     try:
         steps = build_steps(args, config)
         check_calibration = args.calibration is not None and not args.preflight_only
-        need_bounds = check_calibration or args.calibration_context_cap is not None
+        bound_generated = uses_frozen_calibration_bound(args)
+        need_bounds = check_calibration or bound_generated
         reference_inputs, bounds = {}, None
         if args.reference is not None:
             if need_bounds:
@@ -502,8 +515,9 @@ def main():
             manifest = read_json(args.assets / "models" / MODELS[args.model] / "benchmark_manifest.json")
             historical, _ = historical_records(config, args.assets, args.model, manifest["manifest_sha256"])
             bounds = context_bounds(historical, config["tokens"])
-        if args.calibration_context_cap is not None:
-            verify_calibration_context_cap(args.calibration_context_cap, bounds)
+        if bound_generated:
+            args.calibration_context_cap = frozen_calibration_context_cap(bounds, args.calibration_context_cap)
+            steps = build_steps(args, config)
         packloop_inputs = {}
         packloop_gpu = None
         if not args.preflight_only and (check_calibration or args.width_sweep is not None):
