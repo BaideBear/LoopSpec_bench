@@ -52,10 +52,12 @@ class A800MatrixAuditTests(TestCase):
         timing_path.write_text(json.dumps(timing))
         return proof_path, timing_path
 
-    def run_audit(self, *bundles, references=None, profile="native-packloop", checks=(), pipelines=(), strict_prefixes=()):
+    def run_audit(self, *bundles, references=None, profile="native-packloop", checks=(), pipelines=(),
+                  strict_prefixes=(), check_prefixes=()):
         with patch("scripts.audit_shared_a800.load_cell", return_value=(self.cases, self.records)) as load:
             report = audit(self.config, ROOT, bundles, references or {}, profile=profile,
-                           checks=checks, pipelines=pipelines, strict_prefixes=strict_prefixes)
+                           checks=checks, pipelines=pipelines, strict_prefixes=strict_prefixes,
+                           check_prefixes=check_prefixes)
         return report, load
 
     def pipeline(self, *, managed_calibration=True, managed_width=False):
@@ -407,6 +409,50 @@ class A800MatrixAuditTests(TestCase):
         row, = (c for c in report["cells"] if c["status"] == "ar_mismatch")
         self.assertEqual(row["passed_cases_by_arm"], {"ar": 2})
         self.assertEqual(row["hf_differing_requests_by_arm"], {"ar": 1})
+
+    def check_snapshot(self, path, proof, count):
+        snapshot = dict(proof, status="running", completed_cases=count, cases=proof["cases"][:count])
+        snapshot.pop("passed_cases_by_arm", None)
+        snapshot.pop("checkpoint_sha256", None)
+        snapshot["checkpoint_sha256"] = _payload_digest(snapshot)
+        path.write_text(json.dumps(snapshot))
+        return path
+
+    def test_reaudits_a_correctness_prefix_for_live_and_terminal_artifacts(self):
+        proof, timing = self.bundle("ready")
+        content = read_json(proof)
+        old = self.check_snapshot(self.root / "old.json", content, 1)
+        current = self.check_snapshot(self.root / "current.json", content, 2)
+        report, _ = self.run_audit(checks=(current,), check_prefixes={current: old})
+        cell, = (row for row in report["cells"] if row["status"] == "correctness_running")
+        self.assertEqual(cell["correctness_prefix"], dict(
+            path=str(old), sha256=sha256(old.read_bytes()).hexdigest(), previous_cases=1, appended_cases=1,
+        ))
+        report, _ = self.run_audit((proof, timing), check_prefixes={proof: current})
+        cell, = (row for row in report["cells"] if row["status"] == "ok")
+        self.assertEqual(cell["correctness_prefix"]["previous_cases"], 2)
+        self.assertEqual(cell["correctness_prefix"]["appended_cases"], len(content["cases"]) - 2)
+
+    def test_rejects_rewritten_resealed_or_unregistered_correctness_prefixes(self):
+        proof, timing = self.bundle("ready")
+        content = read_json(proof)
+        old = self.check_snapshot(self.root / "old.json", content, 1)
+        tampered = read_json(old)
+        tampered["cases"][0]["arms"]["ar"]["recurrent_forwards"] += 1
+        old.write_text(json.dumps(tampered))
+        with self.assertRaisesRegex(ValueError, "Corrupt correctness checkpoint"):
+            self.run_audit(checks=(proof,), check_prefixes={proof: old})
+        self.check_snapshot(old, tampered, 1)
+        with self.assertRaisesRegex(ValueError, "not a preserved sealed prefix"):
+            self.run_audit((proof, timing), check_prefixes={proof: old})
+        tampered["setup"]["gpu_uuid"] = "other-gpu"
+        self.check_snapshot(old, tampered, 1)
+        with self.assertRaisesRegex(ValueError, "different setup"):
+            self.run_audit(checks=(proof,), check_prefixes={proof: old})
+        with self.assertRaisesRegex(ValueError, "registered correctness file"):
+            self.run_audit(checks=(proof,), check_prefixes={timing: old})
+        with self.assertRaisesRegex(ValueError, "separate snapshot"):
+            self.run_audit(checks=(proof,), check_prefixes={proof: proof})
 
     def test_running_checkpoint_cannot_be_relabelled_into_terminal_evidence(self):
         path = self.preflight(running=True)

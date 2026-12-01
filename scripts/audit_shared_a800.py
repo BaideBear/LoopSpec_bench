@@ -279,6 +279,22 @@ def _verified_checks(report, setup, cases, records):
                 passed_cases_by_arm=passed, hf_differing_requests_by_arm=hf_differences)
 
 
+def _verify_check_prefix(path, proof, cases, records):
+    raw = path.read_bytes()
+    previous = json.loads(raw)
+    if (previous["kind"], previous["schema_version"], digest(previous["setup"])) != (
+        proof["kind"], proof["schema_version"], digest(proof["setup"])
+    ):
+        raise ValueError("Previous correctness checkpoint belongs to a different setup")
+    _verified_checks(previous, proof["setup"], cases, records)
+    old, new = previous["cases"], proof["cases"]
+    if (len(old) > len(new) or digest(old) != digest(new[:len(old)])
+            or (previous["status"] in ("ok", "mismatch") and proof["status"] != previous["status"])):
+        raise ValueError("Previous correctness checkpoint is not a preserved sealed prefix of this cell")
+    return dict(path=str(path), sha256=sha256(raw).hexdigest(),
+                previous_cases=len(old), appended_cases=len(new) - len(old))
+
+
 def _performance_rows(cell, summary, profile, source):
     setup = summary["setup"]
     strict = cell["status"] == "ok"
@@ -361,7 +377,7 @@ def _write_performance_csv(path, rows, fields):
 
 
 def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=(),
-          pipelines=(), drift_pipelines=(), strict_prefixes=(), include_performance=False):
+          pipelines=(), drift_pipelines=(), strict_prefixes=(), check_prefixes=(), include_performance=False):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
     model_sources = {}
@@ -396,6 +412,17 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
     prefixes = {timing.resolve(): previous for timing, previous in dict(strict_prefixes).items()}
     if prefixes.keys() - {timing.resolve() for _, timing, _ in strict_inputs}:
         raise ValueError("Each strict prefix must belong to a registered strict timing file")
+    proof_prefixes = {path.resolve(): previous for path, previous in dict(check_prefixes).items()}
+    if proof_prefixes.keys() - ({path.resolve() for path in checks}
+                                | {proof.resolve() for proof, _, _ in strict_inputs}):
+        raise ValueError("Each correctness prefix must belong to a registered correctness file")
+
+    def attach_check_prefix(path, proof, cases, records, cell):
+        if previous := proof_prefixes.get(path.resolve()):
+            if previous.resolve() == path.resolve():
+                raise ValueError("Previous correctness evidence must be a separate snapshot")
+            cell["correctness_prefix"] = _verify_check_prefix(previous, proof, cases, records)
+
     for proof_path, timing_path, seal in strict_inputs:
         timing, proof, proof_sha, timing_sha = _load_artifacts(proof_path, timing_path)
         setup = require_formal_timing(timing, proof_sha)
@@ -411,6 +438,7 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
             correctness=dict(path=str(proof_path), sha256=proof_sha),
             timing=dict(path=str(timing_path), sha256=timing_sha),
         )
+        attach_check_prefix(proof_path, proof, cases, records, planned[key])
         if seal is not None:
             planned[key]["pipeline"] = _verify_pipeline_summary(seal, setup, summary, proof_sha, timing_sha)
         if previous := prefixes.get(timing_path.resolve()):
@@ -480,6 +508,7 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
         planned[key].update(status=status, gpu_uuid=setup["gpu_uuid"], commit=setup["git_commit"], kv_regime=kv_regime,
                             evidence=dict(kind=proof["kind"], path=str(path), sha256=sha256(payload).hexdigest()),
                             **coverage)
+        attach_check_prefix(path, proof, cases, records, planned[key])
     counts = Counter(cell["status"] for cell in planned.values())
     accepted = counts["ok"] + counts["kernel_attributed"]
     report = dict(schema_version=3, kind="shared_a800_matrix_coverage", matrix_sha256=sha256_file(CONFIG),
@@ -503,6 +532,9 @@ def main():
                         help="Reaudit a prior strict seal and require the registered timing file to preserve it")
     parser.add_argument("--check", action="append", type=Path, default=[],
                         help="AR preflight or correctness artifact for a cell without a timing bundle")
+    parser.add_argument("--check-prefix", action="append", type=Path, nargs=2, default=[],
+                        metavar=("CORRECTNESS", "PREVIOUS_CORRECTNESS"),
+                        help="Reaudit and require preservation of a prior checkpoint of a registered correctness file")
     parser.add_argument("--drift-cell", action="append", type=Path, default=[], metavar="TIMING",
                         help="Raw drift timing; unproven or incomplete cells are not accepted")
     parser.add_argument("--drift-pipeline", action="append", type=Path, default=[], metavar="DIRECTORY",
@@ -528,6 +560,9 @@ def main():
     strict_prefixes = {timing.resolve(): previous.resolve() for timing, previous in args.strict_prefix}
     if len(strict_prefixes) != len(args.strict_prefix):
         parser.error("Specify at most one earlier seal for each strict timing file")
+    check_prefixes = {path.resolve(): previous.resolve() for path, previous in args.check_prefix}
+    if len(check_prefixes) != len(args.check_prefix):
+        parser.error("Specify at most one earlier checkpoint for each correctness file")
     drift_paths = [path.resolve() for path in args.drift_cell]
     drift_dirs = [(path.resolve(), (path / "drift-timing.json.gz").resolve()) for path in args.drift_pipeline]
     all_drift_paths = set(drift_paths) | {path for _, path in drift_dirs}
@@ -545,7 +580,7 @@ def main():
                        drift_cells=[(path, replay_inputs[path]) for path in drift_paths],
                        pipelines=[path.resolve() for path in args.pipeline],
                        drift_pipelines=[(directory, replay_inputs[path]) for directory, path in drift_dirs],
-                       strict_prefixes=strict_prefixes,
+                       strict_prefixes=strict_prefixes, check_prefixes=check_prefixes,
                        include_performance=args.performance_csv is not None or args.overall_csv is not None)
         rows = report.pop("performance_rows", None)
         pooled = list(_overall_rows(rows, config["datasets"])) if args.overall_csv is not None else None
