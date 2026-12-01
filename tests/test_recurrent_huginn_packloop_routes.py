@@ -15,6 +15,7 @@ from bench.recurrent.matrix import (
     CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, historical_records, independent_batches, load_reference,
     sha256_file, verify_expanded_inputs, verify_reference_job,
 )
+from bench.recurrent.packloop import PackLoopEOQ
 from bench.recurrent.runtime import Request, Runtime
 import test_recurrent_sglang_huginn as huginn
 
@@ -136,16 +137,29 @@ class FixedRouteOracle(huginn._RecordingBridge):
 
 @skipIf(torch is None, "Requires torch CPU")
 class PackedHuginnRoutes(TestCase):
-    def compare(self, rows, outputs, max_rows, capacity, coda_depths):
+    def compare(self, rows, outputs, max_rows, capacity, coda_depths, *, draft=8, gate=None):
         requests = {r.request_id: r for r in rows}
         traces = {}
         for packed in (True, False):
             oracle = FixedRouteOracle(self, requests, outputs, max_rows, capacity, packed)
             executor = huginn.HuginnTimelineTests.executor(HUGINN_DEPTH, capacity, coda_depths, oracle)
             free = set(executor.free)
+            shapes, admissions = [], []
+
+            def cost(contexts, width):
+                shapes.append((len(contexts), min(contexts), max(contexts), sum(contexts), width))
+                # Keep ready lanes below the EOQ threshold for the high-cost control.
+                return gate, 32.0
+
             with patch.object(executor, "retain", wraps=executor.retain) as retention:
-                arm = "packloop_fixed_packed" if packed else "packloop_fixed_split"
-                result, _ = run_arm(Runtime(executor, len(rows), max_rows), rows, arm, 8, target_depth=HUGINN_DEPTH)
+                runtime = Runtime(executor, len(rows), max_rows)
+                if gate is None:
+                    arm = "packloop_fixed_packed" if packed else "packloop_fixed_split"
+                    result, _ = run_arm(runtime, rows, arm, draft, target_depth=HUGINN_DEPTH)
+                else:
+                    eoq = PackLoopEOQ(HUGINN_DEPTH, draft, cost, narrow_at=len(rows), packed=packed, screen_all=False,
+                                     device_pass_times=lambda: (1.0,), on_admission=admissions.append)
+                    result = runtime.run(rows, eoq.make_policy, batch_policy=eoq)
             self.assertEqual({rid: out.tokens for rid, out in result.requests.items()}, outputs)
             self.assertEqual(result.max_forward_requests, len(rows))
             self.assertGreater(oracle.counters["draft_misses"], 0)
@@ -157,6 +171,27 @@ class PackedHuginnRoutes(TestCase):
             traces[packed] = dict(paths_sha256=oracle.trace.hexdigest(),
                                   retention_sha256=digest([(e.verified, sorted(e.discarded)) for e in events]),
                                   discarded=cancelled, **oracle.counters)
+            if gate is not None:
+                self.assertEqual(len(shapes), len(admissions))
+                for (active, low, high, total, width), admission in zip(shapes, admissions, strict=True):
+                    self.assertEqual((active, width), (admission.active_requests, admission.width))
+                    self.assertLessEqual(low * active, total)
+                    self.assertLessEqual(total, high * active)
+                if gate < 0.4:
+                    self.assertTrue(all(a.pipeline for a in admissions))
+                else:
+                    self.assertTrue(any(not a.pipeline for a in admissions))
+                    self.assertTrue(any(a.release == "hold" for a in admissions))
+                traces[packed].update(
+                    admission_shapes_sha256=digest(shapes),
+                    release_counts=dict(Counter(a.release for a in admissions)),
+                    active_shape_counts=[
+                        dict(active=active, width=width, passes=passes)
+                        for (active, width), passes in sorted(Counter((s[0], s[-1]) for s in shapes).items())
+                    ],
+                    context_min=min(s[1] for s in shapes), context_max=max(s[2] for s in shapes),
+                    context_total_max=max(s[3] for s in shapes),
+                )
         multicell_packs = traces[True].pop("multicell_packs")
         self.assertGreater(multicell_packs, 0)
         self.assertEqual(traces[True], traces[False])
@@ -167,6 +202,22 @@ class PackedHuginnRoutes(TestCase):
         rows = [Request(f"r{i}", p, 13) for i, p in enumerate(prompts)]
         outputs = {r.request_id: tuple(1 + (r.prompt[-1] + i) % 3 for i in range(13)) for r in rows}
         self.compare(rows, outputs, 128, 120, (8, 32))
+
+    def test_adaptive_huginn_ragged_routes_under_pipeline_and_eoq(self):
+        rows = [Request(f"r{i}", (1, 2) * (i + 1), 20 + i) for i in range(4)]
+        outputs = {r.request_id: tuple(1 + i % 3 for i in range(r.max_new_tokens)) for r in rows}
+        for draft in (4, 8):
+            with self.subTest(draft=draft):
+                results = [
+                    self.compare(rows, outputs, 512, 256, (draft, 32), draft=draft, gate=gate)
+                    for gate in (0.05, 0.5)
+                ]
+                self.assertNotEqual(results[0]["paths_sha256"], results[1]["paths_sha256"])
+                for result in results:
+                    self.assertTrue(any(p["active"] == len(rows) and p["width"] == 3
+                                        for p in result["active_shape_counts"]))
+                    self.assertTrue(any(p["active"] < len(rows) and p["width"] == 8
+                                        for p in result["active_shape_counts"]))
 
     def test_fixed_route_oracle_detects_corrupted_staged_positions(self):
         from bench.recurrent.sglang_compat import SGLangRecurrentDecode
@@ -211,3 +262,12 @@ class PackedHuginnRoutes(TestCase):
         print(json.dumps(dict(kind="huginn_b64_packloop_fixed_logit_routes", diagnostic_only=True,
                               archive_sha256=sha256_file(archive), reference_sha256=sha256_file(reference),
                               batch=len(rows), budget=budget, archived_mismatches=mismatches, **traces), sort_keys=True))
+
+        for draft in (4, 8):
+            for gate in (0.05, 0.5):
+                adaptive = self.compare(rows, outputs, report["max_rows"], report["logical_slots"],
+                                        (draft, HUGINN_DEPTH), draft=draft, gate=gate)
+                print(json.dumps(dict(kind="huginn_b64_packloop_adaptive_fixed_logit_routes", diagnostic_only=True,
+                                      archive_sha256=sha256_file(archive), reference_sha256=sha256_file(reference),
+                                      batch=len(rows), budget=budget, draft=draft, simulated_fn_seconds=gate,
+                                      **adaptive), sort_keys=True))
