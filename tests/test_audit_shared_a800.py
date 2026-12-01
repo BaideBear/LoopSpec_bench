@@ -52,10 +52,10 @@ class A800MatrixAuditTests(TestCase):
         timing_path.write_text(json.dumps(timing))
         return proof_path, timing_path
 
-    def run_audit(self, *bundles, references=None, profile="native-packloop", checks=(), pipelines=()):
+    def run_audit(self, *bundles, references=None, profile="native-packloop", checks=(), pipelines=(), strict_prefixes=()):
         with patch("scripts.audit_shared_a800.load_cell", return_value=(self.cases, self.records)) as load:
             report = audit(self.config, ROOT, bundles, references or {}, profile=profile,
-                           checks=checks, pipelines=pipelines)
+                           checks=checks, pipelines=pipelines, strict_prefixes=strict_prefixes)
         return report, load
 
     def pipeline(self, *, managed_calibration=True, managed_width=False):
@@ -330,6 +330,37 @@ class A800MatrixAuditTests(TestCase):
             self.assertEqual(packed_cell.pop("timing"), dict(path=str(compressed), sha256=sha256(wire).hexdigest()))
             raw_cell.pop("timing")
             self.assertEqual(packed_cell, raw_cell)
+
+    def test_strict_prefix_checks_the_predecessor_and_preserves_pair_times(self):
+        proof, timing = self.bundle("terminal")
+        _, previous = self.bundle("previous", complete=False)
+        prefixes = {timing: previous}
+        report, _ = self.run_audit((proof, timing), strict_prefixes=prefixes)
+        cell = next(row for row in report["cells"] if row["status"] == "ok")
+        self.assertEqual(cell["sealed_prefix"], dict(
+            path=str(previous), sha256=sha256(previous.read_bytes()).hexdigest(), previous_pairs=3,
+            appended_pairs=cell["observed_pairs"] - 3, appended_strict_pairs=cell["strict_pairs"] - 3,
+        ))
+        old = read_json(previous)
+        old["pairs"][0]["arms"]["ar"]["batch_seconds"] += .01
+        previous.write_text(json.dumps(old))
+        with self.assertRaisesRegex(ValueError, "Corrupt timing checkpoint"):
+            self.run_audit((proof, timing), strict_prefixes=prefixes)
+        del old["checkpoint_sha256"]
+        old["checkpoint_sha256"] = _payload_digest(old)
+        previous.write_text(json.dumps(old))
+        with self.assertRaisesRegex(ValueError, "not a preserved sealed prefix"):
+            self.run_audit((proof, timing), strict_prefixes=prefixes)
+
+    def test_strict_prefix_requires_a_registered_timing_and_distinct_snapshot(self):
+        proof, timing = self.bundle("terminal")
+        _, wrong = self.bundle("other", draft=2)
+        with self.assertRaisesRegex(ValueError, "registered strict timing"):
+            self.run_audit((proof, timing), strict_prefixes={wrong: timing})
+        with self.assertRaisesRegex(ValueError, "separate snapshot"):
+            self.run_audit((proof, timing), strict_prefixes={timing: timing})
+        with self.assertRaisesRegex(ValueError, "exact correctness artifact"):
+            self.run_audit((proof, timing), strict_prefixes={timing: wrong})
 
     def test_execution_fingerprint_ignores_only_the_summary_source(self):
         full = self.bundle("full")

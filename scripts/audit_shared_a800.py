@@ -83,6 +83,21 @@ def _load_artifacts(proof_path, timing_path):
     return timing, proof, proof_sha, timing_sha
 
 
+def _verify_strict_prefix(path, timing, summary, proof, proof_sha, cases, records, methods, datasets):
+    raw = path.read_bytes()
+    previous = decode_json_bytes(path, raw)
+    earlier = summarize_cell(previous, proof, proof_sha, cases, records, methods, datasets)
+    old, new = previous["pairs"], timing["pairs"]
+    if (digest(previous["setup"]) != digest(timing["setup"])
+            or len(old) > len(new) or digest(old) != digest(new[:len(old)])
+            or (previous["status"] != "running"
+                and (timing["status"] != previous["status"] or len(old) != len(new)))):
+        raise ValueError("Previous strict timing is not a preserved sealed prefix of this cell")
+    return dict(path=str(path), sha256=sha256(raw).hexdigest(), previous_pairs=earlier["observed_pairs"],
+                appended_pairs=summary["observed_pairs"] - earlier["observed_pairs"],
+                appended_strict_pairs=summary["strict_pairs"] - earlier["strict_pairs"])
+
+
 def _pipeline_seal(directory):
     """Read a terminal strict pipeline without trusting its reported speedups."""
     raw = (directory / "pipeline.json").read_bytes()
@@ -338,7 +353,7 @@ def _write_performance_csv(path, rows, fields):
 
 
 def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=(),
-          pipelines=(), drift_pipelines=(), include_performance=False):
+          pipelines=(), drift_pipelines=(), strict_prefixes=(), include_performance=False):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
     model_sources = {}
@@ -373,6 +388,9 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
     for directory in pipelines:
         seal = _pipeline_seal(directory)
         strict_inputs.append((seal["paths"]["correctness"], seal["paths"]["timing"], seal))
+    prefixes = {timing.resolve(): previous for timing, previous in dict(strict_prefixes).items()}
+    if prefixes.keys() - {timing.resolve() for _, timing, _ in strict_inputs}:
+        raise ValueError("Each strict prefix must belong to a registered strict timing file")
     for proof_path, timing_path, seal in strict_inputs:
         timing, proof, proof_sha, timing_sha = _load_artifacts(proof_path, timing_path)
         setup = require_formal_timing(timing, proof_sha)
@@ -390,6 +408,13 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
         )
         if seal is not None:
             planned[key]["pipeline"] = _verify_pipeline_summary(seal, setup, summary, proof_sha, timing_sha)
+        if previous := prefixes.get(timing_path.resolve()):
+            if previous.resolve() == timing_path.resolve():
+                raise ValueError("Previous strict timing must be a separate snapshot")
+            planned[key]["sealed_prefix"] = _verify_strict_prefix(
+                previous, timing, summary, proof, proof_sha, cases, records,
+                config["speculative_methods"], config["datasets"],
+            )
         if include_performance and summary["status"] == "ok":
             performance_rows[key] = list(_performance_rows(planned[key], summary, profile, model_sources[key[1]]))
     drift_inputs = [(path, sources, None) for path, sources in drift_cells]
@@ -468,6 +493,9 @@ def main():
     parser.add_argument("--cell", action="append", nargs=2, metavar=("CORRECTNESS", "TIMING"), default=[])
     parser.add_argument("--pipeline", action="append", type=Path, default=[], metavar="DIRECTORY",
                         help="Completed strict runner directory; verifies stage hashes and recomputes summary")
+    parser.add_argument("--strict-prefix", action="append", type=Path, nargs=2, default=[],
+                        metavar=("TIMING", "PREVIOUS_TIMING"),
+                        help="Reaudit a prior strict seal and require the registered timing file to preserve it")
     parser.add_argument("--check", action="append", type=Path, default=[],
                         help="AR preflight or correctness artifact for a cell without a timing bundle")
     parser.add_argument("--drift-cell", action="append", type=Path, default=[], metavar="TIMING",
@@ -492,6 +520,9 @@ def main():
     if len(reference_paths) != len(args.reference) or set(reference_paths) - config["models"].keys():
         parser.error("Use at most one independent reference per configured model")
     bundles = [(Path(proof).resolve(), Path(timing).resolve()) for proof, timing in args.cell]
+    strict_prefixes = {timing.resolve(): previous.resolve() for timing, previous in args.strict_prefix}
+    if len(strict_prefixes) != len(args.strict_prefix):
+        parser.error("Specify at most one earlier seal for each strict timing file")
     drift_paths = [path.resolve() for path in args.drift_cell]
     drift_dirs = [(path.resolve(), (path / "drift-timing.json.gz").resolve()) for path in args.drift_pipeline]
     all_drift_paths = set(drift_paths) | {path for _, path in drift_dirs}
@@ -509,6 +540,7 @@ def main():
                        drift_cells=[(path, replay_inputs[path]) for path in drift_paths],
                        pipelines=[path.resolve() for path in args.pipeline],
                        drift_pipelines=[(directory, replay_inputs[path]) for directory, path in drift_dirs],
+                       strict_prefixes=strict_prefixes,
                        include_performance=args.performance_csv is not None or args.overall_csv is not None)
         rows = report.pop("performance_rows", None)
         pooled = list(_overall_rows(rows, config["datasets"])) if args.overall_csv is not None else None
