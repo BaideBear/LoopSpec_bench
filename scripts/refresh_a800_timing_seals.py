@@ -47,7 +47,7 @@ def verify_preflight_promotion(preflight, correctness):
 
 
 def refresh(config, assets, previous, timings, output_dir, references, *,
-            new_strict=(), new_drift=(), new_evidence=(), promote_ar_passed=(), finalize_strict=()):
+            new_strict=(), new_drift=(), new_evidence=(), new_ar_passed=(), promote_ar_passed=(), finalize_strict=()):
     profile = previous["attention_profile"]
     cells = {cell_key(row): row for row in previous["cells"]}
     if ((previous["kind"], previous["schema_version"], previous["matrix_sha256"]) !=
@@ -64,6 +64,21 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
         target = output_dir / f"{key[1]}-{key[0]}-d{key[2]}-b{key[3]}.{field}.json.gz"
         target.write_bytes(raw)
         return target
+
+    preflights = {}
+    for source in new_ar_passed:
+        if source.suffix != ".json":
+            raise ValueError("AR preflight evidence must use .json")
+        raw = source.read_bytes()
+        proof = decode_json_bytes(source, raw)
+        key = cell_key(proof["setup"])
+        if (key in seen or key not in cells or cells[key]["status"] != "missing"
+                or proof["kind"] != PREFLIGHT or proof["status"] != "ok"):
+            raise ValueError(f"New AR pass requires a completed preflight for an unregistered frozen cell: {key}")
+        seen.add(key)
+        target = output_dir / f"{key[1]}-{key[0]}-d{key[2]}-b{key[3]}.preflight.json"
+        target.write_bytes(raw)
+        preflights[key] = target
 
     for source in timings:
         raw = source.read_bytes()
@@ -149,6 +164,9 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
     strict, checks, drift, strict_pipes, drift_pipes = [], [], [], [], []
     guards, drift_guards, check_guards = {}, {}, {}
     for key, old in cells.items():
+        if key in preflights:
+            checks.append(preflights[key])
+            continue
         if key in admissions:
             proof, source = admissions[key]
             if proof is None:
@@ -213,6 +231,9 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
                     or cell["pipeline"]["summary_sha256"] != summary_sha
                     or cell["sealed_prefix"]["sha256"] != old["timing"]["sha256"]):
                 raise ValueError(f"Strict pipeline changed during finalization or failed acceptance: {key}")
+        elif key in preflights:
+            if cell["status"] != "ar_passed":
+                raise ValueError(f"Audit did not verify the new AR preflight: {key}")
         elif key in admissions:
             if cell["status"] == "missing":
                 raise ValueError(f"Audit did not register the new timing: {key}")
@@ -233,7 +254,7 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
             for name in ("verified_witnesses", "pipeline"):
                 if cell.get(name) != old.get(name):
                     raise ValueError(f"Refresh changed previous {name}: {key}")
-        if (key not in replacements and key not in admissions and key not in additions and key not in finalized
+        if (not any(key in changes for changes in (replacements, admissions, additions, finalized, preflights))
                 and cell["status"] != old["status"]):
             raise ValueError(f"Refresh changed an unselected cell: {key}")
         if "ar_preflight" in old:
@@ -257,6 +278,8 @@ def main():
                      metavar=("CORRECTNESS", "TIMING"), help="Seal a first strict timing and its correctness proof")
     cli.add_argument("--new-drift", type=Path, action="append", default=[], metavar="TIMING",
                      help="Seal a first drift-collection timing without granting acceptance")
+    cli.add_argument("--new-ar-passed", type=Path, action="append", default=[], metavar="PREFLIGHT",
+                     help="Seal a completed AR preflight for a new cell without granting acceptance")
     cli.add_argument("--promote-ar-passed", type=Path, nargs=2, action="append", default=[],
                      metavar=("CORRECTNESS", "TIMING"), help="Seal strict timing following a verified AR preflight")
     cli.add_argument("--new-drift-evidence", type=Path, nargs=2, action="append", default=[],
@@ -264,9 +287,9 @@ def main():
     cli.add_argument("--reference", nargs=2, action="append", default=[], metavar=("MODEL", "HF_JSONL"))
     cli.add_argument("--output-dir", type=project_path, required=True)
     args = cli.parse_args()
-    if not (args.timing or args.new_strict or args.new_drift or args.new_drift_evidence
+    if not (args.timing or args.new_strict or args.new_drift or args.new_ar_passed or args.new_drift_evidence
             or args.promote_ar_passed or args.finalize_strict_pipeline):
-        cli.error("Provide a timing to refresh or register, a terminal pipeline, or a new drift replay")
+        cli.error("Provide a timing, terminal pipeline, AR preflight, or new drift replay")
     try:
         config = read_json(CONFIG)
         previous = args.previous.read_bytes()
@@ -278,6 +301,7 @@ def main():
         report = refresh(config, args.assets, decode_json_bytes(args.previous, previous),
                          args.timing, args.output_dir, references, new_strict=args.new_strict,
                          new_drift=args.new_drift, new_evidence=args.new_drift_evidence,
+                         new_ar_passed=args.new_ar_passed,
                          promote_ar_passed=args.promote_ar_passed, finalize_strict=args.finalize_strict_pipeline)
     except (KeyError, OSError, TypeError, ValueError) as error:
         cli.exit(2, f"A800 seal refresh rejected an artifact: {error}\n")

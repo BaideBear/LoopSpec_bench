@@ -204,8 +204,28 @@ class RefreshA800TimingSealsTests(TestCase):
                 case["arms"].pop("wavefront")
             preflight_path = root / "preflight.json"
             write_json(preflight_path, preflight)
-            previous, _ = fixture.run_audit(checks=(preflight_path,))
+            empty, _ = fixture.run_audit()
+            with self.assertRaisesRegex(ValueError, "unregistered frozen cell"):
+                refresh(config, root, empty, [], root / "duplicate-preflight", {},
+                        new_ar_passed=[preflight_path, preflight_path])
+            with self.assertRaisesRegex(ValueError, "completed preflight"):
+                refresh(config, root, empty, [], root / "wrong-kind", {}, new_ar_passed=[proof])
+            failed = root / "failed-preflight.json"
+            write_json(failed, dict(preflight, status="mismatch"))
+            with self.assertRaisesRegex(ValueError, "completed preflight"):
+                refresh(config, root, empty, [], root / "not-passed", {}, new_ar_passed=[failed])
+            write_json(failed, dict(preflight, cases=preflight["cases"][:-1]))
+            with self.assertRaises(ValueError):
+                refresh(config, root, empty, [], root / "incomplete-pass", {}, new_ar_passed=[failed])
+            self.assertFalse((root / "incomplete-pass" / "coverage.json").exists())
+            previous = refresh(config, root, empty, [], root / "registered-preflight", {},
+                               new_ar_passed=[preflight_path])
             old, = [c for c in previous["cells"] if c["status"] == "ar_passed"]
+            sealed = Path(old["evidence"]["path"])
+            self.assertNotEqual(sealed, preflight_path)
+            self.assertEqual(sealed.read_bytes(), preflight_path.read_bytes())
+            self.assertEqual((previous["accepted_cells"], previous["overall_export"]["rows"]), (0, 0))
+            write_json(preflight_path, dict(preflight, modified=True))
             timing = read_json(timing_path)
             live = root / "timing.json.gz"
             partial = dict(timing, status="running", completed_cases=1, pairs=timing["pairs"][:3])
@@ -234,6 +254,6 @@ class RefreshA800TimingSealsTests(TestCase):
                     changed = deepcopy(preflight)
                     mutate(changed)
                     verify_preflight_promotion(changed, proof_contents)
-            write_json(preflight_path, dict(preflight, modified=True))
+            write_json(sealed, dict(preflight, modified=True))
             with self.assertRaisesRegex(ValueError, "Previous artifact digest differs"):
                 refresh(config, root, report, [live], root / "modified-preflight", {})
