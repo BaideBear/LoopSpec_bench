@@ -5,12 +5,12 @@ from unittest.mock import patch
 from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling
-from scripts.audit_specbench_drift import audit, audit_pair, classify_differences
+from scripts.audit_specbench_drift import audit, audit_first_ar, audit_pair, classify_differences
 from scripts.freeze_specbench_inputs import SpecBenchTurns, freeze
 from scripts.replay_specbench_hf_sampling import replay_cases
 from scripts.replay_specbench_shared_sampling import select_examples, select_method_witnesses
 from scripts.run_specbench_hf import PAPER_THROUGHPUT, collect_conversation
-from scripts.run_specbench_shared import DRIFT_KIND, compare_hf, measure_arm, run_pair
+from scripts.run_specbench_shared import DRIFT_KIND, compare_hf, measure_arm, run_pair, run_repeats
 from test_run_specbench_shared import ChunkOracle, Turns
 
 
@@ -53,6 +53,32 @@ class SpecBenchDriftAuditTests(TestCase):
         return dict(kind=DRIFT_KIND, schema_version=1, diagnostic_only=True, independent_reference_verified=False,
                     independent_reference_sha256="reference", status=status,
                     setup=dict(self.setup, batch=2, repeats=1, history="online"), pairs=[pair])
+
+    def test_unpaired_ar_audit_rebuilds_the_same_witnesses_as_a_completed_pair(self):
+        runtime = Runtime(ReplayOracle(0), 2, 8)
+        report = dict(self.report(None, status="running"), pairs=[])
+        saved = []
+        with patch("scripts.run_specbench_shared.FULL_COUNTS", (2, 3)), \
+                patch("scripts.audit_specbench_drift.FULL_COUNTS", (2, 3)):
+            run_repeats(report, runtime, self.turns, self.requests, self.hf, paper_full=True,
+                        save=lambda _: None, save_first_ar=saved.append, **self.common)
+            [transcript] = saved
+            result = audit_first_ar(transcript, self.setup, self.turns, self.requests, self.hf, "reference")
+            self.assertEqual((result["status"], result["compared_repeats"]), ("unpaired", 0))
+            self.assertTrue(result["full_concurrency_observed"])
+            paired = audit(report, self.setup, self.turns, self.requests, self.hf, "reference")["pairs"][0]
+            self.assertEqual(result["witnesses"], [w for w in paired["witnesses"] if w["comparison"] == "shared_ar_vs_hf"])
+            self.assertEqual(len(result["witnesses"]), 2)
+            self.assertEqual(len(result["changed_inputs"]), 1)
+            damaged = deepcopy(transcript)
+            original = damaged["output_token_ids"]["specbench:1/0"]
+            damaged["output_token_ids"]["specbench:1/0"] = (original[0] + 1, *original[1:])
+            with self.assertRaisesRegex(ValueError, "Archived inputs"):
+                audit_first_ar(damaged, self.setup, self.turns, self.requests, self.hf, "reference")
+            damaged = deepcopy(transcript)
+            damaged["turns"]["specbench:1/0"]["seconds"] = 1.0
+            with self.assertRaisesRegex(ValueError, "Malformed"):
+                audit_first_ar(damaged, self.setup, self.turns, self.requests, self.hf, "reference")
 
     def test_detects_global_and_method_drift_without_counting_followup_as_same_prefix(self):
         pair = self.capture(spec_bias=1)

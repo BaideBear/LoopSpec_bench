@@ -9,7 +9,8 @@ from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
 from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_conversation, resolve_input_profile, sample_one, verify_reference
 from scripts.run_specbench_shared import (
-    DRIFT_KIND, FirstSampleAudit, finalize, measure_arm, run_ar_preflight, run_pair, run_repeats,
+    DRIFT_KIND, FIRST_AR_KIND, TRANSCRIPT_FIELDS, FirstSampleAudit, finalize, measure_arm,
+    run_ar_preflight, run_pair, run_repeats,
 )
 from test_recurrent_runtime import OracleExecutor
 
@@ -36,6 +37,43 @@ class Turns:
 
 
 class SpecBenchPairTests(TestCase):
+    def test_preserves_untimed_ar_transcript_if_first_loopfill_arm_fails(self):
+        runtime = Runtime(ChunkOracle(), 2, 8)
+        turns = Turns()
+        requests = [Request("specbench:1/0", (2, 3), 5), Request("specbench:2/0", (20, 11), 8)]
+        common = dict(depth=4, loopfill=dict(nodes=3, indexed=True), history_mode="online",
+                      synchronize=lambda: None)
+        packet, tokens = measure_arm(runtime, turns, requests, "ar", **common)
+        hf = {rid: dict(row, token_ids=tokens[rid]) for rid, row in packet["turns"].items()}
+        report = dict(kind=DRIFT_KIND, status="running", pairs=[], diagnostic_only=True,
+                      independent_reference_sha256="ref", setup=dict(profile=PAPER_THROUGHPUT, repeats=1, batch=2))
+        paired, unpaired = [], []
+
+        def fail_on_loopfill(*args, **kwargs):
+            if args[-1] == "ar":
+                self.assertFalse(unpaired)
+                return packet, tokens
+            self.assertEqual(len(unpaired), 1)
+            raise RuntimeError("LoopFill interrupted")
+
+        with patch("scripts.run_specbench_shared.FULL_COUNTS", (2, 3)), \
+                patch("scripts.run_specbench_shared.measure_arm", side_effect=fail_on_loopfill):
+            with self.assertRaisesRegex(RuntimeError, "LoopFill interrupted"):
+                run_repeats(report, runtime, turns, requests, hf, paper_full=True, save=paired.append,
+                            save_first_ar=lambda row: unpaired.append(deepcopy(row)), **common)
+            with self.assertRaisesRegex(ValueError, "only"):
+                run_repeats(dict(report, kind="specbench_shared_continuous_pair"), runtime, turns, requests, hf,
+                            paper_full=True, save=paired.append, save_first_ar=unpaired.append, **common)
+        self.assertEqual((report["status"], report["pairs"], paired), ("running", [], []))
+        [receipt] = unpaired
+        self.assertEqual((receipt["kind"], receipt["status"], receipt["independent_reference_sha256"]),
+                         (FIRST_AR_KIND, "unpaired", "ref"))
+        self.assertEqual(receipt["output_token_ids"], tokens)
+        self.assertTrue(all(set(row) == set(TRANSCRIPT_FIELDS) for row in receipt["turns"].values()))
+        self.assertNotIn("seconds", receipt["layout"])
+        with self.assertRaisesRegex(ValueError, "cannot publish"):
+            finalize(receipt)
+
     def test_full_paper_replay_qualifies_first_ar_and_never_publishes_a_subset(self):
         runtime = Runtime(ChunkOracle(), 2, 8)
         turns = Turns()

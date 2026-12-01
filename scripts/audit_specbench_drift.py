@@ -1,4 +1,4 @@
-"""Rebuild the causal inputs of every archived SpecBench diagnostic pair."""
+"""Rebuild the causal inputs of archived SpecBench diagnostic transcripts."""
 import argparse
 from math import isfinite
 from pathlib import Path
@@ -13,7 +13,8 @@ from scripts.run_specbench_hf import (
     FULL_COUNTS, PAPER_THROUGHPUT, add_input_arguments, load_inputs, resolve_input_profile, stop_reason,
 )
 from scripts.run_specbench_shared import (
-    CONCURRENCY, DRIFT_KIND, compare_hf, compare_shared, load_verified_reference, meets_batch_requirement,
+    AR_LAYOUT_FIELDS, CONCURRENCY, DRIFT_KIND, FIRST_AR_KIND, TRANSCRIPT_FIELDS, compare_hf, compare_shared,
+    load_verified_reference, meets_batch_requirement,
 )
 
 
@@ -77,6 +78,34 @@ def classify_differences(comparison, differences, repeat, actual, expected, actu
             witness["sample_draw"] = dict(temperature=draw.temperature, uniform=draw.uniform)
         witnesses.append(witness)
     return witnesses, changed_inputs, termination
+
+
+def audit_first_ar(report, setup, turns, requests, hf, hf_sha):
+    if (report.keys() != {"kind", "schema_version", "diagnostic_only", "status", "independent_reference_sha256",
+                          "setup", "layout", "turns", "output_token_ids"}
+            or (report["kind"], report["schema_version"], report["diagnostic_only"], report["status"],
+                report["independent_reference_sha256"]) != (FIRST_AR_KIND, 1, True, "unpaired", hf_sha)
+            or any(report["setup"].get(key) != value for key, value in setup.items())
+            or setup["profile"] != PAPER_THROUGHPUT or len(requests) != FULL_COUNTS[0] or len(hf) != FULL_COUNTS[1]):
+        raise ValueError("Expected a standalone SpecBench AR transcript with the pinned HF reference")
+    layout, rows, tokens = report["layout"], report["turns"], report["output_token_ids"]
+    batch = report["setup"]["batch"]
+    if (type(batch) is not int or batch not in CONCURRENCY
+            or layout.keys() != set(AR_LAYOUT_FIELDS)
+            or any(type(value) is not int or value < 0 for value in layout.values())
+            or len(tokens) != FULL_COUNTS[1] or any(row.keys() != set(TRANSCRIPT_FIELDS) for row in rows.values())):
+        raise ValueError("Malformed standalone AR transcript")
+    actual = rebuilt_requests(turns, requests, tokens, rows)
+    hf_tokens = {rid: row["token_ids"] for rid, row in hf.items()}
+    expected = rebuilt_requests(turns, requests, hf_tokens, hf, measured=False)
+    differences = compare_hf("ar", {"turns": rows}, tokens, hf)
+    witnesses, changed_inputs, termination = classify_differences(
+        "shared_ar_vs_hf", differences, 0, actual, expected, tokens, hf_tokens,
+    )
+    return dict(schema_version=1, kind="specbench_unpaired_ar_audit", diagnostic_only=True,
+                status="unpaired", batch=batch, full_concurrency_observed=meets_batch_requirement(layout, batch),
+                compared_repeats=0, turn_count=len(tokens), hf_turn_differences=len(differences),
+                witnesses=witnesses, changed_inputs=changed_inputs, termination_differences=termination)
 
 
 def audit_pair(pair, repeat, turns, requests, hf, batch, *, history_mode="online"):
@@ -184,7 +213,8 @@ def main():
     add_input_arguments(cli)
     cli.add_argument("--hf-reference", type=Path, required=True)
     cli.add_argument("--hf-reference-sha256", required=True)
-    cli.add_argument("--shared-report", type=Path, required=True)
+    cli.add_argument("--shared-report", type=Path, required=True,
+                     help="Paired drift report or its standalone first-AR transcript")
     cli.add_argument("--shared-report-sha256", required=True)
     cli.add_argument("--output", type=project_path, required=True)
     args = cli.parse_args()
@@ -194,7 +224,8 @@ def main():
     _, turns, requests, setup = load_inputs(args)
     hf = load_verified_reference(args.hf_reference, args.hf_reference_sha256, setup, turns, requests)
     shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
-    report = audit(shared, setup, turns, requests, hf, args.hf_reference_sha256)
+    verify = audit_first_ar if shared.get("kind") == FIRST_AR_KIND else audit
+    report = verify(shared, setup, turns, requests, hf, args.hf_reference_sha256)
     write_json(args.output, dict(report, shared_report_sha256=args.shared_report_sha256,
                                 independent_reference_sha256=args.hf_reference_sha256))
 

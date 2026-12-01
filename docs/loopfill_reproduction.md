@@ -100,6 +100,8 @@ python scripts/run_specbench_shared.py \
 
 采集报告同时保留两臂逐轮输出。`scripts/audit_specbench_drift.py` 用各臂自己的第一轮答案重建第二轮输入，核对完整 token、摘要、EOS 与真实并发，再分开列出 `loopfill_vs_shared_ar` 和 `shared_ar_vs_hf` 的同前缀见证。由首轮答案改变引起的第二轮输入差异不会被列为同前缀反例。HF 重放可读取该采集报告；共享 AR 的快速重放仍只重跑第一对、第一批的见证，以保留原先的准入和预热。方法侧见证是后续固定 logits 核验的输入，不是 kernel 归因。
 
+数值漂移采集在首个 AR 臂完成后、启动 LoopFill 前，另存 `<output>.first-ar.json.gz`。如果任务中断，`audit_specbench_drift.py --shared-report` 可读取这份未配对的诊断存档（仍需原始文件摘要和冻结 HF 参考），输出 AR 对 HF 的同前缀见证与继发输入变化。存档不含耗时，不能补做计时配对，也不能用于 LoopFill 正确性或加速比结论。
+
 独立校验先用 `scripts/run_specbench_hf.py` 生成参照。两条命令的题集、模型、精度、温度、seed、长度、上下文和 `--limit` 须相同；下面的 `$common` 指这些共同参数。独立模型环境和 tokenizer 环境可以分开，但聊天模板、答案解码和 EOS 始终用与冻结输入一致的 tokenizer。A800 的 Ouro checkpoint 用 `wfd` 环境加载模型，`loopspec` 环境提供冻结 tokenizer；后者的子进程不使用 GPU。
 
 ```bash

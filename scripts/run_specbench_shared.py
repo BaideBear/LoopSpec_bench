@@ -25,6 +25,12 @@ from scripts.run_specbench_hf import (
 PREFILL_TOKENS = 128
 CONCURRENCY = (1, 2, 4, 8, 16)
 DRIFT_KIND = "specbench_shared_numeric_drift_collection"
+FIRST_AR_KIND = "specbench_shared_unpaired_ar_transcript"
+TRANSCRIPT_FIELDS = ("prompt_sha256", "prompt_tokens", "output_sha256", "output_tokens", "stop")
+AR_LAYOUT_FIELDS = (
+    "max_forward_requests", "mixed_forwards", "recurrent_forwards", "max_decode_lanes",
+    "prefill_steps", "interleaved_prefill_steps", "max_prefill_tokens",
+)
 
 
 class FirstSampleAudit:
@@ -172,10 +178,7 @@ def run_ar_preflight(runtime, turns, requests, hf_turns, *, audit_sampling=False
 def ar_verdict(packet, tokens, requests, hf_turns, max_active):
     differences = compare_hf("ar", packet, tokens, hf_turns)
     batched = meets_batch_requirement(packet, max_active)
-    layout = {key: packet[key] for key in (
-        "max_forward_requests", "mixed_forwards", "recurrent_forwards", "max_decode_lanes",
-        "prefill_steps", "interleaved_prefill_steps", "max_prefill_tokens",
-    )}
+    layout = {key: packet[key] for key in AR_LAYOUT_FIELDS}
     return dict(status="mismatch" if differences else "ok" if batched else "insufficient_batch",
                 complete_corpus=(len(requests), len(tokens)) == FULL_COUNTS,
                 full_concurrency_observed=batched, independent_reference_verified=not differences,
@@ -228,7 +231,7 @@ def run_pair(runtime, turns, requests, repeat, *, depth, loopfill, history_mode,
 
 
 def finalize(report):
-    if report.get("kind") == DRIFT_KIND:
+    if report.get("kind") in (DRIFT_KIND, FIRST_AR_KIND):
         raise ValueError("Raw numerical-drift data cannot publish a throughput ratio")
     pairs = report["pairs"]
     setup = report["setup"]
@@ -260,13 +263,15 @@ def finalize(report):
     return report
 
 
-def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save, **common):
+def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save, save_first_ar=None, **common):
     """Fail fast for the full paper workload without dropping any passing repetitions."""
     repeats = report["setup"]["repeats"]
     collecting = report.get("kind") == DRIFT_KIND
     if collecting and (not paper_full or report.get("diagnostic_only") is not True
                        or not report.get("independent_reference_sha256") or repeats < 1):
         raise ValueError("Drift collection requires the full paper workload and pinned independent reference")
+    if save_first_ar is not None and not collecting:
+        raise ValueError("Unpaired AR transcripts are for diagnostic collection only")
     if collecting:
         report["independent_reference_verified"] = False
     first_ar = None
@@ -277,6 +282,14 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
         verdict = ar_verdict(*first_ar, requests, hf_turns, runtime.max_active)
         if not verdict["complete_corpus"]:
             raise ValueError("The first AR arm did not finish the full paper corpus")
+        if save_first_ar is not None:
+            packet, tokens = first_ar
+            save_first_ar(dict(
+                schema_version=1, kind=FIRST_AR_KIND, diagnostic_only=True, status="unpaired",
+                setup=report["setup"], independent_reference_sha256=report["independent_reference_sha256"],
+                turns={rid: {key: row[key] for key in TRANSCRIPT_FIELDS} for rid, row in packet["turns"].items()},
+                output_token_ids=tokens, layout=verdict["layout"],
+            ))
         if collecting and not verdict["full_concurrency_observed"]:
             report.update(status="insufficient_batch", rejected_stage="before_first_timed_loopfill_arm",
                           ar_preflight=verdict)
@@ -383,8 +396,11 @@ def main():
         parser.error("Numerical-drift collection requires the full LoopFill paper workload and its HF reference")
     if args.audit_sampling and (not args.ar_preflight or not args.temperature):
         parser.error("Sampling audit requires sampled AR preflight")
+    first_ar_path = (args.output.with_name(args.output.name + ".first-ar.json.gz")
+                     if args.collect_numeric_drift else None)
     huginn = args.model == "huginn-3.5b"
-    if (args.output.exists() or (args.huginn_backend_root is not None) != huginn
+    if (args.output.exists() or (first_ar_path is not None and first_ar_path.exists())
+            or (args.huginn_backend_root is not None) != huginn
             or huginn and args.dtype != "bfloat16" or args.repeats < 1 or args.nodes < 0
             or args.warmup < 0 or args.warmup > FULL_COUNTS[0]
             or args.limit is not None and not args.batch <= args.limit < FULL_COUNTS[0]
@@ -443,7 +459,9 @@ def main():
     write_json(args.output, report)
     run_repeats(report, runtime, turns, requests, hf_turns,
                 paper_full=args.profile == PAPER_THROUGHPUT and args.limit is None,
-                save=lambda current: write_json(args.output, current), **common)
+                save=lambda current: write_json(args.output, current),
+                save_first_ar=None if first_ar_path is None else lambda data: write_json(first_ar_path, data),
+                **common)
     return 0 if report["status"] in ("ok", "collected") else 1
 
 
