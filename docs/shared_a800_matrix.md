@@ -111,6 +111,10 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" "$assets/.venvs/loopspec/bin/python" \
 
 单个档位可用 `python -m bench.recurrent.a800_summary --assets "$assets" --correctness "$verified_result" --timing "$timing" --output "$summary"` 在 CPU 上汇总。独立扩样另传计时用的 `--reference`。汇总重新核对冻结参考、资格文件和所有重复；缺失配对或 token 不一致时，只报告覆盖数，不给任何该档位的性能数字。完整档位按方法和数据集输出 TTFT、TPOT、峰值显存、整批输出吞吐、decode 吞吐及相对共享 AR 的两种倍率。时间先按请求组取重复中位数；倍率为同一组集的 AR 总时间除以方法总时间。区间按请求组配对重抽样 1000 次，单组不估区间；少数组的区间不宜外推。
 
+`python -m scripts.check_a800_pair_order --assets "$assets" --profile native-packloop --pipeline "$cell" --output "$order_report"` 可检查计时顺序敏感性。只读取完整严格档位，对每道题的五次重复在对数耗时上比较 AR 先跑和方法先跑，再用中间重复对比两侧重复，减少慢变耗时趋势的影响。分别报告 AR、方法和两臂耗时比；固定交替仍可能与非线性时间趋势混杂，不用该对照校正正式倍率。
+
+2026-12-01 对新版七档的 4,725 个严格配对复验。189 个「档位 × 方法 × 数据集」组合中，端到端耗时比的顺序差异绝对值中位数为 0.30%，13 个组合超过 1%。最大组中位数约 2.96%，来自 Ouro-1.4B 深度 1、`B=64` 的 LoopSpec 双草稿（GSM8K）。这不是两个方法之间的差异；对百分点接近的排名，需另做反转起始顺序的同卡对照。原始报告在 `/gx/a800-pair-order.614bvMip/repo/results/order.json`，SHA-256 `745a5964449a73ab3d9b88173631eb5fb901a07b0c2d51f74b74f0328a3bfffc`。
+
 总表覆盖率可用 `scripts/audit_shared_a800.py` 核对。每档传一份证据：用 `--cell CORRECTNESS TIMING` 核对计时配对；尚未计时时，用 `--check RESULT` 核对共享 AR 预检或多方法正确性文件。独立扩样另传 `--reference MODEL HF_JSONL`；每次审计只接受 `--profile` 指定的数值配置。同一模型还须使用相同的执行源码指纹；允许仅改汇总工具，不混入更换运行时版本后的数据。`ar_mismatch` 表示共享 AR 本身未达门槛，`timing_ready` 表示所有方法都通过正确性检查但尚无完整计时；两者都不计为已完成档位。
 
 在同一命令加 `--performance-csv PATH` 可一并导出已验收的速度表。每行对应一个档位、方法和数据集，记录两臂吞吐、TTFT、TPOT、峰值显存及两种加速比与区间，并保留验收档、GPU、执行指纹和原始计时哈希。未完成、部分通过或未归因的档位只出现在覆盖审计中，不写入速度表。覆盖 JSON 记录输出 CSV 的 SHA-256；矩阵尚未跑齐时仍返回状态码 1。
