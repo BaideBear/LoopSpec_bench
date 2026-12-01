@@ -40,6 +40,10 @@ PERFORMANCE_FIELDS = (
 )
 OVERALL_FIELDS = (*PERFORMANCE_KEY, *PERFORMANCE_PROVENANCE, "datasets", *PERFORMANCE_COUNTS, *ARM_FIELDS,
                   "batch_speedup", "decode_speedup")
+MODEL_ENVIRONMENT_FIELDS = (
+    "model_manifest_sha256", "backend_manifest_sha256", "dtype", "deterministic", "runtime",
+    "ouro_checkpoint_rmsnorm_sha256",
+)
 
 
 def _key(setup):
@@ -74,6 +78,10 @@ def _execution_source(setup):
                    for value in source.values())):
         raise ValueError("Missing or invalid execution source fingerprints")
     return digest({k: v for k, v in source.items() if k != "a800_summary.py"})
+
+
+def _model_environment(setup):
+    return {name: setup.get(name) for name in MODEL_ENVIRONMENT_FIELDS}
 
 
 def _load_artifacts(proof_path, timing_path):
@@ -370,10 +378,7 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
             raise ValueError(f"{key}: artifact was not produced on an {A800}")
         workload, model, _, _ = key
         reference = references.get(model) if workload == "independent" else None
-        signature = tuple(setup.get(name) for name in (
-            "model_manifest_sha256", "backend_manifest_sha256", "dtype", "deterministic", "runtime",
-            "ouro_checkpoint_rmsnorm_sha256",
-        ))
+        signature = _model_environment(setup)
         if model_signatures.setdefault(model, signature) != signature:
             raise ValueError(f"{key}: model checkpoint, runtime versions, or arithmetic differs across cells")
         source = _execution_source(setup)

@@ -9,9 +9,9 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.common import ROOT, read_json
+from bench.common import ROOT, digest, read_json
 from bench.recurrent.matrix import CONFIG, matrix_sha_matches, sha256_file
-from scripts.audit_shared_a800 import _execution_source, _kv_regime, _profile
+from scripts.audit_shared_a800 import A800, _execution_source, _kv_regime, _model_environment, _profile
 
 
 REPORTS = ROOT / "docs/benchmarks/shared_sglang_20261129"
@@ -28,6 +28,8 @@ METHODS = {
     "packloop": ("PackLoop packed", "#127c72", "v", "-"),
 }
 METRICS = (("batch", "tokens_per_second"), ("decode", "decode_tokens_per_second"))
+ENGINE_FIELDS = ("cuda", "attention_backend", "backend_sha256", "native_packloop_sha256")
+RUNTIME_PACKAGES = {"torch", "transformers", "triton", "sglang"}
 
 
 def pool(rows, metric, field):
@@ -44,15 +46,27 @@ def pool(rows, metric, field):
     return times["ar"] / times["method"]
 
 
+def execution_environment(setup):
+    runtime = setup.get("runtime")
+    packloop = setup.get("packloop_adaptive")
+    engine = packloop.get("calibration_identity") if isinstance(packloop, dict) else None
+    if (not isinstance(runtime, dict) or not RUNTIME_PACKAGES <= runtime.keys()
+            or any(not isinstance(v, str) or not v for v in runtime.values())
+            or not isinstance(engine, dict)
+            or any(not isinstance(engine.get(k), str) or not engine[k] for k in ENGINE_FIELDS)):
+        raise ValueError("Missing runtime or attention engine provenance")
+    return digest(dict(model=_model_environment(setup), attention={k: engine[k] for k in ENGINE_FIELDS}))
+
+
 def load_batch(batch, config, directory=REPORTS, *, draft=1):
     suffix = "" if draft == 1 else f"_d{draft}"
     path = directory / f"native_ouro14{suffix}_historical_b{batch}_summary.json"
     report = read_json(path)
     s = report["setup"]
     if ((report["kind"], report["status"], s["model"], s["draft"], s["batch"], s["workload"],
-         s["dtype"], _profile(s), _kv_regime(s)) !=
+         s["gpu"], s["dtype"], _profile(s), _kv_regime(s)) !=
             ("shared_a800_cell_summary", "ok", "ouro-1.4b", draft, batch, "historical",
-             "float16", "native-packloop", dict(layout="rectangular", shared_prompt_kv=False))
+             A800, "float16", "native-packloop", dict(layout="rectangular", shared_prompt_kv=False))
             or (s["tokens"], s["repeats"], s["comparison"]) !=
             (config["tokens"], config["repeats"], config["comparison"])
             or not matrix_sha_matches(s["matrix_sha256"], s["model"], s["draft"])):
@@ -70,17 +84,22 @@ def load_batch(batch, config, directory=REPORTS, *, draft=1):
     for method in METHODS:
         inputs = [rows[method, dataset] for dataset in config["datasets"]]
         result[method] = {metric: pool(inputs, metric, rate) for metric, rate in METRICS}
-    return dict(batch=batch, execution_source=_execution_source(s), summary_sha256=sha256_file(path), values=result)
+    return dict(batch=batch, execution_source=_execution_source(s), execution_environment=execution_environment(s),
+                summary_sha256=sha256_file(path), values=result)
+
+
+def curve_key(row):
+    return row["execution_source"], row["execution_environment"]
 
 
 def series_segments(data, batches):
-    """Do not connect measurements across an unmeasured tier or a source change."""
+    """Do not connect measurements across an unmeasured tier or an execution change."""
     groups = []
     index = {b: i for i, b in enumerate(batches)}
     for row in data:
         previous = groups[-1][-1] if groups else None
         if (previous is None or index[row["batch"]] != index[previous["batch"]] + 1
-                or row["execution_source"] != previous["execution_source"]):
+                or curve_key(row) != curve_key(previous)):
             groups.append([])
         groups[-1].append(row)
     return groups
@@ -101,7 +120,7 @@ def render(data, output, *, draft=1, batches=None):
              fontsize=10, color="#425469")
     batches = [item["batch"] for item in data] if batches is None else batches
     groups = series_segments(data, batches)
-    first_source = data[0]["execution_source"]
+    first_key = curve_key(data[0])
     missing = len(data) < len(batches)
     values = [value for row in data for method in row["values"].values() for value in method.values()]
     axes[0].set_ylim(min(1, min(values)) - .12, max(1, max(values)) + .18)
@@ -120,7 +139,7 @@ def render(data, output, *, draft=1, batches=None):
         ax.tick_params(colors="#34495c")
         if len(groups) > 1:
             for prior, group in zip(groups, groups[1:]):
-                if prior[-1]["execution_source"] != group[0]["execution_source"]:
+                if curve_key(prior[-1]) != curve_key(group[0]):
                     boundary = (prior[-1]["batch"] * group[0]["batch"])**.5
                     ax.axvline(boundary, color="#adb9c6", linewidth=.9)
         for method, (label, color, marker, style) in METHODS.items():
@@ -128,7 +147,7 @@ def render(data, output, *, draft=1, batches=None):
                 line, = ax.plot([r["batch"] for r in group], [r["values"][method][metric] for r in group],
                                 label=label, color=color, marker=marker, linestyle=style, markersize=5.2,
                                 linewidth=1.8,
-                                markerfacecolor=color if group[0]["execution_source"] == first_source else "white")
+                                markerfacecolor=color if curve_key(group[0]) == first_key else "white")
                 if ax is axes[0] and not i:
                     handles.append(line)
     axes[0].set_ylabel("Speedup vs. shared AR")
@@ -161,11 +180,12 @@ def main():
     data = [load_batch(batch, config, draft=args.draft) for batch in selected]
     with output.with_suffix(".csv").open("w", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(("batch", "method", "end_to_end_speedup", "decode_speedup", "execution_source", "summary_sha256"))
+        writer.writerow(("batch", "method", "end_to_end_speedup", "decode_speedup", "execution_source",
+                         "summary_sha256", "execution_environment"))
         for row in data:
             for method, value in row["values"].items():
                 writer.writerow((row["batch"], method, f'{value["batch"]:.8f}', f'{value["decode"]:.8f}',
-                                 row["execution_source"], row["summary_sha256"]))
+                                 row["execution_source"], row["summary_sha256"], row["execution_environment"]))
     render(data, output, draft=args.draft, batches=tiers)
 
 
