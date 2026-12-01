@@ -47,7 +47,8 @@ def replay_cases(shared, reference, reference_sha, turns, requests, repeat):
         if raw:
             if shared.get("diagnostic_only") is not True or "output_token_ids" not in pair:
                 raise ValueError("Raw SpecBench replay requires the sealed output transcripts")
-            inspected = audit_pair(pair, repeat, turns, requests, reference["turns"], shared["setup"]["batch"])
+            inspected = audit_pair(pair, repeat, turns, requests, reference["turns"], shared["setup"]["batch"],
+                                   history_mode=shared["setup"]["history"])
             if not inspected["complete_corpus"]:
                 raise ValueError("Raw SpecBench replay requires the full corpus")
         if not pair["full_concurrency_observed"] or pair["independent_hf_match"] is not False:

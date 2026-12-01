@@ -4,6 +4,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from bench.common import digest
+from bench.recurrent.benchmark import LoopFillHistory
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
 from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_conversation, resolve_input_profile, sample_one, verify_reference
@@ -196,6 +197,32 @@ class SpecBenchPairTests(TestCase):
         self.assertEqual(set(pair["arms"]["ar"]["turns"]), {"specbench:1/0", "specbench:1/1", "specbench:2/0"})
         self.assertEqual(pair["arms"]["loopfill"]["final_history"]["sequences"], 3)
         self.assertIsNone(finalize({"setup": {"repeats": 1}, "pairs": [pair]})["pairs"][0]["shared_ar_throughput_ratio"])
+
+    def test_online_history_starts_empty_after_warmup_and_between_repeats(self):
+        runtime = Runtime(ChunkOracle(), 2, 8)
+        turns = Turns()
+        requests = [Request("specbench:1/0", (2, 3), 5), Request("specbench:2/0", (20, 11), 8)]
+        options = dict(depth=4, loopfill=dict(nodes=3, indexed=True),
+                       history_mode="online", synchronize=lambda: None)
+        histories = []
+
+        def fresh(*args, **kwargs):
+            history = LoopFillHistory(*args, **kwargs)
+            self.assertEqual(history.fingerprint(), dict(sequences=0, sha256=digest([])))
+            histories.append(history)
+            return history
+
+        with patch("scripts.run_specbench_shared.LoopFillHistory", side_effect=fresh):
+            warmup, _ = measure_arm(runtime, turns, requests[:1], "loopfill", **options)
+            first, second = [run_pair(runtime, turns, requests, repeat, archive_outputs=True, **options)
+                             for repeat in (0, 1)]
+        self.assertEqual(len({id(history.lookup) for history in histories}), 3)
+        self.assertEqual(warmup["final_history"]["sequences"], 2)
+        for pair in (first, second):
+            self.assertIsNone(pair["arms"]["ar"]["final_history"])
+            arm = pair["arms"]["loopfill"]
+            expected = [digest(pair["output_token_ids"]["loopfill"][rid]) for rid in arm["turns"]]
+            self.assertEqual(arm["final_history"], dict(sequences=3, sha256=digest(expected)))
 
     def test_changed_answer_records_divergent_followup_prompt(self):
         def measured(runtime, turns, requests, arm, **kwargs):

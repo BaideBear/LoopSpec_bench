@@ -79,15 +79,27 @@ def classify_differences(comparison, differences, repeat, actual, expected, actu
     return witnesses, changed_inputs, termination
 
 
-def audit_pair(pair, repeat, turns, requests, hf, batch):
+def audit_pair(pair, repeat, turns, requests, hf, batch, *, history_mode="online"):
     order = ("ar", "loopfill") if repeat % 2 == 0 else ("loopfill", "ar")
     arms, tokens = pair["arms"], pair["output_token_ids"]
     if (pair["repeat"] != repeat or tuple(pair["order"]) != order or pair["shared_ar_throughput_ratio"] is not None
             or set(arms) != set(tokens) or set(arms) != set(order)):
         raise ValueError("Expected an alternating diagnostic AR/LoopFill pair without a ratio")
+    if history_mode not in ("local-only", "online"):
+        raise ValueError("Unknown SpecBench history mode")
     by_arm = {}
     for arm, packet in arms.items():
         by_arm[arm] = rebuilt_requests(turns, requests, tokens[arm], packet["turns"])
+        completion_order = {rid: i for i, rid in enumerate(packet["turns"])}
+        if any(parent is not None and completion_order[parent] >= completion_order[rid]
+               for rid, parent in by_arm[arm][1].items()):
+            raise ValueError(f"Archived completion order places a follow-up before its parent: {arm}")
+        expected_history = None
+        if arm == "loopfill":
+            outputs = [digest(tokens[arm][rid]) for rid in completion_order] if history_mode == "online" else []
+            expected_history = dict(sequences=len(outputs), sha256=digest(outputs))
+        if packet["final_history"] != expected_history:
+            raise ValueError(f"History fingerprint disagrees with the completed turns: {arm}")
         elapsed = packet["seconds"]
         total = sum(len(output) for output in tokens[arm].values())
         if (type(elapsed) not in (float, int) or not isfinite(elapsed) or elapsed <= 0
@@ -143,7 +155,8 @@ def audit(report, setup, turns, requests, hf, hf_sha):
     if (type(batch) is not int or batch not in CONCURRENCY or type(repeats) is not int
             or not 1 <= repeats or len(pairs) > repeats):
         raise ValueError("Invalid frozen batch or repeat count")
-    results = [audit_pair(pair, i, turns, requests, hf, batch) for i, pair in enumerate(pairs)]
+    results = [audit_pair(pair, i, turns, requests, hf, batch, history_mode=report["setup"]["history"])
+               for i, pair in enumerate(pairs)]
     failures = [row for row in results if not (row["complete_corpus"] and row["full_concurrency_observed"]
                                                and row["shared_ar_match"])]
     if failures:

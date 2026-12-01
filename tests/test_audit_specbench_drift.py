@@ -52,7 +52,7 @@ class SpecBenchDriftAuditTests(TestCase):
     def report(self, pair, status="collected"):
         return dict(kind=DRIFT_KIND, schema_version=1, diagnostic_only=True, independent_reference_verified=False,
                     independent_reference_sha256="reference", status=status,
-                    setup=dict(self.setup, batch=2, repeats=1), pairs=[pair])
+                    setup=dict(self.setup, batch=2, repeats=1, history="online"), pairs=[pair])
 
     def test_detects_global_and_method_drift_without_counting_followup_as_same_prefix(self):
         pair = self.capture(spec_bias=1)
@@ -104,6 +104,34 @@ class SpecBenchDriftAuditTests(TestCase):
         with patch("scripts.audit_specbench_drift.FULL_COUNTS", (2, 3)), \
                 self.assertRaisesRegex(ValueError, "Archived inputs"):
             audit_pair(pair, 0, self.turns, self.requests, hf, 2)
+
+    def test_rejects_leaked_history_and_reordered_completions(self):
+        pair = self.capture()
+        loopfill = pair["arms"]["loopfill"]
+        outputs = pair["output_token_ids"]["loopfill"]
+        digests = [digest(outputs[rid]) for rid in loopfill["turns"]]
+        self.assertEqual(loopfill["final_history"], dict(sequences=3, sha256=digest(digests)))
+        extra = digest([99, 99])
+        with patch("scripts.audit_specbench_drift.FULL_COUNTS", (2, 3)):
+            for history in (dict(sequences=4, sha256=digest([extra, *digests])),
+                            dict(sequences=3, sha256=digest([extra, *digests[1:]]))):
+                corrupted = deepcopy(pair)
+                corrupted["arms"]["loopfill"]["final_history"] = history
+                with self.assertRaisesRegex(ValueError, "History fingerprint"):
+                    audit_pair(corrupted, 0, self.turns, self.requests, self.hf, 2)
+            corrupted = deepcopy(pair)
+            arm = corrupted["arms"]["loopfill"]
+            order = ["specbench:1/1", "specbench:1/0", "specbench:2/0"]
+            arm["turns"] = {rid: arm["turns"][rid] for rid in order}
+            arm["final_history"] = dict(sequences=3, sha256=digest([digest(outputs[rid]) for rid in order]))
+            with self.assertRaisesRegex(ValueError, "follow-up before its parent"):
+                audit_pair(corrupted, 0, self.turns, self.requests, self.hf, 2)
+            with self.assertRaisesRegex(ValueError, "History fingerprint"):
+                audit_pair(pair, 0, self.turns, self.requests, self.hf, 2, history_mode="local-only")
+            arm = deepcopy(pair)
+            arm["arms"]["loopfill"]["final_history"] = dict(sequences=0, sha256=digest([]))
+            self.assertTrue(audit_pair(arm, 0, self.turns, self.requests, self.hf, 2,
+                                       history_mode="local-only")["shared_ar_match"])
 
     def test_shared_and_hf_replay_select_audited_archive_and_reject_tampered_outputs(self):
         pair = self.capture()
