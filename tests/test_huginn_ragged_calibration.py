@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from scripts.plan_huginn_ragged_calibration import bounds, ragged_plan
+from scripts.plan_huginn_ragged_calibration import bounds, progress_shapes, ragged_plan
 
 
 class RaggedCalibrationTests(TestCase):
@@ -38,3 +38,35 @@ class RaggedCalibrationTests(TestCase):
             plan.paths(0, 32, 1)
         with self.assertRaisesRegex(ValueError, "outside"):
             plan.paths(0, 0, 9)
+
+    def test_progress_changes_only_visible_private_tails(self):
+        prompts = [(1, 2), (1, 2), (5, 6, 7)]
+        plan = ragged_plan(prompts, 127, 8, share_identical_prompts=True)
+        view = plan.at_progress((0, 30, 127))
+        self.assertEqual(view.contexts, (2, 32, 130))
+        self.assertEqual(view.capacity, plan.capacity)
+        for loop in (0, 31):
+            for row, progress in enumerate((0, 30, 127)):
+                prefix, writes = view.paths(row, loop, 8)
+                end_prefix, end_writes = plan.paths(row, loop, 8)
+                path = end_prefix + end_writes
+                start = len(prompts[row]) + progress
+                self.assertEqual(prefix, path[:start])
+                self.assertEqual(writes, path[start:start + 8])
+            self.assertEqual(view.paths(0, loop, 8)[0], view.paths(1, loop, 8)[0][:2])
+        for invalid in ((0, 127), (0, 128, 127), (0, -1, 127), (True, 0, 127)):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "reserved decode budget"):
+                plan.at_progress(invalid)
+
+    def test_skewed_batch_reaches_real_longest_context_without_aliasing_independent_inputs(self):
+        prompts = [(1, 2, 3, 4), (1, 2, 3, 4), (5,)]
+        shared, independent = (list(progress_shapes(prompts, 127, 8, share_identical_prompts=share))
+                               for share in (True, False))
+        self.assertEqual([s["shape"] for s in independent], ["start", "midpoint", "skewed", "last"])
+        for a, b in zip(shared, independent, strict=True):
+            self.assertEqual(a["contexts"], b["contexts"])
+            self.assertEqual(a["candidate_slots"], b["candidate_slots"])
+            self.assertEqual(b["visible_history_slots"] - a["visible_history_slots"], 4)
+            self.assertNotEqual(a["route_sha256"], b["route_sha256"])
+        self.assertEqual(independent[2]["generated_by_row"], [127, 63, 0])
+        self.assertEqual(independent[2]["contexts"], [131, 67, 1])
