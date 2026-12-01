@@ -1,11 +1,16 @@
 from copy import deepcopy
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from bench.common import digest
 from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.matrix import HUGINN_DEPTH, HUGINN_INITIAL_STATE
 from scripts.audit_a800_drift_collection import audit, classify_pair
 from scripts.audit_shared_a800 import A800
+from scripts import replay_huginn_drift
 from scripts.replay_huginn_drift import plan_witness
 
 
@@ -207,3 +212,45 @@ class DriftCollectionTests(TestCase):
         self.assertEqual(witness["comparison"], "method_vs_shared_ar")
         with self.assertRaisesRegex(ValueError, "Choose a shared-AR versus HF witness"):
             plan_witness(timing, "raw", self.cases, self.records, config, witness_id=witness["witness_id"])
+
+    def test_batch_plans_keep_both_replica_witnesses_and_audit_the_snapshot_once(self):
+        common = (30, 41, 51)
+        case = ("gsm8k:0",) * 2
+        pair = self.pair(common, common)
+        pair.update(samples=case, first_shared_ar_difference=[None, None])
+        pair["drift_evidence"]["shared"] *= 2
+        for name, arm in pair["arms"].items():
+            arm["requests"].append(dict(arm["requests"][0], request_id="gsm8k:0/1"))
+            arm.update(output_tokens=6, decoded_tokens=4, max_forward_requests=2, mixed_forwards=2)
+            pair["drift_evidence"]["hf"][name] *= 2
+        cases = [case]
+        config = dict(speculative_methods=["wavefront"], datasets=["gsm8k"])
+        timing = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, status="ok", pairs=[pair],
+                      setup=dict(self.setup, target_depth=HUGINN_DEPTH, initial_state=HUGINN_INITIAL_STATE,
+                                 batch=2, cases_sha256=digest(cases)))
+        work = audit(timing, cases, self.records, ["wavefront"], ["gsm8k"])["attribution_worklist"]
+        witnesses = [row["witness_id"] for row in work["pending"]]
+        self.assertEqual(len(set(witnesses)), 2)
+        with TemporaryDirectory() as tmp:
+            timing_path = Path(tmp) / "timing.json"
+            timing_path.write_text(json.dumps(timing))
+            output = Path(tmp) / "plans"
+            command = ["replay_huginn_drift", "--assets", tmp, "--timing", str(timing_path), "--verify-runtime",
+                       "--plan-dir", str(output)]
+            for witness in reversed(witnesses):
+                command.extend(("--witness-id", witness))
+            with (patch("sys.argv", command),
+                  patch("bench.common.ROOT", Path(tmp).resolve()),
+                  patch.object(replay_huginn_drift, "read_json", return_value=config),
+                  patch.object(replay_huginn_drift, "load_cell", return_value=(cases, self.records)),
+                  patch.object(replay_huginn_drift, "audit", wraps=audit) as audit_once,
+                  patch.object(replay_huginn_drift, "validate_replay_inputs") as verify_once):
+                replay_huginn_drift.main()
+            audit_once.assert_called_once()
+            verify_once.assert_called_once()
+            plans = [json.loads((output / f"{witness}.json").read_text()) for witness in witnesses]
+            self.assertEqual({row["request_row"] for row in plans}, {0, 1})
+            for plan in plans:
+                self.assertEqual(plan["ar_output_sha256"], [digest(common)] * 2)
+                self.assertEqual(plan["samples"], list(case))
+                self.assertEqual(plan["archived_pairs"], 1)

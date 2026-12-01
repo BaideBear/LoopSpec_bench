@@ -168,6 +168,8 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 在原主机与原运行快照中，`--plan-only` 可加 `--verify-runtime`，不启用 CUDA 即核对执行源码、Git 提交、依赖版本、上游 pin、权重清单和 Huginn 后端清单。计划格式不变；实际 CUDA 重放仍会重新校验，并额外核对物理 GPU。
 
+对同一计时快照，可以重复传入 `--witness-id` 并使用 `--plan-dir`，只审计一次快照，再为每条请求行生成原格式的独立计划。`--verify-runtime` 在该模式只运行一次；同题副本依然按请求行区分见证，不能相互替代。
+
 同一份计时快照、同一种算子干预，可以用重复的 `--witness-id` 加 `--output-dir` 一次重放多个见证，只加载一次模型。每个见证还原空 KV 池和槽分配顺序，仍单独校验完整输出哈希、保存报告与张量，不复用前一见证的 KV。
 
 仅对首个输出 token 的见证，可以加 `--prefill-head-counterfactual`。在同一次前向中先跑原生 SGLang 末行投影，再将该请求的完整 prompt hidden 送入同一个词表头并读取末行。不重跑 coda、不修改 KV，也不改变原生生成。新格式记录两次末行 hidden、两个争议 token 的权重行和实际 coda 路径；验证器还要求原卡复现整批原生输出，并从保存的 logits 重算出冻结参考 token 翻转。缺少这些操作数的旧报告仍仅供诊断。

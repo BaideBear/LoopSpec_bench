@@ -26,6 +26,11 @@ def gpu_uuid(value):
 
 
 def plan_witness(timing, timing_sha, cases, records, config, case_index=None, row=None, *, witness_id=None):
+    return witness_planner(timing, timing_sha, cases, records, config)(case_index, row, witness_id=witness_id)
+
+
+def witness_planner(timing, timing_sha, cases, records, config):
+    """Validate the sealed timing once and resolve distinct request-row witnesses."""
     setup = timing["setup"]
     if (setup["model"], setup["target_depth"], setup["initial_state"]) != (
         "huginn-3.5b", HUGINN_DEPTH, HUGINN_INITIAL_STATE,
@@ -33,38 +38,43 @@ def plan_witness(timing, timing_sha, cases, records, config, case_index=None, ro
         raise ValueError("Expected a fixed-batch native Huginn timing artifact")
     report = audit(timing, cases, records, config["speculative_methods"], config["datasets"])
     work = report["attribution_worklist"]
-    if witness_id is not None:
-        if case_index is not None or row is not None:
-            raise ValueError("Select a witness ID or case and row, not both")
-        witness = next((w for w in work["pending"] if w["witness_id"] == witness_id), None)
-        if witness is None or witness["comparison"] != "shared_ar_vs_hf":
-            raise ValueError("Choose a shared-AR versus HF witness from this timing artifact")
-        case_index, row = witness["case_index"], witness["request_row"]
-    else:
-        row = 0 if row is None else row
-    if (type(case_index) is not int or type(row) is not int
-            or not 0 <= case_index < report["completed_cases"] or not 0 <= row < setup["batch"]):
-        raise ValueError("Choose a request row from an already sealed case")
-    samples = cases[case_index]
-    offset = case_index * setup["repeats"] * len(setup["methods"])
-    pairs = timing["pairs"][offset:offset + setup["repeats"] * len(setup["methods"])]
-    if witness_id is None:
-        if any(w["case_index"] == case_index for w in work["multiple_ar_outcomes"]):
-            raise ValueError("Shared AR has multiple outcomes in this case; select an explicit witness ID")
-        witness = next((w for w in work["pending"] if w["comparison"] == "shared_ar_vs_hf"
-                        and (w["case_index"], w["request_row"]) == (case_index, row)), None)
+    by_id = {w["witness_id"]: w for w in work["pending"] if w["comparison"] == "shared_ar_vs_hf"}
+    by_row = {(w["case_index"], w["request_row"]): w for w in by_id.values()}
+    unstable_cases = {w["case_index"] for w in work["multiple_ar_outcomes"]}
+    stride = setup["repeats"] * len(setup["methods"])
+
+    def plan(case_index=None, row=None, *, witness_id=None):
+        if witness_id is not None:
+            if case_index is not None or row is not None:
+                raise ValueError("Select a witness ID or case and row, not both")
+            witness = by_id.get(witness_id)
+            if witness is None:
+                raise ValueError("Choose a shared-AR versus HF witness from this timing artifact")
+            case_index, row = witness["case_index"], witness["request_row"]
+        else:
+            row = 0 if row is None else row
+        if (type(case_index) is not int or type(row) is not int
+                or not 0 <= case_index < report["completed_cases"] or not 0 <= row < setup["batch"]):
+            raise ValueError("Choose a request row from an already sealed case")
+        if witness_id is None:
+            if case_index in unstable_cases:
+                raise ValueError("Shared AR has multiple outcomes in this case; select an explicit witness ID")
+            witness = by_row.get((case_index, row))
         if witness is None:
             raise ValueError("The selected shared AR request has no first HF difference")
-    pair_keys = {(p["method"], p["repeat"]) for p in witness["pairs"]}
-    pairs = [p for p in pairs if (p["method"], p["repeat"]) in pair_keys]
-    return dict(
-        schema_version=1, kind="huginn_shared_ar_witness_plan", diagnostic_only=True,
-        timing_sha256=timing_sha, settings_sha256=work["settings_sha256"], witness_id=witness["witness_id"],
-        execution_source_sha256=report["execution_source_sha256"], gpu_uuid=setup["gpu_uuid"],
-        case_index=case_index, samples=list(samples), request_row=row, difference=witness["difference"],
-        ar_output_sha256=witness["ar_output_sha256"], archived_pairs=len(pairs),
-        shared_ar_matching_pairs=sum(p["shared_ar_match"] for p in pairs),
-    )
+        offset = case_index * stride
+        pair_keys = {(p["method"], p["repeat"]) for p in witness["pairs"]}
+        pairs = [p for p in timing["pairs"][offset:offset + stride] if (p["method"], p["repeat"]) in pair_keys]
+        return dict(
+            schema_version=1, kind="huginn_shared_ar_witness_plan", diagnostic_only=True,
+            timing_sha256=timing_sha, settings_sha256=work["settings_sha256"], witness_id=witness["witness_id"],
+            execution_source_sha256=report["execution_source_sha256"], gpu_uuid=setup["gpu_uuid"],
+            case_index=case_index, samples=list(cases[case_index]), request_row=row, difference=witness["difference"],
+            ar_output_sha256=witness["ar_output_sha256"], archived_pairs=len(pairs),
+            shared_ar_matching_pairs=sum(p["shared_ar_match"] for p in pairs),
+        )
+
+    return plan
 
 
 class WitnessReadout:
@@ -352,15 +362,18 @@ def main():
     selection = cli.add_mutually_exclusive_group(required=True)
     selection.add_argument("--case-index", type=int, help="Zero-based frozen case index")
     selection.add_argument("--witness-id", action="append",
-                           help="Shared-AR witness ID; repeat with --output-dir to reuse the model load")
+                           help="Shared-AR witness ID; repeat with --plan-dir or --output-dir")
     cli.add_argument("--request-row", type=int, help="Zero-based request row (defaults to 0 with --case-index)")
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-only", type=project_path, metavar="OUTPUT", help="Write validated inputs without CUDA")
+    mode.add_argument("--plan-dir", type=project_path, help="Write per-witness plans after a single CPU audit")
     mode.add_argument("--output", type=project_path, help="Run untimed native AR and save the witnessed target logits")
     mode.add_argument("--output-dir", type=project_path, help="Write one replay and tensor file per witness")
     cli.add_argument("--verify-runtime", action="store_true",
-                     help="With --plan-only, also verify the archived execution snapshot without opening CUDA")
+                     help="Also verify the archived execution snapshot when writing CPU plans")
     args = cli.parse_args()
+    planning = args.plan_only is not None or args.plan_dir is not None
+    per_witness = args.plan_dir is not None or args.output_dir is not None
     if args.norm_counterfactual == "recurrent":
         if args.norm_loop is None or args.norm_block is None or min(args.norm_loop, args.norm_block) < 0:
             cli.error("Recurrent RMSNorm requires --norm-loop and --norm-block")
@@ -368,16 +381,17 @@ def main():
         cli.error("--norm-loop and --norm-block require --norm-counterfactual recurrent")
     if args.witness_id is not None and args.request_row is not None:
         cli.error("--request-row requires --case-index")
-    if args.plan_only is not None and (args.replay_gpu_uuid or args.norm_counterfactual or args.prefill_head_counterfactual):
+    if planning and (args.replay_gpu_uuid or args.norm_counterfactual
+                                       or args.prefill_head_counterfactual):
         cli.error("Counterfactual and alternate GPU options require --output or --output-dir")
-    if args.verify_runtime and args.plan_only is None:
-        cli.error("--verify-runtime requires --plan-only; CUDA runs always verify the runtime")
+    if args.verify_runtime and not planning:
+        cli.error("--verify-runtime requires a CPU plan mode; CUDA runs always verify the runtime")
     witness_ids = args.witness_id or [None]
     if (len(witness_ids) != len(set(witness_ids))
-            or (len(witness_ids) > 1 and args.output_dir is None)
-            or (args.output_dir is not None and args.witness_id is None)):
-        cli.error("Multiple distinct --witness-id arguments require --output-dir")
-    output = args.plan_only or args.output or args.output_dir
+            or (len(witness_ids) > 1 and not per_witness)
+            or (per_witness and args.witness_id is None)):
+        cli.error("Use distinct --witness-id arguments with --plan-dir or --output-dir")
+    output = args.plan_only or args.plan_dir or args.output or args.output_dir
     if output.exists() or (args.output and output.with_suffix(".logits.safetensors").exists()):
         cli.error("Choose a new replay output path")
     payload = args.timing.read_bytes()
@@ -385,12 +399,17 @@ def main():
     setup, config = timing["setup"], read_json(CONFIG)
     cases, records = load_cell(config, setup, args.assets, args.reference)
     timing_sha = sha256(payload).hexdigest()
-    plans = [plan_witness(timing, timing_sha, cases, records, config, args.case_index, args.request_row,
-                          witness_id=witness_id) for witness_id in witness_ids]
-    if args.plan_only is not None:
+    plan = witness_planner(timing, timing_sha, cases, records, config)
+    plans = [plan(args.case_index, args.request_row, witness_id=witness_id) for witness_id in witness_ids]
+    if planning:
         if args.verify_runtime:
             validate_replay_inputs(args, setup)
-        write_json(output, plans[0])
+        if args.plan_dir is None:
+            write_json(output, plans[0])
+        else:
+            output.mkdir(parents=True)
+            for witness in plans:
+                write_json(output / f"{witness['witness_id']}.json", witness)
         return
 
     from safetensors.torch import save

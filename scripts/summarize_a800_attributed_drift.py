@@ -17,7 +17,7 @@ from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH
 from scripts.audit_a800_drift_collection import _sha, audit
 from scripts.huginn_norm_counterfactual import fingerprint
 from scripts.huginn_prefill_head_counterfactual import HEAD_OPERATOR, HEAD_PROOF_SCHEMA
-from scripts.replay_huginn_drift import plan_witness
+from scripts.replay_huginn_drift import witness_planner
 
 
 # Layer counts for the frozen Huginn-3.5B checkpoint, not the draft model.
@@ -311,7 +311,7 @@ def verify_ouro_report(report, sidecar, plan, setup, records):
 
 def load_evidence(sources, timing, cases, records, config):
     """Use early sealed checkpoints only when their paired entries are a literal prefix."""
-    evidence, cache = {}, {}
+    evidence, cache, huginn_planners = {}, {}, {}
     for source_path, report_path in sources:
         source_path = source_path.resolve()
         if source_path not in cache:
@@ -333,7 +333,9 @@ def load_evidence(sources, timing, cases, records, config):
             verified = verify_ouro_report(report, sidecar, plan, source["setup"], records)
         elif report["kind"] == "huginn_native_ar_drift_replay":
             witness_id = report["plan"]["witness_id"]
-            plan = plan_witness(source, source_sha, cases, records, config, witness_id=witness_id)
+            if source_path not in huginn_planners:
+                huginn_planners[source_path] = witness_planner(source, source_sha, cases, records, config)
+            plan = huginn_planners[source_path](witness_id=witness_id)
             operators = report.keys() & {"norm_counterfactual", "prefill_head_counterfactual"}
             if operators == {"prefill_head_counterfactual"}:
                 proof = verify_prefill_head_report(report, sidecar, plan, source["setup"], records)
