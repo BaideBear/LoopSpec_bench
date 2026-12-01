@@ -9,7 +9,7 @@ from bench.recurrent.acceptance import SCHEMA_VERSION, require_passing_header
 from bench.recurrent.matrix import CONFIG, planned_cells, sha256_file
 from scripts.audit_shared_a800 import (
     CELL_FIELDS, OVERALL_FIELDS, PREFLIGHT, PROFILES, _execution_source, _overall_rows, _pipeline_seal,
-    _write_performance_csv, audit,
+    _verify_drift_pipeline, _write_performance_csv, audit,
 )
 
 
@@ -47,7 +47,8 @@ def verify_preflight_promotion(preflight, correctness):
 
 
 def refresh(config, assets, previous, timings, output_dir, references, *,
-            new_strict=(), new_drift=(), new_evidence=(), new_ar_passed=(), promote_ar_passed=(), finalize_strict=()):
+            new_strict=(), new_drift=(), new_evidence=(), new_ar_passed=(), promote_ar_passed=(),
+            finalize_strict=(), finalize_drift=()):
     profile = previous["attention_profile"]
     cells = {cell_key(row): row for row in previous["cells"]}
     if ((previous["kind"], previous["schema_version"], previous["matrix_sha256"]) !=
@@ -143,6 +144,25 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
             raise ValueError(f"Terminal pipeline changed the registered correctness proof: {old_proof}")
         finalized[key] = (directory, seal)
 
+    finalized_drift = {}
+    for directory in finalize_drift:
+        directory = directory.resolve()
+        source = directory / "drift-timing.json.gz"
+        raw = source.read_bytes()
+        timing = decode_json_bytes(source, raw)
+        key = cell_key(timing["setup"])
+        old = cells.get(key)
+        if (key in seen or old is None or old["status"] not in ("drift_pending", "kernel_attributed")
+                or "pipeline" in old or "drift_timing" not in old):
+            raise ValueError(f"Drift pipeline finalization requires one registered unbound drift cell: {key}")
+        seen.add(key)
+        timing_sha = sha256(raw).hexdigest()
+        prior = old["drift_timing"]
+        if source.resolve() == Path(prior["path"]).resolve() and timing_sha != prior["sha256"]:
+            raise ValueError(f"The registered timing was overwritten; use its immutable snapshot: {key}")
+        seal = _verify_drift_pipeline(directory, timing["setup"], timing["status"], timing_sha)
+        finalized_drift[key] = (directory, seal, timing_sha)
+
     additions, evidence_digests = {}, {}
     for source, replay in new_evidence:
         source, replay = source.resolve(), replay.resolve()
@@ -151,6 +171,8 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
         old = cells.get(key)
         if old is None or old["status"] != "drift_pending":
             raise ValueError(f"Replay requires a registered pending drift cell: {key}")
+        if key in finalized_drift:
+            raise ValueError(f"Finalize the drift pipeline before appending replays for the same cell: {key}")
         known = {(Path(row["sealed_timing"]).resolve(), Path(row["replay"]).resolve())
                  for row in old["replay_sources"]}
         sources = additions.setdefault(key, [])
@@ -197,6 +219,11 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
                 if field == "drift_timing" and "sealed_prefix" in old:
                     seal = old["sealed_prefix"]
                     prefix = checked_path(dict(path=seal["path"], sha256=seal["timing_sha256"]))
+                if key in finalized_drift:
+                    pipeline, _, _ = finalized_drift[key]
+                    source = pipeline / "drift-timing.json.gz"
+                    if prior != source.resolve():
+                        prefix = prior
             if prefix is not None:
                 (guards if field == "timing" else drift_guards)[source] = prefix
             if field == "timing":
@@ -231,6 +258,20 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
                     or cell["pipeline"]["summary_sha256"] != summary_sha
                     or cell["sealed_prefix"]["sha256"] != old["timing"]["sha256"]):
                 raise ValueError(f"Strict pipeline changed during finalization or failed acceptance: {key}")
+        elif key in finalized_drift:
+            directory, seal, timing_sha = finalized_drift[key]
+            prior = old["drift_timing"]
+            source = directory / "drift-timing.json.gz"
+            expected_prefix = (prior["sha256"] if source.resolve() != Path(prior["path"]).resolve()
+                               else old.get("sealed_prefix", {}).get("timing_sha256"))
+            if (cell["status"] not in ("drift_pending", "kernel_attributed")
+                    or old["status"] == "kernel_attributed" and cell["status"] != "kernel_attributed"
+                    or cell["observed_pairs"] != cell["expected_pairs"]
+                    or cell["drift_timing"]["sha256"] != timing_sha or cell["pipeline"] != seal
+                    or cell.get("sealed_prefix", {}).get("timing_sha256") != expected_prefix
+                    or cell["replay_sources"] != old["replay_sources"]
+                    or cell["verified_witnesses"] != old["verified_witnesses"]):
+                raise ValueError(f"Drift pipeline changed during finalization or lost previously sealed evidence: {key}")
         elif key in preflights:
             if cell["status"] != "ar_passed":
                 raise ValueError(f"Audit did not verify the new AR preflight: {key}")
@@ -254,7 +295,8 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
             for name in ("verified_witnesses", "pipeline"):
                 if cell.get(name) != old.get(name):
                     raise ValueError(f"Refresh changed previous {name}: {key}")
-        if (not any(key in changes for changes in (replacements, admissions, additions, finalized, preflights))
+        if (not any(key in changes for changes in (replacements, admissions, additions, finalized,
+                                                  finalized_drift, preflights))
                 and cell["status"] != old["status"]):
             raise ValueError(f"Refresh changed an unselected cell: {key}")
         if "ar_preflight" in old:
@@ -274,6 +316,8 @@ def main():
     cli.add_argument("--timing", type=Path, action="append", default=[])
     cli.add_argument("--finalize-strict-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY",
                      help="Finalize a registered incomplete strict cell with its terminal pipeline receipt")
+    cli.add_argument("--finalize-drift-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY",
+                     help="Bind a registered drift cell to its terminal pipeline receipt without waiving attribution")
     cli.add_argument("--new-strict", type=Path, nargs=2, action="append", default=[],
                      metavar=("CORRECTNESS", "TIMING"), help="Seal a first strict timing and its correctness proof")
     cli.add_argument("--new-drift", type=Path, action="append", default=[], metavar="TIMING",
@@ -288,7 +332,7 @@ def main():
     cli.add_argument("--output-dir", type=project_path, required=True)
     args = cli.parse_args()
     if not (args.timing or args.new_strict or args.new_drift or args.new_ar_passed or args.new_drift_evidence
-            or args.promote_ar_passed or args.finalize_strict_pipeline):
+            or args.promote_ar_passed or args.finalize_strict_pipeline or args.finalize_drift_pipeline):
         cli.error("Provide a timing, terminal pipeline, AR preflight, or new drift replay")
     try:
         config = read_json(CONFIG)
@@ -302,7 +346,8 @@ def main():
                          args.timing, args.output_dir, references, new_strict=args.new_strict,
                          new_drift=args.new_drift, new_evidence=args.new_drift_evidence,
                          new_ar_passed=args.new_ar_passed,
-                         promote_ar_passed=args.promote_ar_passed, finalize_strict=args.finalize_strict_pipeline)
+                         promote_ar_passed=args.promote_ar_passed, finalize_strict=args.finalize_strict_pipeline,
+                         finalize_drift=args.finalize_drift_pipeline)
     except (KeyError, OSError, TypeError, ValueError) as error:
         cli.exit(2, f"A800 seal refresh rejected an artifact: {error}\n")
     print(f"{report['accepted_cells']}/{len(report['cells'])} accepted; {args.output_dir / 'coverage.json'}")

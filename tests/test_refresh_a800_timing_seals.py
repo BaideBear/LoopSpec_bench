@@ -186,6 +186,79 @@ class RefreshA800TimingSealsTests(TestCase):
                              ("drift_pending", 2, 1))
             self.assertEqual((report["accepted_cells"], report["overall_export"]["rows"]), (0, 0))
 
+    def test_binds_terminal_drift_pipeline_without_waiving_attribution(self):
+        early, terminal, cases, records = drift_tests.DriftCollectionTests().two_seals()
+        config = read_json(CONFIG)
+        config.update(speculative_methods=terminal["setup"]["methods"], datasets=["gsm8k"])
+        setup = terminal["setup"]
+        setup.update(native_packloop_attention=True, dtype="bfloat16", runtime={"sglang": "pinned"},
+                     model_manifest_sha256="checkpoint", git_commit="commit", matrix_sha256=sha256_file(CONFIG))
+        early["setup"] = deepcopy(setup)
+        early["checkpoint_sha256"] = _payload_digest({k: v for k, v in early.items() if k != "checkpoint_sha256"})
+        manifest = {k: setup[k] for k in ("git_commit", "matrix_sha256", "code_sha256")}
+        manifest.update(gpu_uuid="GPU-" + setup["gpu_uuid"], steps=[["drift-timing", "bench", []]])
+        with TemporaryDirectory(dir=ROOT) as root, \
+                patch("scripts.audit_shared_a800.load_cell", return_value=(cases, records)):
+            root = Path(root).resolve()
+            live = root / "live.json.gz"
+            directory = root / "pipeline"
+            directory.mkdir()
+            source, receipt = directory / "drift-timing.json.gz", directory / "pipeline.json"
+
+            def audit(*args, **kwargs):
+                return matrix_tests.audit(config, root, [], {}, profile="native-packloop", *args, **kwargs)
+
+            def drift_cell(report):
+                cell, = [c for c in report["cells"] if c["status"] != "missing"]
+                return cell
+
+            def seal(timing):
+                write_json(source, timing)
+                state = dict(status="ok", stage=None, manifest=manifest,
+                             completed=[dict(name="drift-timing", sha256=sha256_file(source))])
+                write_json(receipt, state)
+                return state
+
+            write_json(live, early)
+            empty = audit()
+            previous = refresh(config, root, empty, [], root / "registered", {}, new_drift=[live])
+            old = drift_cell(previous)
+            state = seal(terminal)
+            write_json(receipt, dict(state, status="running", stage="drift-timing"))
+            with self.assertRaisesRegex(ValueError, "complete, sealed drift timing"):
+                refresh(config, root, previous, [], root / "running", {}, finalize_drift=[directory])
+            write_json(receipt, state)
+            corrupt = deepcopy(terminal)
+            corrupt["pairs"][0]["arms"]["ar"]["batch_seconds"] += 1
+            write_json(source, corrupt)
+            with self.assertRaisesRegex(ValueError, "timing digest mismatch"):
+                refresh(config, root, previous, [], root / "digest", {}, finalize_drift=[directory])
+            seal(corrupt)
+            with self.assertRaisesRegex(ValueError, "preserved sealed prefix"):
+                refresh(config, root, previous, [], root / "rewritten", {}, finalize_drift=[directory])
+            self.assertFalse((root / "rewritten" / "coverage.json").exists())
+            seal(terminal)
+
+            result = refresh(config, root, previous, [], root / "final", {}, finalize_drift=[directory])
+            cell = drift_cell(result)
+            self.assertEqual((cell["status"], cell["attribution_status"]), ("drift_pending", "unattributed"))
+            self.assertEqual((cell["observed_pairs"], cell["strict_pairs"], cell["common_hf_drift_pairs"]), (2, 1, 1))
+            self.assertEqual((result["accepted_cells"], result["overall_export"]["rows"]), (0, 0))
+            self.assertEqual(cell["pipeline"], dict(path=str(receipt), sha256=sha256_file(receipt)))
+            self.assertEqual(cell["sealed_prefix"]["timing_sha256"], old["drift_timing"]["sha256"])
+            self.assertEqual(cell["sealed_prefix"]["appended_pairs"], 1)
+            self.assertEqual(drift_cell(refresh(config, root, result, [], root / "carried", {})), cell)
+            with self.assertRaisesRegex(ValueError, "registered unbound drift cell"):
+                refresh(config, root, result, [], root / "duplicate", {}, finalize_drift=[directory])
+
+            same_path = audit(drift_cells=[(source, [])])
+            same = refresh(config, root, same_path, [], root / "same-path", {}, finalize_drift=[directory])
+            self.assertEqual(drift_cell(same)["pipeline"], cell["pipeline"])
+            self.assertNotIn("sealed_prefix", drift_cell(same))
+            seal(corrupt)
+            with self.assertRaisesRegex(ValueError, "registered timing was overwritten"):
+                refresh(config, root, same_path, [], root / "overwritten", {}, finalize_drift=[directory])
+
     def test_promotes_ar_preflight_without_releasing_partial_timing(self):
         fixture = matrix_tests.A800MatrixAuditTests()
         fixture.setUp()
