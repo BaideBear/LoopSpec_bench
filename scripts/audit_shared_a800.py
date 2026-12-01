@@ -118,6 +118,29 @@ def _verify_pipeline_summary(seal, setup, summary, proof_sha, timing_sha):
                 summary_sha256=hashes["summary"])
 
 
+def _verify_drift_pipeline(directory, setup, timing_status, timing_sha):
+    """Bind the original terminal collection receipt to the bytes being audited."""
+    path = directory / "pipeline.json"
+    raw = path.read_bytes()
+    state = json.loads(raw)
+    manifest = state["manifest"]
+    order = ("calibration", "width", "drift-timing")
+    names = tuple(row["name"] for row in state["completed"])
+    if (state["status"] != "ok" or timing_status != "ok" or state["stage"] is not None
+            or names[-1:] != order[-1:] or names != tuple(name for name in order if name in names)
+            or names != tuple(step[0] for step in manifest["steps"])):
+        raise ValueError("Expected a complete, sealed drift timing pipeline")
+    if (manifest["gpu_uuid"], manifest["git_commit"], manifest["matrix_sha256"], manifest["code_sha256"]) != (
+            "GPU-" + setup["gpu_uuid"], setup["git_commit"], setup["matrix_sha256"], setup["code_sha256"]):
+        raise ValueError("Drift pipeline identity differs from paired timing")
+    for row in state["completed"]:
+        name = row["name"]
+        observed = timing_sha if name == "drift-timing" else sha256_file(directory / f"{name}.json")
+        if row["sha256"] != observed:
+            raise ValueError(f"Drift pipeline {name} digest mismatch")
+    return dict(path=str(path), sha256=sha256(raw).hexdigest())
+
+
 def _token_match(row, field, same_hash, output_count, expected_count, expected=None):
     if field not in row:
         raise ValueError("Missing first token difference evidence")
@@ -276,7 +299,7 @@ def _write_performance_csv(path, rows, fields):
 
 
 def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=(),
-          pipelines=(), include_performance=False):
+          pipelines=(), drift_pipelines=(), include_performance=False):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
     model_sources = {}
@@ -330,12 +353,17 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
             planned[key]["pipeline"] = _verify_pipeline_summary(seal, setup, summary, proof_sha, timing_sha)
         if include_performance and summary["status"] == "ok":
             performance_rows[key] = list(_performance_rows(planned[key], summary, profile, model_sources[key[1]]))
-    for timing_path, sources in drift_cells:
+    drift_inputs = [(path, sources, None) for path, sources in drift_cells]
+    drift_inputs.extend((directory / "drift-timing.json.gz", sources, directory)
+                        for directory, sources in drift_pipelines)
+    for timing_path, sources, directory in drift_inputs:
         from scripts.summarize_a800_attributed_drift import load_evidence, summarize
 
         payload = timing_path.read_bytes()
+        timing_sha = sha256(payload).hexdigest()
         timing = decode_json_bytes(timing_path, payload)
         setup = timing["setup"]
+        seal = None if directory is None else _verify_drift_pipeline(directory, setup, timing["status"], timing_sha)
         key, reference, kv_regime = locate(setup)
         cases, records = load_cell(config, setup, assets, reference)
         evidence = load_evidence(sources, timing, cases, records, config)
@@ -351,9 +379,11 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
             kernel_attributed_pairs=counts["common_hf_drift"] if attributed else 0,
             unresolved_witnesses=summary["unresolved_witnesses"], verified_witnesses=summary["evidence"],
             gpu_uuid=setup["gpu_uuid"], commit=setup["git_commit"], kv_regime=kv_regime,
-            drift_timing=dict(path=str(timing_path), sha256=sha256(payload).hexdigest()),
+            drift_timing=dict(path=str(timing_path), sha256=timing_sha),
             replay_sources=[dict(sealed_timing=str(source), replay=str(replay)) for source, replay in sources],
         )
+        if seal is not None:
+            planned[key]["pipeline"] = seal
         if include_performance and attributed:
             performance_rows[key] = list(_performance_rows(planned[key], summary, profile, model_sources[key[1]]))
     for path in checks:
@@ -403,9 +433,11 @@ def main():
                         help="AR preflight or correctness artifact for a cell without a timing bundle")
     parser.add_argument("--drift-cell", action="append", type=Path, default=[], metavar="TIMING",
                         help="Raw drift timing; unproven or incomplete cells are not accepted")
+    parser.add_argument("--drift-pipeline", action="append", type=Path, default=[], metavar="DIRECTORY",
+                        help="Sealed drift runner directory; verifies stage hashes before checking replays")
     parser.add_argument("--drift-evidence", action="append", type=Path, nargs=3, default=[],
                         metavar=("TIMING", "SEALED_SOURCE", "REPLAY"),
-                        help="Operator replay for a registered --drift-cell; verifies its tensor sidecar")
+                        help="Operator replay for a registered drift timing file; verifies its tensor sidecar")
     parser.add_argument("--reference", action="append", nargs=2, metavar=("MODEL", "HF_JSONL"), default=[])
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--performance-csv", type=project_path,
@@ -422,18 +454,22 @@ def main():
         parser.error("Use at most one independent reference per configured model")
     bundles = [(Path(proof).resolve(), Path(timing).resolve()) for proof, timing in args.cell]
     drift_paths = [path.resolve() for path in args.drift_cell]
-    if len(set(drift_paths)) != len(drift_paths):
-        parser.error("Specify each --drift-cell timing file only once")
+    drift_dirs = [(path.resolve(), (path / "drift-timing.json.gz").resolve()) for path in args.drift_pipeline]
+    all_drift_paths = set(drift_paths) | {path for _, path in drift_dirs}
+    if len(all_drift_paths) != len(drift_paths) + len(drift_dirs):
+        parser.error("Specify each drift timing file only once")
     replay_inputs = defaultdict(list)
     for timing, source, replay in args.drift_evidence:
-        if timing.resolve() not in drift_paths:
-            parser.error("Each --drift-evidence must refer to a registered --drift-cell timing")
-        replay_inputs[timing.resolve()].append((source.resolve(), replay.resolve()))
+        timing = timing.resolve()
+        if timing not in all_drift_paths:
+            parser.error("Each --drift-evidence must refer to a registered drift timing file")
+        replay_inputs[timing].append((source.resolve(), replay.resolve()))
     try:
         report = audit(config, args.assets, bundles, reference_paths, profile=args.profile,
                        checks=[path.resolve() for path in args.check],
                        drift_cells=[(path, replay_inputs[path]) for path in drift_paths],
                        pipelines=[path.resolve() for path in args.pipeline],
+                       drift_pipelines=[(directory, replay_inputs[path]) for directory, path in drift_dirs],
                        include_performance=args.performance_csv is not None or args.overall_csv is not None)
         rows = report.pop("performance_rows", None)
         pooled = list(_overall_rows(rows, config["datasets"])) if args.overall_csv is not None else None

@@ -176,7 +176,7 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 用于共同 AR 漂移的单独汇总入口是 `python -m scripts.summarize_a800_attributed_drift --assets "$assets" --timing "$final_timing" --evidence "$sealed_source" "$replay_report" --output "$summary"`。每个见证提供一组 `--evidence`，早期封存检查点必须与最终计时的设置、逐次配对和原始耗时完全一致。解码见证只接收在原物理卡上复现整批原生输出、且同一前缀只替换一次 prelude、recurrent 或 coda RMSNorm 就恢复冻结 token 的重放；首 token 则可使用上面的同次 prefill 词表投影证据。RMSNorm 反事实臂使用原请求预算与整批 AR 调度，在见证 token 正常提交后停止；两臂分别按实际缓存槽对可见历史 K/V 验哈希，仅地址一致不算证据。所有证据都必须复现原生完整序列并匹配封存哈希，且由验证器读取张量重算 argmax。非原卡、缺见证、未跑完整档、同组 AR 有多个结果，或方法偏离共享 AR，都不生成倍率。该入口不写入严格矩阵，倍率仍只来自原始的未干预计时。
 
-统一覆盖率审计 `scripts/audit_shared_a800.py` 可用 `--drift-cell TIMING` 登记原始计时，并用重复的 `--drift-evidence TIMING SEALED_SOURCE REPLAY` 绑定该档位的重放。审计重读原始文件及 replay 的张量文件，不信任预先生成的汇总。`accepted_cells` 是严格通过与 `kernel_attributed` 两栏之和，`counts.ok` 仍只统计严格档；`drift_pending` 不计入通过。每档只能提交一种证据，不能同时用 `--cell`、`--check` 或 `--drift-cell` 重复登记。
+统一覆盖率审计 `scripts/audit_shared_a800.py` 可用 `--drift-cell TIMING` 登记原始计时；对已结束的运行，优先用 `--drift-pipeline DIRECTORY`，它额外核对流水线完成状态、各阶段文件哈希、设备和执行快照。两种入口都可用重复的 `--drift-evidence TIMING SEALED_SOURCE REPLAY` 绑定该档位的重放；其中 `TIMING` 始终指原始计时文件。审计重读原始文件及 replay 的张量文件，不信任预先生成的汇总。`accepted_cells` 是严格通过与 `kernel_attributed` 两栏之和，`counts.ok` 仍只统计严格档；`drift_pending` 不计入通过。每档只能登记一次。
 
 2026-12-01 的 [共享 KV 池回归](../../../tests/test_recurrent_sglang_huginn.py)用可控 logits 对四条异长请求执行 AR、WaveFront、LoopSpec 单/双草稿、CopyLoop、LoopCache M1、LoopFill 和 PackLoop packed/split。各路径达到真实的四请求同轮调度，输出与独立标量 oracle 一致，EOS 后结束并完全归还槽位。LoopFill、LoopSpec 双草稿和 PackLoop 都实际剪掉候选；PackLoop 两种布局每轮提交与丢弃的节点相同。LoopCache M2/M3 另跑相位路由与私有槽复用回归。两项在集群快照 `5140f6d` 的 CPU 上通过；它们核对调度与 KV 语义，不验收 CUDA 数值或性能。
 
@@ -189,6 +189,10 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 单个 HF 见证可用 `python -m scripts.replay_huginn_hf_witness --assets "$assets" --timing "$timing" --witness-id "$id" --output "$result"` 检查。它走独立 HF 正常 prefill 和逐 token KV 缓存路径，强制目标前的冻结生成 token，目标位置只保存真实 logits 和 argmax。使用 `--plan-only` 可先校验封存输入而不占 GPU。此入口只用于同前缀诊断，不代表自然生成，也不参与计时或倍率验收。
 
 2026-12-01，历史深度 8、`B=1` 已封存 495/675 个配对，全部匹配共享 AR；135 个也匹配独立 HF，另 360 个归并为 8 个共同分歧见证。新增的 `humaneval:0` 在第 121 个输出分岔（共享 `2089`、冻结 HF `4656`）。与共享环境使用同版本 Torch/Transformers 的独立 HF 在第 96 个输出已与冻结参考分岔，不能用自然生成解释第 121 个输出。共享原卡与强制 HF 前缀的重放计划都已通过预检，尚未执行 GPU 反事实。环境对照位于 `/gx/LoopSpec_bench_main_c1c1ed5.WzJRp53W/ready/a800-sealed-review.KSYX1FMZ/hf-environment-495.json`，SHA-256 `9de9d1eef43770d24e679487a37c933014a76fb0b774f80ec9cd00d086a25946`。
+
+**最终封存（2026-12-01 08:33，北京时间）。** A800 GPU 6 上，历史深度 8、`B=1` 的 **675/675** 个配对全部匹配共享 SGLang AR；**270** 个同时匹配冻结 HF，**405** 个共同偏离 HF，方法对共享 AR 的差异为 **0**。最终记录逐条保留此前 630 个配对，最后一组 45 个配对均严格通过，未新增首差。已有 **9** 个首差待原卡归因，因此该档尚未计入验收覆盖或发布倍率。
+
+原始计时位于 `/gx/LoopSpec_bench_main_5140f6d.drtIWCfH/repo/huginn_d8_numeric_collection.fnc4tfvd/historical-b1/drift-timing.json.gz`，SHA-256 `65dc6d48164b69aa2e25d894b0a181ae5fcde670593aaaaa202131f8df2f682b`；同目录 `pipeline.json` 的 SHA-256 为 `5ea91daaaab6c7362412639a7528c4c04a767fd5763d70eb29612a317a4ea7`。审计见 `/gx/LoopSpec_bench_main_a4e1a54.Eotme1IQ/ready/results/huginn-d8-historical-b1-final.RrQS7mFQ/final-drift-audit.json`，SHA-256 `9136815007aa2f01f79754a6fc12088095fe1d2b2cc54bbba759c98b092ce92e`。
 
 ### `B=64` 容量诊断
 

@@ -1,4 +1,5 @@
 from copy import deepcopy
+import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -55,12 +56,51 @@ class AttributedSummaryTests(TestCase):
     def summarize(self, timing, evidence=None):
         return summarize(timing, self.fixture.cases, self.fixture.records, self.methods, self.datasets, evidence or {})
 
-    def coverage(self, path, sources=(), *, profile="default", include_performance=False):
+    def coverage(self, path, sources=(), *, profile="default", include_performance=False, sealed=False):
         config = read_json(CONFIG)
         config.update(self.config)
+        inputs = dict(drift_pipelines=[(path.parent, sources)]) if sealed else dict(drift_cells=[(path, sources)])
         with patch("scripts.audit_shared_a800.load_cell", return_value=(self.fixture.cases, self.fixture.records)):
-            return matrix_audit(config, path.parent, (), {}, profile=profile, drift_cells=[(path, sources)],
-                                include_performance=include_performance)
+            return matrix_audit(config, path.parent, (), {}, profile=profile,
+                                include_performance=include_performance, **inputs)
+
+    def test_sealed_drift_is_audited_but_not_accepted_without_replays(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "drift-timing.json.gz"
+            timing = self.timing()
+            setup = timing["setup"]
+            setup["matrix_sha256"] = "a" * 64
+            calibration = root / "calibration.json"
+            calibration.write_text("{}")
+            path.write_bytes(gzip.compress(json.dumps(timing).encode()))
+            terminal = root / "pipeline.json"
+            identity = dict(gpu_uuid="GPU-" + setup["gpu_uuid"], git_commit=setup["git_commit"],
+                            matrix_sha256=setup["matrix_sha256"], code_sha256=setup["code_sha256"])
+            names = [("calibration", calibration), ("drift-timing", path)]
+            manifest = dict(identity, steps=[[name, "module", []] for name, _ in names])
+            receipt = dict(status="ok", stage=None, manifest=manifest,
+                           completed=[dict(name=name, sha256=sha256(file.read_bytes()).hexdigest())
+                                      for name, file in names])
+            terminal.write_text(json.dumps(receipt))
+            report = self.coverage(path, sealed=True, include_performance=True)
+            self.assertEqual((report["counts"]["drift_pending"], report["accepted_cells"]), (1, 0))
+            self.assertFalse(report["performance_rows"])
+            [cell] = [row for row in report["cells"] if row["status"] == "drift_pending"]
+            self.assertEqual(cell["pipeline"], dict(path=str(terminal),
+                                                    sha256=sha256(terminal.read_bytes()).hexdigest()))
+            for mutate, error in (
+                (lambda r: r.update(status="running", stage="drift-timing"), "complete, sealed"),
+                (lambda r: r["manifest"].update(gpu_uuid="GPU-other"), "identity differs"),
+                (lambda r: r["manifest"]["code_sha256"].update({"benchmark.py": "0" * 64}), "identity differs"),
+                (lambda r: r["completed"][-1].update(sha256="0" * 64), "drift-timing digest mismatch"),
+                (lambda r: r["completed"][0].update(sha256="0" * 64), "calibration digest mismatch"),
+            ):
+                damaged = deepcopy(receipt)
+                mutate(damaged)
+                terminal.write_text(json.dumps(damaged))
+                with self.assertRaisesRegex(ValueError, error):
+                    self.coverage(path, sealed=True)
 
     def test_only_complete_attributed_common_ar_gets_separate_speedup(self):
         timing = self.timing()
