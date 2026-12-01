@@ -120,6 +120,20 @@ def panel_grid(panel, cases, *, batch, decode_positions, width):
                 max_context=max(row[-1] for row in samples) + decode_positions, grid=grid)
 
 
+def build_plan(assets, reference):
+    config, checkpoint, reference_sha, panels = read_frozen_batches(assets, reference, BATCH)
+    result = {
+        panel: panel_grid(panel, [[len(records[key][0]) for key in case] for case in cases],
+                          batch=BATCH, decode_positions=config["tokens"] - 1, width=WIDTH)
+        for panel, cases, records in panels
+    }
+    return dict(kind="huginn_packloop_synthetic_four_bank_grid", status="plan",
+                diagnostic_only=True, matrix_sha256=sha256_file(CONFIG),
+                checkpoint_sha256=checkpoint, independent_reference_sha256=reference_sha,
+                batch=BATCH, depth=HUGINN_DEPTH, draft_depths=DRAFT_DEPTHS, widths=WIDTHS,
+                tokens=config["tokens"], panels=result)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
@@ -128,17 +142,7 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new PackLoop calibration plan path")
-    config, checkpoint, reference_sha, panels = read_frozen_batches(args.assets, args.reference, BATCH)
-    result = {
-        panel: panel_grid(panel, [[len(records[key][0]) for key in case] for case in cases],
-                          batch=BATCH, decode_positions=config["tokens"] - 1, width=WIDTH)
-        for panel, cases, records in panels
-    }
-    write_json(args.output, dict(kind="huginn_packloop_synthetic_four_bank_grid", status="plan",
-                                 diagnostic_only=True, matrix_sha256=sha256_file(CONFIG),
-                                 checkpoint_sha256=checkpoint, independent_reference_sha256=reference_sha,
-                                 batch=BATCH, depth=HUGINN_DEPTH, draft_depths=DRAFT_DEPTHS, widths=WIDTHS,
-                                 tokens=config["tokens"], panels=result))
+    write_json(args.output, build_plan(args.assets, args.reference))
 
 
 if __name__ == "__main__":
