@@ -10,8 +10,8 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from scripts.measure_huginn_packloop_grid import (
-    CANDIDATE_KIND, Component, FourBankLayout, attention_rows, components, cost_deltas, measure_panel, selected_points, verified_plan,
-    verify_receipt,
+    CANDIDATE_KIND, Component, FourBankLayout, attention_rows, components, cost_deltas, heldout_errors, measure_panel,
+    selected_points, verified_plan, verify_receipt,
 )
 from scripts.plan_huginn_packloop_grid import SyntheticShape
 
@@ -169,3 +169,21 @@ class MeasureHuginnPackLoopGridTests(TestCase):
             multiplier = 1 if delta["layout"] == "packed" else 2
             self.assertEqual(delta["overflow_seconds"], multiplier * (32 - delta["draft"]))
             self.assertEqual(delta["wide_seconds"], multiplier * (32 - delta["draft"]))
+
+    def test_holdout_needs_independent_convex_anchors(self):
+        held = dict(role="holdout", weights=[dict(key=[1], weight=.25), dict(key=[2], weight=.75)],
+                    case_sha256="case", first_sample="gsm8k:0", active=16, phase="quarter")
+        work = [(0, dict(role="anchor", key=[1])), (1, dict(role="anchor", key=[2])), (2, held)]
+        rows = [dict(cost_deltas=[dict(layout="packed", draft=8, width=3, overflow_seconds=fn, wide_seconds=fw)])
+                for fn, fw in ((1, 2), (5, 10), (5, 8))]
+        result, = heldout_errors(work, rows)
+        self.assertEqual(result["measured_seconds"], [5, 8])
+        self.assertEqual(result["estimated_seconds"], [4, 8])
+        self.assertAlmostEqual(result["relative_error"][0], .2)
+        self.assertEqual(result["pipeline_threshold_seconds"], [12.5, 10])
+        self.assertEqual(result["normalized_eoq_threshold"][0], result["normalized_eoq_threshold"][1])
+        with self.assertRaisesRegex(ValueError, "convex weights"):
+            heldout_errors(work[1:], rows[1:])
+        held["weights"][0]["weight"] = .35
+        with self.assertRaisesRegex(ValueError, "convex weights"):
+            heldout_errors(work, rows)

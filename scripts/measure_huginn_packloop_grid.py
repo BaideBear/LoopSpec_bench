@@ -3,7 +3,7 @@ import argparse
 from contextlib import nullcontext
 from dataclasses import asdict, dataclass
 from hashlib import sha256
-from math import isfinite
+from math import fsum, isclose, isfinite, sqrt
 import os
 from pathlib import Path
 from statistics import median
@@ -16,6 +16,7 @@ from bench.recurrent.packloop_calibration import LAYOUTS
 from bench.recurrent.sglang_compact_kv import HuginnKVLayout, layer_kv_bytes
 from scripts.audit_shared_a800 import A800
 from scripts.huginn_packloop_cost_surface import build_envelope_plan
+from scripts.plan_huginn_packloop_holdout import HOLDOUT_KIND, build_holdout_plan, frozen_shape
 from scripts.plan_huginn_packloop_grid import BATCH, DRAFT_DEPTHS, WIDTHS, WIDTH, SyntheticShape, build_plan
 from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, query_gpu, query_gpu_capacity, verify_upstream
 
@@ -42,7 +43,7 @@ def verified_plan(path, expected_sha, assets, reference):
     if sha256(raw).hexdigest() != expected_sha:
         raise ValueError("Synthetic PackLoop plan digest differs")
     plan = decode_json_bytes(path, raw)
-    rebuild = build_envelope_plan if plan.get("kind") == CANDIDATE_KIND else build_plan
+    rebuild = {CANDIDATE_KIND: build_envelope_plan, HOLDOUT_KIND: build_holdout_plan}.get(plan.get("kind"), build_plan)
     if digest(plan) != digest(rebuild(assets, reference)):
         raise ValueError("Synthetic PackLoop plan differs from the frozen inputs")
     return plan
@@ -50,6 +51,8 @@ def verified_plan(path, expected_sha, assets, reference):
 
 def measure_panel(plan, workload):
     panel = plan["panels"][workload]
+    if plan.get("kind") == HOLDOUT_KIND:
+        return dict(panel, grid=panel["points"]), plan["batch"]
     if plan.get("kind") != CANDIDATE_KIND:
         return panel, plan["batch"]
     points = []
@@ -226,6 +229,43 @@ def cost_deltas(rows):
     ]
 
 
+def heldout_errors(work, rows):
+    """Evaluate only after verifying the full anchor+holdout measurement receipt."""
+    anchors, tests = {}, []
+    for (_, point), measured in zip(work, rows, strict=True):
+        costs = {(r["layout"], r["draft"], r["width"]): (r["overflow_seconds"], r["wide_seconds"])
+                 for r in measured["cost_deltas"]}
+        if point["role"] == "anchor":
+            key = tuple(point["key"])
+            if key in anchors:
+                raise ValueError("Duplicate holdout interpolation anchor")
+            anchors[key] = costs
+        else:
+            tests.append((point, costs))
+    if not anchors or not tests:
+        raise ValueError("Holdout audit requires measured anchors and independent controls")
+    errors = []
+    for point, actual in tests:
+        keys, weights = zip(*((tuple(r["key"]), r["weight"]) for r in point["weights"]), strict=True)
+        if (len(keys) < 2 or len(set(keys)) != len(keys) or not set(keys) <= anchors.keys()
+                or any(not isfinite(w) or w <= 0 for w in weights)
+                or not isclose(fsum(weights), 1, rel_tol=0, abs_tol=1e-12)):
+            raise ValueError("Holdout interpolation needs distinct measured anchors and convex weights")
+        for config, (fn, fw) in sorted(actual.items()):
+            estimated_fn, estimated_fw = (fsum(anchors[k][config][i] * w for k, w in zip(keys, weights, strict=True))
+                                          for i in (0, 1))
+            if not all(isfinite(x) and x > 0 for x in (fn, fw, estimated_fn, estimated_fw)):
+                raise ValueError("Invalid measured or interpolated attention costs")
+            layout, draft, width = config
+            errors.append(dict(case_sha256=point["case_sha256"], first_sample=point["first_sample"],
+                               active=point["active"], phase=point["phase"], layout=layout, draft=draft, width=width,
+                               measured_seconds=[fn, fw], estimated_seconds=[estimated_fn, estimated_fw],
+                               relative_error=[abs(estimated_fn / fn - 1), abs(estimated_fw / fw - 1)],
+                               pipeline_threshold_seconds=[fn / .4, estimated_fn / .4],
+                               normalized_eoq_threshold=[sqrt(fw), sqrt(estimated_fw)]))
+    return errors
+
+
 def verify_receipt(plan, work, receipt, *, gpu, gpu_uuid, capacity_bytes):
     """Check recorded kernel measurements without allocating a GPU."""
     if any(receipt.get(field) != value for field, value in plan.items() if field != "status"):
@@ -283,10 +323,13 @@ def verify_receipt(plan, work, receipt, *, gpu, gpu_uuid, capacity_bytes):
     if not running and (receipt["status"] != expected or receipt["all_outputs_bit_equal"] is not all_equal
                         or receipt["positive_costs"] is not all_positive):
         raise ValueError("Terminal status contradicts measured parity or costs")
-    return dict(kind="huginn_packloop_four_bank_grid_receipt_audit", diagnostic_only=True,
-                status=receipt["status"], gpu_uuid=gpu_uuid, panel=plan["panel"], grid_sha256=plan["grid_sha256"],
-                measured_points=len(rows), requested_points=len(work), all_measured_outputs_bit_equal=all_equal,
-                positive_measured_costs=all_positive)
+    result = dict(kind="huginn_packloop_four_bank_grid_receipt_audit", diagnostic_only=True,
+                  status=receipt["status"], gpu_uuid=gpu_uuid, panel=plan["panel"], grid_sha256=plan["grid_sha256"],
+                  measured_points=len(rows), requested_points=len(work), all_measured_outputs_bit_equal=all_equal,
+                  positive_measured_costs=all_positive)
+    if receipt["status"] == "ok" and plan.get("holdout_validation"):
+        result["holdout_errors"] = heldout_errors(work, rows)
+    return result
 
 
 def run_cuda(args, report, work, uuid, output):
@@ -324,7 +367,9 @@ def run_cuda(args, report, work, uuid, output):
     with torch.inference_mode():
         probe = GridProbe(executor, seed=args.seed, repeats=args.repeats, replays=args.replays)
         for index, point in work:
-            shape = SyntheticShape(tuple(point["contexts"]), point["shared_prompt_length"])
+            shape = frozen_shape(point) if point.get("role") == "holdout" else SyntheticShape(
+                tuple(point["contexts"]), point["shared_prompt_length"],
+            )
             timing = [probe.measure(shape, component, reverse=(index + i) % 2 != 0)
                       for i, component in enumerate(components())]
             deltas = cost_deltas(timing)
@@ -366,6 +411,9 @@ def main():
         cli.error("Use at least two repeats, specify the assigned GPU for measure/audit and the backend for CUDA")
     plan = verified_plan(args.plan, args.plan_sha256, args.assets, args.reference)
     panel, batch = measure_panel(plan, args.panel)
+    holdout = plan.get("kind") == HOLDOUT_KIND
+    if holdout and (args.smoke or args.supplemental or args.start_index is not None or args.stop_index is not None):
+        cli.error("Measure the complete holdout plan with all interpolation anchors")
     work = selected_points(panel["grid"], smoke=args.smoke, start=args.start_index, stop=args.stop_index,
                            supplemental=args.supplemental)
     report = dict(kind="huginn_packloop_four_bank_grid_measurement", diagnostic_only=True, status="plan",
@@ -376,6 +424,8 @@ def main():
                   kv_bytes=panel["kv_bytes"], max_context=panel["max_context"],
                   mapping_rows=batch * HUGINN_DEPTH * WIDTH,
                   requested_indices=[index for index, _ in work])
+    if holdout:
+        report["holdout_validation"] = True
     with lease_directory(args.output.parent):
         if args.output.exists():
             cli.error("Choose a new measurement output path")
