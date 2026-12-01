@@ -11,21 +11,29 @@ from bench.common import digest, read_json
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, sha256_file
 from bench.recurrent.sglang_compact_kv import layer_kv_bytes
 from scripts.audit_shared_a800 import A800
-from scripts.plan_huginn_ragged_calibration import read_frozen_batches
+from scripts.plan_huginn_ragged_calibration import progress_shapes, read_frozen_batches
 
 
 BATCH, WIDTHS, DRAFTS = 64, (3, 8), (4, 8)
 ARMS = {"four_bank": [0, 1, 2, 3], "two_bank": [0, 1, 0, 1]}
 LAYOUTS = ("packed", "split")
+PROGRESS = ("start", "midpoint", "skewed", "last")
+FINAL_KIND = "huginn_ragged_kv_bank_control"
+PROGRESS_KIND = "huginn_ragged_progress_kv_bank_control"
 SHAPES = {(0, HUGINN_DEPTH, w) for w in WIDTHS} | {
     (0, d, w) for d, w in product(DRAFTS, WIDTHS)
 } | {(d, HUGINN_DEPTH, max(WIDTHS)) for d in DRAFTS}
 
 
 def verify_plan(plan, *, tokens, checkpoint, reference_sha, panels, probe_sha):
+    kind = plan["kind"]
+    requested = plan.get("progress_shapes", ())
     if (
-        (plan["kind"], plan["status"], plan["diagnostic_only"], plan["batch"], plan["arms"])
-        != ("huginn_ragged_kv_bank_control", "plan", True, BATCH, ARMS)
+        kind not in (FINAL_KIND, PROGRESS_KIND)
+        or (plan["status"], plan["diagnostic_only"], plan["batch"], plan["arms"]) != ("plan", True, BATCH, ARMS)
+        or (kind == PROGRESS_KIND and (not isinstance(requested, list) or not requested
+            or any(name not in PROGRESS for name in requested) or len(set(requested)) != len(requested)))
+        or (kind == FINAL_KIND and ("progress_shapes" in plan or "arena_max_context" in plan))
         or plan["gpu"] not in (4, 5, 6, 7)
         or (plan["checkpoint_sha256"], plan["reference_sha256"], plan["probe_sha256"])
         != (checkpoint, reference_sha, probe_sha)
@@ -36,23 +44,44 @@ def verify_plan(plan, *, tokens, checkpoint, reference_sha, panels, probe_sha):
         raise ValueError("Plan differs from the frozen workload or probe")
     frozen = {f"{panel}/{case[0]}": (panel, case, records)
               for panel, cases, records in panels for case in cases}
-    seen = set()
+    expected_by_case, seen = {}, set()
     for row in plan["cases"]:
         label = row["case"]
-        if label not in frozen or label in seen:
-            raise ValueError("Unknown or duplicate frozen case")
-        panel, case, records = frozen[label]
-        prompts = [tuple(records[key][0]) for key in case]
-        lengths = list(map(len, prompts))
-        share = panel == "historical"
-        logical_slots = sum(map(len, set(prompts) if share else prompts))
-        logical_slots += BATCH * (tokens - 1 + max(WIDTHS))
-        if len(case) != BATCH or row != dict(
-            case=label, case_sha256=digest(case), prompt_lengths=lengths, shared_identical_prompts=share,
-            logical_slots=logical_slots, max_context=max(lengths) + tokens - 1,
-        ):
+        if label not in frozen:
+            raise ValueError("Unknown frozen case")
+        if label not in expected_by_case:
+            panel, case, records = frozen[label]
+            if len(case) != BATCH:
+                raise ValueError("Plan changed the full-batch shape")
+            prompts = [tuple(records[key][0]) for key in case]
+            lengths = list(map(len, prompts))
+            share = panel == "historical"
+            logical_slots = sum(map(len, set(prompts) if share else prompts))
+            logical_slots += BATCH * (tokens - 1 + max(WIDTHS))
+            final = dict(case=label, case_sha256=digest(case), prompt_lengths=lengths, shared_identical_prompts=share,
+                         logical_slots=logical_slots, max_context=max(lengths) + tokens - 1)
+            if requested:
+                expected_by_case[label] = {
+                    shape["shape"]: dict(final, progress=shape, max_context=max(shape["contexts"]),
+                                         arena_max_context=final["max_context"])
+                    for shape in progress_shapes(prompts, tokens - 1, max(WIDTHS), share_identical_prompts=share)
+                    if shape["shape"] in requested
+                }
+            else:
+                expected_by_case[label] = {None: final}
+        name = row.get("progress", {}).get("shape")
+        key = label, name
+        if key in seen:
+            raise ValueError("Duplicate frozen case and progress shape")
+        if row != expected_by_case[label].get(name):
             raise ValueError("Plan changed the full-batch shape or its KV allocation")
-        seen.add(label)
+        seen.add(key)
+    if seen != {(label, name) for label, shapes in expected_by_case.items() for name in shapes}:
+        raise ValueError("Missing planned progress shapes for a frozen case")
+    if requested and (
+        plan["arena_max_context"] != max(row["arena_max_context"] for row in plan["cases"])
+    ):
+        raise ValueError("Plan has inconsistent reserved context")
     capacity = max(row["logical_slots"] for row in plan["cases"])
     kv_bytes = layer_kv_bytes((HUGINN_DEPTH * capacity,) * 4 + (1,) * 4,
                               heads=55, key_dim=96, value_dim=96, element_bytes=2)
@@ -121,7 +150,10 @@ def verify_report(plan, report, gpu_uuid):
         layouts = case["layouts"]
         if {k: v for k, v in case.items() if k != "layouts"} != expected or layouts.keys() != set(LAYOUTS):
             raise ValueError("Report changed the frozen geometry or omitted a layout")
-        cases.append(dict(case=case["case"], layouts={k: check_layout(layouts[k], plan["repeats"]) for k in LAYOUTS}))
+        checked = dict(case=case["case"], layouts={k: check_layout(layouts[k], plan["repeats"]) for k in LAYOUTS})
+        if "progress" in case:
+            checked.update(progress=case["progress"]["shape"], route_sha256=case["progress"]["route_sha256"])
+        cases.append(checked)
     return cases
 
 
@@ -141,6 +173,9 @@ def main():
     verify_plan(plan, tokens=config["tokens"], checkpoint=checkpoint, reference_sha=reference_sha,
                 panels=panels, probe_sha=sha256_file(args.probe_source))
     result = dict(diagnostic_only=True, plan_sha256=sha256_file(args.plan), cases=len(plan["cases"]))
+    if "progress_shapes" in plan:
+        result.update(progress_shapes=plan["progress_shapes"],
+                      frozen_batches=len({case["case"] for case in plan["cases"]}))
     if args.report:
         result.update(report_sha256=sha256_file(args.report),
                       verified_measurements=verify_report(plan, read_json(args.report), args.gpu_uuid))

@@ -4,8 +4,9 @@ from unittest import TestCase
 
 from bench.common import digest
 from scripts.audit_huginn_ragged_calibration import (
-    A800, ARMS, BATCH, DRAFTS, HUGINN_DEPTH, LAYOUTS, SHAPES, WIDTHS, verify_plan, verify_report,
+    A800, ARMS, BATCH, DRAFTS, HUGINN_DEPTH, LAYOUTS, PROGRESS_KIND, SHAPES, WIDTHS, verify_plan, verify_report,
 )
+from scripts.plan_huginn_ragged_calibration import progress_shapes
 
 
 class HuginnRaggedReceiptTests(TestCase):
@@ -88,3 +89,46 @@ class HuginnRaggedReceiptTests(TestCase):
         layout["attention_output_bit_equal"] = False
         with self.assertRaisesRegex(ValueError, "equal attention"):
             verify_report(self.plan, self.report, self.gpu_uuid)
+
+    def progress_plan(self):
+        names = ["start", "skewed"]
+        rows = []
+        for row, (_, (case,), records) in zip(self.plan["cases"], self.panels, strict=True):
+            for shape in progress_shapes([records[k][0] for k in case], 127, 8,
+                                         share_identical_prompts=row["shared_identical_prompts"]):
+                if shape["shape"] in names:
+                    rows.append(dict(row, progress=shape, max_context=max(shape["contexts"]),
+                                     arena_max_context=row["max_context"]))
+        self.plan.update(kind=PROGRESS_KIND, progress_shapes=names,
+                         arena_max_context=self.plan["max_context"], cases=rows)
+
+    def test_progress_plan_and_report_preserve_full_routes_per_case(self):
+        self.progress_plan()
+        self.verify_plan()
+        report = dict(deepcopy(self.plan), status="ok", identity=self.report["identity"],
+                      peak_allocated_bytes=self.report["peak_allocated_bytes"])
+        for row in report["cases"]:
+            row["layouts"] = {name: self.layout() for name in LAYOUTS}
+        checked = verify_report(self.plan, report, self.gpu_uuid)
+        self.assertEqual([row["progress"] for row in checked], ["start", "skewed"] * 2)
+        self.assertEqual([row["route_sha256"] for row in checked],
+                         [row["progress"]["route_sha256"] for row in self.plan["cases"]])
+        report["cases"][0]["progress"]["route_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "frozen geometry"):
+            verify_report(self.plan, report, self.gpu_uuid)
+
+    def test_rejects_missing_duplicate_or_tampered_progress(self):
+        self.progress_plan()
+        saved = deepcopy(self.plan)
+        for error, mutate in (
+            ("Missing planned progress", lambda p: p["cases"].pop(0)),
+            ("Duplicate frozen case and progress", lambda p: p["cases"].append(p["cases"][0])),
+            ("full-batch shape", lambda p: p["cases"][1]["progress"]["generated_by_row"].reverse()),
+            ("full-batch shape", lambda p: p["cases"][1]["progress"].update(route_sha256="0" * 64)),
+            ("inconsistent reserved context", lambda p: p.update(arena_max_context=190)),
+        ):
+            with self.subTest(error=error):
+                self.plan = deepcopy(saved)
+                mutate(self.plan)
+                with self.assertRaisesRegex(ValueError, error):
+                    self.verify_plan()
