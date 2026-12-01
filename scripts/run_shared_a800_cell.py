@@ -142,6 +142,10 @@ def verify_packloop_inputs(args, config, gpu_uuid, bounds):
     identity = None
     if args.calibration is not None:
         calibration = load(args.calibration)
+        if (calibration.get("input") != "synthetic_kv_and_queries"
+                or calibration.get("diagnostic_only", False) is not False):
+            raise ValueError("Formal A800 cells require a measured calibration table from packloop_calibrate; "
+                             "diagnostic bank-control measurements are not eligible")
         identity = calibration["identity"]
         spec = config["models"][args.model]
         depth = HUGINN_DEPTH if args.model == "huginn-3.5b" else OURO_DEPTH

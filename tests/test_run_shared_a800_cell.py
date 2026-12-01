@@ -273,7 +273,8 @@ class A800CellPipelineTests(TestCase):
                         dtype="torch.float16", deterministic=True, native_packloop_sha256="native")
         contexts = (8, 640)
         rows = calibration_rows((1, 8), contexts, (3, 8), 4, 1, 8, lambda *shape: shape[3] - shape[2])
-        calibration = dict(schema=LAYOUT_SCHEMA, identity=identity, depth=4, draft_depth=1, block=8,
+        calibration = dict(schema=LAYOUT_SCHEMA, input="synthetic_kv_and_queries",
+                           identity=identity, depth=4, draft_depth=1, block=8,
                            batches=(1, 8), contexts=contexts, widths=(3, 8),
                            rows_by_layout={"packed": rows, "split": rows})
         sweep = dict(schema=width.SCHEMA, status="ok", model=width.CALIBRATION_MODEL, contexts=width.CONTEXTS,
@@ -297,6 +298,15 @@ class A800CellPipelineTests(TestCase):
             self.assertEqual(bounds, (32, 607))
             self.assertEqual(driver.verify_packloop_inputs(args, config, "GPU-test-card", bounds),
                              {str(p): sha256_file(p) for p in (args.calibration, args.width_sweep)})
+            for invalid in ({k: v for k, v in calibration.items() if k != "input"},
+                            dict(calibration, diagnostic_only=True),
+                            dict(calibration, input="two_bank_control"),
+                            dict(kind="huginn_packloop_two_bank_probe", diagnostic_only=True,
+                                 measurements=calibration)):
+                write_json(args.calibration, invalid)
+                with self.assertRaisesRegex(ValueError, "diagnostic bank-control measurements"):
+                    driver.verify_packloop_inputs(args, config, "GPU-test-card", bounds)
+            write_json(args.calibration, calibration)
             with self.assertRaisesRegex(ValueError, "cannot extrapolate 641"):
                 driver.verify_packloop_inputs(args, config, "GPU-test-card", (32, 641))
             with self.assertRaisesRegex(ValueError, "different GPU"):
