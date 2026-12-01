@@ -1,5 +1,5 @@
 from collections import Counter
-from itertools import count
+from itertools import count, product
 from random import Random
 from unittest import TestCase
 from unittest.mock import patch
@@ -445,3 +445,73 @@ class RuntimeTests(TestCase):
                          {k: v.tokens for k, v in b.requests.items()})
         self.assertEqual(Counter(k for batch in executor.batches for k, _ in (lane.key for lane in batch)),
                          {k: v.loop_rows for k, v in a.requests.items()})
+
+    def test_matrix_tree_and_packed_policies_preserve_request_traces_when_rows_move(self):
+        from bench.recurrent.benchmark import ADAPTIVE_PACKLOOP, HUGINN_DEPTH, MATRIX_READY_METHODS, policy_for
+        from bench.recurrent.packloop import PackLoopEOQ
+
+        class TraceOracle(OracleExecutor):
+            def __init__(self):
+                super().__init__(self.predict_token)
+                self.retention_trace = []
+
+            @staticmethod
+            def predict_token(prefix, kind):
+                target = (sum(prefix) + 5 * len(prefix)) % 67
+                wrong = kind == "draft" and (prefix[0] + len(prefix)) % 3 != 0
+                token = (target + int(wrong)) % 67
+                top = ((token, 0.8),) if kind == "draft" else ()
+                return Readout(token, top, advantage=0.75)
+
+            def retain(self, retention):
+                self.retention_trace.append(retention)
+                super().retain(retention)
+
+            def per_request_trace(self, rid):
+                trace = []
+                for action in self.retention_trace:
+                    verified = tuple(key for key in action.verified if key[0] == rid)
+                    discarded = frozenset(key for key in action.discarded if key[0] == rid)
+                    if verified or discarded:
+                        trace.append((verified, discarded))
+                return trace
+
+        depth = 4
+        original = [
+            Request("long", (1, 2, 3, 1, 2, 3, 1, 2), 17),
+            Request("short", (2, 3), 19, frozenset({21})),
+            Request("middle", (3, 2, 1, 3, 2), 13),
+        ]
+        expected = {
+            r.request_id: Runtime(TraceOracle(), 1, 1).run([r], lambda req: GreedyPipeline(req, depth))
+            .requests[r.request_id]
+            for r in original
+        }
+        self.assertEqual(expected["short"].stop, "eos")
+        for (model_depth, draft), method in product(
+            ((depth, 1), (HUGINN_DEPTH, 8)), (*MATRIX_READY_METHODS, *ADAPTIVE_PACKLOOP),
+        ):
+            with self.subTest(depth=model_depth, method=method):
+                by_order = []
+                for requests in (original, original[1:] + original[:1], list(reversed(original))):
+                    executor = TraceOracle()
+                    runtime = Runtime(executor, len(requests), 256, clock=count().__next__)
+                    if method in ADAPTIVE_PACKLOOP:
+                        controller = PackLoopEOQ(
+                            model_depth, draft, lambda contexts, width: (1., 2.), narrow_at=3,
+                            packed=method.endswith("_packed"), screen_all=model_depth != HUGINN_DEPTH,
+                        )
+                        result = runtime.run(requests, controller.make_policy, batch_policy=controller)
+                    else:
+                        result = runtime.run(requests, policy_for(method, draft, depth=model_depth))
+                    self.assertEqual(executor.admissions, [tuple(r.request_id for r in requests)])
+                    self.assertEqual(result.max_forward_requests, len(requests))
+                    self.assertFalse(executor.nodes or executor.prompts)
+                    for rid, observed in result.requests.items():
+                        self.assertEqual((observed.tokens, observed.stop), (expected[rid].tokens, expected[rid].stop))
+                    self.assertTrue(any(
+                        {keep[0] for keep in action.verified} - {drop[0] for drop in action.discarded}
+                        for action in executor.retention_trace if action.discarded
+                    ))
+                    by_order.append({rid: executor.per_request_trace(rid) for rid in expected})
+                self.assertEqual(by_order, [by_order[0]] * 3)
