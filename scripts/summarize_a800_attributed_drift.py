@@ -336,13 +336,13 @@ def load_evidence(sources, timing, cases, records, config):
             if source_path not in huginn_planners:
                 huginn_planners[source_path] = witness_planner(source, source_sha, cases, records, config)
             plan = huginn_planners[source_path](witness_id=witness_id)
-            operators = report.keys() & {"norm_counterfactual", "prefill_head_counterfactual"}
+            operators = {key for key in report if key.endswith(("_counterfactual", "_screen"))}
             if operators == {"prefill_head_counterfactual"}:
                 proof = verify_prefill_head_report(report, sidecar, plan, source["setup"], records)
             elif operators == {"norm_counterfactual"}:
                 proof = verify_norm_report(report, sidecar, plan, records)
             else:
-                raise ValueError("Expected exactly one Huginn operator intervention")
+                raise ValueError("Expected exactly one Huginn operator intervention eligible for attribution")
             verified = {witness_id: proof}
         else:
             raise ValueError("Expected a sealed-timing operator replay, not an AR-only preflight")

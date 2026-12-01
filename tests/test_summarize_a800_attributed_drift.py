@@ -311,6 +311,18 @@ class AttributedSummaryTests(TestCase):
             args = fixture.cases, fixture.records, self.config
             evidence = load_evidence([(src, path)], timing, *args)
             self.assertEqual(self.summarize(timing, evidence)["status"], "ok")
+            for extra in ("prefill_head_counterfactual", "qkv_counterfactual", "recurrent_norm_screen",
+                          "future_counterfactual"):
+                with self.subTest(extra=extra):
+                    path.write_text(json.dumps(dict(report, **{extra: {"status": "ok"}})))
+                    with self.assertRaisesRegex(ValueError, "exactly one Huginn operator intervention"):
+                        load_evidence([(src, path)], timing, *args)
+            diagnostic = dict(report, qkv_counterfactual=report["norm_counterfactual"])
+            del diagnostic["norm_counterfactual"]
+            path.write_text(json.dumps(diagnostic))
+            with self.assertRaisesRegex(ValueError, "eligible for attribution"):
+                load_evidence([(src, path)], timing, *args)
+            path.write_text(json.dumps(report))
             final = Path(tmp) / "timing.json"
             final.write_text(json.dumps(timing))
             coverage = self.coverage(final, [(src, path)])
