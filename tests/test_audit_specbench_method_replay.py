@@ -43,6 +43,17 @@ class MethodReplayReceiptTests(TestCase):
         self.assertFalse(result["algorithm_equivalence_established"])
         self.assertEqual(result["results"][0]["result"], "different_recorded_logits")
 
+    def test_readout_batch_counts_distinct_requests_not_tree_lanes(self):
+        self.fixture()
+        row = self.replay["traces"]["a"]["loopfill"]["target_readouts"][0]
+        row["readout_requests"] = ["a", "a", "c", "c"]
+        self.assertEqual(self.audit()["results"][0]["result"], "different_recorded_logits")
+        for layout in (["a", "a", "b", "c"], ["b", "b", "c"], ["a", "a", "outside-cohort"]):
+            with self.subTest(layout=layout):
+                row["readout_requests"] = layout
+                with self.assertRaisesRegex(ValueError, "target readout"):
+                    self.audit()
+
     def test_preserves_unexplained_emission_and_flags_identical_hash_conflict(self):
         self.fixture()
         trace = self.replay["traces"]["a"]["loopfill"]

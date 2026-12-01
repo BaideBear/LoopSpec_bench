@@ -33,7 +33,8 @@ def audit_readouts(trace, rid, witness, emitted, known_requests, batch):
         scores = row["token_logits"]
         independent = row["independent_sampler_token"]
         if (not isinstance(layout, list) or any(not isinstance(r, str) for r in layout)
-                or not 1 <= len(layout) == len(set(layout)) <= batch or rid not in layout
+                # LoopFill can read out several tree nodes for one request in the same call.
+                or not 1 <= len(set(layout)) <= batch or rid not in layout
                 or not set(layout) <= known_requests or not _sha(row["logits_sha256"])
                 or not isinstance(scores, dict) or scores.keys() != token_ids
                 or any(type(v) not in (float, int) or not isfinite(v) for v in scores.values())
