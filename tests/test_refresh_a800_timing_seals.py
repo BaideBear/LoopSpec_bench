@@ -108,6 +108,65 @@ class RefreshA800TimingSealsTests(TestCase):
             with self.assertRaisesRegex(ValueError, "sealed prefix"):
                 refresh(config, root, registered, [source], root / "rewritten", {})
 
+    def test_finalizes_registered_strict_cell_with_pipeline_and_preserved_prefix(self):
+        fixture = matrix_tests.A800MatrixAuditTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        directory, state = fixture.pipeline()
+        root, config = fixture.root.resolve(), fixture.config
+        proof, terminal_path = directory / "correctness.json", directory / "timing.json.gz"
+        terminal = read_json(terminal_path)
+        source = root / "live.json.gz"
+
+        def register(name, *, alter_pair=False):
+            pairs = deepcopy(terminal["pairs"][:3])
+            if alter_pair:
+                pairs[0]["arms"]["ar"]["batch_seconds"] += 1
+            live = dict(terminal, status="running", completed_cases=1, pairs=pairs)
+            write_json(source, dict(live, checkpoint_sha256=_payload_digest(live)))
+            empty, _ = fixture.run_audit()
+            return refresh(config, root, empty, [], root / name, {}, new_strict=[(proof, source)])
+
+        with patch("bench.common.ROOT", root), \
+                patch("scripts.audit_shared_a800.load_cell", return_value=(fixture.cases, fixture.records)):
+            previous = register("registered")
+            old, = [cell for cell in previous["cells"] if cell["status"] == "incomplete"]
+            self.assertEqual(previous["overall_export"]["rows"], 0)
+            receipt = directory / "pipeline.json"
+            summary = directory / "summary.json"
+            original_bytes = summary.read_bytes()
+            write_json(receipt, dict(state, status="running", stage="timing"))
+            with self.assertRaisesRegex(ValueError, "complete, sealed strict timing pipeline"):
+                refresh(config, root, previous, [], root / "still-running", {}, finalize_strict=[directory])
+            write_json(receipt, state)
+            with self.assertRaisesRegex(ValueError, "registered incomplete strict cell"):
+                refresh(config, root, previous, [terminal_path], root / "duplicate-final", {},
+                        finalize_strict=[directory])
+
+            wrong = register("wrong-prefix", alter_pair=True)
+            with self.assertRaisesRegex(ValueError, "preserved sealed prefix"):
+                refresh(config, root, wrong, [], root / "rewritten-final", {}, finalize_strict=[directory])
+            summary.write_bytes(original_bytes + b" ")
+            with self.assertRaisesRegex(ValueError, "summary digest mismatch"):
+                refresh(config, root, previous, [], root / "altered-final", {}, finalize_strict=[directory])
+            summary.write_bytes(original_bytes)
+
+            proof_bytes = proof.read_bytes()
+            proof.write_bytes(proof_bytes + b" ")
+            with self.assertRaisesRegex(ValueError, "changed the registered correctness proof"):
+                refresh(config, root, previous, [], root / "altered-proof", {}, finalize_strict=[directory])
+            proof.write_bytes(proof_bytes)
+            result = refresh(config, root, previous, [], root / "final", {}, finalize_strict=[directory])
+            accepted, = [cell for cell in result["cells"] if cell["status"] == "ok"]
+            self.assertEqual((result["accepted_cells"], result["overall_export"]["rows"]), (1, 1))
+            self.assertEqual(accepted["sealed_prefix"]["sha256"], old["timing"]["sha256"])
+            self.assertEqual(accepted["sealed_prefix"]["appended_strict_pairs"], 6)
+            self.assertEqual(accepted["pipeline"]["summary_sha256"], sha256_file(summary))
+            self.assertEqual(accepted["pipeline"]["sha256"], sha256_file(receipt))
+            self.assertEqual(accepted["timing"]["sha256"], sha256_file(terminal_path))
+            carried = refresh(config, root, result, [], root / "carried", {})
+            self.assertIn(accepted, carried["cells"])
+
     def test_drift_admission_does_not_certify_a_finished_collection(self):
         fixture = drift_tests.DriftCollectionTests()
         _, timing, cases, records = fixture.two_seals()

@@ -8,7 +8,8 @@ from bench.common import decode_json_bytes, digest, project_path, read_json, wri
 from bench.recurrent.acceptance import SCHEMA_VERSION, require_passing_header
 from bench.recurrent.matrix import CONFIG, planned_cells, sha256_file
 from scripts.audit_shared_a800 import (
-    CELL_FIELDS, OVERALL_FIELDS, PREFLIGHT, PROFILES, _execution_source, _overall_rows, _write_performance_csv, audit,
+    CELL_FIELDS, OVERALL_FIELDS, PREFLIGHT, PROFILES, _execution_source, _overall_rows, _pipeline_seal,
+    _write_performance_csv, audit,
 )
 
 
@@ -46,7 +47,7 @@ def verify_preflight_promotion(preflight, correctness):
 
 
 def refresh(config, assets, previous, timings, output_dir, references, *,
-            new_strict=(), new_drift=(), new_evidence=(), promote_ar_passed=()):
+            new_strict=(), new_drift=(), new_evidence=(), promote_ar_passed=(), finalize_strict=()):
     profile = previous["attention_profile"]
     cells = {cell_key(row): row for row in previous["cells"]}
     if ((previous["kind"], previous["schema_version"], previous["matrix_sha256"]) !=
@@ -107,6 +108,26 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
             promotions[key] = preflight
         admissions[key] = (sealed_proof, target)
 
+    finalized = {}
+    for directory in finalize_strict:
+        directory = directory.resolve()
+        seal = _pipeline_seal(directory)
+        proof, source = (seal["paths"][name] for name in ("correctness", "timing"))
+        raw = source.read_bytes()
+        timing = decode_json_bytes(source, raw)
+        key = cell_key(timing["setup"])
+        old = cells.get(key)
+        if (key in seen or old is None or old["status"] != "incomplete" or "pipeline" in old
+                or "timing" not in old or "correctness" not in old):
+            raise ValueError(f"Strict pipeline finalization requires one registered incomplete strict cell: {key}")
+        seen.add(key)
+        if timing["status"] != "ok" or sha256(raw).hexdigest() != seal["hashes"]["timing"]:
+            raise ValueError(f"Strict pipeline finalization requires its sealed terminal timing: {key}")
+        old_proof = checked_path(old["correctness"])
+        if not (sha256_file(proof) == seal["hashes"]["correctness"] == old["correctness"]["sha256"]):
+            raise ValueError(f"Terminal pipeline changed the registered correctness proof: {old_proof}")
+        finalized[key] = (directory, seal)
+
     additions, evidence_digests = {}, {}
     for source, replay in new_evidence:
         source, replay = source.resolve(), replay.resolve()
@@ -137,6 +158,14 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
             continue
         proof = checked_path(old["correctness"]) if "correctness" in old else None
         pipeline = checked_path(old["pipeline"]).parent if "pipeline" in old else None
+        if key in finalized:
+            pipeline, seal = finalized[key]
+            proof, source = (seal["paths"][name] for name in ("correctness", "timing"))
+            strict_pipes.append(pipeline)
+            guards[source] = checked_path(old["timing"])
+            if "correctness_prefix" in old:
+                check_guards[proof] = checked_path(old["correctness_prefix"])
+            continue
         source = None
         if "timing" in old or "drift_timing" in old:
             field = "timing" if "timing" in old else "drift_timing"
@@ -176,7 +205,15 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
     for cell in report["cells"]:
         key = cell_key(cell)
         old = cells[key]
-        if key in admissions:
+        if key in finalized:
+            _, seal = finalized[key]
+            proof_sha, timing_sha, summary_sha = (seal["hashes"][name] for name in ("correctness", "timing", "summary"))
+            if (cell["status"] != "ok" or cell["correctness"]["sha256"] != proof_sha
+                    or cell["timing"]["sha256"] != timing_sha or cell["pipeline"]["sha256"] != seal["sha256"]
+                    or cell["pipeline"]["summary_sha256"] != summary_sha
+                    or cell["sealed_prefix"]["sha256"] != old["timing"]["sha256"]):
+                raise ValueError(f"Strict pipeline changed during finalization or failed acceptance: {key}")
+        elif key in admissions:
             if cell["status"] == "missing":
                 raise ValueError(f"Audit did not register the new timing: {key}")
             if key in promotions:
@@ -196,7 +233,7 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
             for name in ("verified_witnesses", "pipeline"):
                 if cell.get(name) != old.get(name):
                     raise ValueError(f"Refresh changed previous {name}: {key}")
-        if (key not in replacements and key not in admissions and key not in additions
+        if (key not in replacements and key not in admissions and key not in additions and key not in finalized
                 and cell["status"] != old["status"]):
             raise ValueError(f"Refresh changed an unselected cell: {key}")
         if "ar_preflight" in old:
@@ -214,6 +251,8 @@ def main():
     cli.add_argument("--previous", type=Path, required=True)
     cli.add_argument("--previous-sha256", required=True)
     cli.add_argument("--timing", type=Path, action="append", default=[])
+    cli.add_argument("--finalize-strict-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY",
+                     help="Finalize a registered incomplete strict cell with its terminal pipeline receipt")
     cli.add_argument("--new-strict", type=Path, nargs=2, action="append", default=[],
                      metavar=("CORRECTNESS", "TIMING"), help="Seal a first strict timing and its correctness proof")
     cli.add_argument("--new-drift", type=Path, action="append", default=[], metavar="TIMING",
@@ -225,8 +264,9 @@ def main():
     cli.add_argument("--reference", nargs=2, action="append", default=[], metavar=("MODEL", "HF_JSONL"))
     cli.add_argument("--output-dir", type=project_path, required=True)
     args = cli.parse_args()
-    if not (args.timing or args.new_strict or args.new_drift or args.new_drift_evidence or args.promote_ar_passed):
-        cli.error("Provide at least one timing to refresh or register, or a new drift replay")
+    if not (args.timing or args.new_strict or args.new_drift or args.new_drift_evidence
+            or args.promote_ar_passed or args.finalize_strict_pipeline):
+        cli.error("Provide a timing to refresh or register, a terminal pipeline, or a new drift replay")
     try:
         config = read_json(CONFIG)
         previous = args.previous.read_bytes()
@@ -238,7 +278,7 @@ def main():
         report = refresh(config, args.assets, decode_json_bytes(args.previous, previous),
                          args.timing, args.output_dir, references, new_strict=args.new_strict,
                          new_drift=args.new_drift, new_evidence=args.new_drift_evidence,
-                         promote_ar_passed=args.promote_ar_passed)
+                         promote_ar_passed=args.promote_ar_passed, finalize_strict=args.finalize_strict_pipeline)
     except (KeyError, OSError, TypeError, ValueError) as error:
         cli.exit(2, f"A800 seal refresh rejected an artifact: {error}\n")
     print(f"{report['accepted_cells']}/{len(report['cells'])} accepted; {args.output_dir / 'coverage.json'}")
