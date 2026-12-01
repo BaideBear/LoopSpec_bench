@@ -233,6 +233,23 @@ def verify_sealed_prefix(previous, timing, cases, records, methods, datasets):
     return report
 
 
+def describe_sealed_prefix(path, timing, results, cases, records, methods, datasets):
+    """Record the verified predecessor hash and the delta from an audited timing bundle."""
+    raw = path.read_bytes()
+    previous = decode_json_bytes(path, raw)
+    prefix = verify_sealed_prefix(previous, timing, cases, records, methods, datasets)
+    delta = Counter()
+    for before, after in zip(prefix["results"], results, strict=True):
+        for name in ("strict", "common_hf_drift", "method_vs_shared_drift"):
+            delta[name] += after[name] - before[name]
+    completed = timing["completed_cases"] if timing["status"] == "running" else len(cases)
+    return dict(
+        timing_sha256=sha256(raw).hexdigest(), previous_cases=prefix["completed_cases"],
+        previous_pairs=prefix["observed_pairs"], appended_cases=completed - prefix["completed_cases"],
+        appended_pairs=len(timing["pairs"]) - prefix["observed_pairs"], appended_classifications=dict(delta),
+    )
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--assets", type=Path, required=True)
@@ -251,19 +268,8 @@ def main():
     inputs = cases, records, config["speculative_methods"], config["datasets"]
     report = audit(timing, *inputs)
     if args.previous_timing is not None:
-        previous_raw = args.previous_timing.read_bytes()
-        previous = decode_json_bytes(args.previous_timing, previous_raw)
-        prefix = verify_sealed_prefix(previous, timing, *inputs)
-        delta = Counter()
-        for before, after in zip(prefix["results"], report["results"], strict=True):
-            for name in ("strict", "common_hf_drift", "method_vs_shared_drift"):
-                delta[name] += after[name] - before[name]
-        report["sealed_prefix"] = dict(
-            timing_sha256=sha256(previous_raw).hexdigest(), previous_cases=prefix["completed_cases"],
-            previous_pairs=prefix["observed_pairs"],
-            appended_cases=report["completed_cases"] - prefix["completed_cases"],
-            appended_pairs=report["observed_pairs"] - prefix["observed_pairs"],
-            appended_classifications=dict(delta),
+        report["sealed_prefix"] = describe_sealed_prefix(
+            args.previous_timing, timing, report["results"], *inputs,
         )
     write_json(args.output, dict(report, timing_sha256=sha256(raw).hexdigest()))
 

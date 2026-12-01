@@ -59,13 +59,15 @@ class AttributedSummaryTests(TestCase):
     def summarize(self, timing, evidence=None):
         return summarize(timing, self.fixture.cases, self.fixture.records, self.methods, self.datasets, evidence or {})
 
-    def coverage(self, path, sources=(), *, profile="default", include_performance=False, sealed=False):
+    def coverage(self, path, sources=(), *, profile="default", include_performance=False, sealed=False,
+                 prefixes=(), cell_inputs=None):
         config = read_json(CONFIG)
         config.update(self.config)
         inputs = dict(drift_pipelines=[(path.parent, sources)]) if sealed else dict(drift_cells=[(path, sources)])
-        with patch("scripts.audit_shared_a800.load_cell", return_value=(self.fixture.cases, self.fixture.records)):
+        with patch("scripts.audit_shared_a800.load_cell",
+                   return_value=cell_inputs or (self.fixture.cases, self.fixture.records)):
             return matrix_audit(config, path.parent, (), {}, profile=profile,
-                                include_performance=include_performance, **inputs)
+                                include_performance=include_performance, drift_prefixes=prefixes, **inputs)
 
     def test_sealed_drift_is_audited_but_not_accepted_without_replays(self):
         with TemporaryDirectory() as tmp:
@@ -90,12 +92,21 @@ class AttributedSummaryTests(TestCase):
                            completed=[dict(name=name, sha256=sha256(file.read_bytes()).hexdigest())
                                       for name, file in names])
             terminal.write_text(json.dumps(receipt))
-            report = self.coverage(path, sealed=True, include_performance=True)
+            previous = root / "previous.json.gz"
+            checkpoint = dict(timing, status="running", completed_cases=0, pairs=[])
+            checkpoint["checkpoint_sha256"] = _payload_digest(checkpoint)
+            previous.write_bytes(gzip.compress(json.dumps(checkpoint).encode()))
+            report = self.coverage(path, sealed=True, include_performance=True, prefixes={path: previous})
             self.assertEqual((report["counts"]["drift_pending"], report["accepted_cells"]), (1, 0))
             self.assertFalse(report["performance_rows"])
             [cell] = [row for row in report["cells"] if row["status"] == "drift_pending"]
             self.assertEqual(cell["pipeline"], dict(path=str(terminal),
                                                     sha256=sha256(terminal.read_bytes()).hexdigest()))
+            self.assertEqual(cell["sealed_prefix"], dict(
+                path=str(previous), timing_sha256=sha256(previous.read_bytes()).hexdigest(),
+                previous_cases=0, previous_pairs=0, appended_cases=1, appended_pairs=1,
+                appended_classifications=dict(strict=0, common_hf_drift=1, method_vs_shared_drift=0),
+            ))
             for mutate, error in (
                 (lambda r: r.update(status="running", stage="drift-timing"), "complete, sealed"),
                 (lambda r: r["manifest"].update(gpu_uuid="GPU-other"), "identity differs"),
@@ -109,6 +120,37 @@ class AttributedSummaryTests(TestCase):
                 terminal.write_text(json.dumps(damaged))
                 with self.assertRaisesRegex(ValueError, error):
                     self.coverage(path, sealed=True)
+
+    def test_matrix_drift_prefix_rejects_rewritten_pairs_and_unregistered_inputs(self):
+        early, final, cases, records = self.fixture.two_seals()
+        for timing in (early, final):
+            timing["setup"]["git_commit"] = self.setup["git_commit"]
+        early.pop("checkpoint_sha256")
+        early["checkpoint_sha256"] = _payload_digest(early)
+        with TemporaryDirectory() as tmp:
+            current = Path(tmp) / "current.json"
+            previous = Path(tmp) / "previous.json"
+            previous.write_text(json.dumps(early))
+            current.write_text(json.dumps(final))
+            args = dict(cell_inputs=(cases, records), include_performance=True)
+            for prefixes, error in (
+                ({previous: current}, "registered drift timing"),
+                ({current: current}, "separate snapshot"),
+            ):
+                with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                    self.coverage(current, prefixes=prefixes, **args)
+            report = self.coverage(current, prefixes={current: previous}, **args)
+            [cell] = [row for row in report["cells"] if row["status"] == "drift_pending"]
+            self.assertEqual(cell["sealed_prefix"]["previous_pairs"], 1)
+            self.assertEqual(cell["sealed_prefix"]["appended_classifications"],
+                             dict(strict=0, common_hf_drift=1, method_vs_shared_drift=0))
+            self.assertEqual(report["performance_rows"], [])
+
+            final["pairs"][0]["arms"]["ar"]["batch_seconds"] += .01
+            current.write_text(json.dumps(final))
+            self.coverage(current, **args)
+            with self.assertRaisesRegex(ValueError, "not a preserved sealed prefix"):
+                self.coverage(current, prefixes={current: previous}, **args)
 
     def test_only_complete_attributed_common_ar_gets_separate_speedup(self):
         timing = self.timing()

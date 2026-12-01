@@ -377,7 +377,8 @@ def _write_performance_csv(path, rows, fields):
 
 
 def audit(config, assets, bundles, references, *, profile, checks=(), drift_cells=(),
-          pipelines=(), drift_pipelines=(), strict_prefixes=(), check_prefixes=(), include_performance=False):
+          pipelines=(), drift_pipelines=(), strict_prefixes=(), check_prefixes=(), drift_prefixes=(),
+          include_performance=False):
     planned = {_key(cell): dict(cell, status="missing") for cell in planned_cells(config)}
     model_signatures = {}
     model_sources = {}
@@ -453,7 +454,11 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
     drift_inputs = [(path, sources, None) for path, sources in drift_cells]
     drift_inputs.extend((directory / "drift-timing.json.gz", sources, directory)
                         for directory, sources in drift_pipelines)
+    drift_prefixes = {timing.resolve(): previous for timing, previous in dict(drift_prefixes).items()}
+    if drift_prefixes.keys() - {timing.resolve() for timing, _, _ in drift_inputs}:
+        raise ValueError("Each drift prefix must refer to a registered drift timing file")
     for timing_path, sources, directory in drift_inputs:
+        from scripts.audit_a800_drift_collection import describe_sealed_prefix
         from scripts.summarize_a800_attributed_drift import load_evidence, summarize
 
         payload = timing_path.read_bytes()
@@ -481,6 +486,12 @@ def audit(config, assets, bundles, references, *, profile, checks=(), drift_cell
         )
         if seal is not None:
             planned[key]["pipeline"] = seal
+        if previous := drift_prefixes.get(timing_path.resolve()):
+            if previous.resolve() == timing_path.resolve():
+                raise ValueError("Previous drift timing must be a separate snapshot")
+            planned[key]["sealed_prefix"] = dict(path=str(previous), **describe_sealed_prefix(
+                previous, timing, summary["results"], cases, records, config["speculative_methods"], config["datasets"],
+            ))
         if include_performance and attributed:
             performance_rows[key] = list(_performance_rows(planned[key], summary, profile, model_sources[key[1]]))
     for path in checks:
@@ -539,6 +550,9 @@ def main():
                         help="Raw drift timing; unproven or incomplete cells are not accepted")
     parser.add_argument("--drift-pipeline", action="append", type=Path, default=[], metavar="DIRECTORY",
                         help="Sealed drift runner directory; verifies stage hashes before checking replays")
+    parser.add_argument("--drift-prefix", action="append", type=Path, nargs=2, default=[],
+                        metavar=("TIMING", "PREVIOUS_TIMING"),
+                        help="Require a registered drift timing file to preserve an audited earlier seal")
     parser.add_argument("--drift-evidence", action="append", type=Path, nargs=3, default=[],
                         metavar=("TIMING", "SEALED_SOURCE", "REPLAY"),
                         help="Operator replay for a registered drift timing file; verifies its tensor sidecar")
@@ -568,6 +582,9 @@ def main():
     all_drift_paths = set(drift_paths) | {path for _, path in drift_dirs}
     if len(all_drift_paths) != len(drift_paths) + len(drift_dirs):
         parser.error("Specify each drift timing file only once")
+    drift_prefixes = {timing.resolve(): previous.resolve() for timing, previous in args.drift_prefix}
+    if len(drift_prefixes) != len(args.drift_prefix):
+        parser.error("Specify at most one earlier seal for each drift timing file")
     replay_inputs = defaultdict(list)
     for timing, source, replay in args.drift_evidence:
         timing = timing.resolve()
@@ -580,7 +597,7 @@ def main():
                        drift_cells=[(path, replay_inputs[path]) for path in drift_paths],
                        pipelines=[path.resolve() for path in args.pipeline],
                        drift_pipelines=[(directory, replay_inputs[path]) for directory, path in drift_dirs],
-                       strict_prefixes=strict_prefixes, check_prefixes=check_prefixes,
+                       strict_prefixes=strict_prefixes, check_prefixes=check_prefixes, drift_prefixes=drift_prefixes,
                        include_performance=args.performance_csv is not None or args.overall_csv is not None)
         rows = report.pop("performance_rows", None)
         pooled = list(_overall_rows(rows, config["datasets"])) if args.overall_csv is not None else None
