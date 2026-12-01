@@ -196,6 +196,14 @@ CUDA 对照 kernel 复现旧版 PyTorch 的 4 路 FP32 累加和递增 warp shuf
 
 原始计时位于 `/gx/LoopSpec_bench_main_5140f6d.drtIWCfH/repo/huginn_d8_numeric_collection.fnc4tfvd/historical-b1/drift-timing.json.gz`，SHA-256 `65dc6d48164b69aa2e25d894b0a181ae5fcde670593aaaaa202131f8df2f682b`；同目录 `pipeline.json` 的 SHA-256 为 `5ea91daaaab6c7362412639a7528c4c04a767fd5763d70eb29612a317a4ea7`。审计见 `/gx/LoopSpec_bench_main_a4e1a54.Eotme1IQ/ready/results/huginn-d8-historical-b1-final.RrQS7mFQ/final-drift-audit.json`，SHA-256 `9136815007aa2f01f79754a6fc12088095fe1d2b2cc54bbba759c98b092ce92e`。
 
+### 完整 HF 环境对照
+
+2026-12-01，重新对齐历史深度 8、`B=1` 的 9 个共同分歧。两个独立 HF 环境在同一张 A800 上运行；原环境重现冻结参考。新环境在相同前缀下有 3 题选择共享 AR 的 token（`gsm8k:4`、`math500:1`、`math500:3`），其中 `gsm8k:4` 和 `math500:3` 的完整 128-token 序列也与共享 AR 相同。另外 4 题在相同前缀仍选择冻结参考的 token；2 题在见证位置之前就与冻结参考分岔，必须强制相同前缀才能比较见证位置。
+
+历史 `B=2` 的前 225 对中，90 对严格一致，135 对仅与冻结 HF 分歧，0 对方法偏离共享 AR。新增的 `gsm8k:4` 两行各自保留首差见证，均在第 19 个输出选择 `48`（冻结 HF 为 `57`）；单请求新 HF 也选择 `48`。这不是同批次的算子反事实，不归因、不替换冻结参考、不发布倍率。
+
+CPU 复验入口为 `python -m scripts.compare_huginn_hf_environment`。传入 `--assets`、`--old-hf`、`--new-hf` 和 `--output`，终态档位用 `--pipeline` 验证封存记录，运行中的档位用 `--timing` 读取固定快照。实际报告在 `/gx/huginn-hf-validation.zTh2O0XE/repo/results/`：`b1.json` SHA-256 `0129d29fd5cbac661ca15dbebbc6cbe8d27d9bf0cbde9ff8943703681cbf710d`；`b2.json` SHA-256 `4f39169a2254c7512a9e2a4beb0f0e0a654c8aeb0e58071265c3ef7e02507266`。
+
 ### `B=64` 容量诊断
 
 2026-11-30，A800 GPU 7，草稿深度 8。两个面板分别按正式 128-token 预算分配紧凑 KV 池，只选总输入最长的一组，每请求生成 6 token。共享 AR、LoopFill、LoopCache M3 和固定宽度 PackLoop 的 packed/split 两条路径均至少一次在同一轮 forward 中推进全部 64 请求。
