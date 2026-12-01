@@ -130,6 +130,58 @@ class A800CellPipelineTests(TestCase):
         gpu.assert_not_called()
         directory.assert_not_called()
 
+    def test_generated_huginn_calibration_uses_real_attention_geometry(self):
+        shape = dict(n_layers_in_prelude=2, n_layers_in_recurrent_block=4, n_layers_in_coda=2,
+                     num_key_value_heads=55, head_dim=96)
+        payload = lambda slots: (slots + 1) * 55 * 96 * 4
+        capacity = 64 * (618 + 8)
+        compact = 4 * payload(32 * capacity) + 4 * payload(capacity)
+        rectangular = 8 * payload(32 * capacity)
+        for layout, expected in [(True, compact), (False, rectangular)]:
+            self.assertEqual(driver.huginn_calibration_kv_bytes(64, 618, compact=layout, shape=shape), expected)
+        with self.assertRaisesRegex(ValueError, "physical Huginn attention geometry"):
+            driver.huginn_calibration_kv_bytes(64, 618, compact=True, shape=dict(shape, head_dim=64))
+        with patch.object(driver.subprocess, "check_output", return_value="GPU-control, 81920\n") as smi:
+            self.assertEqual(driver.query_gpu_capacity("GPU-control"), 80 * 1024 ** 3)
+            self.assertEqual(smi.call_args.args[0][1:4], ["-i", "GPU-control", "--query-gpu=uuid,memory.total"])
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                driver.query_gpu_capacity("GPU-other")
+
+    def test_impossible_calibration_rejected_without_allocating_a_run(self):
+        argv = ["driver", "--assets", str(ROOT), "--model", "huginn-3.5b", "--workload", "independent",
+                "--batch", "64", "--draft", "8", "--profile", "native-packloop", "--gpu", "6",
+                "--width-sweep", str(ROOT / "width.json"), "--reference", str(ROOT / "hf.jsonl"),
+                "--huginn-backend-root", str(ROOT / "backend"), "--huginn-compact-kv", "--drift-collection",
+                "--calibration-context-cap", "618", "--directory", str(ROOT / "unused-run")]
+        shape = dict(n_layers_in_prelude=2, n_layers_in_recurrent_block=4, n_layers_in_coda=2,
+                     num_key_value_heads=55, head_dim=96)
+        for extra in ([], ["--dry-run"]):
+            with (self.subTest(extra=extra), patch.object(sys, "argv", argv + extra),
+                  patch.object(driver, "read_json", side_effect=lambda p: shape if p.name == "config.json"
+                               else read_json(p)),
+                  patch.object(driver, "verify_independent_reference", return_value=({}, (26, 618))),
+                  patch.object(driver, "query_gpu", return_value=("GPU-test-card", 0, 0)),
+                  patch.object(driver, "query_gpu_capacity", return_value=80 * 1024 ** 3) as capacity,
+                  patch.object(driver, "verify_packloop_inputs") as inputs,
+                  patch.object(driver, "lease_directory") as directory,
+                  patch.object(driver, "lease_idle_gpu") as gpu,
+                  self.assertRaises(SystemExit) as error):
+                driver.main()
+            self.assertEqual(error.exception.code, 2)
+            capacity.assert_called_once_with("GPU-test-card")
+            inputs.assert_not_called()
+            directory.assert_not_called()
+            gpu.assert_not_called()
+
+    def test_huginn_budget_check_does_not_reject_a_feasible_kv_lower_bound(self):
+        args = self.args(ROOT, model="huginn-3.5b", draft=8, batch=32,
+                         calibration_context_cap=618, width_sweep=Path("/archive/width.json"), huginn_compact_kv=True)
+        shape = dict(n_layers_in_prelude=2, n_layers_in_recurrent_block=4, n_layers_in_coda=2,
+                     num_key_value_heads=55, head_dim=96)
+        with (patch.object(driver, "read_json", return_value=shape),
+              patch.object(driver, "query_gpu_capacity", return_value=80 * 1024 ** 3)):
+            driver.verify_generated_huginn_calibration_budget(args, read_json(CONFIG), "GPU-test-card")
+
     def test_drift_collection_cannot_be_published_as_strict(self):
         from bench.recurrent.a800_summary import require_formal_timing
 

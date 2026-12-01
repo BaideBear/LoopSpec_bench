@@ -21,6 +21,7 @@ from bench.recurrent.matrix import (
     CONFIG, EXPANDED_REFERENCE_PROTOCOL, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, historical_records,
     independent_batches, load_reference, sha256_file, verify_expanded_inputs, verify_reference_job,
 )
+from bench.recurrent.sglang_compact_kv import layer_kv_bytes
 from scripts.audit_shared_a800 import A800, PREFLIGHT, _execution_source, _profile, _verified_checks
 
 
@@ -31,6 +32,8 @@ CALIBRATE = "bench.recurrent.packloop_calibrate"
 WIDTH = "bench.recurrent.packloop_width"
 SUMMARY = "bench.recurrent.a800_summary"
 CALIBRATION_CONTEXTS = (8, 64, 256, 576, 1024, 1056)
+CALIBRATION_WIDTHS = (3, 8)
+CALIBRATION_BLOCK = 8
 
 
 def stage_output(directory, stage):
@@ -45,6 +48,41 @@ def context_bounds(records, tokens):
 def verify_calibration_context_cap(cap, bounds):
     if bounds[0] < CALIBRATION_CONTEXTS[0] or bounds[1] > cap:
         raise ValueError(f"Calibration context cap {cap} does not cover frozen positions {bounds[0]}..{bounds[1]}")
+
+
+def calibration_grid(args, config):
+    cap = getattr(args, "calibration_context_cap", None)
+    last_batch = max(config["batch_sizes"]) if args.width_sweep is None else args.batch
+    batches = tuple(b for b in config["batch_sizes"] if b <= last_batch)
+    contexts = CALIBRATION_CONTEXTS if cap is None else tuple(n for n in CALIBRATION_CONTEXTS if n < cap) + (cap,)
+    return batches, contexts
+
+
+def huginn_calibration_kv_bytes(batch, max_context, *, compact, shape):
+    """Compute the homogeneous attention probe's BF16 KV lower bound, excluding weights and workspace."""
+    pre, recurrent, post, heads, dim = (shape[k] for k in (
+        "n_layers_in_prelude", "n_layers_in_recurrent_block", "n_layers_in_coda", "num_key_value_heads", "head_dim",
+    ))
+    if (pre, recurrent, post, heads, dim) != (2, 4, 2, 55, 96):
+        raise ValueError("Unexpected physical Huginn attention geometry for calibration")
+    capacity = batch * (max_context + max(*CALIBRATION_WIDTHS, CALIBRATION_BLOCK))
+    full = capacity * HUGINN_DEPTH
+    layer_slots = ((capacity,) * pre + (full,) * recurrent + (capacity,) * post
+                   if compact else (full,) * (pre + recurrent + post))
+    return layer_kv_bytes(layer_slots, heads=heads, key_dim=dim, value_dim=dim, element_bytes=2)
+
+
+def verify_generated_huginn_calibration_budget(args, config, gpu_uuid):
+    batches, contexts = calibration_grid(args, config)
+    shape = read_json(args.assets / "models" / MODELS[args.model] / "config.json")
+    required = huginn_calibration_kv_bytes(batches[-1], contexts[-1], compact=args.huginn_compact_kv, shape=shape)
+    capacity = query_gpu_capacity(gpu_uuid)
+    if required >= capacity:
+        gib = 1024 ** 3
+        raise ValueError(f"Generated Huginn PackLoop calibration (B={batches[-1]}, context={contexts[-1]}) "
+                         f"needs {required / gib:.2f} GiB of KV alone on {capacity / gib:.2f} GiB GPU {gpu_uuid}. "
+                         "This precheck does not test inference capacity. Provide same-GPU qualified calibration "
+                         "covering this workload or use --preflight-only for the AR check.")
 
 
 def verify_independent_reference(args, config, *, include_bounds=False):
@@ -255,13 +293,12 @@ def build_steps(args, config):
     calibration = str(args.calibration or args.directory / "calibration.json")
     width = str(args.width_sweep or args.directory / "width.json")
     if args.calibration is None:
-        last_batch = max(config["batch_sizes"]) if args.width_sweep is None else args.batch
-        batches = [str(b) for b in config["batch_sizes"] if b <= last_batch]
-        contexts = CALIBRATION_CONTEXTS if cap is None else tuple(n for n in CALIBRATION_CONTEXTS if n < cap) + (cap,)
+        batches, contexts = calibration_grid(args, config)
         steps.append(("calibration", CALIBRATE, [
             "--model", model, "--model-root", model_root, "--draft-depth", str(args.draft),
-            "--batches", *batches, "--contexts", *map(str, contexts),
+            "--batches", *map(str, batches), "--contexts", *map(str, contexts),
             *deterministic, *attention, *backend, *compact, *memory,
+            "--widths", *map(str, CALIBRATION_WIDTHS), "--block", str(CALIBRATION_BLOCK),
         ]))
     if args.width_sweep is None:
         steps.append(("width", WIDTH, ["--assets", assets, "--calibration", calibration,
@@ -304,6 +341,17 @@ def query_gpu(index):
     if gpu != str(index) or not uuid.startswith("GPU-") or not uuid[4:].replace("-", "").isalnum():
         raise ValueError("GPU index or UUID could not be verified")
     return uuid, int(memory), int(utilization)
+
+
+def query_gpu_capacity(uuid):
+    fields = "uuid,memory.total"
+    line = subprocess.check_output(
+        ["nvidia-smi", "-i", uuid, f"--query-gpu={fields}", "--format=csv,noheader,nounits"], text=True,
+    ).strip()
+    measured_uuid, mib = (part.strip() for part in line.split(","))
+    if measured_uuid != uuid or not mib.isascii() or not mib.isdecimal() or int(mib) <= 0:
+        raise ValueError("GPU total memory does not match the selected physical card")
+    return int(mib) * 1024 ** 2
 
 
 @contextmanager
@@ -456,6 +504,8 @@ def main():
         packloop_gpu = None
         if not args.preflight_only and (check_calibration or args.width_sweep is not None):
             packloop_gpu, _, _ = query_gpu(args.gpu)
+            if args.model == "huginn-3.5b" and args.calibration is None:
+                verify_generated_huginn_calibration_budget(args, config, packloop_gpu)
             packloop_inputs = verify_packloop_inputs(args, config, packloop_gpu, bounds)
         source = {}
         if args.execution_anchor or args.ar_preflight_proof or not args.dry_run:

@@ -77,6 +77,8 @@ Huginn 可选 `--huginn-compact-kv`：在同一 SGLang Triton 路径中，prelud
 
 新模型或数值配置可先将 `--correctness-only` 替换为 `--a800-ar-preflight`，并去掉 PackLoop 校准和阈值参数。预检仍使用该档位的冻结请求组、128 token、完整批要求和按矩阵方法配置的 KV 池与 Huginn coda 地址，只执行共享 AR。产物 `kind=shared_a800_ar_preflight` 可定位基线首次分歧，但即使全通过也不能作为 `--verified-correctness`。
 
+新生成的 Huginn 校准先检查合成均匀 KV 池的最低容量，超过所选卡的物理总显存就拒绝，包括 `--dry-run`。以两种草稿深度的 `B=64` 为例，即使上下文上限分别裁到历史 575、独立 618 token，仅紧凑校准 KV 也需要 96.88、104.02 GiB；A800 单卡为 80 GiB。这不包含模型权重和工作区，也不判断实际异长推理能否运行。此检查不阻止 `--preflight-only`，也不替代已提供校准文件的适用性核验。
+
 `bench.recurrent.packloop_calibrate` 生成双布局版本的校准：packed 用 Triton `EXTEND`，split 用 `DECODE`；两臂各自测 pipeline 和深层块的 attention 成本，均读取预初始化的 KV，关闭写回。冻结矩阵拒绝旧版共用 `EXTEND` 成本表。校准示例（Ouro-1.4B、历史 `B<=4`，同一物理卡）：
 
 ```bash
