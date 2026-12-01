@@ -1,0 +1,131 @@
+"""Reaudit a frozen A800 matrix with newer immutable copies of live timings."""
+import argparse
+from hashlib import sha256
+from pathlib import Path
+
+from bench.common import decode_json_bytes, project_path, read_json, write_json
+from bench.recurrent.matrix import CONFIG, planned_cells, sha256_file
+from scripts.audit_shared_a800 import (
+    CELL_FIELDS, OVERALL_FIELDS, PROFILES, _overall_rows, _write_performance_csv, audit,
+)
+
+
+def cell_key(row):
+    return tuple(row[field] for field in CELL_FIELDS)
+
+
+def checked_path(record):
+    path = Path(record["path"]).resolve()
+    if sha256_file(path) != record["sha256"]:
+        raise ValueError(f"Previous artifact digest differs: {path}")
+    return path
+
+
+def refresh(config, assets, previous, timings, output_dir, references):
+    profile = previous["attention_profile"]
+    cells = {cell_key(row): row for row in previous["cells"]}
+    if ((previous["kind"], previous["schema_version"], previous["matrix_sha256"]) !=
+            ("shared_a800_matrix_coverage", 3, sha256_file(CONFIG))
+            or profile not in PROFILES or len(cells) != len(previous["cells"])
+            or cells.keys() != {cell_key(row) for row in planned_cells(config)}):
+        raise ValueError("Expected a report for the current frozen matrix")
+    output_dir.mkdir(parents=True, exist_ok=False)
+    replacements, seen = {}, set()
+    for source in timings:
+        raw = source.read_bytes()
+        key = cell_key(decode_json_bytes(source, raw)["setup"])
+        old = cells.get(key)
+        if (key in seen or old is None or old["status"] not in ("incomplete", "drift_pending")
+                or "pipeline" in old or old["observed_pairs"] >= old["expected_pairs"]):
+            raise ValueError(f"Only one replacement per registered live timing cell is allowed: {key}")
+        seen.add(key)
+        field = "timing" if "timing" in old else "drift_timing"
+        prior = checked_path(old[field])
+        if sha256(raw).hexdigest() == old[field]["sha256"]:
+            continue
+        destination = output_dir / f"{key[1]}-{key[0]}-d{key[2]}-b{key[3]}.{field}.json.gz"
+        if source.suffixes[-2:] != [".json", ".gz"]:
+            raise ValueError("Live timings must use .json.gz")
+        destination.write_bytes(raw)
+        replacements[key] = (destination, prior)
+
+    strict, checks, drift, strict_pipes, drift_pipes = [], [], [], [], []
+    guards, drift_guards, check_guards = {}, {}, {}
+    for key, old in cells.items():
+        proof = checked_path(old["correctness"]) if "correctness" in old else None
+        pipeline = checked_path(old["pipeline"]).parent if "pipeline" in old else None
+        source = None
+        if "timing" in old or "drift_timing" in old:
+            field = "timing" if "timing" in old else "drift_timing"
+            prior = checked_path(old[field])
+            if key in replacements:
+                source, prefix = replacements[key]
+            else:
+                source = prior
+                prefix = checked_path(old["sealed_prefix"]) if (
+                    field == "timing" and "sealed_prefix" in old) else None
+                if field == "drift_timing" and "sealed_prefix" in old:
+                    seal = old["sealed_prefix"]
+                    prefix = checked_path(dict(path=seal["path"], sha256=seal["timing_sha256"]))
+            if prefix is not None:
+                (guards if field == "timing" else drift_guards)[source] = prefix
+            if field == "timing":
+                if pipeline is not None and (proof, source) != (pipeline / "correctness.json", pipeline / "timing.json.gz"):
+                    raise ValueError("Strict pipeline paths differ from pinned artifacts")
+                (strict if pipeline is None else strict_pipes).append(
+                    (proof, source) if pipeline is None else pipeline)
+            else:
+                if pipeline is not None and source != pipeline / "drift-timing.json.gz":
+                    raise ValueError("Drift pipeline timing differs from pinned artifact")
+                replay = [(Path(item["sealed_timing"]), Path(item["replay"])) for item in old["replay_sources"]]
+                (drift if pipeline is None else drift_pipes).append((source if pipeline is None else pipeline, replay))
+        elif "evidence" in old:
+            proof = checked_path(old["evidence"])
+            checks.append(proof)
+        if "correctness_prefix" in old:
+            check_guards[proof] = checked_path(old["correctness_prefix"])
+
+    report = audit(config, assets, strict, references, profile=profile, checks=checks, drift_cells=drift,
+                   pipelines=strict_pipes, drift_pipelines=drift_pipes, strict_prefixes=guards,
+                   drift_prefixes=drift_guards, check_prefixes=check_guards, include_performance=True)
+    rows = report.pop("performance_rows")
+    for cell in report["cells"]:
+        key = cell_key(cell)
+        old = cells[key]
+        for name in ("verified_witnesses", "pipeline"):
+            if cell.get(name) != old.get(name):
+                raise ValueError(f"Refresh changed previous {name}: {key}")
+        if key not in replacements and cell["status"] != old["status"]:
+            raise ValueError(f"Refresh changed an unselected cell: {key}")
+    pooled = list(_overall_rows(rows, config["datasets"]))
+    report["overall_export"] = _write_performance_csv(output_dir / "overall.csv", pooled, OVERALL_FIELDS)
+    write_json(output_dir / "coverage.json", report)
+    return report
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--assets", type=Path, required=True)
+    cli.add_argument("--previous", type=Path, required=True)
+    cli.add_argument("--previous-sha256", required=True)
+    cli.add_argument("--timing", type=Path, action="append", required=True)
+    cli.add_argument("--reference", nargs=2, action="append", default=[], metavar=("MODEL", "HF_JSONL"))
+    cli.add_argument("--output-dir", type=project_path, required=True)
+    args = cli.parse_args()
+    try:
+        config = read_json(CONFIG)
+        previous = args.previous.read_bytes()
+        if sha256(previous).hexdigest() != args.previous_sha256:
+            raise ValueError("Previous matrix report digest differs")
+        references = {model: Path(path).resolve() for model, path in args.reference}
+        if len(references) != len(args.reference) or set(references) - config["models"].keys():
+            raise ValueError("Use at most one independent reference per configured model")
+        report = refresh(config, args.assets, decode_json_bytes(args.previous, previous),
+                         args.timing, args.output_dir, references)
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        cli.exit(2, f"A800 seal refresh rejected an artifact: {error}\n")
+    print(f"{report['accepted_cells']}/{len(report['cells'])} accepted; {args.output_dir / 'coverage.json'}")
+
+
+if __name__ == "__main__":
+    main()
