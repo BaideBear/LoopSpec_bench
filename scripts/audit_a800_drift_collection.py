@@ -110,6 +110,7 @@ def attribution_worklist(pairs, setup, case_indices):
     settings_sha256 = digest(setup)
     items = {}
     ar_outcomes = defaultdict(dict)
+    hf_by_output, shared_by_outputs = {}, {}
 
     def add(evidence, method, repeat):
         witness_id = digest(dict(settings_sha256=settings_sha256, **evidence))
@@ -127,6 +128,16 @@ def attribution_worklist(pairs, setup, case_indices):
         if ar["differences"] != ar_differences:
             raise ValueError("Identical shared-AR batch outputs have inconsistent HF witnesses across pairs")
         ar["pairs"] += 1
+        # Output digests bind the token facts across methods and repeats, even
+        # when the surrounding batch differs. Replay eligibility still uses the full batch.
+        for sample, ar_sha, method_sha, ar_hf, method_hf, shared in zip(
+            case, ar_outputs, method_outputs, ar_differences, evidence["hf"][method], evidence["shared"], strict=True,
+        ):
+            for output_sha, difference in ((ar_sha, ar_hf), (method_sha, method_hf)):
+                if hf_by_output.setdefault((sample, output_sha), difference) != difference:
+                    raise ValueError("Identical request outputs have inconsistent HF witnesses across pairs")
+            if shared_by_outputs.setdefault((sample, ar_sha, method_sha), shared) != shared:
+                raise ValueError("Identical paired request outputs have inconsistent shared-AR witnesses across pairs")
         context = dict(case_index=case_indices[case], samples=list(case), ar_output_sha256=list(ar_outputs))
         for row, difference in enumerate(ar_differences):
             if difference is not None:

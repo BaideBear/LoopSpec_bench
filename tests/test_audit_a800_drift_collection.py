@@ -236,6 +236,31 @@ class DriftCollectionTests(TestCase):
         with self.assertRaisesRegex(ValueError, "inconsistent HF witnesses across pairs"):
             audit(timing, self.cases, self.records, ["wavefront"], ["gsm8k"])
 
+    def test_worklist_rejects_conflicting_hf_witnesses_for_one_method_output(self):
+        first = self.pair(self.target, (30, 41, 52))
+        second = deepcopy(first)
+        second["drift_evidence"]["hf"]["wavefront"][0]["actual"] = 42
+        second["drift_evidence"]["shared"][0]["actual"] = 42
+        second.update(repeat=1, order=["wavefront", "ar"])
+        setup = dict(self.setup, repeats=2)
+        self.assertEqual(classify_pair(second, setup, self.records), "method_vs_shared_drift")
+        timing = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, status="ok",
+                      setup=setup, pairs=[first, second])
+        with self.assertRaisesRegex(ValueError, "inconsistent HF witnesses across pairs"):
+            audit(timing, self.cases, self.records, ["wavefront"], ["gsm8k"])
+
+    def test_worklist_rejects_conflicting_shared_witnesses_after_a_common_hf_drift(self):
+        first = self.pair((30, 41, 51), (30, 41, 52))
+        second = deepcopy(first)
+        second["drift_evidence"]["shared"][0]["actual"] = 53
+        second.update(repeat=1, order=["wavefront", "ar"])
+        setup = dict(self.setup, repeats=2)
+        self.assertEqual(classify_pair(second, setup, self.records), "method_vs_shared_drift")
+        timing = dict(kind="shared_a800_numeric_drift_collection", schema_version=2, status="ok",
+                      setup=setup, pairs=[first, second])
+        with self.assertRaisesRegex(ValueError, "inconsistent shared-AR witnesses across pairs"):
+            audit(timing, self.cases, self.records, ["wavefront"], ["gsm8k"])
+
     def test_native_replay_targets_only_sealed_and_consistent_shared_ar(self):
         common = (30, 41, 51)
         first = self.pair(common, common)
