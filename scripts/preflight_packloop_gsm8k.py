@@ -103,10 +103,10 @@ def audited_queue_run(executor, requests, concurrency, rows, make_policy, *, bat
     return run, tracked.finish(run)
 
 
-def load_shared_executor(model_path, context, concurrency, *, memory_fraction=None):
+def load_shared_executor(model_path, context, concurrency, *, memory_fraction=None, wavefront_tail=0):
     from bench.recurrent.sglang_ouro import SGLangOuroExecutor, load_recurrent_runner
 
-    context += OUTPUT_TOKENS
+    context += OUTPUT_TOKENS + wavefront_tail
     capacity = concurrency * context
     rows = concurrency * min(OURO_DEPTH * 8, OUTPUT_TOKENS - 1)
     sys.path.insert(0, str(UPSTREAM["loopspec"]))
@@ -120,6 +120,8 @@ def load_shared_executor(model_path, context, concurrency, *, memory_fraction=No
     arena = dict(mapping_rows=rows, logical_kv_slots=capacity)
     if memory_fraction is not None:
         arena["sglang_memory_fraction"] = memory_fraction
+    if wavefront_tail:
+        arena["wavefront_tail_slots_per_request"] = wavefront_tail
     return executor, arena
 
 

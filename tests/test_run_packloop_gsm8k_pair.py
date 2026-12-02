@@ -10,7 +10,7 @@ from unittest.mock import patch
 from bench.common import digest, read_json
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
 from bench.recurrent.packloop import PackLoopEOQ
-from bench.recurrent.packloop_controls import PAPER_CONTROLS, paper_control_policy
+from bench.recurrent.packloop_controls import PAPER_CONTROLS, PAPER_WAVEFRONT_TAIL, paper_control_policy
 from bench.recurrent.packloop_width import BUDGET, GSM8K_SCHEMA, verify_gsm8k_width
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Lane, Prefill, Readout, Request, Retention, Runtime
@@ -145,6 +145,16 @@ class PackLoopQueuePairTests(TestCase):
                                  [width] * (7 // width) + [7 % width])
                 self.assertTrue(all(len({lane.loop for lane in batch}) == 1 for batch in executor.batches))
                 self.assertTrue(all(lane.pack for batch in executor.batches for lane in batch if lane.loop > 0))
+
+    def test_paper_wavefront_uses_tail_slots_even_with_exact_target_outputs(self):
+        request = Request("wave", (3, 5), 128)
+        executor = OracleExecutor(lambda prefix, _: OracleExecutor.default_prediction(prefix, "target"))
+        result = Runtime(executor, 1, OURO_DEPTH).run([request], paper_control_policy("wave", OURO_DEPTH))
+        needed = max(lane.position for tick in executor.batches for lane in tick) + 1
+        nominal = len(request.prompt) + request.max_new_tokens
+        self.assertEqual(len(result.requests[request.request_id].tokens), request.max_new_tokens)
+        self.assertLess(nominal, needed)
+        self.assertLessEqual(needed, nominal + PAPER_WAVEFRONT_TAIL)
 
     def test_five_paired_wall_times_follow_two_audited_runs(self):
         result, arms = self.run_pair(OracleExecutor(), self.expected)

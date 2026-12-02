@@ -124,7 +124,9 @@ mismatched and memory-failed tiers have no ratio. By default this is not a
 comparison against the paper's alternative schedulers. Add
 `--paper-baselines` to a new band (or backlogged single-pass pair) to time
 WaveFront, screened WaveFront and round-based blocks with Q=2/4 on the
-same executor and frozen queue. Each arm is measured once. A separate
+same executor and frozen queue. The shared KV arena reserves three extra
+slots per request for WaveFront draft positions beyond the output budget.
+The generation limit and frozen inputs stay fixed. Each arm is measured once. A separate
 ratio divides PackLoop throughput by the maximum among the four controls
 and AR only if every arm matches the shared AR output fingerprint. A failed
 control does not erase an independently valid AR ratio. These are §5.1

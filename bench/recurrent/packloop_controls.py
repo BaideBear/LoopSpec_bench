@@ -2,11 +2,14 @@
 
 from itertools import groupby
 
+from .matrix import OURO_DEPTH
 from .packloop import PackLoopFixed, _Chain
 from .wavefront import WaveFront
 
 
 PAPER_CONTROLS = ("wave", "wave_screened", "block_q2", "block_q4")
+# WaveFront keeps up to depth - 1 younger cells behind its verifying root.
+PAPER_WAVEFRONT_TAIL = OURO_DEPTH - 1
 
 
 class RoundBlock(_Chain):

@@ -3,6 +3,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from bench.common import ROOT, read_json, write_json
+from bench.recurrent.matrix import OURO_DEPTH
+from bench.recurrent.packloop_controls import PAPER_WAVEFRONT_TAIL
 from scripts.run_packloop_gsm8k_band import execute, plan_band
 
 
@@ -59,6 +61,19 @@ class PackLoopBandTests(TestCase):
             self.assertEqual(options[-2:], ["--sglang-memory-fraction", "0.92"])
             del options[-2:]
         self.assertEqual(altered, self.plan())
+
+    def test_paper_wavefront_reserve_applies_to_shared_arena_and_keeps_selected_queue(self):
+        def plan(tail):
+            return plan_band(self.root, self.root / "cohort.json", "frozen", "ouro-2.6b", 4096,
+                             64, 80 * 2**30, self.root, paper_baselines=True, wavefront_tail=tail)
+
+        new = plan(PAPER_WAVEFRONT_TAIL)
+        self.assertEqual(new["wavefront_tail_slots_per_request"], PAPER_WAVEFRONT_TAIL)
+        for previous, fixed in zip(plan(0)["cells"], new["cells"], strict=True):
+            self.assertEqual(fixed["runtime_kv_bytes"] - previous["runtime_kv_bytes"],
+                             OURO_DEPTH * fixed["batch"] * PAPER_WAVEFRONT_TAIL * 48 * 16 * 128 * 4)
+            self.assertEqual({k: v for k, v in fixed.items() if k != "runtime_kv_bytes"},
+                             {k: v for k, v in previous.items() if k != "runtime_kv_bytes"})
 
     def test_tuning_is_shared_and_one_failed_cell_does_not_stop_the_band(self):
         events = []

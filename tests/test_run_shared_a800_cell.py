@@ -669,8 +669,10 @@ class A800CellPipelineTests(TestCase):
         with TemporaryDirectory(dir=ROOT) as temp:
             log = Path(temp) / "calibration.log"
             kv_error = "[rank0]: ValueError: SGLang KV pool is too small: need 144896 slots, have 133608 available"
+            arena_error = "[rank0]: ValueError: Ouro KV arena exhausted: need 1 slots, have 0"
             cuda_error = "[rank3]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1 GiB."
-            for signal, kind in ((kv_error, "kv_capacity_rejected"), (cuda_error, "cuda_oom")):
+            for signal, kind in ((kv_error, "kv_capacity_rejected"), (arena_error, "kv_capacity_rejected"),
+                                 (cuda_error, "cuda_oom")):
                 with self.subTest(kind=kind):
                     log.write_text(signal + "\nWARNING:root:worker exited\n")
                     result = driver.stage_failure(log, 0, 1)

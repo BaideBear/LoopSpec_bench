@@ -15,7 +15,7 @@ from bench.common import MODELS, ROOT, decode_json_bytes, digest, git_revision, 
 from bench.recurrent.benchmark import token_difference
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
 from bench.recurrent.packloop import PackLoopEOQ
-from bench.recurrent.packloop_controls import PAPER_CONTROLS, paper_control_policy
+from bench.recurrent.packloop_controls import PAPER_CONTROLS, PAPER_WAVEFRONT_TAIL, paper_control_policy
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Runtime
 from scripts.freeze_packloop_gsm8k import CONCURRENCIES, CONTEXTS, MODEL_KEYS, OUTPUT_TOKENS, SET_SIZE
@@ -357,7 +357,8 @@ def main():
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin exactly one physical GPU")
     executor, arena = load_shared_executor(args.assets / "models" / MODELS[args.model],
-                                           args.context, args.concurrency, memory_fraction=args.sglang_memory_fraction)
+                                           args.context, args.concurrency, memory_fraction=args.sglang_memory_fraction,
+                                           wavefront_tail=PAPER_WAVEFRONT_TAIL if args.paper_baselines else 0)
     identity = engine_identity(executor, args.model, manifest["manifest_sha256"], None)
     if archive is not None and (identity != archive["identity"] or arena != archive["arena"]):
         raise ValueError("Live engine or KV arena differs from the archived shared AR")

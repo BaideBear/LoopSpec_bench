@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from bench.common import ROOT, digest, write_json
 from bench.recurrent.matrix import OURO_DEPTH, sha256_file
-from bench.recurrent.packloop_controls import PAPER_CONTROLS
+from bench.recurrent.packloop_controls import PAPER_CONTROLS, PAPER_WAVEFRONT_TAIL
 from scripts.audit_packloop_gsm8k_bands import DEVICE_BYTES, KIND, verify_band, verify_pair
 from scripts.audit_shared_a800 import A800
 from scripts.freeze_packloop_gsm8k import OUTPUT_TOKENS
@@ -185,3 +185,13 @@ class PackLoopBandAuditTests(TestCase):
         report["arena"]["sglang_memory_fraction"] = 0.90
         with self.assertRaisesRegex(ValueError, "same-GPU BF16"):
             verify_pair(report, setup, 2, self.manifest, memory_fraction=0.92)
+
+    def test_pair_audit_checks_the_wavefront_tail_is_in_the_shared_arena(self):
+        setup = self.setup(self.requests())
+        report = self.pair(setup, 2)
+        with self.assertRaisesRegex(ValueError, "same-GPU BF16"):
+            verify_pair(report, setup, 2, self.manifest, wavefront_tail=PAPER_WAVEFRONT_TAIL)
+        report["arena"]["logical_kv_slots"] += 2 * PAPER_WAVEFRONT_TAIL
+        report["arena"]["wavefront_tail_slots_per_request"] = PAPER_WAVEFRONT_TAIL
+        self.assertEqual(verify_pair(report, setup, 2, self.manifest,
+                                     wavefront_tail=PAPER_WAVEFRONT_TAIL)["speedup_vs_shared_ar"], 2.)

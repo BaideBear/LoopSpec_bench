@@ -8,6 +8,7 @@ import sys
 
 from bench.common import MODELS, ROOT, digest, git_revision, project_path, read_json, write_json
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
+from bench.recurrent.packloop_controls import PAPER_WAVEFRONT_TAIL
 from bench.recurrent.sglang_compact_kv import layer_kv_bytes
 from scripts.freeze_packloop_gsm8k import CONCURRENCIES, CONTEXTS, MODEL_KEYS, OUTPUT_TOKENS, SET_SIZE
 from scripts.run_packloop_gsm8k_hf import load_workload
@@ -18,9 +19,11 @@ from scripts.run_shared_a800_cell import (
 
 
 def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, directory, *, paper_baselines=False,
-              memory_fraction=None):
+              memory_fraction=None, wavefront_tail=0):
     if memory_fraction is not None and (type(memory_fraction) not in (float, int) or not 0 < memory_fraction < 1):
         raise ValueError("SGLang memory fraction must be in (0, 1)")
+    if type(wavefront_tail) is not int or wavefront_tail not in ((0, PAPER_WAVEFRONT_TAIL) if paper_baselines else (0,)):
+        raise ValueError("Invalid WaveFront tail reserve for the requested controls")
     memory = ["--sglang-memory-fraction", str(memory_fraction)] if memory_fraction is not None else []
     model_root = assets / "models"
     model_path = model_root / MODELS[model]
@@ -33,7 +36,7 @@ def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, 
         if batch > max_batch:
             break
         sets = list(range(2 * batch // SET_SIZE + 1))
-        runtime_slots = OURO_DEPTH * batch * (context + OUTPUT_TOKENS)
+        runtime_slots = OURO_DEPTH * batch * (context + OUTPUT_TOKENS + wavefront_tail)
         calibration_slots = OURO_DEPTH * batch * (context + OUTPUT_TOKENS - 1 + 8)
 
         def budget(slots):
@@ -74,6 +77,8 @@ def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, 
         plan["paper_baselines"] = True
     if memory_fraction is not None:
         plan["sglang_memory_fraction"] = memory_fraction
+    if wavefront_tail:
+        plan["wavefront_tail_slots_per_request"] = wavefront_tail
     return plan
 
 
@@ -133,7 +138,8 @@ def main():
         uuid, _, _ = query_gpu(args.gpu)
         plan = plan_band(assets, cohort, args.cohort_sha256, args.model, args.context, args.max_batch,
                          query_gpu_capacity(uuid), directory, paper_baselines=args.paper_baselines,
-                         memory_fraction=args.sglang_memory_fraction)
+                         memory_fraction=args.sglang_memory_fraction,
+                         wavefront_tail=PAPER_WAVEFRONT_TAIL if args.paper_baselines else 0)
         eligible = [row for row in plan["cells"] if row["status"] == "planned"]
         sets = eligible[-1]["sample_sets"] if eligible else (0,)
         frozen = {}

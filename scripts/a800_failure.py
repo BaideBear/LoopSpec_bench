@@ -18,6 +18,7 @@ def memory_failure(line):
     if CUDA_OOM.match(message):
         return dict(kind="cuda_oom", signal=line[:1024])
     if message.startswith(("ValueError: Compact Huginn KV pool needs ",
-                           "ValueError: SGLang KV pool is too small:")):
+                           "ValueError: SGLang KV pool is too small:",
+                           "ValueError: Ouro KV arena exhausted:")):
         return dict(kind="kv_capacity_rejected", signal=line[:1024])
     return None
