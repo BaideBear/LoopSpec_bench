@@ -1,4 +1,5 @@
 from copy import deepcopy
+from csv import DictReader
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -8,7 +9,7 @@ from unittest.mock import patch
 from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent.matrix import OURO_DEPTH, sha256_file
 from bench.recurrent.packloop_controls import PAPER_CONTROLS, PAPER_WAVEFRONT_TAIL
-from scripts.audit_packloop_gsm8k_bands import DEVICE_BYTES, KIND, summarize_grid, verify_band, verify_pair
+from scripts.audit_packloop_gsm8k_bands import DEVICE_BYTES, KIND, main, summarize_grid, verify_band, verify_pair
 from scripts.audit_shared_a800 import A800
 from scripts.freeze_packloop_gsm8k import OUTPUT_TOKENS
 from scripts.run_packloop_gsm8k_band import execute, plan_band
@@ -43,6 +44,33 @@ class PackLoopBandAuditTests(TestCase):
                          dict(audited_load_points=3, median_speedup=3., faster_load_points=3))
         self.assertEqual(report["speedup_vs_fastest_paper_baseline"],
                          dict(audited_load_points=2, median_speedup=1.125, faster_load_points=1))
+
+    def test_grid_exports_explicit_prechecks_without_rates_or_cuda_errors(self):
+        with TemporaryDirectory(dir=ROOT) as temp:
+            assets = Path(temp)
+            cohort, output, csv = (assets / name for name in ("cohort.json", "audit.json", "status.csv"))
+            write_json(cohort, {"fixture": True})
+            for name, layers in (("Ouro-1.4B", 24), ("Ouro-2.6B", 48)):
+                write_json(assets / "models" / name / "config.json",
+                           dict(num_hidden_layers=layers, num_key_value_heads=16, head_dim=128))
+            args = ["audit", "--assets", str(assets), "--cohort", str(cohort),
+                    "--cohort-sha256", sha256_file(cohort), "--output", str(output), "--csv", str(csv)]
+            with patch("sys.argv", args):
+                main()
+            with csv.open() as stream:
+                rows = {(row["model"], row["context"], row["batch"]): row for row in DictReader(stream)}
+            failed = rows["ouro-2.6b", "4096", "16"]
+            self.assertEqual(failed["status"], "kv_capacity_precheck")
+            self.assertEqual(failed["failure_kind"], "kv_capacity_precheck")
+            self.assertEqual(failed["stage"], "capacity_precheck")
+            self.assertEqual(failed["signal"],
+                             f"KV_CAPACITY_PRECHECK: runtime KV {failed['runtime_kv_bytes']} bytes, "
+                             f"calibration KV {failed['calibration_kv_bytes']} bytes, "
+                             f"device capacity {DEVICE_BYTES} bytes (no CUDA allocation attempted)")
+            self.assertEqual(failed["speedup_vs_shared_ar"], "")
+            self.assertEqual(failed["speedup_vs_fastest_paper_baseline"], "")
+            self.assertEqual(rows["ouro-2.6b", "4096", "8"]["status"], "missing")
+            self.assertEqual(rows["ouro-2.6b", "4096", "8"]["signal"], "")
 
     def setup(self, requests, context=256):
         result = reference_setup(self.model, {"manifest_sha256": self.manifest_hash}, context, 0,

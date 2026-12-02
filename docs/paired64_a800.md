@@ -249,8 +249,10 @@ the frozen context bound and KV requirement and labels infeasible missing
 cells `kv_capacity_precheck`; actual terminal receipts take precedence.
 An exit signal such as `SIGKILL` alone does not prove OOM. None
 of these outcomes is entered as a performance point.
-The PackLoop band preserves the failed stage and its receipt digest. A
-standalone LoopFill SpecBench run writes `status: failed` and a `failure`
+The PackLoop band preserves the failed stage and its receipt digest. Its
+status CSV includes `KV_CAPACITY_PRECHECK` with the planned runtime and
+calibration KV sizes and the device capacity for pre-admission rejections.
+A standalone LoopFill SpecBench run writes `status: failed` and a `failure`
 object with the stage, classification and original memory error, even when
 model loading fails before any timings are available. It still exits
 nonzero and does not publish a throughput ratio.

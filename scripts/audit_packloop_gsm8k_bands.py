@@ -17,7 +17,7 @@ from scripts.freeze_packloop_gsm8k import CONCURRENCIES, CONTEXTS, MODEL_KEYS, O
 from scripts.run_packloop_gsm8k_band import plan_band
 from scripts.run_packloop_gsm8k_hf import load_workload, reference_setup
 from scripts.run_packloop_gsm8k_pair import QUEUE_TOKEN_EVIDENCE, TIMING_SCOPES, differences
-from scripts.run_shared_a800_cell import stage_failure
+from scripts.run_shared_a800_cell import CAPACITY_PREFIX, stage_failure
 
 
 DEVICE_BYTES = 80 * 2**30
@@ -435,8 +435,14 @@ def main():
                     row = received.get(key, dict(model=model, context=context, batch=cell["batch"],
                                                  status="missing" if cell["status"] == "planned" else cell["status"],
                                                  requests=cell["requests"]))
-                    rows.append(dict(runtime_kv_bytes=cell["runtime_kv_bytes"],
-                                     calibration_kv_bytes=cell["calibration_kv_bytes"]) | row)
+                    row = dict(runtime_kv_bytes=cell["runtime_kv_bytes"],
+                               calibration_kv_bytes=cell["calibration_kv_bytes"]) | row
+                    if row["status"] == "kv_capacity_precheck":
+                        row.update(stage="capacity_precheck", failure_kind="kv_capacity_precheck",
+                                   signal=f"{CAPACITY_PREFIX}: runtime KV {row['runtime_kv_bytes']} bytes, "
+                                          f"calibration KV {row['calibration_kv_bytes']} bytes, "
+                                          f"device capacity {DEVICE_BYTES} bytes (no CUDA allocation attempted)")
+                    rows.append(row)
         write_json(args.output, dict(kind="packloop-gsm8k-a800-single-pass-audit", schema_version=1,
                                      baseline="shared_sglang_ar", scope=TIMING_SCOPES["backlogged"],
                                      cohort_sha256=cohort_sha, matrix_sha256=matrix_sha, cells=rows,
