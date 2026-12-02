@@ -37,6 +37,17 @@ AR_LAYOUT_FIELDS = (
 )
 
 
+def specbench_arena(batch, context, nodes, logical_cap=None):
+    """Bound the shared allocator independently of per-request context and concurrency."""
+    per_request = context + nodes + 1
+    geometry = dict(mapping_rows=batch * (nodes + 1), logical_kv_slots=batch * per_request)
+    if logical_cap is not None:
+        if type(logical_cap) is not int or not per_request <= logical_cap < geometry["logical_kv_slots"]:
+            raise ValueError("KV cap must fit one full request and be below the uncapped shared arena")
+        geometry.update(logical_kv_slots=logical_cap, kv_capacity_mode="shared_logical_cap")
+    return geometry
+
+
 class FirstSampleAudit:
     """Keep the shared AR sampler's actual evidence at the first HF disagreement."""
 
@@ -392,6 +403,8 @@ def main():
     parser.add_argument("--repeats", type=int, help="Archived repetition count (legacy default 3)")
     parser.add_argument("--warmup", type=int, default=1, help="Conversations per arm before measuring")
     parser.add_argument("--mem-fraction", type=float)
+    parser.add_argument("--kv-logical-slots", type=int,
+                        help="Cap total live KV in a shared single-pass run at the requested concurrency")
     parser.add_argument("--hf-reference", type=Path)
     parser.add_argument("--hf-reference-sha256")
     mode = parser.add_mutually_exclusive_group()
@@ -446,6 +459,12 @@ def main():
             or (args.hf_reference is None) != (args.hf_reference_sha256 is None)
             or args.mem_fraction is not None and not (math.isfinite(args.mem_fraction) and 0 < args.mem_fraction < 1)):
         parser.error("Invalid replay options or existing output")
+    if args.kv_logical_slots is not None and not args.paired64:
+        parser.error("--kv-logical-slots requires the full single-pass SpecBench workload")
+    try:
+        args.arena = specbench_arena(args.batch, args.context, args.nodes, args.kv_logical_slots)
+    except ValueError as error:
+        parser.error(str(error))
 
     progress = dict(stage="setup")
     try:
@@ -455,7 +474,8 @@ def main():
         if failure := memory_failure(line):
             report = progress.get("report", dict(
                 schema_version=1, kind=SINGLE_PASS_KIND if args.paired64 else "specbench_shared_run_failure",
-                setup=dict(model=args.model, batch=args.batch, profile=args.profile, dtype=args.dtype),
+                setup=progress.get("setup", dict(model=args.model, batch=args.batch, profile=args.profile,
+                                                 dtype=args.dtype)),
                 pairs=[],
             ))
             write_json(args.output, dict(report, status="failed", failure=dict(failure, stage=progress["stage"]),
@@ -475,14 +495,15 @@ def execute(args, first_ar_path, progress):
         hf_turns = load_verified_reference(args.hf_reference, args.hf_reference_sha256, setup, turns, requests)
     if not args.ar_preflight and args.warmup > len(requests):
         raise ValueError("Warmup exceeds the replay request count")
-    rows = args.batch * (args.nodes + 1)
-    capacity = args.batch * (args.context + args.nodes + 1)
+    rows, capacity = (args.arena[key] for key in ("mapping_rows", "logical_kv_slots"))
+    device = torch.cuda.get_device_properties(0)
+    progress["setup"] = dict(setup, batch=args.batch, gpu=device.name, gpu_uuid=str(device.uuid),
+                             memory_fraction=args.mem_fraction, **args.arena)
     executor, backend_hash = load_executor(args, model, capacity, rows)
     depth = setup["target_depth"]
     runtime = Runtime(executor, args.batch, rows)
     loopfill = dict(indexed=True, nodes=args.nodes, topk=2, suffix_budget=4, scale=0.7, requery=True)
     common = dict(depth=depth, loopfill=loopfill, history_mode=args.history, synchronize=torch.cuda.synchronize)
-    device = torch.cuda.get_device_properties(0)
     report = dict(
         schema_version=1, kind="specbench_shared_continuous_pair", independent_reference_verified=False,
         independent_reference_sha256=args.hf_reference_sha256,
@@ -495,7 +516,7 @@ def execute(args, first_ar_path, progress):
             gpu=device.name, gpu_uuid=str(device.uuid), backend_sha256=backend_hash,
             git_commit=git_revision(ROOT), driver_sha256=sha256_file(Path(__file__)),
             runtime={pkg: version(pkg) for pkg in ("sglang", "torch", "triton")},
-            mapping_rows=rows, logical_kv_slots=capacity, memory_fraction=args.mem_fraction,
+            memory_fraction=args.mem_fraction, **args.arena,
             admission="closed_loop_followups_first", stop="tokenizer_eos_or_max_new_tokens",
         ),
         pairs=[], status="running",

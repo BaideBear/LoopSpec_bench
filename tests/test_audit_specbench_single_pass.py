@@ -9,7 +9,7 @@ from bench.recurrent.runtime import Request
 from scripts.audit_shared_a800 import A800
 from scripts.audit_specbench_single_pass import OPTIONS, audit
 from scripts.run_specbench_hf import PAPER_THROUGHPUT, stop_reason
-from scripts.run_specbench_shared import AR_LAYOUT_FIELDS, PREFILL_TOKENS, SINGLE_PASS_KIND, compare_shared
+from scripts.run_specbench_shared import AR_LAYOUT_FIELDS, PREFILL_TOKENS, SINGLE_PASS_KIND, compare_shared, specbench_arena
 
 
 class SpecBenchSinglePassAuditTests(TestCase):
@@ -87,3 +87,19 @@ class SpecBenchSinglePassAuditTests(TestCase):
         report["failure"]["signal"] = "Killed"
         with self.assertRaisesRegex(ValueError, "explicit memory evidence"):
             self.checked(report, inputs, turns)
+
+    def test_audits_shared_kv_cap_without_treating_runtime_exhaustion_as_oom(self):
+        report, inputs, turns = self.fixture()
+        arena = specbench_arena(8, inputs["context"], 16, 18000)
+        report["setup"].update(batch=8, **arena)
+        report.update(status="failed", shared_ar_throughput_ratio=None, pairs=[], failure=dict(
+            kind="kv_capacity_rejected", signal="ValueError: Ouro KV arena exhausted: need 1 slots, have 0",
+            stage="timing",
+        ))
+        proof = audit(report, inputs, turns, [self.root], batch=8, gpu_uuid=self.uuid)
+        self.assertEqual(proof["arena"], arena)
+        self.assertEqual(proof["failure"]["kind"], "kv_capacity_rejected")
+        self.assertIsNone(proof["shared_ar_throughput_ratio"])
+        report["setup"]["mapping_rows"] -= 1
+        with self.assertRaisesRegex(ValueError, "KV geometry"):
+            audit(report, inputs, turns, [self.root], batch=8, gpu_uuid=self.uuid)

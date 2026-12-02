@@ -101,6 +101,36 @@ class SpecBenchPairTests(TestCase):
         self.assertEqual(error.exception.code, 2)
         load.assert_not_called()
 
+    def test_bounded_kv_keeps_concurrency_and_records_load_rejection(self):
+        with TemporaryDirectory(dir=ROOT) as temp:
+            output = Path(temp) / "bounded.json"
+            opts = ["driver", "--source", "source", "--cohort", "cohort", "--cohort-sha256", "digest",
+                    "--model-root", "models", "--model", "ouro-1.4b", "--profile", PAPER_THROUGHPUT,
+                    "--batch", "8", "--kv-logical-slots", "18000", "--output", str(output)]
+            input_setup = dict(model="ouro-1.4b", profile=PAPER_THROUGHPUT, dtype="bfloat16",
+                               context=4096, max_new_tokens=1024)
+            device = SimpleNamespace(name="test-device", uuid="test-uuid")
+            with (patch.object(sys, "argv", opts), patch("torch.cuda.device_count", return_value=1),
+                  patch("torch.cuda.get_device_properties", return_value=device),
+                  patch.object(driver, "load_inputs", return_value=(Path("model"), None, [object()], input_setup)),
+                  patch.object(driver, "load_executor", side_effect=ValueError(
+                      "SGLang KV pool is too small: need 72000 slots, have 70000 available",
+                  )) as initialize, self.assertRaises(ValueError)):
+                driver.main()
+            args, _, slots, rows = initialize.call_args.args
+            self.assertEqual((args.batch, args.context, args.max_new_tokens), (8, 4096, 1024))
+            self.assertEqual((slots, rows), (18000, 136))
+            result = read_json(output)
+            self.assertEqual(result["setup"]["kv_capacity_mode"], "shared_logical_cap")
+            self.assertEqual(result["setup"]["logical_kv_slots"], slots)
+            self.assertEqual(result["setup"]["gpu_uuid"], "test-uuid")
+            self.assertEqual(result["failure"]["kind"], "kv_capacity_rejected")
+            self.assertIsNone(result["shared_ar_throughput_ratio"])
+
+        for invalid in (1, 8 * (4096 + 17)):
+            with self.assertRaisesRegex(ValueError, "KV cap"):
+                driver.specbench_arena(8, 4096, 16, invalid)
+
     def test_single_pass_reuses_no_preflight_and_refuses_speedup_on_shared_mismatch(self):
         setup = dict(profile=PAPER_THROUGHPUT, conversations=480, batch=2, context=4096,
                      dtype="bfloat16", temperature=1, max_new_tokens=1024, prefill_chunk_tokens=128,

@@ -15,7 +15,7 @@ from scripts.replay_specbench_hf_sampling import pinned_artifact
 from scripts.run_specbench_hf import FULL_COUNTS, PAPER_THROUGHPUT, add_input_arguments, load_inputs, resolve_input_profile
 from scripts.run_specbench_shared import (
     AR_LAYOUT_FIELDS, CONCURRENCY, PREFILL_TOKENS, SINGLE_PASS_KIND, TRANSCRIPT_FIELDS, compare_shared,
-    meets_batch_requirement,
+    meets_batch_requirement, specbench_arena,
 )
 
 
@@ -80,6 +80,13 @@ def audit(report, inputs, turns, requests, *, batch, gpu_uuid):
     if ((report["kind"], report["schema_version"], setup["profile"], setup["model"], setup["batch"], setup["dtype"])
             != (SINGLE_PASS_KIND, 1, PAPER_THROUGHPUT, inputs["model"], batch, "bfloat16")):
         raise ValueError("Expected the frozen BF16 single-pass SpecBench workload")
+    if {"mapping_rows", "logical_kv_slots", "kv_capacity_mode"} & setup.keys():
+        mode = setup.get("kv_capacity_mode")
+        arena = specbench_arena(batch, inputs["context"], OPTIONS["nodes"],
+                               setup["logical_kv_slots"] if mode == "shared_logical_cap" else None)
+        if mode not in (None, "shared_logical_cap") or any(setup.get(k) != value for k, value in arena.items()):
+            raise ValueError("SpecBench shared KV geometry differs from the recorded run")
+        base["arena"] = arena
     if status == "failed":
         failure = report["failure"]
         recorded_gpu = setup.get("gpu_uuid")

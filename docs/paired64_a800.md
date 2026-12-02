@@ -105,6 +105,11 @@ with the frozen inputs and expected GPU. It recomputes throughput and checks
 concurrency and completion order. Current receipts archive one set of shared
 token IDs on exact agreement, which also lets the audit reconstruct follow-up
 prompts. Archived exact pairs with fingerprints alone retain that evidence level.
+`scripts.run_specbench_shared --kv-logical-slots SLOTS` can cap the live KV pool
+for both arms on one card. It keeps every frozen input, the requested
+concurrency, the context length and the generation budget. If requests exceed
+this shared pool, the receipt records a KV capacity rejection with its phase
+and no throughput ratio. The auditor records the chosen arena in each report.
 For PackLoop, `python -m scripts.run_packloop_gsm8k_band` reuses one BF16
 calibration and held-out width sweep across the eligible batch sizes for one
 model and initial context. Use `--dry-run` to verify the frozen cohort and
