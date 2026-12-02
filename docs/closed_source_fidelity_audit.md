@@ -6,12 +6,18 @@
 
 固定批按模型、草稿深度和输入面板复用同一份跨七档 batch 的 64 次冻结推理计划。每个执行组由各方法分别计时一次，共享同卡、同输入的全深度 SGLang AR。Ouro-1.4B 草稿深度 1 的[两套加速图、冻结输入及收据摘要](benchmarks/shared_a800_mixed64_20261202/README.md)均覆盖七档 batch，每档九个方法都通过逐 token 校验。当前固定批和论文负载的入口、冻结方式与验收命令见[单次配对协议](paired64_a800.md)。
 
+Ouro-2.6B 草稿深度 1 的两个面板也都覆盖七个 batch 档。独立面板 B=64 的六组推理中，AR 和九个方法都实际推进了 64 个并发请求，各方法输出均与 AR 逐 token 一致。端到端吞吐相对共享 AR，LoopFill 为 **1.29×**，PackLoop 为 **2.33×**。同卡补测保留了原校准的 KV 池拒绝。计时收据位于 `/gx/LoopSpec_bench_rank_failure_e57c9b3.4GDXK7sZ/repo/results/ouro26-b64-retry/independent-d1-b64/single-pass.json.gz`，SHA-256 为 `b0aa13fc59aee00169b2f0c909e88258ca52d9c93b312ac1518a588d6117b4a8`。
+
 | 论文负载 | A800 证据 |
 | --- | --- |
 | LoopFill 单请求解码 | Ouro-1.4B、BF16、温度 0、B=1 的 64 次冻结推理覆盖七个数据集，全部逐 token 匹配同卡全深度 SGLang AR。仅解码加速的七数据集算术平均为 **4.68×**，范围为 **3.64–5.89×**，平均 **γ = 5.25**。计时排除了预填和预热，保留了在线历史检索及调度开销。该结果来自 A800 的缩减输入集，供对照论文的 L20X 全量实验设置。原始收据位于 `/gx/LoopSpec_bench_main_965dd23.4uNJyHOX/repo/results/loopfill-decode/ouro-1.4b-t0.json.gz`，SHA-256 为 `4b735f985ca640f374f458e75e68bd73169c4394ae42d5e3e559cc5246597aac`。 |
+| LoopFill 单请求解码 | Huginn-3.5B、BF16、温度 0、B=1 的 64 次冻结推理覆盖七个数据集，全部逐 token 匹配同卡全深度 SGLang AR。按相同口径，仅解码加速的七数据集算术平均为 **5.03×**，范围为 **4.27–5.44×**，平均 **γ = 6.65**。原始收据位于 `/gx/LoopSpec_bench_main_965dd23.4uNJyHOX/repo/results/loopfill-decode/huginn-3.5b-t0.json.gz`，SHA-256 为 `3177982b1ce70e261302ed11bc2b0e80f2a4595982f485e06f3758d78584a06f`。 |
 | LoopFill 温度 1 SpecBench | Ouro-1.4B、BF16、B=2、整数 CDF、在线历史。两臂各完整运行一次 480 个冻结对话，共 560 轮，均观察到两个请求同批推进。独立审计复核了所有轮次的输入、输出指纹和终止原因。两臂各生成 220,798 个 token，LoopFill 为 **37.21 token/s**，同卡 SGLang AR 为 **19.41 token/s**，端到端吞吐为 **1.92×**。原始收据位于 `/gx/LoopSpec_bench_main_574ae75.taAISu1e/repo/specbench-fixed-cdf.Cb84VEQB/pair.json.gz`，SHA-256 为 `1616fa2bc8f104f45481ef923c74b4c54f4d54dcab41feeb5acfa44894e0bd42`。 |
 | LoopFill 旧 FP32 CDF 漂移 | 在原卡和原队列重放了 `specbench:81/1` 和 `specbench:84/0` 两处同前缀、同采样值见证。两臂的目标 logits 指纹和单行采样结果一致，实际批量采样结果不同，审计将两处标为 `same_logits_different_sampler_cdf`。结论覆盖这两处见证。重放收据位于 `/gx/LoopSpec_bench_main_a470380.hJZnpRqI/repo/specbench-b2-completion-prefix.it5yyLw6/replay.json.gz`。 |
-| PackLoop BF16 GSM8K 持续并发 | Ouro-1.4B、上下文 1024、并发 4、64 请求的稳态补位窗口中，PackLoop 为 **148.13 token/s**，共享 SGLang AR 为 **37.91 token/s**，最快已实现的论文对照 `wave_screened` 为 **101.25 token/s**。两种分母对应 **3.91×** 和 **1.46×**。六个计时分支的队列输出均通过同卡 AR 校验。配对收据位于 `/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-1.4b-ctx1024/b4/pair.json`，SHA-256 为 `54cf17144a126547b3a4a2d06ee262a77afa2c877a45a44353decb0094c0c511`。论文的 **1.25×** 汇总了各档对最强调度的中位加速，当前 A800 这一档仅提供单点证据。 |
+| PackLoop BF16 GSM8K 持续并发 | Ouro-1.4B、上下文 1024、并发 4、64 请求的稳态补位窗口中，PackLoop 为 **148.13 token/s**，共享 SGLang AR 为 **37.91 token/s**，最快已实现的论文对照 `wave_screened` 为 **101.25 token/s**。两种分母对应 **3.91×** 和 **1.46×**。六个计时分支的队列输出均通过同卡 AR 校验。配对收据位于 `/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-1.4b-ctx1024/b4/pair.json`，SHA-256 为 `54cf17144a126547b3a4a2d06ee262a77afa2c877a45a44353decb0094c0c511`。 |
+| PackLoop BF16 GSM8K 持续并发 | Ouro-1.4B、上下文 4096、并发 1、64 请求时，PackLoop 为 **34.32 token/s**，对共享 AR 为 **3.53×**，对该档最快的论文对照 `wave_screened` 为 **1.35×**。原始预热因 KV 池耗尽而停止，同卡补测为所有分支使用同一个 KV 容量设置。配对收据位于 `/gx/LoopSpec_bench_packloop_tail_e94af41.ddk1siGj/repo/results/paper-wavefront-tail-retries/ouro-1.4b-ctx4096/b1/pair.json`，SHA-256 为 `2dfac83aa48741ad5b496b9bee0223c2a9f3bdcae2e8704e4242ceaff53a5f11`。 |
+
+PackLoop 论文的 **1.25×** 汇总了各档对最强既有调度的中位加速。上表列出 A800 网格的两个已验收档位，每档保留共享 AR 和最快论文对照两种分母。
 
 ## 旧版验收状态（2026-12-01）
 
