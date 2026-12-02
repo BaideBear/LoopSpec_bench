@@ -69,6 +69,34 @@ class SharedA800BatchPlotTests(TestCase):
         self.assertNotEqual(data["summary_sha256"], depth_one["summary_sha256"])
         self.assertGreater(data["values"]["loopfill"]["batch"], 1)
 
+    def test_independent_curve_uses_its_own_mixed64_quota(self):
+        config = read_json(CONFIG)
+        rates = dict(tokens_per_second=10.0, decode_tokens_per_second=20.0)
+        ratios = dict.fromkeys(rates, 1.0)
+        rows = [dict(batch=batch, model="ouro-1.4b", draft=1, workload="independent", status="missing")
+                for batch in config["batch_sizes"]]
+        for cell, count in ((rows[0], 10), (rows[-1], 6)):
+            cell.update(status="accepted", accepted_methods=len(METHODS), gpu_uuid="GPU-a",
+                        timing_sha256="timing", receipt_sha256="receipt", execution_source="source",
+                        execution_environment="env", summary=dict(timed_cases=count, ar_executions=count,
+                            shared_ar=rates, methods={name: dict(matched_cases=count, timing=rates, speedup=ratios)
+                                                       for name in METHODS}))
+        with TemporaryDirectory() as scratch:
+            path = Path(scratch) / "coverage.json"
+            report = dict(kind=REPORT_KIND, schema_version=2, matrix_sha256=sha256_file(CONFIG),
+                          profile="native-packloop", mixed64_plan_sha256="a" * 64, cells=rows)
+
+            def load(workload):
+                path.write_text(json.dumps(report))
+                return load_single_pass(config, config["batch_sizes"], path, sha256_file(path), workload=workload)
+
+            self.assertEqual([(r["batch"], r["timed_cases"]) for r in load("independent")], [(1, 10), (64, 6)])
+            with self.assertRaisesRegex(ValueError, "missing or duplicate"):
+                load("historical")
+            rows[-1]["summary"]["timed_cases"] = 9
+            with self.assertRaisesRegex(ValueError, "Incomplete single-pass"):
+                load("independent")
+
     def test_rejects_wrong_depth_and_incomplete_pairing(self):
         config = read_json(CONFIG)
         report = read_json(REPORTS / "native_ouro14_d2_historical_b1_summary.json")

@@ -1,4 +1,4 @@
-"""Plot pooled speedups for verified Ouro-1.4B historical batches."""
+"""Plot pooled speedups for verified Ouro-1.4B batches."""
 import argparse
 import csv
 from hashlib import sha256
@@ -12,7 +12,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bench.common import ROOT, decode_json_bytes, digest, read_json
-from bench.recurrent.paired64 import batch_budget
+from bench.recurrent.paired64 import MAX_CASES, batch_budget
 from bench.recurrent.matrix import CONFIG, matrix_sha_matches, sha256_file
 from scripts.audit_shared_a800 import A800, _execution_source, _kv_regime, _model_environment, _profile
 from scripts.audit_single_pass_a800 import REPORT_KIND
@@ -156,7 +156,9 @@ def curve_key(row):
     return row.get("series"), row["execution_source"], row["execution_environment"]
 
 
-def load_single_pass(config, batches, coverage, expected_sha, *, draft=1):
+def load_single_pass(config, batches, coverage, expected_sha, *, draft=1, workload="historical"):
+    if workload not in ("historical", "independent"):
+        raise ValueError("Unknown single-pass workload")
     raw = coverage.read_bytes()
     if sha256(raw).hexdigest() != expected_sha:
         raise ValueError("Single-pass coverage digest differs")
@@ -165,15 +167,20 @@ def load_single_pass(config, batches, coverage, expected_sha, *, draft=1):
             REPORT_KIND, 2, sha256_file(CONFIG), "native-packloop"):
         raise ValueError("Expected native-PackLoop single-pass coverage")
     target = [cell for cell in report["cells"] if
-              (cell["model"], cell["draft"], cell["workload"]) == ("ouro-1.4b", draft, "historical")]
+              (cell["model"], cell["draft"], cell["workload"]) == ("ouro-1.4b", draft, workload)]
     if sorted(cell["batch"] for cell in target) != config["batch_sizes"]:
         raise ValueError("Single-pass coverage has a missing or duplicate batch tier")
-    historical_cases = HISTORICAL_CASES_PER_DATASET * len(config["datasets"])
-    capacity = dict.fromkeys(config["batch_sizes"], historical_cases)
+    datasets = len(config["datasets"])
+    if workload == "historical":
+        capacity = dict.fromkeys(config["batch_sizes"], HISTORICAL_CASES_PER_DATASET * datasets)
+    else:
+        samples = config["independent_samples_per_dataset"]
+        capacity = {batch: samples // batch * datasets for batch in config["batch_sizes"]}
     plan_sha = report.get("mixed64_plan_sha256")
     if plan_sha is not None and (len(plan_sha) != 64 or any(c not in "0123456789abcdef" for c in plan_sha)):
         raise ValueError("Invalid mixed-batch plan fingerprint")
-    quota = batch_budget(config["batch_sizes"], capacity) if plan_sha is not None else capacity
+    quota = (batch_budget(config["batch_sizes"], capacity) if plan_sha is not None
+             else {batch: min(size, MAX_CASES) for batch, size in capacity.items()})
     output = []
     for cell in sorted(target, key=lambda row: row["batch"]):
         if cell["batch"] not in batches or cell["status"] not in ("accepted", "mismatch"):
@@ -225,7 +232,7 @@ def series_segments(data, batches, *, method=None):
     return groups
 
 
-def render(data, output, *, draft=1, batches=None, single_pass=False):
+def render(data, output, *, draft=1, batches=None, single_pass=False, workload="historical"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -234,11 +241,14 @@ def render(data, output, *, draft=1, batches=None, single_pass=False):
     fig, axes = plt.subplots(1, 2, sharey=True, figsize=(12.8, 6.2))
     fig.subplots_adjust(left=.08, right=.96, top=.77, bottom=.25, wspace=.15)
     fig.text(.08, .949, "Ouro-1.4B  |  Batch speedup", fontsize=24, weight="bold", color="#152332")
-    fig.text(.08, .896, f"NVIDIA A800  ·  FP16  ·  Draft depth {draft}  ·  Historical panel",
+    fig.text(.08, .896, f"NVIDIA A800  ·  FP16  ·  Draft depth {draft}  ·  {workload.title()} panel",
              fontsize=12, color="#425469")
     subtitle = "Pooled GSM8K, MATH-500 and HumanEval  |  Paired against shared full-depth SGLang AR"
     if single_pass:
-        allocation = "64 executions across batch tiers" if data[0].get("mixed64_plan_sha256") else "15 cases per batch"
+        if data[0].get("mixed64_plan_sha256"):
+            allocation = "64 executions across batch tiers"
+        else:
+            allocation = "15 cases per batch" if workload == "historical" else "Up to 64 executions per tier"
         subtitle = f"Single pass · {allocation} · Shared full-depth SGLang AR"
     fig.text(.08, .85, subtitle,
              fontsize=10, color="#425469")
@@ -298,6 +308,8 @@ def render(data, output, *, draft=1, batches=None, single_pass=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--draft", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--workload", choices=("historical", "independent"), default="historical",
+                        help="Input panel to select from single-pass coverage")
     parser.add_argument("--batches", type=int, nargs="+", help="Explicitly choose verified tiers (default: full sweep)")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--rerun-coverage", type=Path, help="Pinned coverage.json next to its exported overall.csv")
@@ -321,12 +333,14 @@ def main():
     if (bool(args.single_pass_coverage) != bool(args.single_pass_coverage_sha256)
             or args.single_pass_coverage and (args.rerun_coverage or args.output is None)):
         parser.error("Single-pass charts need a coverage path, its digest, and a separate output")
+    if args.workload == "independent" and not args.single_pass_coverage:
+        parser.error("Independent charts require single-pass coverage")
     output = args.output or REPORTS / f"native_ouro14_d{args.draft}_batch_speedup"
     if args.single_pass_coverage:
         if any(output.with_suffix(ext).exists() for ext in (".csv", ".pdf", ".png")):
             parser.error("Choose a new output path for the single-pass chart")
         data = load_single_pass(config, selected, args.single_pass_coverage, args.single_pass_coverage_sha256,
-                                draft=args.draft)
+                                draft=args.draft, workload=args.workload)
         with output.with_suffix(".csv").open("x", newline="") as stream:
             writer = csv.writer(stream, lineterminator="\n")
             fields = ("timed_cases", "gpu_uuid", "timing_sha256", "receipt_sha256",
@@ -335,7 +349,7 @@ def main():
             for row in data:
                 for method, values in row["values"].items():
                     writer.writerow((row["batch"], method, values["batch"], values["decode"], *(row[k] for k in fields)))
-        render(data, output, draft=args.draft, batches=tiers, single_pass=True)
+        render(data, output, draft=args.draft, batches=tiers, single_pass=True, workload=args.workload)
         return
     if args.rerun_coverage:
         summaries = {int(batch): Path(path) for batch, path in args.rerun_summary}

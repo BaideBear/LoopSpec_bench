@@ -219,8 +219,10 @@ object with the stage, classification and original memory error, even when
 model loading fails before any timings are available. It still exits
 nonzero and does not publish a throughput ratio.
 
-For the Ouro-1.4B historical panel, pass `--single-pass-coverage COVERAGE
+For the Ouro-1.4B batch curves, pass `--single-pass-coverage COVERAGE
 --single-pass-coverage-sha256 SHA256 --output CHART` to
-`python -m scripts.plot_shared_a800_batch_speedup`. The chart, PDF and CSV
+`python -m scripts.plot_shared_a800_batch_speedup`. The default is the
+historical panel. Use `--workload independent` to read the independent panel's
+disjoint requests and its own frozen count at each tier. The chart, PDF and CSV
 use only accepted points. A gap breaks that method's line, and a different
 GPU or execution environment also starts a new segment.
