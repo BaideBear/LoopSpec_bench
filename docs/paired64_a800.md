@@ -132,6 +132,10 @@ and AR only if every arm matches the shared AR output fingerprint. A failed
 control does not erase an independently valid AR ratio. These are §5.1
 schedule controls, not a claim to reproduce the authors' engine, hardware,
 or significance estimates.
+For a sealed WaveFront KV failure during warmup, the band auditor accepts
+`--warmup-retry ORIGINAL RETRY` with the original `--band`. It binds the retry
+to the same tuning, input queue and physical GPU, and keeps the original
+failure in the report.
 New single-pass GSM8K receipts keep the shared AR outputs once and record a
 method's tokens only for divergent requests. The band audit rebuilds the
 output fingerprints and first differing token. Add `--mismatch-worklist

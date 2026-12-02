@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from bench.common import ROOT, digest, write_json
+from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent.matrix import OURO_DEPTH, sha256_file
 from bench.recurrent.packloop_controls import PAPER_CONTROLS, PAPER_WAVEFRONT_TAIL
 from scripts.audit_packloop_gsm8k_bands import DEVICE_BYTES, KIND, verify_band, verify_pair
@@ -14,6 +14,7 @@ from scripts.freeze_packloop_gsm8k import OUTPUT_TOKENS
 from scripts.run_packloop_gsm8k_band import execute, plan_band
 from scripts.run_packloop_gsm8k_hf import reference_setup
 from scripts.run_packloop_gsm8k_pair import QUEUE_TOKEN_EVIDENCE, TIMING_SCOPES, differences
+from scripts.run_shared_a800_cell import run_steps
 
 
 class PackLoopBandAuditTests(TestCase):
@@ -195,3 +196,76 @@ class PackLoopBandAuditTests(TestCase):
         report["arena"]["wavefront_tail_slots_per_request"] = PAPER_WAVEFRONT_TAIL
         self.assertEqual(verify_pair(report, setup, 2, self.manifest,
                                      wavefront_tail=PAPER_WAVEFRONT_TAIL)["speedup_vs_shared_ar"], 2.)
+
+    def test_warmup_retry_recomputes_one_ratio_and_retains_the_legacy_failure(self):
+        with TemporaryDirectory(dir=ROOT) as temp:
+            assets = Path(temp)
+            band, cohort = assets / "band", assets / "cohort.json"
+            band.mkdir()
+            write_json(cohort, {"fixture": True})
+            self.cohort_sha = sha256_file(cohort)
+            write_json(assets / "models/Ouro-2.6B/config.json",
+                       dict(num_hidden_layers=48, num_key_value_heads=16, head_dim=128))
+            requests = self.requests()
+            plan = plan_band(assets, cohort, self.cohort_sha, self.model, 256, 1, DEVICE_BYTES, band,
+                             paper_baselines=True)
+            manifest = dict(self.manifest, matrix_sha256=self.matrix_sha, inputs={str(cohort): self.cohort_sha})
+            plan.update(kind=KIND, schema_version=1, gpu_uuid=self.manifest["gpu_uuid"], cohort_sha256=self.cohort_sha,
+                        model_inputs_sha256={"0": digest([(r.request_id, r.prompt) for r in requests])})
+            original, retry = band / "b1", assets / "retry"
+            retry.mkdir()
+            log = original / "pair.log"
+
+            def old_worker(path, stage, command):
+                if stage == "pair":
+                    log.write_text(
+                        '    run(arm, False, requests[:concurrency], "end-to-end")\n'
+                        '[rank0]: ValueError: Ouro KV arena exhausted: need 1 slots, have 0\n'
+                    )
+                    return 1
+                write_json(Path(command[-1]), {"status": "ok"})
+                return 0
+
+            self.assertEqual(execute(plan, band, manifest, old_worker), 1)
+            old_receipt = original / "pipeline.json"
+            old = read_json(old_receipt)
+            old["failure"] = {"kind": "stage_error"}
+            write_json(old_receipt, old)
+            band_report = read_json(band / "band.json")
+            band_report["cells"][0].update(failure=old["failure"], receipt_sha256=sha256_file(old_receipt))
+            write_json(band / "band.json", band_report)
+
+            retry_manifest = dict(old["manifest"], git_commit="fixed")
+            report = self.pair(self.setup(requests), 1)
+            report.update(git_commit="fixed", narrow_at=4, calibration_sha256=sha256_file(band / "tuning/calibration.json"),
+                          width_sweep_sha256=sha256_file(band / "tuning/width.json"))
+            report["arena"]["logical_kv_slots"] += PAPER_WAVEFRONT_TAIL
+            report["arena"]["wavefront_tail_slots_per_request"] = PAPER_WAVEFRONT_TAIL
+            report["paper_schedule_controls"] = dict(
+                execution_order=["ar", *PAPER_CONTROLS, "packloop"], status="ok", fastest_baseline="ar",
+                throughput_ratio=2., differences={name: [] for name in PAPER_CONTROLS},
+                arms={name: report["pairs"][0]["arms"]["ar"] for name in PAPER_CONTROLS},
+            )
+
+            def corrected_worker(name, command):
+                write_json(Path(command[-1]), report)
+                return 0
+
+            self.assertEqual(run_steps(retry, retry_manifest["steps"], retry_manifest, corrected_worker), 0)
+            with (patch("scripts.audit_packloop_gsm8k_bands.load_workload",
+                        return_value=({"manifest_sha256": self.manifest_hash}, requests)),
+                  patch("scripts.audit_packloop_gsm8k_bands.layout_costs", return_value={"packed": SimpleNamespace(
+                      require_coverage=lambda *args: None,
+                  )}),
+                  patch("scripts.audit_packloop_gsm8k_bands.verify_gsm8k_width", return_value=4)):
+                def audit(**options):
+                    row, = verify_band(band, assets, cohort, self.cohort_sha, {}, self.matrix_sha, **options)
+                    return row
+
+                self.assertEqual(audit()["status"], "kv_capacity_rejected")
+                recovered = audit(warmup_retries=[(original, retry)])
+                self.assertEqual(recovered["speedup_vs_fastest_paper_baseline"], 2.)
+                self.assertEqual(recovered["original_warmup_failure"]["receipt_sha256"], sha256_file(old_receipt))
+                log.write_text("[rank0]: ValueError: Ouro KV arena exhausted: need 1 slots, have 0\n")
+                with self.assertRaisesRegex(ValueError, "untimed warmup"):
+                    audit(warmup_retries=[(original, retry)])
