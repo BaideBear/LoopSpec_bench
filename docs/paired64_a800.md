@@ -104,6 +104,43 @@ them as exact 64-bit integers. The same draw and weights are invariant to
 integer addition order. Reports identify this sampler separately. Qualify
 the CUDA row-layout test and the sampled pair before using it for throughput.
 
+### LoopFill single-request decode workload
+
+[LoopFill Tables 2 and 8](https://arxiv.org/html/2611.19649v1#S5) use BF16,
+concurrency 1, temperatures 0 and 1, and up to 512 generated tokens. The
+A800 reduced runner takes 64 distinct input cases in total, with 10 from
+GSM8K and 9 from each other dataset. It uses the three existing matrix data
+files under `--assets`, the pinned SpecBench source (first turns), the
+[`bbh/` directory](https://github.com/suzgunmirac/BIG-Bench-Hard/tree/9ee07bd481feebf959a6b59d61ea57bdcf30964d/bbh),
+the decompressed [EvalPlus MBPP+ v0.2.0](https://github.com/evalplus/mbppplus_release/releases/tag/v0.2.0),
+and [`dev.json` and `tables.json`](https://github.com/taoyds/spider/tree/b7b5b8c890cd30e35427348bb9eb8c6d1350ca7c/evaluation_examples/examples)
+from Spider 1.0. The freezer checks source hashes and published split sizes
+before selecting prompts. Spider inputs include table and key definitions.
+All three checkpoints use their native chat templates. Prompt formatting,
+first-turn selection and the empty per-dataset history at run start are
+local evaluation choices.
+
+```bash
+python -m scripts.freeze_loopfill_decode --assets "$assets" --bbh "$bbh_dir" \
+  --mbppplus "$mbpp_jsonl" --specbench "$specbench_jsonl" \
+  --spider-dev "$spider_dev" --spider-tables "$spider_tables" --output "$cohort"
+python -m scripts.run_loopfill_decode --assets "$assets" --cohort "$cohort" \
+  --cohort-sha256 "$cohort_sha256" --model ouro-1.4b --temperature 0 \
+  --gpu 7 --output results/loopfill_decode/ouro14-t0.json.gz
+```
+
+The runner measures full-depth AR and LoopFill once per case, in alternating
+order, on the leased GPU. It synchronizes at the prefill and completion
+boundaries, excludes warm-up and prefill, and includes decode-time scheduling
+and retrieval. The sampled arm pair uses `--temperature 1` and the shared
+fixed-point CDF. Huginn requires `--huginn-backend-root`. `--plan-only`
+checks frozen inputs, `--resume` preserves complete case pairs, and
+`--audit-only` recomputes a sealed run, including token mismatch evidence.
+A dataset with any unexplained token discrepancy has an empty ratio. The
+mean is the arithmetic mean over all seven eligible dataset ratios.
+The reduced A800 results, full SpecBench throughput, and the authors'
+full-corpus L20X decode benchmarks use separate reports.
+
 Use `python -m scripts.audit_single_pass_a800 --assets ASSETS --pipeline CELL
 --output COVERAGE --performance-csv CSV` to verify terminal fixed-batch
 receipts and export results. Repeat `--pipeline` for each cell and provide
