@@ -1,8 +1,11 @@
 from collections import Counter
 from copy import deepcopy
 from itertools import count, product
+from pathlib import Path
+import sys
 from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
 from bench.common import digest, read_json
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
@@ -10,6 +13,7 @@ from bench.recurrent.packloop import PackLoopEOQ
 from bench.recurrent.packloop_width import BUDGET, GSM8K_SCHEMA, verify_gsm8k_width
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Lane, Prefill, Readout, Request, Retention, Runtime
+from scripts import run_packloop_gsm8k_pair as driver
 from scripts.run_packloop_gsm8k_pair import REPEATS, TIMING_SCOPES, BackloggedWindow, paired_queue
 from tests.test_recurrent_runtime import OracleExecutor
 
@@ -22,6 +26,23 @@ class PackLoopQueuePairTests(TestCase):
                 [r], lambda req: GreedyPipeline(req, OURO_DEPTH),
             ).requests[r.request_id].tokens for r in self.requests
         }
+
+    def test_cli_default_requires_no_hf_and_legacy_repeats_need_opt_in(self):
+        opts = ["driver", "--assets", "assets", "--cohort", "cohort", "--cohort-sha256", "digest",
+                "--model", "ouro-1.4b", "--context", "256", "--sample-set", "0", "--concurrency", "2",
+                "--calibration", "calibration", "--width-sweep", "width",
+                "--output", str(Path(__file__).parent / "unused-packloop-result.json")]
+        reference = ["--reference", "old", "--reference-sha256", "old-digest"]
+        for flags in ([], ["--single-pass"], ["--legacy-repeats", *reference]):
+            with (self.subTest(flags=flags), patch.object(sys, "argv", opts + flags),
+                  patch.object(driver, "load_workload", side_effect=RuntimeError("stop before loading data")),
+                  self.assertRaisesRegex(RuntimeError, "stop before loading data")):
+                driver.main()
+        with (patch.object(sys, "argv", opts + reference), patch.object(driver, "load_workload") as load,
+              self.assertRaises(SystemExit) as error):
+            driver.main()
+        self.assertEqual(error.exception.code, 2)
+        load.assert_not_called()
 
     def run_pair(self, executor, hf, *, fail_spec_run=None, timing_scope="end-to-end", diagnose_drift=False,
                  archived_ar=None, paired64=False):

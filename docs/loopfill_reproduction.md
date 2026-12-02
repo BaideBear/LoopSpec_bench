@@ -86,15 +86,15 @@ CUDA_VISIBLE_DEVICES="$free_gpu_uuid" HF_HUB_OFFLINE=1 \
 python scripts/run_specbench_shared.py \
   --source "$specbench_question_jsonl" --cohort "$specbench_cohort" \
   --cohort-sha256 "$specbench_cohort_sha256" --model-root "$assets/models" \
-  --model ouro-1.4b --batch 2 --temperature 1 --repeats 3 \
+  --model ouro-1.4b --batch 2 --profile loopfill-paper-throughput \
   --output results/specbench_shared/ouro14_b2.json
 ```
 
-只有全部重复都覆盖 480 个对话和 560 轮、两个方法都实际达到指定并发、每轮输入和输出逐 token 一致，才生成对共享 AR 的吞吐比。`--limit` 小样本、部分运行或任意分歧都不给倍率。
+默认只计时一对：共享 SGLang AR 和 LoopFill 各处理一次完整的 480 个对话、560 轮，不跑 HF AR。两臂都达到实际并发、逐轮输入和输出逐 token 一致才报告吞吐比。`--limit` 小样本、部分运行或未归因的分歧不给倍率。
 
-复验 Table 3 / Table 7 的负载时，两个入口都加 `--profile loopfill-paper-throughput`。此配置固定 BF16、温度 1、单轮最多 1,024 个输出 token，分块预填仍为 128 个 token。默认上下文 4,096 是本实现的容量设置，不是论文参数；任何超长后续轮会报错而非截断。完整配对必须传同配置的独立 HF 参考与文件摘要，且两臂逐轮一致才给吞吐比。记录标为 `shared_sglang`；不填入固定 A800 矩阵，也不能把 A800 的比值当作原论文 L20X 结果。默认 `engineering` 配置仍用于短冒烟。
+复验 Table 3 / Table 7 的负载时使用 `--profile loopfill-paper-throughput`。此配置固定 BF16、温度 1、单轮最多 1,024 个输出 token，分块预填仍为 128 个 token。默认上下文 4,096 是本实现的容量设置，不是论文参数；任何超长后续轮会报错而非截断。记录标为 `shared_sglang`；不填入固定 A800 矩阵，也不能把 A800 的比值当作原论文 L20X 结果。默认 `engineering` 配置仍用于短冒烟。
 
-两臂按配置预热后，完整论文负载先验收第一轮的 AR 臂。若未匹配独立 HF 或未跑到实际并发，保存不含耗时的 AR 预检证据，不启动正式 LoopFill 计时；通过时同一次 AR 测量直接用于第一对。后续配对有任一正确性或并发失败就停止，不发布已跑通过子集的倍率。所有指定重复都通过才发布完整比值。
+历史的 HF 对齐和重复计时只通过 `--legacy-repeats` 显式运行。该模式先验收第一轮的 AR 臂；若未匹配独立 HF 或未跑到实际并发，就保存 AR 预检证据，不启动正式 LoopFill 计时。通过时将同一次 AR 测量用于第一对。
 
 完整论文负载也可显式加 `--collect-numeric-drift`。该模式仍要求冻结的独立 HF 参考和实际并发，只允许共享 AR 对 HF 的差异暂不阻断采集。两臂仍按同一队列和交替顺序运行，记录全量时间及 HF 差异；若 LoopFill 偏离同卡共享 AR，保存首个失败配对并停止。产物标为 `specbench_shared_numeric_drift_collection`，不计为严格正确或已归因，不发布吞吐倍率。
 
@@ -107,7 +107,7 @@ python scripts/run_specbench_shared.py \
 ```bash
 "$assets/.venvs/wfd/bin/python" scripts/run_specbench_hf.py "${common[@]}" \
   --tokenizer-python "$assets/.venvs/loopspec/bin/python" --output "$hf_reference"
-"$assets/.venvs/loopspec/bin/python" scripts/run_specbench_shared.py "${common[@]}" --batch 2 \
+"$assets/.venvs/loopspec/bin/python" scripts/run_specbench_shared.py "${common[@]}" --batch 2 --legacy-repeats \
   --hf-reference "$hf_reference" --hf-reference-sha256 "$hf_reference_sha256" \
   --output "$paired_result"
 ```

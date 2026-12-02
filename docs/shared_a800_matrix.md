@@ -36,7 +36,7 @@ LoopCache M2/M3 和校准后的 PackLoop packed/split 已接入同一配对入�
 
 ## 运行入口
 
-`scripts/run_shared_a800_cell.py` 可在固定快照和一张空闲物理卡上顺序运行预检、PackLoop 校准、正确性、计时和汇总。`--dry-run` 只打印命令；`--preflight-only` 只检查共享 AR。`--calibration` 与 `--width-sweep` 可复用同卡已有文件，子命令仍正常核对模型、引擎、数值配置和网格。驱动和运行中的子进程共同持有 GPU 与输出目录锁，防止重复派发写同一个档位。结果目录内的 `pipeline.json` 保存执行命令与已完成产物的摘要；同参数重启时，正在运行或失败的 benchmark 阶段由原 checkpoint 校验并续跑。默认严格入口遇到逐 token 不一致会停止；`--drift-collection` 则继续采集原始配对和首错证据，不直接发放正确性资格或倍率。
+`scripts/run_shared_a800_cell.py` 默认执行[单次计时协议](paired64_a800.md)：每档最多 64 个不同 case，每个 case 的共享 SGLang AR 和各方法各计时一次，不跑额外的 HF AR 或正确性轮。旧版的独立 HF 对齐和重复计时需显式加 `--legacy-repeats`。`--preflight-only` 和 `--drift-collection` 保留旧版诊断用途，不能作为新协议的计时结果。`--dry-run` 只验证输入并打印命令；`--calibration` 与 `--width-sweep` 可复用通过校验的同卡产物。驱动和子进程共同持有 GPU 与输出目录锁；`pipeline.json` 保存命令和已完成产物的摘要。按原参数重启时从校验过的 checkpoint 续跑。
 
 从 A800 `/gx` 下新建并固定提交的工作树运行只读预检。历史源来自旧项目，只读，不修改其数据、环境或结果：
 

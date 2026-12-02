@@ -511,8 +511,11 @@ def main():
     parser.add_argument("--gpu-admission-wait-seconds", type=int, default=15, metavar="SECONDS",
                         help="Wait up to this many seconds for idle GPU admission (default 15, use 0 to fail fast)")
     parser.add_argument("--reference", type=Path)
-    parser.add_argument("--single-pass", "--paired64", dest="paired64", action="store_true",
-                        help="At most 64 distinct cases, once per arm, SGLang AR only")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--single-pass", "--paired64", dest="paired64", action="store_true",
+                      help="At most 64 distinct cases, once per arm, SGLang AR only (normal default)")
+    mode.add_argument("--legacy-repeats", action="store_true",
+                      help="Explicitly opt into the archived repeated-timing and reference protocol")
     parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input panel for --single-pass")
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--width-sweep", type=Path)
@@ -526,12 +529,15 @@ def main():
     parser.add_argument("--huginn-compact-kv", action="store_true")
     parser.add_argument("--huginn-share-prompt-kv", action="store_true")
     parser.add_argument("--sglang-memory-fraction", type=float)
-    parser.add_argument("--preflight-only", action="store_true")
-    parser.add_argument("--drift-collection", action="store_true",
-                        help="Collect paired timings for separate numerical attribution; do not certify speedups")
+    mode.add_argument("--preflight-only", action="store_true")
+    mode.add_argument("--drift-collection", action="store_true",
+                      help="Run legacy numerical-drift collection; do not certify speedups")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--directory", type=project_path, required=True)
     args = parser.parse_args()
+    args.paired64 = not (args.legacy_repeats or args.preflight_only or args.drift_collection)
+    if args.paired64 and (args.reference is not None or args.ar_preflight_proof is not None):
+        parser.error("Single-pass uses only shared SGLang AR; legacy references require --legacy-repeats")
     if not 0 <= args.gpu_admission_wait_seconds <= 300:
         parser.error("--gpu-admission-wait-seconds must be between 0 and 300")
     for field in ("assets", "reference", "paired64_cohort", "calibration", "width_sweep", "execution_anchor", "huginn_backend_root",

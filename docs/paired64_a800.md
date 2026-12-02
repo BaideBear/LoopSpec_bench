@@ -1,7 +1,7 @@
 # A800 single-pass timing with shared SGLang AR
 
-The fixed-batch profile is `shared-a800-sglang-single-pass-v2`. Run
-`python -m scripts.run_shared_a800_cell --single-pass` with the usual model,
+The default fixed-batch profile is `shared-a800-sglang-single-pass-v2`. Run
+`python -m scripts.run_shared_a800_cell` with the usual model,
 draft depth, batch, GPU and PackLoop calibration options. For `independent`,
 pass `--paired64-cohort /absolute/path/to/cohort.json`. For `historical`, the
 runner reads the canonical input manifest under `--assets`. Neither panel
@@ -29,8 +29,10 @@ batch results are also separate from continuous LoopFill and PackLoop paper
 workloads; a fixed-batch ratio does not establish a reproduction of either
 paper's reported speedup.
 
-Use `--single-pass` on `scripts.run_specbench_shared` or
-`scripts.run_packloop_gsm8k_pair` for the continuous workloads. AR and the
+Full paper workloads in `scripts.run_specbench_shared` and
+`scripts.run_packloop_gsm8k_pair` also default to single-pass. `--single-pass`
+remains an explicit spelling of the default in all three runners. The
+archived repeated-timing protocol requires `--legacy-repeats`. AR and the
 method each replay the full frozen conversation corpus or selected GSM8K
 queue once. Concurrency, refill, coupled draws (SpecBench), and timing
 boundaries are unchanged. A mismatch withholds the speedup.

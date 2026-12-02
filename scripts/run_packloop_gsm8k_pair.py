@@ -272,11 +272,14 @@ def main():
     mode.add_argument("--diagnose-drift", action="store_true",
                       help="Check both arms even on HF mismatch; archive token IDs without timing pairs")
     mode.add_argument("--single-pass", "--paired64", dest="paired64", action="store_true",
-                      help="One timed GSM8K queue pair, SGLang AR only")
+                      help="One timed GSM8K queue pair, SGLang AR only (normal default)")
+    mode.add_argument("--legacy-repeats", action="store_true",
+                      help="Explicitly opt into the archived reference and repetition protocol")
     parser.add_argument("--ar-preflight", type=Path)
     parser.add_argument("--ar-preflight-sha256")
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
+    args.paired64 = not (args.legacy_repeats or args.diagnose_drift)
     count = len(args.sample_set)
     reference_count = 0 if args.paired64 else count
     if (args.output.exists() or args.diagnose_drift and args.timing_scope != "end-to-end"
@@ -284,7 +287,7 @@ def main():
             or reference_count != len(args.reference) or reference_count != len(args.reference_sha256)
             or count * SET_SIZE <= args.concurrency * (2 if args.timing_scope == "backlogged" else 1)):
         parser.error("Choose a new output and disjoint sets with room for refill; "
-                     "omit HF references for --single-pass, otherwise supply one per set")
+                     "omit HF references for single-pass; legacy and diagnostic modes require one per set")
     if ((args.ar_preflight is None) != (args.ar_preflight_sha256 is None)
             or args.ar_preflight is not None and (not args.diagnose_drift or count != 1)):
         parser.error("An archived AR preflight requires a digest and a single diagnostic sample set")

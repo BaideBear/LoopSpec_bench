@@ -1,4 +1,6 @@
 from copy import deepcopy
+from pathlib import Path
+import sys
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
@@ -7,6 +9,7 @@ from bench.common import digest
 from bench.recurrent.benchmark import LoopFillHistory
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
+from scripts import run_specbench_shared as driver
 from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_conversation, resolve_input_profile, sample_one, verify_reference
 from scripts.run_specbench_shared import (
     DRIFT_KIND, FIRST_AR_KIND, SINGLE_PASS_KIND, TRANSCRIPT_FIELDS, FirstSampleAudit, finalize, measure_arm,
@@ -37,6 +40,26 @@ class Turns:
 
 
 class SpecBenchPairTests(TestCase):
+    def test_paper_cli_defaults_to_single_pass_and_rejects_implicit_legacy(self):
+        opts = ["driver", "--source", "source", "--cohort", "cohort", "--cohort-sha256", "digest",
+                "--model-root", "models", "--model", "ouro-1.4b", "--profile", PAPER_THROUGHPUT,
+                "--batch", "2", "--output", str(Path(__file__).parent / "unused-specbench-result.json")]
+        for flags, expected in (([], (True, 1)), (["--single-pass"], (True, 1)),
+                                (["--legacy-repeats", "--hf-reference", "old",
+                                  "--hf-reference-sha256", "old-digest"], (False, 3))):
+            with (self.subTest(flags=flags), patch.object(sys, "argv", opts + flags),
+                  patch("torch.cuda.device_count", return_value=1),
+                  patch.object(driver, "load_inputs", side_effect=RuntimeError("stop before model load")) as load,
+                  self.assertRaisesRegex(RuntimeError, "stop before model load")):
+                driver.main()
+            args, = load.call_args.args
+            self.assertEqual((args.paired64, args.repeats), expected)
+        with (patch.object(sys, "argv", opts + ["--repeats", "3"]),
+              patch.object(driver, "load_inputs") as load, self.assertRaises(SystemExit) as error):
+            driver.main()
+        self.assertEqual(error.exception.code, 2)
+        load.assert_not_called()
+
     def test_single_pass_reuses_no_preflight_and_refuses_speedup_on_shared_mismatch(self):
         setup = dict(profile=PAPER_THROUGHPUT, conversations=480, batch=2, context=4096,
                      dtype="bfloat16", temperature=1, max_new_tokens=1024, prefill_chunk_tokens=128,

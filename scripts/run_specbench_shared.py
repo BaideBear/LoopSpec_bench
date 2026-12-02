@@ -386,7 +386,7 @@ def main():
     parser.add_argument("--deterministic", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--nodes", type=int, default=16)
     parser.add_argument("--history", choices=("local-only", "online"), default="online")
-    parser.add_argument("--repeats", type=int, help="Legacy repetition count (default 3)")
+    parser.add_argument("--repeats", type=int, help="Archived repetition count (legacy default 3)")
     parser.add_argument("--warmup", type=int, default=1, help="Conversations per arm before measuring")
     parser.add_argument("--mem-fraction", type=float)
     parser.add_argument("--hf-reference", type=Path)
@@ -396,7 +396,9 @@ def main():
     mode.add_argument("--collect-numeric-drift", action="store_true",
                       help="Collect full paper pairs despite HF drift; never publish ratios")
     mode.add_argument("--single-pass", "--paired64", dest="paired64", action="store_true",
-                      help="One timed paper workload pair, SGLang AR only")
+                      help="One timed paper workload pair, SGLang AR only (full-paper default)")
+    mode.add_argument("--legacy-repeats", action="store_true",
+                      help="Explicitly opt into the archived reference and repetition protocol")
     parser.add_argument("--audit-sampling", action="store_true",
                         help="In sampled AR preflight, record the first same-prefix CDF disagreement per turn")
     parser.add_argument("--output", type=project_path, required=True)
@@ -405,12 +407,18 @@ def main():
         resolve_input_profile(args)
     except ValueError as error:
         parser.error(str(error))
+    paper_full = args.profile == PAPER_THROUGHPUT and args.limit is None
+    archived = args.legacy_repeats or args.collect_numeric_drift or args.ar_preflight
+    if not archived and (args.hf_reference is not None or args.hf_reference_sha256 is not None
+                         or args.repeats is not None):
+        parser.error("HF references and repeat overrides require an explicit legacy or diagnostic mode")
+    args.paired64 = args.paired64 or (paper_full and not archived)
     if args.paired64 and (args.profile != PAPER_THROUGHPUT or args.limit is not None
                           or args.hf_reference is not None or args.hf_reference_sha256 is not None
                           or args.repeats is not None):
         parser.error("Single-pass requires the full paper workload, no HF reference, and owns the timing budget")
     if args.repeats is None:
-        args.repeats = 1 if args.paired64 else 3
+        args.repeats = 3 if args.legacy_repeats or args.collect_numeric_drift else 1
     if not args.paired64 and args.profile == PAPER_THROUGHPUT and args.limit is None and args.hf_reference is None:
         parser.error("A full LoopFill paper-workload run requires an independent HF reference")
     if args.ar_preflight and args.hf_reference is None:

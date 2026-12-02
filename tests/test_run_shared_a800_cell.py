@@ -188,7 +188,8 @@ class A800CellPipelineTests(TestCase):
     def test_saved_width_defaults_to_a_frozen_context_cap_in_the_cli(self):
         opts = ["driver", "--assets", str(ROOT), "--model", "ouro-2.6b", "--workload", "historical",
                 "--batch", "32", "--draft", "1", "--profile", "native-packloop", "--gpu", "5",
-                "--width-sweep", str(ROOT / "width.json"), "--directory", str(ROOT / "unused-run"), "--dry-run"]
+                "--width-sweep", str(ROOT / "width.json"), "--directory", str(ROOT / "unused-run"), "--dry-run",
+                "--legacy-repeats"]
         prompts = {"short": ([0] * 32, None), "long": ([0] * 418, None)}
         cfg = read_json(CONFIG)
         for flags, expected in (([], ("8", "64", "256", "545")),
@@ -209,6 +210,28 @@ class A800CellPipelineTests(TestCase):
             self.assertEqual(tuple(calibration[calibration.index("--contexts") + 1:
                                                 calibration.index("--deterministic")]), expected)
             self.assertTrue(all("--contexts" not in row for row in commands if row is not calibration))
+
+    def test_default_cli_plans_only_one_sglang_ar_per_case(self):
+        opts = ["driver", "--assets", str(ROOT), "--model", "ouro-1.4b", "--workload", "historical",
+                "--batch", "4", "--draft", "1", "--profile", "native-packloop", "--gpu", "5",
+                "--calibration", str(ROOT / "calibration.json"), "--width-sweep", str(ROOT / "width.json"),
+                "--directory", str(ROOT / "unused-run"), "--dry-run"]
+        plans = []
+        for flags in ([], ["--single-pass"]):
+            output = StringIO()
+            with (patch.object(sys, "argv", opts + flags),
+                  patch.object(driver.paired64, "load_cases", return_value=({"a": ([0] * 32, None)}, [])),
+                  patch.object(driver, "historical_records") as legacy,
+                  patch.object(driver, "query_gpu", return_value=("GPU-test-card", 100, 99)),
+                  patch.object(driver, "verify_packloop_inputs"), redirect_stdout(output)):
+                self.assertEqual(driver.main(), 0)
+            legacy.assert_not_called()
+            plans.append(output.getvalue())
+        self.assertEqual(plans[0], plans[1])
+        [command] = [shlex.split(line) for line in plans[0].splitlines()]
+        self.assertIn("--a800-paired64", command)
+        self.assertTrue(command[-1].endswith("/single-pass.json.gz"))
+        self.assertFalse({"--reference", "--a800-ar-preflight", "--verified-correctness"} & set(command))
 
     def test_independent_cap_checks_frozen_prompt_bounds_before_gpu_admission(self):
         options = ["driver", "--assets", str(ROOT), "--model", "huginn-3.5b", "--workload", "independent",
@@ -348,7 +371,8 @@ class A800CellPipelineTests(TestCase):
     def test_reference_failure_precedes_directory_and_gpu_leases(self):
         options = ["run", "--assets", str(ROOT), "--model", "ouro-1.4b", "--workload", "independent",
                    "--batch", "4", "--draft", "1", "--gpu", "4", "--profile", "native-packloop",
-                   "--reference", str(ROOT / "test-unused.jsonl"), "--directory", str(ROOT / "test-unused-run")]
+                   "--legacy-repeats", "--reference", str(ROOT / "test-unused.jsonl"),
+                   "--directory", str(ROOT / "test-unused-run")]
         with (patch.object(sys, "argv", options),
               patch.object(driver, "verify_independent_reference", side_effect=ValueError("bad reference")) as verify,
               patch.object(driver, "lease_directory") as directory,
@@ -446,7 +470,7 @@ class A800CellPipelineTests(TestCase):
         options = ["run", "--assets", str(ROOT), "--model", "ouro-2.6b", "--workload", "historical",
                    "--batch", "4", "--draft", "1", "--gpu", "4", "--profile", "native-packloop",
                    "--width-sweep", str(ROOT / "test-width.json"), "--directory", str(ROOT / "test-unused-run"),
-                   "--dry-run"]
+                   "--dry-run", "--legacy-repeats"]
         with (patch.object(sys, "argv", options),
               patch.object(driver, "read_json", side_effect=[read_json(CONFIG), {"manifest_sha256": "checkpoint"}]),
               patch.object(driver, "historical_records", return_value=({"case": ([0] * 32, None)}, (2048, 0))),
