@@ -4,6 +4,7 @@ import csv
 from hashlib import sha256
 from io import StringIO
 from pathlib import Path
+from subprocess import CalledProcessError
 
 from bench.common import MODELS, decode_json_bytes, digest, project_path, read_json, write_json
 from bench.recurrent import paired64
@@ -13,7 +14,10 @@ from scripts.audit_shared_a800 import (
     A800, _execution_source, _kv_regime, _model_environment, _profile, _verify_packloop_bindings,
     _verify_pipeline_identity,
 )
-from scripts.run_shared_a800_cell import stage_failure
+from scripts.run_shared_a800_cell import (
+    CAPACITY_PREFIX, context_bounds, frozen_calibration_context_cap, huginn_calibration_kv_bytes,
+    query_gpu, query_gpu_capacity, stage_failure,
+)
 
 
 STAGE = "single-pass"
@@ -198,7 +202,35 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, workl
     )
 
 
-def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=(), worklist=None):
+def compact_huginn_calibration_prechecks(config, assets, cohort, cells, gpu):
+    """Check only pending homogeneous Huginn calibrations with a saved width sweep."""
+    model = "huginn-3.5b"
+    cells = [cell for cell in cells if cell["model"] == model and cell["status"] == "missing"]
+    if not cells:
+        return
+    uuid, _, _ = query_gpu(gpu)
+    capacity = query_gpu_capacity(uuid)
+    shape = read_json(assets / "models" / MODELS[model] / "config.json")
+    bounds = {}
+    for cell in cells:
+        panel, batch = cell["workload"], cell["batch"]
+        if panel not in bounds:
+            records, _ = paired64.load_cases(config, assets, cohort if panel == "independent" else None,
+                                             model, panel, batch)
+            bounds[panel] = frozen_calibration_context_cap(context_bounds(records, config["tokens"]), None)
+        context = bounds[panel]
+        required = huginn_calibration_kv_bytes(batch, context, compact=True, shape=shape)
+        if required >= capacity:
+            cell.update(status="kv_capacity_precheck", stage="calibration", failure_kind="kv_capacity_precheck",
+                        gpu_uuid=uuid, calibration_context=context, calibration_kv_bytes=required,
+                        gpu_capacity_bytes=capacity, inference_measured=False,
+                        signal=f"{CAPACITY_PREFIX}: homogeneous compact Huginn B={batch}, context={context} "
+                               f"needs {required / 2**30:.2f} GiB of KV on a {capacity / 2**30:.2f} GiB GPU; "
+                               "no CUDA allocation attempted")
+
+
+def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=(), worklist=None,
+             compact_huginn_calibration_gpu=None):
     measured = {}
     for directory in directories:
         cell = verify_cell(config, assets, cohort, directory, matrix_sha=matrix_sha, profile=profile, worklist=worklist)
@@ -217,6 +249,10 @@ def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed
     rows = [outcomes.get(tuple(cell[k] for k in CELL), dict(
         **{key: cell[key] for key in CELL}, status="missing",
     )) for cell in planned_cells(config)]
+    if compact_huginn_calibration_gpu is not None:
+        if cohort is None:
+            raise ValueError("Pass the frozen --cohort for compact Huginn calibration prechecks")
+        compact_huginn_calibration_prechecks(config, assets, cohort, rows, compact_huginn_calibration_gpu)
     accepted = sum(cell["status"] == "accepted" for cell in rows)
     return dict(kind=REPORT_KIND, schema_version=2, matrix_sha256=matrix_sha, profile=profile,
                 status="ok" if accepted == len(rows) else "incomplete", expected_cells=len(rows),
@@ -260,6 +296,9 @@ def main():
     parser.add_argument("--cohort", type=Path, help="Frozen expanded input panel for independent cells")
     parser.add_argument("--pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
     parser.add_argument("--failed-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
+    parser.add_argument("--compact-huginn-calibration-gpu", type=int, choices=(4, 5, 6, 7),
+                        help="Precheck missing compact Huginn cells that need homogeneous calibration "
+                             "with a saved width sweep")
     parser.add_argument("--profile", choices=("native-packloop", "unified-decode", "default"), default="native-packloop")
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--performance-csv", type=project_path)
@@ -273,8 +312,8 @@ def main():
         worklist = [] if args.mismatch_worklist is not None else None
         report = coverage(read_json(CONFIG), args.assets, args.cohort, args.pipeline,
                           matrix_sha=sha256_file(CONFIG), profile=args.profile, failed_directories=args.failed_pipeline,
-                          worklist=worklist)
-    except (KeyError, OSError, TypeError, ValueError) as error:
+                          worklist=worklist, compact_huginn_calibration_gpu=args.compact_huginn_calibration_gpu)
+    except (CalledProcessError, KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
     write_json(args.output, report)
     if args.mismatch_worklist is not None:

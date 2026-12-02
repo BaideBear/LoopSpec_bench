@@ -2,6 +2,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from bench.common import MODELS, ROOT, digest, read_json, write_json
 from bench.recurrent import paired64
@@ -9,7 +10,9 @@ from bench.recurrent.benchmark import measure_fixed_arm, measure_shared_slot, ti
 from bench.recurrent.matrix import OURO_DEPTH, sha256_file
 from bench.recurrent.runtime import Runtime
 from scripts.audit_shared_a800 import A800
-from scripts.audit_single_pass_a800 import STAGE, coverage, performance_csv, status_csv, verify_cell
+from scripts.audit_single_pass_a800 import (
+    STAGE, compact_huginn_calibration_prechecks, coverage, performance_csv, status_csv, verify_cell,
+)
 from scripts.run_shared_a800_cell import run_steps
 
 from test_recurrent_runtime import OracleExecutor
@@ -109,6 +112,27 @@ class SinglePassAuditTests(TestCase):
 
     def coverage(self, *dirs):
         return coverage(self.config, self.root, None, dirs, matrix_sha=self.matrix_sha, profile="native-packloop")
+
+    def test_capacity_precheck_only_marks_missing_cells_with_infeasible_calibration(self):
+        model = "huginn-3.5b"
+        shape = dict(n_layers_in_prelude=2, n_layers_in_recurrent_block=4, n_layers_in_coda=2,
+                     num_key_value_heads=55, head_dim=96)
+        write_json(self.root / "models" / MODELS[model] / "config.json", shape)
+        cells = [
+            dict(model=model, draft=8, workload="independent", batch=batch, status=status)
+            for batch, status in [(16, "missing"), (64, "missing"), (64, "accepted"), (64, "cuda_oom")]
+        ]
+        with (patch("scripts.audit_single_pass_a800.query_gpu", return_value=("GPU-test", 0, 0)),
+              patch("scripts.audit_single_pass_a800.query_gpu_capacity", return_value=80 * 2**30),
+              patch.object(paired64, "load_cases", return_value=({"prompt": ([0] * 491, None)}, [])) as inputs):
+            compact_huginn_calibration_prechecks(dict(tokens=128), self.root, self.root / "cohort.json", cells, 6)
+        self.assertEqual(inputs.call_count, 1)
+        self.assertEqual([row["status"] for row in cells],
+                         ["missing", "kv_capacity_precheck", "accepted", "cuda_oom"])
+        self.assertEqual(cells[1]["calibration_context"], 618)
+        self.assertIs(cells[1]["inference_measured"], False)
+        self.assertIn("104.02 GiB", cells[1]["signal"])
+        self.assertEqual(len(performance_csv(dict(cells=[cells[1]])).splitlines()), 1)
 
     def test_recomputes_one_sealed_cell_and_separates_missing(self):
         self.seal()

@@ -94,7 +94,12 @@ Use `--failed-pipeline DIRECTORY` and `--status-csv CSV` to include failure
 signals. `cuda_oom` requires an explicit CUDA allocation error from the
 failed attempt. `kv_capacity_rejected` is a runtime pool-size check, and
 `KV_CAPACITY_PRECHECK` identifies an oversized planned calibration before
-admission. An exit signal such as `SIGKILL` alone does not prove OOM. None
+admission. Add `--compact-huginn-calibration-gpu GPU --cohort COHORT` when
+the pending Huginn cells use the homogeneous compact calibration with a
+saved width sweep and no existing calibration. The auditor reconstructs
+the frozen context bound and KV requirement and labels infeasible missing
+cells `kv_capacity_precheck`; actual terminal receipts take precedence.
+An exit signal such as `SIGKILL` alone does not prove OOM. None
 of these outcomes is entered as a performance point.
 The PackLoop band preserves the failed stage and its receipt digest. A
 standalone LoopFill SpecBench run writes `status: failed` and a `failure`
