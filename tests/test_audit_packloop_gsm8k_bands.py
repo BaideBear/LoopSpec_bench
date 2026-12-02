@@ -13,7 +13,7 @@ from scripts.audit_shared_a800 import A800
 from scripts.freeze_packloop_gsm8k import OUTPUT_TOKENS
 from scripts.run_packloop_gsm8k_band import execute, plan_band
 from scripts.run_packloop_gsm8k_hf import reference_setup
-from scripts.run_packloop_gsm8k_pair import TIMING_SCOPES
+from scripts.run_packloop_gsm8k_pair import QUEUE_TOKEN_EVIDENCE, TIMING_SCOPES, differences
 
 
 class PackLoopBandAuditTests(TestCase):
@@ -78,6 +78,35 @@ class PackLoopBandAuditTests(TestCase):
         report["pairs"][0]["arms"]["packloop"]["output_sha256"] = digest("different outputs")
         report.update(status="mismatch", paired_backlogged_throughput_ratio=None)
         self.assertEqual(verify_pair(report, setup, 2, self.manifest), {})
+
+    def test_rebuilds_first_divergence_and_prefix_from_the_original_queue(self):
+        requests = self.requests()
+        setup = self.setup(requests)
+        report = self.pair(setup, 2)
+        ar = {request.request_id: [9] * OUTPUT_TOKENS for request in requests}
+        rid = requests[1].request_id
+        variant = ar[rid].copy()
+        variant[12] = 42
+        outputs = ar | {rid: variant}
+        evidence = dict(schema=QUEUE_TOKEN_EVIDENCE, ar=ar, overrides={"packloop": {rid: variant}})
+        report.update(status="mismatch", paired_backlogged_throughput_ratio=None, queue_token_evidence=evidence)
+        pair = report["pairs"][0]
+        pair.update(strict_match=False, differences=differences(outputs, None, ar))
+        pair["arms"]["ar"]["output_sha256"] = digest(ar)
+        pair["arms"]["packloop"]["output_sha256"] = digest(outputs)
+        worklist = []
+        result = verify_pair(report, setup, 2, self.manifest, requests=requests, worklist=worklist)
+        self.assertEqual(result, {"queue_token_evidence": "verified"})
+        witness, = worklist
+        self.assertEqual(witness["request_id"], rid)
+        self.assertEqual(witness["first_difference"], dict(index=12, actual=42, expected=9))
+        self.assertEqual(witness["prefix_sha256"], digest([*requests[1].prompt, *ar[rid][:12]]))
+        self.assertEqual(witness["ar_token_ids"], ar[rid])
+        with self.assertRaisesRegex(ValueError, "frozen request order"):
+            verify_pair(report, setup, 2, self.manifest, requests=requests[::-1])
+        pair["differences"][0]["first_shared_ar_difference"]["index"] = 11
+        with self.assertRaisesRegex(ValueError, "first divergence"):
+            verify_pair(report, setup, 2, self.manifest, requests=requests)
 
     def test_paper_ratio_requires_all_controls_and_recomputes_fastest(self):
         setup = self.setup(self.requests())

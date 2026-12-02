@@ -88,6 +88,8 @@ class PackLoopQueuePairTests(TestCase):
         self.assertFalse(any(arms))
         self.assertEqual([p["repeat"] for p in report["pairs"]], [0])
         self.assertEqual(report["pairs"][0]["order"], ("ar", "packloop"))
+        self.assertEqual(report["queue_token_evidence"]["overrides"], {"packloop": {}})
+        self.assertEqual(list(report["queue_token_evidence"]["ar"]), [r.request_id for r in self.requests])
         self.assertTrue(all(p["strict_match"] and p["arms"]["packloop"]["backlogged"]["full_forward_observed"]
                             for p in report["pairs"]))
 
@@ -125,6 +127,9 @@ class PackLoopQueuePairTests(TestCase):
         self.assertEqual(controls["status"], "mismatch")
         self.assertIsNone(controls["fastest_baseline"])
         self.assertIsNone(controls["throughput_ratio"])
+        evidence = report["queue_token_evidence"]
+        for name in PAPER_CONTROLS:
+            self.assertEqual(set(evidence["overrides"][name]), {row["request_id"] for row in controls["differences"][name]})
 
     def test_paper_round_blocks_separate_draft_and_verification_and_drain_tail(self):
         request = Request("round", (5, 9), 8)

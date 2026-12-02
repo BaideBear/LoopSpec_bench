@@ -118,6 +118,11 @@ and AR only if every arm matches the shared AR output fingerprint. A failed
 control does not erase an independently valid AR ratio. These are §5.1
 schedule controls, not a claim to reproduce the authors' engine, hardware,
 or significance estimates.
+New single-pass GSM8K receipts keep the shared AR outputs once and record a
+method's tokens only for divergent requests. The band audit rebuilds the
+output fingerprints and first differing token. Add `--mismatch-worklist
+FILE.json.gz` to export frozen input digests, prefixes and token evidence for
+replay. Older receipts retain their original evidence level.
 For a SpecBench mismatch, `scripts.audit_specbench_drift --method-only` takes
 the frozen cohort and pinned pair report, without HF reference arguments.
 It reconstructs each arm's causal inputs, separates changed follow-up inputs

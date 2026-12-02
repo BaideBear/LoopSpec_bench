@@ -25,6 +25,7 @@ from scripts.run_packloop_gsm8k_hf import load_workload, reference_setup, verify
 
 
 REPEATS = 5
+QUEUE_TOKEN_EVIDENCE = "packloop-shared-ar-token-evidence-v1"
 TIMING_SCOPES = {
     "end-to-end": "end_to_end_closed_queue_prefill_decode_and_drain",
     "backlogged": "backlogged_after_initial_prefill_before_final_refill",
@@ -198,6 +199,12 @@ def paired_queue(executor, requests, hf, concurrency, rows, *, make_packloop, sy
         outputs, raw = {}, {}
         for arm in execution_order:
             outputs[arm], raw[arm] = run(arm, False)
+        ar_outputs = outputs["ar"]
+        report["queue_token_evidence"] = dict(
+            schema=QUEUE_TOKEN_EVIDENCE, ar=ar_outputs,
+            overrides={arm: {rid: tokens for rid, tokens in outputs[arm].items() if tokens != ar_outputs[rid]}
+                       for arm in execution_order[1:]},
+        )
         drift = differences(outputs["packloop"], None, outputs["ar"])
         report["pairs"].append(dict(repeat=0, order=order, strict_match=not drift,
                                     arms={arm: raw[arm] for arm in order}, differences=drift))
