@@ -1,9 +1,11 @@
 """Verify the A800 PackLoop BF16 single-pass bands against their frozen queues."""
 import argparse
 import csv
+from collections import Counter
 from hashlib import sha256
 from math import isclose, isfinite
 from pathlib import Path
+from statistics import median
 
 from bench.common import decode_json_bytes, digest, project_path, read_json, write_json
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
@@ -33,6 +35,18 @@ def fingerprint(value):
 
 def positive(value):
     return type(value) in (int, float) and isfinite(value) and value > 0
+
+
+def summarize_grid(rows):
+    statuses = Counter(row["status"] for row in rows)
+    pending = statuses["missing"] + statuses["planned"]
+    summary = dict(load_points=len(rows), pending_load_points=pending, statuses=dict(statuses))
+    for field in ("speedup_vs_shared_ar", "speedup_vs_fastest_paper_baseline"):
+        values = [row[field] for row in rows if row["status"] == "ok" and positive(row.get(field))]
+        summary[field] = dict(audited_load_points=len(values),
+                              median_speedup=median(values) if values and not pending else None,
+                              faster_load_points=sum(value > 1 for value in values) if not pending else None)
+    return summary
 
 
 def verify_queue_evidence(evidence, setup, requests, arms, drifts):
@@ -401,7 +415,8 @@ def main():
                                      calibration_kv_bytes=cell["calibration_kv_bytes"]) | row)
         write_json(args.output, dict(kind="packloop-gsm8k-a800-single-pass-audit", schema_version=1,
                                      baseline="shared_sglang_ar", scope=TIMING_SCOPES["backlogged"],
-                                     cohort_sha256=cohort_sha, matrix_sha256=matrix_sha, cells=rows))
+                                     cohort_sha256=cohort_sha, matrix_sha256=matrix_sha, cells=rows,
+                                     a800_grid_summary=summarize_grid(rows)))
         if args.mismatch_worklist is not None:
             write_json(args.mismatch_worklist, dict(kind="packloop-gsm8k-a800-mismatch-worklist-v1", diagnostic_only=True,
                                                    cohort_sha256=cohort_sha, cells=worklist))

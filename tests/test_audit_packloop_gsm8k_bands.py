@@ -8,7 +8,7 @@ from unittest.mock import patch
 from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent.matrix import OURO_DEPTH, sha256_file
 from bench.recurrent.packloop_controls import PAPER_CONTROLS, PAPER_WAVEFRONT_TAIL
-from scripts.audit_packloop_gsm8k_bands import DEVICE_BYTES, KIND, verify_band, verify_pair
+from scripts.audit_packloop_gsm8k_bands import DEVICE_BYTES, KIND, summarize_grid, verify_band, verify_pair
 from scripts.audit_shared_a800 import A800
 from scripts.freeze_packloop_gsm8k import OUTPUT_TOKENS
 from scripts.run_packloop_gsm8k_band import execute, plan_band
@@ -23,6 +23,26 @@ class PackLoopBandAuditTests(TestCase):
     cohort_sha = digest("cohort")
     matrix_sha = digest("matrix")
     manifest = dict(gpu_uuid="GPU-abc", git_commit="123", upstream={"loopspec": "456"}, driver_sha256=digest("band"))
+
+    def test_grid_aggregates_only_audited_ratios_after_all_load_points_are_terminal(self):
+        rows = [
+            dict(status="ok", speedup_vs_shared_ar=2., speedup_vs_fastest_paper_baseline=.75),
+            dict(status="ok", speedup_vs_shared_ar=4., speedup_vs_fastest_paper_baseline=1.5),
+            dict(status="ok", speedup_vs_shared_ar=3., speedup_vs_fastest_paper_baseline=None),
+            dict(status="mismatch"),
+            dict(status="kv_capacity_precheck"),
+        ]
+        for status in ("missing", "planned"):
+            report = summarize_grid([*rows, dict(status=status)])
+            self.assertEqual(report["pending_load_points"], 1)
+            self.assertEqual(report["speedup_vs_fastest_paper_baseline"],
+                             dict(audited_load_points=2, median_speedup=None, faster_load_points=None))
+        report = summarize_grid(rows)
+        self.assertEqual(report["load_points"], 5)
+        self.assertEqual(report["speedup_vs_shared_ar"],
+                         dict(audited_load_points=3, median_speedup=3., faster_load_points=3))
+        self.assertEqual(report["speedup_vs_fastest_paper_baseline"],
+                         dict(audited_load_points=2, median_speedup=1.125, faster_load_points=1))
 
     def setup(self, requests, context=256):
         result = reference_setup(self.model, {"manifest_sha256": self.manifest_hash}, context, 0,

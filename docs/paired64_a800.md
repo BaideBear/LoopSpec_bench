@@ -137,6 +137,11 @@ and AR only if every arm matches the shared AR output fingerprint. A failed
 control does not erase an independently valid AR ratio. These are §5.1
 schedule controls, not a claim to reproduce the authors' engine, hardware,
 or significance estimates.
+The audit's A800 grid summary reports the number of eligible load points
+for each denominator. It computes a median only once every load point has
+a terminal result in the supplied receipts. Rerun the audit with any
+completed recoveries before publishing the grid median. One timed pair
+per load point does not provide a paired significance interval.
 For a sealed WaveFront KV failure during warmup, the band auditor accepts
 `--warmup-retry ORIGINAL RETRY` with the original `--band`. It binds the retry
 to the same tuning, input queue and physical GPU, and keeps the original
