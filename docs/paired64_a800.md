@@ -151,6 +151,12 @@ For a sealed WaveFront KV failure during warmup, the band auditor accepts
 `--warmup-retry ORIGINAL RETRY` with the original `--band`. It binds the retry
 to the same tuning, input queue and physical GPU, and keeps the original
 failure in the report.
+Use `--timed-retry ORIGINAL RETRY` if the KV arena ran out during formal
+timing and the original receipt contains no completed pair. The audit
+checks the traceback phase and retains the failed attempt with its
+original receipt and log digests. A retry uses one new shared AR and one
+execution of each paper control on the same frozen queue and GPU, with
+the same tuning and the shared WaveFront tail reserve.
 New single-pass GSM8K receipts keep the shared AR outputs once and record a
 method's tokens only for divergent requests. The band audit rebuilds the
 output fingerprints and first differing token. Add `--mismatch-worklist

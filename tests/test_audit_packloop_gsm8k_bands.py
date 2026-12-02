@@ -289,3 +289,17 @@ class PackLoopBandAuditTests(TestCase):
                 log.write_text("[rank0]: ValueError: Ouro KV arena exhausted: need 1 slots, have 0\n")
                 with self.assertRaisesRegex(ValueError, "untimed warmup"):
                     audit(warmup_retries=[(original, retry)])
+                log.write_text(
+                    "    outputs[arm], raw[arm] = run(arm, False)\n"
+                    "[rank0]: ValueError: Ouro KV arena exhausted: need 1 slots, have 0\n"
+                )
+                with self.assertRaisesRegex(ValueError, "untimed warmup"):
+                    audit(warmup_retries=[(original, retry)])
+                timed = audit(timed_retries=[(original, retry)])
+                self.assertEqual(timed["speedup_vs_fastest_paper_baseline"], 2.)
+                self.assertEqual(timed["original_timed_failure"]["phase"], "timed")
+                with self.assertRaisesRegex(ValueError, "one recovery"):
+                    audit(warmup_retries=[(original, retry)], timed_retries=[(original, retry)])
+                write_json(original / "pair.json", {"status": "ok"})
+                with self.assertRaisesRegex(ValueError, "without a completed pair"):
+                    audit(timed_retries=[(original, retry)])

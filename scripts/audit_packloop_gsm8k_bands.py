@@ -232,24 +232,37 @@ def pipeline(path, steps, inputs, uuid, matrix_sha, expected_sha=None):
     return state, artifacts, sha256(raw).hexdigest()
 
 
-def verify_warmup_retry(original, retry, state, receipt_sha, steps, inputs, uuid, matrix_sha):
+def pair_kv_failure_phase(directory, state):
+    """Identify an interrupted paper pair from its sealed receipt and traceback."""
     failure = state.get("failure", {})
-    log = original / "pair.log"
-    if (original == retry or state["status"] != "failed" or state["stage"] != "pair"
-            or state["exit_code"] != 1 or state["completed"]
-            or (original / "pair.json").exists() or failure.get("kind") != "kv_capacity_rejected"
-            or "Ouro KV arena exhausted:" not in failure.get("signal", "")
-            or sha256_file(log) != failure["log_sha256"]
-            or 'run(arm, False, requests[:concurrency], "end-to-end")' not in log.read_text()):
-        raise ValueError("A paper retry requires a sealed WaveFront KV failure during untimed warmup")
+    if (state["status"] != "failed" or state["stage"] != "pair" or state["exit_code"] != 1
+            or state["completed"] or (directory / "pair.json").exists()
+            or failure.get("kind") != "kv_capacity_rejected"
+            or "Ouro KV arena exhausted:" not in failure.get("signal", "")):
+        return None
+    trace = (directory / "pair.log").read_bytes()
+    if sha256(trace).hexdigest() != failure["log_sha256"]:
+        raise ValueError("Original paper failure log differs from its receipt")
+    phases = [phase for phase, call in (
+        ("warmup", b'run(arm, False, requests[:concurrency], "end-to-end")'),
+        ("timed", b"outputs[arm], raw[arm] = run(arm, False)"),
+    ) if call in trace]
+    return phases[0] if len(phases) == 1 else None
+
+
+def verify_pair_retry(original, retry, state, receipt_sha, steps, inputs, uuid, matrix_sha, *, phase):
+    if original == retry or pair_kv_failure_phase(original, state) != phase:
+        expected = "untimed warmup" if phase == "warmup" else "formal timing"
+        raise ValueError(f"A paper retry requires a sealed KV failure during {expected} without a completed pair")
     replacement, artifacts, checksum = pipeline(retry, steps, inputs, uuid, matrix_sha)
     if replacement["manifest"]["upstream"] != state["manifest"]["upstream"]:
         raise ValueError("Paper retry used different upstream pins")
-    history = dict(path=str(original), receipt_sha256=receipt_sha, failure=failure, phase="warmup")
+    history = dict(path=str(original), receipt_sha256=receipt_sha, failure=state["failure"], phase=phase)
     return replacement, artifacts, checksum, history
 
 
-def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha, *, worklist=None, warmup_retries=()):
+def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha, *, worklist=None,
+                warmup_retries=(), timed_retries=()):
     band = read_json(directory / "band.json")
     model, context, uuid = (band[key] for key in ("model", "context", "gpu_uuid"))
     if ((band["kind"], band["schema_version"], band["device_bytes"], band["cohort_sha256"]) !=
@@ -267,12 +280,15 @@ def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha, *, wo
         raise ValueError("Invalid WaveFront tail reserve in band receipt")
     plan = plan_band(assets, cohort, cohort_sha, model, context, band["cells"][-1]["batch"], DEVICE_BYTES, directory,
                      paper_baselines=paper_baselines, memory_fraction=memory_fraction, wavefront_tail=wavefront_tail)
-    retries = dict(warmup_retries)
+    retries = {original: (retry, phase) for phase, items in (("warmup", warmup_retries), ("timed", timed_retries))
+               for original, retry in items}
+    if len(retries) != len(warmup_retries) + len(timed_retries):
+        raise ValueError("Select one recovery per original paper cell")
     if retries and (not paper_baselines or wavefront_tail):
-        raise ValueError("Paper warmup retries require the original unreserved WaveFront arena")
+        raise ValueError("Paper retries require the original unreserved WaveFront arena")
     reserve = plan_band(assets, cohort, cohort_sha, model, context, band["cells"][-1]["batch"], DEVICE_BYTES, directory,
                         paper_baselines=True, wavefront_tail=PAPER_WAVEFRONT_TAIL)["cells"] if retries else ()
-    reserved_bytes = {cell["batch"]: cell["runtime_kv_bytes"] for cell in reserve}
+    reserved_bytes = {cell["batch"]: cell["runtime_kv_bytes"] for cell in reserve if cell["status"] == "planned"}
     if any(band[key] != value for key, value in plan.items() if key != "cells"):
         raise ValueError(f"Band plan differs from the frozen protocol: {directory}")
     eligible = [row for row in plan["cells"] if row["status"] == "planned"]
@@ -317,12 +333,16 @@ def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha, *, wo
                 raise ValueError("Band and pair disagree on run identity or status")
         else:
             raise ValueError("Band timing was not gated by its tuning receipt")
-        if not tuning_only and (retry := retries.pop(path, None)) is not None:
-            state, artifacts, receipt_sha, history = verify_warmup_retry(
-                path, retry, state, receipt_sha, expected["steps"], inputs, uuid, matrix_sha,
+        if not tuning_only and (recovery := retries.pop(path, None)) is not None:
+            retry, phase = recovery
+            if row["batch"] not in reserved_bytes:
+                raise ValueError("The shared WaveFront reserve exceeds this GPU's capacity precheck")
+            state, artifacts, receipt_sha, history = verify_pair_retry(
+                path, retry, state, receipt_sha, expected["steps"], inputs, uuid, matrix_sha, phase=phase,
             )
             path, tail = retry, PAPER_WAVEFRONT_TAIL
-            result.update(status=state["status"], original_warmup_failure=history,
+            result[f"original_{phase}_failure"] = history
+            result.update(status=state["status"],
                           runtime_kv_bytes=reserved_bytes[row["batch"]], wavefront_tail_slots_per_request=tail)
         result.update(commit=state["manifest"]["git_commit"], receipt_sha256=receipt_sha)
         if state["status"] == "failed" or tuning_only:
@@ -365,7 +385,7 @@ def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha, *, wo
             worklist.append(dict(model=model, context=context, batch=row["batch"], sample_sets=idx,
                                  gpu_uuid=uuid, pair_sha256=artifacts["pair"], witnesses=witnesses if has_tokens else None))
     if retries:
-        raise ValueError("Paper warmup retry has no matching failed pair in this band")
+        raise ValueError("Paper retry has no matching failed pair in this band")
     return rows
 
 
@@ -376,6 +396,7 @@ def main():
     parser.add_argument("--cohort-sha256", required=True)
     parser.add_argument("--band", type=Path, action="append", default=[])
     parser.add_argument("--warmup-retry", type=Path, nargs=2, action="append", default=[], metavar=("ORIGINAL", "RETRY"))
+    parser.add_argument("--timed-retry", type=Path, nargs=2, action="append", default=[], metavar=("ORIGINAL", "RETRY"))
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--csv", type=project_path)
     parser.add_argument("--mismatch-worklist", type=project_path)
@@ -390,14 +411,17 @@ def main():
         config, matrix_sha = read_json(CONFIG), sha256_file(CONFIG)
         received = {}
         worklist = [] if args.mismatch_worklist is not None else None
-        originals = {original.resolve(): retry.resolve() for original, retry in args.warmup_retry}
+        warmup = {original.resolve(): retry.resolve() for original, retry in args.warmup_retry}
+        timed = {original.resolve(): retry.resolve() for original, retry in args.timed_retry}
         bands = [directory.resolve() for directory in args.band]
-        if len(originals) != len(args.warmup_retry) or any(p.parent not in bands for p in originals):
-            raise ValueError("Select each original warmup failure once and include its band")
+        if (len(warmup | timed) != len(args.warmup_retry) + len(args.timed_retry)
+                or any(p.parent not in bands for p in warmup | timed)):
+            raise ValueError("Select each original pair failure once and include its band")
         for directory in bands:
-            retries = {p: q for p, q in originals.items() if p.parent == directory}
             for row in verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha,
-                                   worklist=worklist, warmup_retries=retries):
+                                   worklist=worklist,
+                                   warmup_retries=[(p, q) for p, q in warmup.items() if p.parent == directory],
+                                   timed_retries=[(p, q) for p, q in timed.items() if p.parent == directory]):
                 key = row["model"], row["context"], row["batch"]
                 if key in received:
                     raise ValueError(f"Select one band per model/context/batch: {key}")
