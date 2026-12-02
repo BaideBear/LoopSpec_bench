@@ -1,5 +1,6 @@
 """Replay selected same-prefix sampling disagreements in the original SpecBench queue."""
 import argparse
+from contextlib import nullcontext
 from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
@@ -14,9 +15,10 @@ from bench.recurrent.matrix import sha256_file
 from bench.recurrent.runtime import Runtime
 from bench.recurrent.sampling import SampleDraw
 from scripts import run_specbench_shared as shared_runner
-from scripts.audit_specbench_drift import audit_pair
+from scripts.audit_specbench_drift import audit_pair, select_input_only_witnesses
 from scripts.replay_specbench_hf_sampling import pinned_artifact, replay_cases
 from scripts.run_specbench_hf import add_input_arguments, load_inputs, resolve_input_profile, sample_one, verify_reference
+from scripts.specbench_commit_trace import CommitTrace
 
 
 class _Captured(Exception):
@@ -123,11 +125,13 @@ def select_method_witnesses(shared, reference, ref_sha, turns, requests, request
 
 
 class MethodSampleAudit:
-    def __init__(self, witnesses):
+    def __init__(self, witnesses, *, commit_executor=None, trace_tensors=False):
         self.witnesses = witnesses
         self.tokens = {}
         self.traces = {rid: [] for rid in witnesses}
         self.max_readout_requests = 0
+        self.commit = (CommitTrace(commit_executor, self, trace_tensors=trace_tensors)
+                       if commit_executor is not None else None)
 
     def write(self, slots, tokens):
         self.tokens.update(zip(slots, tokens, strict=True))
@@ -149,12 +153,15 @@ class MethodSampleAudit:
                 raise ValueError(f"Readout did not use the archived position draw: {rid}")
             scores = logits[index:index + 1]
             host = scores.detach().cpu().contiguous()
-            self.traces[rid].append(dict(
+            row = dict(
                 sample=sample, readout_requests=list(request_ids),
                 logits_sha256=sha256(host.view(torch.uint8).numpy().tobytes()).hexdigest(),
                 independent_sampler_token=int(sample_one(scores, draw)),
                 token_logits={str(token): float(host[0, token]) for token in (witness["actual"], witness["expected"])},
-            ))
+            )
+            if self.commit is not None:
+                row["lane"] = self.commit.bind(rid, index, request_ids, path)
+            self.traces[rid].append(row)
 
 
 class _CompletionPrefixRuntime:
@@ -183,7 +190,8 @@ class _CompletionPrefixRuntime:
         return self.runtime.run(requests, policy, on_complete=checked_finish, **kwargs)
 
 
-def capture_method(runtime, turns, requests, pair, witnesses, *, setup, synchronize, completion_prefix=None):
+def capture_method(runtime, turns, requests, pair, witnesses, *, setup, synchronize, completion_prefix=None,
+                   trace_commits=False, trace_tensors=False):
     executor = runtime.executor
     if not hasattr(executor, "audit") or executor.audit is not None:
         raise ValueError("Sample replay requires an idle shared executor")
@@ -194,7 +202,8 @@ def capture_method(runtime, turns, requests, pair, witnesses, *, setup, synchron
             shared_runner.measure_arm(runtime, turns, requests[:setup["warmup"]], arm, **common)
     traces = {rid: dict(witness=witness) for rid, witness in witnesses.items()}
     for arm in pair["order"]:
-        audit = MethodSampleAudit(witnesses)
+        audit = MethodSampleAudit(witnesses, commit_executor=executor if trace_commits else None,
+                                  trace_tensors=trace_tensors)
         original = pair["arms"][arm]
         archived = pair["output_token_ids"][arm]
         driver = runtime if completion_prefix is None else _CompletionPrefixRuntime(
@@ -202,7 +211,8 @@ def capture_method(runtime, turns, requests, pair, witnesses, *, setup, synchron
         )
         executor.audit = audit
         try:
-            packet, tokens = shared_runner.measure_arm(driver, turns, requests, arm, **common)
+            with audit.commit.attach() if audit.commit is not None else nullcontext():
+                packet, tokens = shared_runner.measure_arm(driver, turns, requests, arm, **common)
         except _SelectedTurnsCompleted:
             if completion_prefix is None:
                 raise
@@ -231,17 +241,20 @@ def capture_method(runtime, turns, requests, pair, witnesses, *, setup, synchron
         for rid, witness in witnesses.items():
             emitted = tokens[rid][witness["index"]]
             reads = audit.traces[rid]
+            commit = None if audit.commit is None else audit.commit.receipt(rid, reads, emitted)
+            emitted_reads = reads if commit is None else [reads[commit["readout_index"]]]
             traces[rid][arm] = dict(emitted=emitted, target_readouts=reads, emitted_with_expected_draw=any(
-                row["independent_sampler_token"] == row["sample"]["token"] == emitted for row in reads
-            ))
+                row["independent_sampler_token"] == row["sample"]["token"] == emitted for row in emitted_reads
+            ), **({"committed_readout": commit} if commit is not None else {}))
     return traces
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_input_arguments(parser)
-    parser.add_argument("--hf-reference", type=Path, required=True)
-    parser.add_argument("--hf-reference-sha256", required=True)
+    parser.add_argument("--hf-reference", type=Path)
+    parser.add_argument("--hf-reference-sha256")
+    parser.add_argument("--method-only", action="store_true", help="Replay shared AR vs. LoopFill without HF outputs")
     parser.add_argument("--shared-report", type=Path, required=True)
     parser.add_argument("--shared-report-sha256", required=True)
     parser.add_argument("--request-id", nargs="+", required=True)
@@ -250,32 +263,50 @@ def main():
                         help="Select later admissions or unchanged-input follow-ups; still replay the original queue")
     parser.add_argument("--through-selected-turns", action="store_true",
                         help="For method replay, stop each arm after the selected turns complete and verify the prefix only")
+    parser.add_argument("--trace-commits", action="store_true",
+                        help="Bind sampled decode readouts to committed nodes and staged Ouro KV routes")
+    parser.add_argument("--trace-tensors", action="store_true",
+                        help="Also fingerprint the final recurrent inputs, outputs and causal KV values")
     parser.add_argument("--huginn-backend-root", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-only", action="store_true")
     mode.add_argument("--output", type=project_path)
     args = parser.parse_args()
+    method_replay = args.comparison == "loopfill_vs_shared_ar"
+    if ((args.method_only and not method_replay)
+            or any((value is None) != args.method_only for value in (args.hf_reference, args.hf_reference_sha256))):
+        parser.error("Use --method-only with --comparison loopfill_vs_shared_ar, or supply both HF reference options")
     resolve_input_profile(args)
     if (not args.temperature or args.limit is not None or (args.huginn_backend_root is not None)
             != (args.model == "huginn-3.5b") or (args.output is not None and args.output.exists())):
         parser.error("Expected the full sampled replay, matching model backend options and a new output")
     model, turns, requests, setup = load_inputs(args)
-    reference = pinned_artifact(args.hf_reference, args.hf_reference_sha256)
-    verify_reference(reference, setup, turns, requests)
+    reference = None
+    if not args.method_only:
+        reference = pinned_artifact(args.hf_reference, args.hf_reference_sha256)
+        verify_reference(reference, setup, turns, requests)
     shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
     archived = shared["setup"]
-    method_replay = args.comparison == "loopfill_vs_shared_ar"
     if args.through_selected_turns and not method_replay:
         parser.error("--through-selected-turns requires --comparison loopfill_vs_shared_ar")
+    if args.trace_commits and not args.through_selected_turns:
+        parser.error("--trace-commits requires --through-selected-turns")
+    if args.trace_tensors and not args.trace_commits:
+        parser.error("--trace-tensors requires --trace-commits")
     if method_replay:
-        pair, witnesses = select_method_witnesses(shared, reference, args.hf_reference_sha256, turns, requests,
-                                                 args.request_id, 0)
+        if args.method_only:
+            pair, witnesses = select_input_only_witnesses(shared, setup, turns, requests, args.request_id)
+        else:
+            pair, witnesses = select_method_witnesses(shared, reference, args.hf_reference_sha256, turns, requests,
+                                                     args.request_id, 0)
         if archived["model"] == "huginn-3.5b":
             parser.error("Method replay currently requires the first pair on the sampled Ouro executor")
+        if args.trace_commits and any(w["index"] <= 0 for w in witnesses.values()):
+            parser.error("--trace-commits requires decode witnesses")
     else:
         examples = select_examples(shared, reference, args.hf_reference_sha256, turns, requests, args.request_id,
                                    allow_later_turns=args.allow_later_turns)
-    if (archived["git_commit"] != git_revision(ROOT)
+    if not (args.method_only and args.plan_only) and (archived["git_commit"] != git_revision(ROOT)
             or archived["driver_sha256"] != sha256_file(Path(shared_runner.__file__))
             or archived["runtime"] != {pkg: version(pkg) for pkg in ("sglang", "torch", "triton")}
             or archived["host"] != socket.gethostname()
@@ -312,14 +343,18 @@ def main():
         runtime = Runtime(executor, archived["batch"], archived["mapping_rows"])
         if method_replay:
             traces = capture_method(runtime, turns, requests, pair, witnesses, setup=archived,
-                                    synchronize=torch.cuda.synchronize, completion_prefix=completion_prefix)
+                                    synchronize=torch.cuda.synchronize, completion_prefix=completion_prefix,
+                                    trace_commits=args.trace_commits, trace_tensors=args.trace_tensors)
         else:
             traces = capture(runtime, turns, requests, reference["turns"], examples,
                              setup=archived, synchronize=torch.cuda.synchronize)
     write_json(args.output, dict(
-        schema_version=1, kind="specbench_method_sampling_replay" if method_replay
+        schema_version=3 if args.trace_tensors else 2 if args.trace_commits else 1,
+        kind="specbench_method_sampling_replay" if method_replay
         else "specbench_shared_ar_sampling_replay", diagnostic_only=True, status="ok",
-        shared_report_sha256=args.shared_report_sha256, independent_reference_sha256=args.hf_reference_sha256,
+        shared_report_sha256=args.shared_report_sha256,
+        independent_reference_sha256=shared["independent_reference_sha256"] if args.method_only
+        else args.hf_reference_sha256,
         driver_sha256=sha256_file(Path(__file__)), setup=archived, traces=traces,
         **({"completion_prefix": completion_prefix} if completion_prefix is not None else {}),
     ))

@@ -1,3 +1,4 @@
+from copy import deepcopy
 from unittest import TestCase
 
 from bench.common import digest
@@ -43,6 +44,14 @@ class MethodReplayReceiptTests(TestCase):
         self.assertFalse(result["algorithm_equivalence_established"])
         self.assertEqual(result["results"][0]["result"], "different_recorded_logits")
 
+    def test_single_pass_replay_receipt_does_not_require_an_hf_digest(self):
+        self.fixture()
+        self.identity["reference_sha"] = self.replay["independent_reference_sha256"] = None
+        self.assertIsNone(self.audit()["independent_reference_sha256"])
+        self.replay["independent_reference_sha256"] = "2" * 64
+        with self.assertRaisesRegex(ValueError, "pinned diagnostic receipt"):
+            self.audit()
+
     def test_readout_batch_counts_distinct_requests_not_tree_lanes(self):
         self.fixture()
         row = self.replay["traces"]["a"]["loopfill"]["target_readouts"][0]
@@ -52,6 +61,85 @@ class MethodReplayReceiptTests(TestCase):
             with self.subTest(layout=layout):
                 row["readout_requests"] = layout
                 with self.assertRaisesRegex(ValueError, "target readout"):
+                    self.audit()
+
+    def commit_fixture(self):
+        self.fixture()
+        self.replay["schema_version"] = 2
+        self.source["setup"]["target_depth"] = self.replay["setup"]["target_depth"] = 4
+        self.witnesses["a"]["prefix_tokens"] = self.replay["traces"]["a"]["witness"]["prefix_tokens"] = 2
+        for arm in self.pair["order"]:
+            trace = self.replay["traces"]["a"][arm]
+            lane = dict(node=7, loop=3, logical_path_sha256=digest([0, 1]), physical_path_sha256=digest([13, 14]))
+            trace["target_readouts"][0]["lane"] = lane
+            trace["committed_readout"] = dict(
+                lane, readout_index=0, logical_path=[0, 1], physical_path=[13, 14],
+            )
+        return self.replay["traces"]["a"]["loopfill"]
+
+    def test_only_committed_readout_can_explain_emitted_token(self):
+        trace = self.commit_fixture()
+        branch = deepcopy(trace["target_readouts"][0])
+        branch["lane"]["node"] = 8
+        branch["logits_sha256"] = "8" * 64
+        trace["target_readouts"].append(branch)
+        result = self.audit()
+        self.assertTrue(result["committed_readouts_audited"])
+        self.assertFalse(result["kernel_attributed"])
+        self.assertEqual(result["results"][0]["matching_readout_hashes"]["loopfill"], ["2" * 64])
+        trace["target_readouts"][0]["independent_sampler_token"] = 1
+        trace["emitted_with_expected_draw"] = False
+        self.assertEqual(self.audit()["results"][0]["result"], "emission_not_explained_by_captured_readouts")
+
+    def test_rejects_mismatched_node_and_kv_receipt(self):
+        for key, wrong in (("readout_index", 1), ("loop", 2), ("physical_path", [13, 13]), ("node", 8)):
+            with self.subTest(key=key):
+                trace = self.commit_fixture()
+                trace["committed_readout"][key] = wrong
+                with self.assertRaisesRegex(ValueError, "(commit|Committed)"):
+                    self.audit()
+
+    def tensor_fixture(self):
+        self.commit_fixture()
+        self.replay["schema_version"] = 3
+        rows = [self.replay["traces"]["a"][arm]["target_readouts"][0] for arm in self.pair["order"]]
+        for row, width in zip(rows, (2, 6), strict=True):
+            row["lane"]["boundary"] = dict(recurrent_rows=width, hidden_in="1" * 64, hidden_out="2" * 64,
+                                           kv=[dict(layer=0, history=["3" * 64, "4" * 64],
+                                                    current=["5" * 64, "6" * 64])])
+        return rows[1]["lane"]["boundary"]
+
+    def test_localizes_committed_tensor_differences_without_attributing_a_kernel(self):
+        boundary = self.tensor_fixture()
+        first = "same_recorded_hidden_different_readout_logits"
+        for mutate, expected in (
+            (lambda: None, first),
+            (lambda: boundary["kv"][0]["current"].__setitem__(0, "7" * 64),
+             "final_recurrent_output_or_current_kv_differs"),
+            (lambda: boundary["kv"][0]["history"].__setitem__(1, "8" * 64),
+             "final_recurrent_input_or_visible_history_differs"),
+        ):
+            mutate()
+            report = self.audit()
+            row = report["results"][0]["tensor_comparison"]
+            self.assertEqual(row["first_observed_boundary"], expected)
+            self.assertEqual(row["recurrent_rows"], {"ar": 2, "loopfill": 6})
+            self.assertFalse(report["algorithm_equivalence_established"])
+            self.assertFalse(report["kernel_attributed"])
+
+    def test_rejects_invalid_or_unmatched_tensor_receipts(self):
+        for failure in ("layers", "hash", "row_count", "missing"):
+            with self.subTest(failure=failure):
+                boundary = self.tensor_fixture()
+                if failure == "layers":
+                    boundary["kv"][0]["layer"] = 1
+                elif failure == "hash":
+                    boundary["kv"][0]["history"][0] = "invalid"
+                elif failure == "row_count":
+                    boundary["recurrent_rows"] = 1
+                else:
+                    self.replay["traces"]["a"]["loopfill"]["target_readouts"][0]["lane"].pop("boundary")
+                with self.assertRaisesRegex(ValueError, "(recurrent|Recurrent)"):
                     self.audit()
 
     def test_preserves_unexplained_emission_and_flags_identical_hash_conflict(self):

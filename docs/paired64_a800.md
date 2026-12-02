@@ -71,6 +71,12 @@ the frozen cohort and pinned pair report, without HF reference arguments.
 It reconstructs each arm's causal inputs, separates changed follow-up inputs
 from same-prefix token differences, and ranks witnesses by completion order
 for GPU replay. It does not certify any difference as kernel drift.
+To replay those witnesses, run `scripts.replay_specbench_shared_sampling`
+with `--method-only --comparison loopfill_vs_shared_ar
+--through-selected-turns`; the matching `scripts.audit_specbench_method_replay
+--method-only` audit also needs no HF outputs. `--plan-only` verifies the
+frozen inputs and archived disagreements offline. Executing the replay
+still requires the original GPU, host, runtime and execution snapshot.
 
 Use `python -m scripts.audit_single_pass_a800 --assets ASSETS --pipeline CELL
 --output COVERAGE --performance-csv CSV` to verify terminal fixed-batch

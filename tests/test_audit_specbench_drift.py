@@ -5,7 +5,9 @@ from unittest.mock import patch
 from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling
-from scripts.audit_specbench_drift import audit, audit_first_ar, audit_method_pair, audit_pair, classify_differences
+from scripts.audit_specbench_drift import (
+    audit, audit_first_ar, audit_method_pair, audit_pair, classify_differences, select_input_only_witnesses,
+)
 from scripts.freeze_specbench_inputs import SpecBenchTurns, freeze
 from scripts.replay_specbench_hf_sampling import replay_cases
 from scripts.replay_specbench_shared_sampling import select_examples, select_method_witnesses
@@ -226,6 +228,17 @@ class SpecBenchDriftAuditTests(TestCase):
             self.assertEqual({row["request_id"] for row in result["witnesses"]}, {"specbench:1/0", "specbench:2/0"})
             self.assertEqual([row["request_id"] for row in result["changed_inputs"]], ["specbench:1/1"])
             self.assertTrue(all(set(row["completion_rank"]) == {"ar", "loopfill"} for row in result["witnesses"]))
+            ids = ["specbench:2/0", "specbench:1/0"]
+            _, legacy_selection = select_method_witnesses(
+                legacy, dict(setup=setup, turns=self.hf), "reference", self.turns, self.requests, ids, 0,
+            )
+            selected_pair, selected = select_input_only_witnesses(new, setup, self.turns, self.requests, ids)
+            self.assertIs(selected_pair, new["pairs"][0])
+            self.assertEqual(selected, legacy_selection)
+            self.assertEqual(list(selected), ids)
+            for invalid in ([], ["specbench:1/1"], [ids[0], ids[0]]):
+                with self.assertRaisesRegex(ValueError, "unique same-prefix"):
+                    select_input_only_witnesses(new, setup, self.turns, self.requests, invalid)
             corrupt = deepcopy(new)
             saved = corrupt["pairs"][0]["output_token_ids"]["ar"]["specbench:1/0"]
             corrupt["pairs"][0]["output_token_ids"]["ar"]["specbench:1/0"] = [99, *saved[1:]]

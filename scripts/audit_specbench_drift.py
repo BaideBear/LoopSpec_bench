@@ -218,6 +218,16 @@ def audit_method_pair(report, setup, turns, requests, repeat=None):
                 kernel_attributed=False, batch=batch, **result)
 
 
+def select_input_only_witnesses(report, setup, turns, requests, request_ids):
+    result = audit_method_pair(report, setup, turns, requests, repeat=0)
+    # Completion ranks order the worklist, but are not part of a replay witness.
+    choices = {row["request_id"]: {key: value for key, value in row.items() if key != "completion_rank"}
+               for row in result["witnesses"] if "sample_draw" in row}
+    if not request_ids or len(set(request_ids)) != len(request_ids) or not set(request_ids) <= choices.keys():
+        raise ValueError("Choose unique same-prefix sampled method disagreements")
+    return report["pairs"][result["repeat"]], {rid: choices[rid] for rid in request_ids}
+
+
 def audit(report, setup, turns, requests, hf, hf_sha):
     if ((report["kind"], report["schema_version"], report["diagnostic_only"],
          report["independent_reference_verified"], report["independent_reference_sha256"]) != (
