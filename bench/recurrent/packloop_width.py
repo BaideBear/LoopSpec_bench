@@ -193,6 +193,7 @@ def main():
     parser.add_argument("--model", choices=("ouro-1.4b", "ouro-2.6b"), default=CALIBRATION_MODEL)
     parser.add_argument("--max-batch", type=int, required=True)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--sglang-memory-fraction", type=float)
     attention = parser.add_mutually_exclusive_group()
     attention.add_argument("--unified-decode-attention", action="store_true",
                            help="Use the calibrated deterministic common reduction for both AR and PackLoop")
@@ -204,6 +205,8 @@ def main():
     if (args.output.exists() or args.max_batch not in config["batch_sizes"] or args.repeats < 3):
         parser.error("Choose a new output, a matrix batch size, and at least three repeats")
     gsm8k = args.gsm8k_context is not None
+    if args.sglang_memory_fraction is not None and (not gsm8k or not 0 < args.sglang_memory_fraction < 1):
+        parser.error("--sglang-memory-fraction requires BF16 GSM8K mode and a fraction in (0, 1)")
     if gsm8k and not args.native_packloop_attention:
         parser.error("BF16 GSM8K width tuning needs the deterministic native PackLoop adapter")
     if not gsm8k and args.model != CALIBRATION_MODEL:
@@ -239,6 +242,7 @@ def main():
         if gsm8k:
             runner, state = load_recurrent_runner(model_path, OURO_DEPTH * capacity, rows, dtype="bfloat16",
                                                   context=max(contexts) + 128, deterministic=True,
+                                                  mem_fraction_static=args.sglang_memory_fraction,
                                                   native_packloop=True)
             executor = SGLangOuroExecutor(runner, OURO_DEPTH, capacity, rows, state)
         else:

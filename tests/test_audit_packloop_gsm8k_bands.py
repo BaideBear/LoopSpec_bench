@@ -143,7 +143,8 @@ class PackLoopBandAuditTests(TestCase):
             self.cohort_sha = sha256_file(cohort)
             write_json(assets / "models/Ouro-2.6B/config.json",
                        dict(num_hidden_layers=48, num_key_value_heads=16, head_dim=128))
-            plan = plan_band(assets, cohort, self.cohort_sha, self.model, 256, 2, DEVICE_BYTES, band)
+            plan = plan_band(assets, cohort, self.cohort_sha, self.model, 256, 2, DEVICE_BYTES, band,
+                             memory_fraction=0.92)
             requests = self.requests()
             plan.update(kind=KIND, schema_version=1, gpu_uuid=self.manifest["gpu_uuid"], cohort_sha256=self.cohort_sha,
                         model_inputs_sha256={"0": digest([(r.request_id, r.prompt) for r in requests])})
@@ -158,6 +159,7 @@ class PackLoopBandAuditTests(TestCase):
                     data = dict(self.pair(self.setup(requests), 1), narrow_at=4,
                                 calibration_sha256=sha256_file(band / "tuning/calibration.json"),
                                 width_sweep_sha256=sha256_file(band / "tuning/width.json"))
+                    data["arena"]["sglang_memory_fraction"] = 0.92
                 write_json(Path(command[-1]), data)
                 return 0
 
@@ -170,8 +172,16 @@ class PackLoopBandAuditTests(TestCase):
                   patch("scripts.audit_packloop_gsm8k_bands.verify_gsm8k_width", return_value=4)):
                 rows = verify_band(band, assets, cohort, self.cohort_sha, {}, self.matrix_sha)
                 self.assertEqual(rows[0]["speedup_vs_shared_ar"], 2.)
+                self.assertEqual(rows[0]["sglang_memory_fraction"], 0.92)
                 self.assertEqual((rows[1]["status"], rows[1]["stage"]), ("cuda_oom", "pair"))
                 self.assertNotIn("speedup_vs_shared_ar", rows[1])
                 (band / "b2/pair.log").write_text("unrelated failure\n")
                 with self.assertRaisesRegex(ValueError, "failure evidence changed"):
                     verify_band(band, assets, cohort, self.cohort_sha, {}, self.matrix_sha)
+
+    def test_pair_audit_rejects_the_wrong_memory_regime(self):
+        setup = self.setup(self.requests())
+        report = self.pair(setup, 2)
+        report["arena"]["sglang_memory_fraction"] = 0.90
+        with self.assertRaisesRegex(ValueError, "same-GPU BF16"):
+            verify_pair(report, setup, 2, self.manifest, memory_fraction=0.92)

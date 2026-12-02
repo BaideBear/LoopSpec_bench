@@ -295,6 +295,7 @@ def main():
     parser.add_argument("--concurrency", type=int, choices=CONCURRENCIES, required=True)
     parser.add_argument("--calibration", type=Path, required=True)
     parser.add_argument("--width-sweep", type=Path, required=True)
+    parser.add_argument("--sglang-memory-fraction", type=float)
     parser.add_argument("--timing-scope", choices=TIMING_SCOPES, default="end-to-end")
     parser.add_argument("--paper-baselines", action="store_true",
                         help="Also time wavefront, screened wavefront and Q=2/4 block controls in this job")
@@ -312,6 +313,8 @@ def main():
     args.paired64 = not (args.legacy_repeats or args.diagnose_drift)
     if args.paper_baselines and (not args.paired64 or args.timing_scope != "backlogged"):
         parser.error("--paper-baselines requires single-pass backlogged timing")
+    if args.sglang_memory_fraction is not None and (not args.paired64 or not 0 < args.sglang_memory_fraction < 1):
+        parser.error("--sglang-memory-fraction requires single-pass mode and a fraction in (0, 1)")
     count = len(args.sample_set)
     reference_count = 0 if args.paired64 else count
     if (args.output.exists() or args.diagnose_drift and args.timing_scope != "end-to-end"
@@ -354,7 +357,7 @@ def main():
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin exactly one physical GPU")
     executor, arena = load_shared_executor(args.assets / "models" / MODELS[args.model],
-                                           args.context, args.concurrency)
+                                           args.context, args.concurrency, memory_fraction=args.sglang_memory_fraction)
     identity = engine_identity(executor, args.model, manifest["manifest_sha256"], None)
     if archive is not None and (identity != archive["identity"] or arena != archive["arena"]):
         raise ValueError("Live engine or KV arena differs from the archived shared AR")

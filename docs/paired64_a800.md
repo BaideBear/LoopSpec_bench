@@ -112,6 +112,10 @@ report each requested tier's KV-only budget before CUDA allocation. The
 backlogged pair uses the smallest number of disjoint 64-request sets that
 keeps the queue longer than twice the batch size. `band.json` distinguishes
 a planned capacity rejection, a tuning failure, and a measured pair outcome.
+For a fresh run after a KV-pool rejection, `--sglang-memory-fraction`
+sets one explicit budget for calibration, width selection and the timed
+arms. The plan keeps the original batch tiers, input sets and capacity
+prechecks. The band auditor checks and exports the budget with the result.
 Use `python -m scripts.audit_packloop_gsm8k_bands --assets ASSETS --cohort
 COHORT --cohort-sha256 SHA --band DIRECTORY --output AUDIT --csv CSV`
 (repeat `--band`) to export the full 42-tier status table and recompute

@@ -103,7 +103,7 @@ def audited_queue_run(executor, requests, concurrency, rows, make_policy, *, bat
     return run, tracked.finish(run)
 
 
-def load_shared_executor(model_path, context, concurrency):
+def load_shared_executor(model_path, context, concurrency, *, memory_fraction=None):
     from bench.recurrent.sglang_ouro import SGLangOuroExecutor, load_recurrent_runner
 
     context += OUTPUT_TOKENS
@@ -112,11 +112,15 @@ def load_shared_executor(model_path, context, concurrency):
     sys.path.insert(0, str(UPSTREAM["loopspec"]))
     try:
         runner, state = load_recurrent_runner(model_path, OURO_DEPTH * capacity, rows, context=context,
-                                              dtype="bfloat16", deterministic=True, native_packloop=True)
+                                              dtype="bfloat16", deterministic=True, native_packloop=True,
+                                              mem_fraction_static=memory_fraction)
     finally:
         sys.path.pop(0)
     executor = SGLangOuroExecutor(runner, OURO_DEPTH, capacity, rows, state)
-    return executor, dict(mapping_rows=rows, logical_kv_slots=capacity)
+    arena = dict(mapping_rows=rows, logical_kv_slots=capacity)
+    if memory_fraction is not None:
+        arena["sglang_memory_fraction"] = memory_fraction
+    return executor, arena
 
 
 def verify_preflight(report, setup, requests, expected, concurrency, reference_sha256):

@@ -50,6 +50,16 @@ class PackLoopBandTests(TestCase):
                 self.assertEqual(cell["steps"][0][2].pop(), "--paper-baselines")
         self.assertEqual(paper, plain)
 
+    def test_memory_fraction_reaches_every_stage_without_changing_selected_inputs(self):
+        altered = plan_band(self.root, self.root / "cohort.json", "frozen", "ouro-2.6b", 4096,
+                            64, 80 * 2**30, self.root, memory_fraction=0.92)
+        self.assertEqual(altered.pop("sglang_memory_fraction"), 0.92)
+        pairs = [step for cell in altered["cells"] for step in cell.get("steps", [])]
+        for _, _, options in [*altered["tuning_steps"], *pairs]:
+            self.assertEqual(options[-2:], ["--sglang-memory-fraction", "0.92"])
+            del options[-2:]
+        self.assertEqual(altered, self.plan())
+
     def test_tuning_is_shared_and_one_failed_cell_does_not_stop_the_band(self):
         events = []
         plan = self.plan(context=256, batch=4)

@@ -24,7 +24,7 @@ CSV_FIELDS = ("model", "context", "batch", "status", "stage", "failure_kind", "s
               "ar_tokens_per_second", "packloop_tokens_per_second", "speedup_vs_shared_ar", "gpu_uuid", "commit",
               "receipt_sha256", "pair_sha256", "runtime_kv_bytes", "calibration_kv_bytes",
               "paper_controls_status", "fastest_paper_baseline", "speedup_vs_fastest_paper_baseline",
-              "queue_token_evidence")
+              "queue_token_evidence", "sglang_memory_fraction")
 
 
 def fingerprint(value):
@@ -74,10 +74,15 @@ def verify_queue_evidence(evidence, setup, requests, arms, drifts):
     return witnesses
 
 
-def verify_pair(report, setup, batch, manifest, *, paper_baselines=False, requests=None, worklist=None):
+def verify_pair(report, setup, batch, manifest, *, paper_baselines=False, memory_fraction=None,
+                requests=None, worklist=None):
     """Recompute a backlogged ratio and any separately requested schedule controls."""
     count = setup["request_count"]
     identity = report["identity"]
+    arena = dict(mapping_rows=batch * min(OURO_DEPTH * 8, OUTPUT_TOKENS - 1),
+                 logical_kv_slots=batch * (setup["context"] + OUTPUT_TOKENS))
+    if memory_fraction is not None:
+        arena["sglang_memory_fraction"] = memory_fraction
     if ((report["kind"], report["schema_version"], report["fixed_a800_matrix"], report["references"],
          report["setup"], report["concurrency"], report["timed_pairs_requested"], report["reference_role"],
          report["timing_scope"], report["correctness"], report["git_commit"],
@@ -91,8 +96,7 @@ def verify_pair(report, setup, batch, manifest, *, paper_baselines=False, reques
                     setup["model"], setup["model_manifest_sha256"], "torch.bfloat16", A800,
                     manifest["gpu_uuid"].removeprefix("GPU-"), "triton", 1, True, manifest["upstream"]["loopspec"])
             or not fingerprint(identity["native_packloop_sha256"])
-            or report["arena"] != dict(mapping_rows=batch * min(OURO_DEPTH * 8, OUTPUT_TOKENS - 1),
-                                       logical_kv_slots=batch * (setup["context"] + OUTPUT_TOKENS))
+            or report["arena"] != arena
             or len(report["pairs"]) != 1):
         raise ValueError("Pair differs from the frozen same-GPU BF16 protocol")
     pair, = report["pairs"]
@@ -215,8 +219,11 @@ def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha, *, wo
     if "paper_baselines" in band and band["paper_baselines"] is not True:
         raise ValueError("Invalid paper baseline selector in band receipt")
     paper_baselines = band.get("paper_baselines", False)
+    memory_fraction = band.get("sglang_memory_fraction")
+    if "sglang_memory_fraction" in band and memory_fraction is None:
+        raise ValueError("Invalid SGLang memory fraction in band receipt")
     plan = plan_band(assets, cohort, cohort_sha, model, context, band["cells"][-1]["batch"], DEVICE_BYTES, directory,
-                     paper_baselines=paper_baselines)
+                     paper_baselines=paper_baselines, memory_fraction=memory_fraction)
     if any(band[key] != value for key, value in plan.items() if key != "cells"):
         raise ValueError(f"Band plan differs from the frozen protocol: {directory}")
     eligible = [row for row in plan["cells"] if row["status"] == "planned"]
@@ -233,6 +240,8 @@ def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha, *, wo
             raise ValueError("Band row differs from its frozen batch, inputs or capacity")
         result = dict(model=model, context=context, batch=row["batch"], requests=row["requests"],
                       status=row["status"], gpu_uuid=uuid)
+        if memory_fraction is not None:
+            result["sglang_memory_fraction"] = memory_fraction
         rows.append(result)
         if row["status"] in ("planned", "kv_capacity_precheck"):
             continue
@@ -288,7 +297,7 @@ def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha, *, wo
         witnesses = [] if worklist is not None else None
         result.update(pair_sha256=artifacts["pair"], **verify_pair(
             report, setup, row["batch"], state["manifest"], paper_baselines=paper_baselines,
-            requests=requests, worklist=witnesses,
+            memory_fraction=memory_fraction, requests=requests, worklist=witnesses,
         ))
         if worklist is not None and (witnesses or report["status"] == "mismatch"
                                      or result.get("paper_controls_status") == "mismatch"):

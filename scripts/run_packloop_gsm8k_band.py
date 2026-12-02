@@ -17,7 +17,11 @@ from scripts.run_shared_a800_cell import (
 )
 
 
-def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, directory, *, paper_baselines=False):
+def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, directory, *, paper_baselines=False,
+              memory_fraction=None):
+    if memory_fraction is not None and (type(memory_fraction) not in (float, int) or not 0 < memory_fraction < 1):
+        raise ValueError("SGLang memory fraction must be in (0, 1)")
+    memory = ["--sglang-memory-fraction", str(memory_fraction)] if memory_fraction is not None else []
     model_root = assets / "models"
     model_path = model_root / MODELS[model]
     shape = read_json(model_path / "config.json")
@@ -49,10 +53,10 @@ def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, 
             ["calibration", CALIBRATE, ["--model", model, "--model-root", str(model_root),
                                         "--dtype", "bfloat16", "--deterministic", "--native-packloop-attention",
                                         "--batches", *map(str, batches), "--contexts", str(context),
-                                        str(context + OUTPUT_TOKENS // 2), str(context + OUTPUT_TOKENS - 1)]],
+                                        str(context + OUTPUT_TOKENS // 2), str(context + OUTPUT_TOKENS - 1), *memory]],
             ["width", WIDTH, ["--assets", str(assets), "--model", model, "--calibration", calibration,
                               "--gsm8k-context", str(context), "--max-batch", str(batches[-1]),
-                              "--native-packloop-attention"]],
+                              "--native-packloop-attention", *memory]],
         ]
     for row in eligible:
         sets = [argument for i in row["sample_sets"] for argument in ("--sample-set", str(i))]
@@ -61,12 +65,16 @@ def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, 
              ["--assets", str(assets), "--cohort", str(cohort), "--cohort-sha256", cohort_sha,
               "--model", model, "--context", str(context), "--concurrency", str(row["batch"]),
               *sets, "--timing-scope", "backlogged", "--single-pass",
-              "--calibration", calibration, "--width-sweep", width,
+              "--calibration", calibration, "--width-sweep", width, *memory,
               *(["--paper-baselines"] if paper_baselines else [])]],
         ]
-    return dict(model=model, context=context, output_tokens=OUTPUT_TOKENS, device_bytes=gpu_bytes,
-                timing_scope="backlogged", tuning_steps=config_steps, cells=rows,
-                **({"paper_baselines": True} if paper_baselines else {}))
+    plan = dict(model=model, context=context, output_tokens=OUTPUT_TOKENS, device_bytes=gpu_bytes,
+                timing_scope="backlogged", tuning_steps=config_steps, cells=rows)
+    if paper_baselines:
+        plan["paper_baselines"] = True
+    if memory_fraction is not None:
+        plan["sglang_memory_fraction"] = memory_fraction
+    return plan
 
 
 def execute(plan, directory, manifest, run):
@@ -118,12 +126,14 @@ def main():
     parser.add_argument("--directory", type=project_path, required=True)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--paper-baselines", action="store_true")
+    parser.add_argument("--sglang-memory-fraction", type=float)
     args = parser.parse_args()
     assets, cohort, directory = args.assets.resolve(), args.cohort.resolve(), args.directory
     try:
         uuid, _, _ = query_gpu(args.gpu)
         plan = plan_band(assets, cohort, args.cohort_sha256, args.model, args.context, args.max_batch,
-                         query_gpu_capacity(uuid), directory, paper_baselines=args.paper_baselines)
+                         query_gpu_capacity(uuid), directory, paper_baselines=args.paper_baselines,
+                         memory_fraction=args.sglang_memory_fraction)
         eligible = [row for row in plan["cells"] if row["status"] == "planned"]
         sets = eligible[-1]["sample_sets"] if eligible else (0,)
         frozen = {}
