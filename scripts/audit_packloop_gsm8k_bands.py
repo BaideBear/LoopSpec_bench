@@ -1,0 +1,260 @@
+"""Verify the A800 PackLoop BF16 single-pass bands against their frozen queues."""
+import argparse
+import csv
+from hashlib import sha256
+from math import isclose, isfinite
+from pathlib import Path
+
+from bench.common import decode_json_bytes, digest, project_path, read_json, write_json
+from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
+from bench.recurrent.packloop_calibration import layout_costs
+from bench.recurrent.packloop_width import WIDTHS, verify_gsm8k_width
+from scripts.audit_shared_a800 import A800
+from scripts.freeze_packloop_gsm8k import CONCURRENCIES, CONTEXTS, MODEL_KEYS, OUTPUT_TOKENS
+from scripts.run_packloop_gsm8k_band import plan_band
+from scripts.run_packloop_gsm8k_hf import load_workload, reference_setup
+from scripts.run_packloop_gsm8k_pair import TIMING_SCOPES
+from scripts.run_shared_a800_cell import stage_failure
+
+
+DEVICE_BYTES = 80 * 2**30
+KIND = "packloop-gsm8k-a800-single-pass-band"
+CSV_FIELDS = ("model", "context", "batch", "status", "stage", "failure_kind", "signal", "requests",
+              "ar_tokens_per_second", "packloop_tokens_per_second", "speedup_vs_shared_ar", "gpu_uuid", "commit",
+              "receipt_sha256", "pair_sha256", "runtime_kv_bytes", "calibration_kv_bytes")
+
+
+def fingerprint(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def positive(value):
+    return type(value) in (int, float) and isfinite(value) and value > 0
+
+
+def verify_pair(report, setup, batch, manifest):
+    """Recompute a backlogged ratio, never an end-to-end or other-scheduler ratio."""
+    count = setup["request_count"]
+    identity = report["identity"]
+    if ((report["kind"], report["schema_version"], report["fixed_a800_matrix"], report["references"],
+         report["setup"], report["concurrency"], report["timed_pairs_requested"], report["reference_role"],
+         report["timing_scope"], report["correctness"], report["git_commit"],
+         report["paired_end_to_end_speedup"]) != (
+            "packloop-gsm8k-closed-queue-single-pass-v2", 1, False, [], setup, batch, 1, "same_gpu_sglang_ar",
+            TIMING_SCOPES["backlogged"], {}, manifest["git_commit"], None)
+            or not fingerprint(report["driver_sha256"])
+            or (identity["model"], identity["model_manifest_sha256"], identity["dtype"], identity["gpu"],
+                identity["gpu_uuid"], identity["attention_backend"], identity["page_size"],
+                identity["deterministic"], identity["loopspec_commit"]) != (
+                    setup["model"], setup["model_manifest_sha256"], "torch.bfloat16", A800,
+                    manifest["gpu_uuid"].removeprefix("GPU-"), "triton", 1, True, manifest["upstream"]["loopspec"])
+            or not fingerprint(identity["native_packloop_sha256"])
+            or report["arena"] != dict(mapping_rows=batch * min(OURO_DEPTH * 8, OUTPUT_TOKENS - 1),
+                                       logical_kv_slots=batch * (setup["context"] + OUTPUT_TOKENS))
+            or len(report["pairs"]) != 1):
+        raise ValueError("Pair differs from the frozen same-GPU BF16 protocol")
+    pair, = report["pairs"]
+    if (type(pair["repeat"]) is not int or pair["repeat"] != 0 or pair["order"] != ["ar", "packloop"]
+            or set(pair["arms"]) != {"ar", "packloop"}
+            or not isinstance(pair["differences"], list)):
+        raise ValueError("Expected exactly one shared AR and PackLoop timed pair")
+
+    rates = {}
+    for arm, packet in pair["arms"].items():
+        window = packet["backlogged"]
+        start, end, refills, tokens = (window[key] for key in (
+            "admitted_at_start", "admitted_at_end", "refill_first_tokens", "output_tokens",
+        ))
+        seconds = window["seconds"]
+        if ((packet["output_tokens"], packet["max_forward_requests"]) != (count * OUTPUT_TOKENS, batch)
+                or not fingerprint(packet["output_sha256"])
+                or type(packet["recurrent_forwards"]) is not int or packet["recurrent_forwards"] < 1
+                or type(packet["mixed_forwards"]) is not int
+                or not int(batch > 1) <= packet["mixed_forwards"] <= packet["recurrent_forwards"]
+                or window["full_forward_observed"] is not True
+                or any(type(n) is not int for n in (start, end, refills, tokens))
+                or not (start == batch < end < count and refills == end - start < tokens <= end * OUTPUT_TOKENS)
+                or not positive(seconds) or not positive(window["tokens_per_second"])
+                or not isclose(window["tokens_per_second"], tokens / seconds, rel_tol=1e-12)):
+            raise ValueError(f"Missing full-batch refill, token budget or valid timing: {arm}")
+        rates[f"{arm}_tokens_per_second"] = tokens / seconds
+
+    exact = pair["arms"]["ar"]["output_sha256"] == pair["arms"]["packloop"]["output_sha256"]
+    ratio = report["paired_backlogged_throughput_ratio"]
+    if (pair["strict_match"] is not exact or bool(pair["differences"]) == exact
+            or report["status"] != ("ok" if exact else "mismatch")):
+        raise ValueError("Output fingerprints and paired verdict disagree")
+    if not exact:
+        if ratio is not None:
+            raise ValueError("Mismatched pair reported a speedup")
+        return {}
+    recomputed = rates["packloop_tokens_per_second"] / rates["ar_tokens_per_second"]
+    if not positive(ratio) or not isclose(ratio, recomputed, rel_tol=1e-12):
+        raise ValueError("Reported speedup differs from the raw backlogged timings")
+    return dict(rates, speedup_vs_shared_ar=recomputed)
+
+
+def pipeline(path, steps, inputs, uuid, matrix_sha, expected_sha=None):
+    raw = (path / "pipeline.json").read_bytes()
+    if expected_sha is not None and sha256(raw).hexdigest() != expected_sha:
+        raise ValueError(f"Pipeline receipt changed: {path}")
+    state = decode_json_bytes(path / "pipeline.json", raw)
+    manifest = state["manifest"]
+    stages = [name for name, _, _ in steps]
+    completed = [entry["name"] for entry in state["completed"]]
+    if (manifest["steps"], manifest["inputs"], manifest["gpu_uuid"], manifest["matrix_sha256"]) != (
+        steps, inputs, uuid, matrix_sha,
+    ) or completed != stages[:len(completed)]:
+        raise ValueError(f"Pipeline identity or stage prefix differs: {path}")
+    artifacts = {row["name"]: row["sha256"] for row in state["completed"]}
+    status, stage = state["status"], state["stage"]
+    if status == "ok" and stage is None and completed == stages:
+        pass
+    elif status in ("mismatch", "failed") and stages[len(completed):len(completed) + 1] == [stage]:
+        if status == "mismatch":
+            artifacts[stage] = state["artifact_sha256"]
+        else:
+            failure = state.get("failure", {"kind": "stage_error"})
+            offset = failure.get("log_offset", 0)
+            rc = state["exit_code"]
+            if (type(rc) is not int or type(offset) is not int or offset < 0
+                    or failure != stage_failure(path / f"{stage}.log", offset, rc)):
+                raise ValueError(f"Pipeline failure evidence changed: {path}")
+    else:
+        raise ValueError(f"Pipeline is not a sealed outcome: {path}")
+    for name, checksum in artifacts.items():
+        if sha256_file(path / f"{name}.json") != checksum:
+            raise ValueError(f"Pipeline artifact changed: {path / (name + '.json')}")
+    return state, artifacts, sha256(raw).hexdigest()
+
+
+def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha):
+    band = read_json(directory / "band.json")
+    model, context, uuid = (band[key] for key in ("model", "context", "gpu_uuid"))
+    if ((band["kind"], band["schema_version"], band["device_bytes"], band["cohort_sha256"]) !=
+        (KIND, 1, DEVICE_BYTES, cohort_sha) or model not in MODEL_KEYS or context not in CONTEXTS
+            or not uuid.startswith("GPU-") or not band["cells"] or band["cells"][-1]["batch"] not in CONCURRENCIES):
+        raise ValueError(f"Unexpected A800 band: {directory}")
+    plan = plan_band(assets, cohort, cohort_sha, model, context, band["cells"][-1]["batch"], DEVICE_BYTES, directory)
+    if any(band[key] != value for key, value in plan.items() if key != "cells"):
+        raise ValueError(f"Band plan differs from the frozen protocol: {directory}")
+    eligible = [row for row in plan["cells"] if row["status"] == "planned"]
+    groups = {i: load_workload(assets, cohort, cohort_sha, model, context, i)
+              for i in (eligible[-1]["sample_sets"] if eligible else (0,))}
+    if band["model_inputs_sha256"] != {str(i): digest([(r.request_id, r.prompt) for r in group])
+                                       for i, (_, group) in groups.items()}:
+        raise ValueError("Frozen queue hashes differ from the band")
+
+    rows = []
+    for row, expected in zip(band["cells"], plan["cells"], strict=True):
+        if (any(row[key] != value for key, value in expected.items() if key != "status")
+                or (row["status"] == "kv_capacity_precheck") != (expected["status"] == "kv_capacity_precheck")):
+            raise ValueError("Band row differs from its frozen batch, inputs or capacity")
+        result = dict(model=model, context=context, batch=row["batch"], requests=row["requests"],
+                      status=row["status"], gpu_uuid=uuid)
+        rows.append(result)
+        if row["status"] in ("planned", "kv_capacity_precheck"):
+            continue
+        tuning = directory / "tuning"
+        inputs = {str(cohort): cohort_sha}
+        tuning_only = row["status"] == "tuning_failed"
+        tune, tuning_artifacts, tune_sha = pipeline(tuning, plan["tuning_steps"], inputs, uuid, matrix_sha,
+                                                    row.get("receipt_sha256") if tuning_only else None)
+        if tuning_only and tune["status"] in ("failed", "mismatch"):
+            if row["failure_stage"] != tune["stage"]:
+                raise ValueError("Band points at a different failed tuning stage")
+            state, receipt_sha = tune, tune_sha
+        elif not tuning_only and tune["status"] == "ok" and row["status"] in ("ok", "mismatch", "failed"):
+            path = directory / f"b{row['batch']}"
+            inputs |= {str(tuning / f"{name}.json"): checksum for name, checksum in tuning_artifacts.items()}
+            state, artifacts, receipt_sha = pipeline(path, expected["steps"], inputs, uuid, matrix_sha,
+                                                      row["receipt_sha256"])
+            if state["status"] != row["status"] or any(state["manifest"][key] != tune["manifest"][key]
+                                                      for key in ("upstream", "git_commit", "driver_sha256")):
+                raise ValueError("Band and pair disagree on run identity or status")
+        else:
+            raise ValueError("Band timing was not gated by its tuning receipt")
+        result.update(commit=state["manifest"]["git_commit"], receipt_sha256=receipt_sha)
+        if state["status"] == "failed" or tuning_only:
+            failure = state.get("failure") or {}
+            result.update(stage=state["stage"], failure_kind=failure.get("kind"), signal=failure.get("signal"))
+            if failure.get("kind") not in (None, "stage_error"):
+                result.update(status=failure["kind"])
+            continue
+        pair_path = path / "pair.json"
+        raw = pair_path.read_bytes()
+        if sha256(raw).hexdigest() != artifacts["pair"]:
+            raise ValueError("Pair changed during audit")
+        report = decode_json_bytes(pair_path, raw)
+        idx = row["sample_sets"]
+        model_manifest = groups[idx[0]][0]
+        requests = [request for i in idx for request in groups[i][1]]
+        setup = reference_setup(model, model_manifest, context, idx[0], cohort_sha, requests)
+        setup.pop("sample_set")
+        setup["sample_sets"] = idx
+        if (len({r.request_id for r in requests}) != row["requests"]
+                or report["status"] != state["status"]
+                or report["calibration_sha256"] != tuning_artifacts["calibration"]
+                or report["width_sweep_sha256"] != tuning_artifacts["width"]):
+            raise ValueError("Pair does not bind the complete frozen queue and its tuning")
+        args = dict(identity=report["identity"], depth=OURO_DEPTH, draft_depth=1, block=8)
+        costs = layout_costs(read_json(tuning / "calibration.json"), require_measured_layouts=True, **args)["packed"]
+        costs.require_coverage(row["batch"], context, context + OUTPUT_TOKENS - 1, WIDTHS)
+        cutoff = verify_gsm8k_width(read_json(tuning / "width.json"), report["identity"], row["batch"], context,
+                                    config, calibration_sha=tuning_artifacts["calibration"])
+        if report["narrow_at"] != cutoff:
+            raise ValueError("Pair did not use the verified held-out width cutoff")
+        result.update(pair_sha256=artifacts["pair"], **verify_pair(report, setup, row["batch"], state["manifest"]))
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--cohort", type=Path, required=True)
+    parser.add_argument("--cohort-sha256", required=True)
+    parser.add_argument("--band", type=Path, action="append", default=[])
+    parser.add_argument("--output", type=project_path, required=True)
+    parser.add_argument("--csv", type=project_path)
+    args = parser.parse_args()
+    if (args.output.exists() or args.csv == args.output or (args.csv is not None and args.csv.exists())):
+        parser.error("Choose new and distinct audit paths")
+    assets, cohort, cohort_sha = args.assets.resolve(), args.cohort.resolve(), args.cohort_sha256
+    try:
+        if sha256_file(cohort) != cohort_sha:
+            raise ValueError("Frozen cohort file hash differs")
+        config, matrix_sha = read_json(CONFIG), sha256_file(CONFIG)
+        received = {}
+        for directory in args.band:
+            for row in verify_band(directory.resolve(), assets, cohort, cohort_sha, config, matrix_sha):
+                key = row["model"], row["context"], row["batch"]
+                if key in received:
+                    raise ValueError(f"Select one band per model/context/batch: {key}")
+                received[key] = row
+        rows = []
+        for model in MODEL_KEYS:
+            for context in CONTEXTS:
+                planned = plan_band(assets, cohort, cohort_sha, model, context, CONCURRENCIES[-1], DEVICE_BYTES, Path("."))
+                for cell in planned["cells"]:
+                    key = model, context, cell["batch"]
+                    row = received.get(key, dict(model=model, context=context, batch=cell["batch"],
+                                                 status="missing" if cell["status"] == "planned" else cell["status"],
+                                                 requests=cell["requests"]))
+                    rows.append(dict(row, runtime_kv_bytes=cell["runtime_kv_bytes"],
+                                     calibration_kv_bytes=cell["calibration_kv_bytes"]))
+        write_json(args.output, dict(kind="packloop-gsm8k-a800-single-pass-audit", schema_version=1,
+                                     baseline="shared_sglang_ar", scope=TIMING_SCOPES["backlogged"],
+                                     cohort_sha256=cohort_sha, matrix_sha256=matrix_sha, cells=rows))
+        if args.csv is not None:
+            args.csv.parent.mkdir(parents=True, exist_ok=True)
+            with args.csv.open("x", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=CSV_FIELDS, extrasaction="ignore")
+                writer.writeheader()
+                writer.writerows(rows)
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        parser.exit(2, f"PackLoop band audit rejected an artifact: {error}\n")
+    print(f"{sum(row['status'] == 'ok' for row in rows)}/{len(rows)} accepted")
+
+
+if __name__ == "__main__":
+    main()

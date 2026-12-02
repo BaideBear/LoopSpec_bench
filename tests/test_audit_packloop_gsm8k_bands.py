@@ -1,0 +1,121 @@
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import patch
+
+from bench.common import ROOT, digest, write_json
+from bench.recurrent.matrix import OURO_DEPTH, sha256_file
+from scripts.audit_packloop_gsm8k_bands import DEVICE_BYTES, KIND, verify_band, verify_pair
+from scripts.audit_shared_a800 import A800
+from scripts.freeze_packloop_gsm8k import OUTPUT_TOKENS
+from scripts.run_packloop_gsm8k_band import execute, plan_band
+from scripts.run_packloop_gsm8k_hf import reference_setup
+from scripts.run_packloop_gsm8k_pair import TIMING_SCOPES
+
+
+class PackLoopBandAuditTests(TestCase):
+    model = "ouro-2.6b"
+    manifest_hash = digest("weights")
+    cohort_sha = digest("cohort")
+    matrix_sha = digest("matrix")
+    manifest = dict(gpu_uuid="GPU-abc", git_commit="123", upstream={"loopspec": "456"}, driver_sha256=digest("band"))
+
+    def setup(self, requests, context=256):
+        result = reference_setup(self.model, {"manifest_sha256": self.manifest_hash}, context, 0,
+                                 self.cohort_sha, requests)
+        del result["sample_set"]
+        return dict(result, sample_sets=[0])
+
+    def pair(self, setup, batch):
+        def packet(seconds):
+            return dict(output_tokens=setup["request_count"] * OUTPUT_TOKENS, output_sha256=digest("outputs"),
+                        max_forward_requests=batch, recurrent_forwards=50, mixed_forwards=50 if batch > 1 else 0,
+                        backlogged=dict(admitted_at_start=batch, admitted_at_end=setup["request_count"] - 1,
+                                        refill_first_tokens=setup["request_count"] - batch - 1, output_tokens=500,
+                                        full_forward_observed=True, seconds=seconds, tokens_per_second=500 / seconds))
+
+        return dict(kind="packloop-gsm8k-closed-queue-single-pass-v2", schema_version=1, fixed_a800_matrix=False,
+                    references=[], setup=setup, concurrency=batch, timed_pairs_requested=1,
+                    reference_role="same_gpu_sglang_ar", correctness={}, timing_scope=TIMING_SCOPES["backlogged"],
+                    git_commit=self.manifest["git_commit"], driver_sha256=digest("driver"),
+                    paired_end_to_end_speedup=None, paired_backlogged_throughput_ratio=2., status="ok",
+                    identity=dict(gpu=A800, gpu_uuid="abc", dtype="torch.bfloat16", model=self.model,
+                                  model_manifest_sha256=self.manifest_hash, attention_backend="triton", page_size=1,
+                                  deterministic=True, loopspec_commit="456", native_packloop_sha256=digest("adapter")),
+                    arena=dict(mapping_rows=batch * OURO_DEPTH * 8,
+                               logical_kv_slots=batch * (setup["context"] + OUTPUT_TOKENS)),
+                    pairs=[dict(repeat=0, order=["ar", "packloop"], differences=[], strict_match=True,
+                                arms={"ar": packet(2.), "packloop": packet(1.)})])
+
+    def requests(self):
+        return [SimpleNamespace(request_id=f"gsm8k:{i}", prompt=[i]) for i in range(64)]
+
+    def test_accepts_only_recomputed_full_refill_ratio(self):
+        setup = self.setup(self.requests())
+        good = self.pair(setup, 2)
+        self.assertEqual(verify_pair(good, setup, 2, self.manifest),
+                         dict(ar_tokens_per_second=250., packloop_tokens_per_second=500., speedup_vs_shared_ar=2.))
+        wrong = deepcopy(good)
+        wrong["paired_backlogged_throughput_ratio"] = 9.
+        with self.assertRaisesRegex(ValueError, "raw backlogged timings"):
+            verify_pair(wrong, setup, 2, self.manifest)
+        wrong = deepcopy(good)
+        wrong["pairs"][0]["arms"]["ar"]["backlogged"]["admitted_at_end"] = 2
+        with self.assertRaisesRegex(ValueError, "full-batch refill"):
+            verify_pair(wrong, setup, 2, self.manifest)
+        wrong = deepcopy(good)
+        wrong["identity"]["gpu_uuid"] = "other"
+        with self.assertRaisesRegex(ValueError, "same-GPU"):
+            verify_pair(wrong, setup, 2, self.manifest)
+
+    def test_mismatch_has_no_exported_rate_or_speedup(self):
+        setup = self.setup(self.requests())
+        report = self.pair(setup, 2)
+        report["pairs"][0].update(strict_match=False, differences=[{"request_id": "gsm8k:0"}])
+        report["pairs"][0]["arms"]["packloop"]["output_sha256"] = digest("different outputs")
+        report.update(status="mismatch", paired_backlogged_throughput_ratio=None)
+        self.assertEqual(verify_pair(report, setup, 2, self.manifest), {})
+
+    def test_band_verifies_runner_receipts_and_keeps_oom_out_of_ratios(self):
+        with TemporaryDirectory(dir=ROOT) as temp:
+            assets = Path(temp)
+            band, cohort = assets / "band", assets / "cohort.json"
+            band.mkdir()
+            cohort.write_bytes(b'{"fixture":true}\n')
+            self.cohort_sha = sha256_file(cohort)
+            write_json(assets / "models/Ouro-2.6B/config.json",
+                       dict(num_hidden_layers=48, num_key_value_heads=16, head_dim=128))
+            plan = plan_band(assets, cohort, self.cohort_sha, self.model, 256, 2, DEVICE_BYTES, band)
+            requests = self.requests()
+            plan.update(kind=KIND, schema_version=1, gpu_uuid=self.manifest["gpu_uuid"], cohort_sha256=self.cohort_sha,
+                        model_inputs_sha256={"0": digest([(r.request_id, r.prompt) for r in requests])})
+            manifest = dict(self.manifest, matrix_sha256=self.matrix_sha, inputs={str(cohort): self.cohort_sha})
+
+            def run(path, stage, command):
+                if path.name == "b2":
+                    (path / "pair.log").write_text("torch.OutOfMemoryError: CUDA out of memory\n")
+                    return 1
+                data = {"status": "ok"}
+                if stage == "pair":
+                    data = dict(self.pair(self.setup(requests), 1), narrow_at=4,
+                                calibration_sha256=sha256_file(band / "tuning/calibration.json"),
+                                width_sweep_sha256=sha256_file(band / "tuning/width.json"))
+                write_json(Path(command[-1]), data)
+                return 0
+
+            self.assertEqual(execute(plan, band, manifest, run), 1)
+            with (patch("scripts.audit_packloop_gsm8k_bands.load_workload",
+                        return_value=({"manifest_sha256": self.manifest_hash}, requests)),
+                  patch("scripts.audit_packloop_gsm8k_bands.layout_costs", return_value={"packed": SimpleNamespace(
+                      require_coverage=lambda *args: None,
+                  )}),
+                  patch("scripts.audit_packloop_gsm8k_bands.verify_gsm8k_width", return_value=4)):
+                rows = verify_band(band, assets, cohort, self.cohort_sha, {}, self.matrix_sha)
+                self.assertEqual(rows[0]["speedup_vs_shared_ar"], 2.)
+                self.assertEqual((rows[1]["status"], rows[1]["stage"]), ("cuda_oom", "pair"))
+                self.assertNotIn("speedup_vs_shared_ar", rows[1])
+                (band / "b2/pair.log").write_text("unrelated failure\n")
+                with self.assertRaisesRegex(ValueError, "failure evidence changed"):
+                    verify_band(band, assets, cohort, self.cohort_sha, {}, self.matrix_sha)

@@ -66,6 +66,12 @@ report each requested tier's KV-only budget before CUDA allocation. The
 backlogged pair uses the smallest number of disjoint 64-request sets that
 keeps the queue longer than twice the batch size. `band.json` distinguishes
 a planned capacity rejection, a tuning failure, and a measured pair outcome.
+Use `python -m scripts.audit_packloop_gsm8k_bands --assets ASSETS --cohort
+COHORT --cohort-sha256 SHA --band DIRECTORY --output AUDIT --csv CSV`
+(repeat `--band`) to export the full 42-tier status table and recompute
+backlogged throughput versus shared SGLang AR from sealed pairs. Missing,
+mismatched and memory-failed tiers have no ratio. This is not a comparison
+against the paper's alternative schedulers.
 For a SpecBench mismatch, `scripts.audit_specbench_drift --method-only` takes
 the frozen cohort and pinned pair report, without HF reference arguments.
 It reconstructs each arm's causal inputs, separates changed follow-up inputs
