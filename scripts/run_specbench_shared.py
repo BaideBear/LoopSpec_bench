@@ -7,6 +7,7 @@ from pathlib import Path
 import socket
 import sys
 from time import perf_counter
+from traceback import format_exception_only
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -16,6 +17,7 @@ from bench.latency import latency_fields
 from bench.recurrent.benchmark import LoopFillHistory, policy_for, token_difference
 from bench.recurrent.matrix import HUGINN_DEPTH, OURO_DEPTH, sha256_file
 from bench.recurrent.runtime import Runtime
+from scripts.a800_failure import memory_failure
 from scripts.run_specbench_hf import (
     FULL_COUNTS, PAPER_CONTEXT, PAPER_THROUGHPUT, PAPER_TOKENS, add_input_arguments, load_inputs,
     resolve_input_profile, verify_reference,
@@ -439,6 +441,24 @@ def main():
             or (args.hf_reference is None) != (args.hf_reference_sha256 is None)
             or args.mem_fraction is not None and not (math.isfinite(args.mem_fraction) and 0 < args.mem_fraction < 1)):
         parser.error("Invalid replay options or existing output")
+
+    progress = dict(stage="setup")
+    try:
+        return execute(args, first_ar_path, progress)
+    except (RuntimeError, ValueError) as error:
+        line = format_exception_only(type(error), error)[0].split("\n", 1)[0]
+        if failure := memory_failure(line):
+            report = progress.get("report", dict(
+                schema_version=1, kind=SINGLE_PASS_KIND if args.paired64 else "specbench_shared_run_failure",
+                setup=dict(model=args.model, batch=args.batch, profile=args.profile, dtype=args.dtype),
+                pairs=[],
+            ))
+            write_json(args.output, dict(report, status="failed", failure=dict(failure, stage=progress["stage"]),
+                                         shared_ar_throughput_ratio=None))
+        raise
+
+
+def execute(args, first_ar_path, progress):
     import torch
 
     if torch.cuda.device_count() != 1:
@@ -478,7 +498,9 @@ def main():
         report.update(kind=DRIFT_KIND, diagnostic_only=True)
     if args.paired64:
         report.update(kind=SINGLE_PASS_KIND, shared_ar_throughput_ratio=None)
+    progress["report"] = report
     if args.ar_preflight:
+        progress["stage"] = "ar_preflight"
         result = run_ar_preflight(runtime, turns, requests, hf_turns, audit_sampling=args.audit_sampling, **common)
         report.pop("pairs")
         report.update(result, kind="specbench_shared_ar_preflight", diagnostic_only=True,
@@ -489,7 +511,9 @@ def main():
         return 0 if report["status"] == "ok" else 1
     if args.warmup:
         for arm in ("ar", "loopfill"):
+            progress["stage"] = f"warmup_{arm}"
             measure_arm(runtime, turns, requests[:args.warmup], arm, **common)
+    progress["stage"] = "timing"
     write_json(args.output, report)
     run_repeats(report, runtime, turns, requests, hf_turns,
                 paper_full=args.profile == PAPER_THROUGHPUT and args.limit is None,

@@ -59,6 +59,7 @@ class PackLoopBandTests(TestCase):
         rows = read_json(self.root / "band.json")["cells"]
         self.assertEqual([row["status"] for row in rows], ["ok", "failed", "ok"])
         self.assertEqual(rows[1]["failure"]["kind"], "cuda_oom")
+        self.assertEqual(rows[1]["failure_stage"], "pair")
         inputs = read_json(self.root / "b4/pipeline.json")["manifest"]["inputs"]
         self.assertEqual(set(inputs), {str(self.root / "tuning" / f"{name}.json")
                                        for name in ("calibration", "width")})
@@ -74,3 +75,4 @@ class PackLoopBandTests(TestCase):
         self.assertEqual(execute(plan, self.root, {"inputs": {}}, run), 1)
         self.assertEqual([(r["status"], r["failure_stage"]) for r in plan["cells"]],
                          [("tuning_failed", "width")] * 2)
+        self.assertEqual(len({r["receipt_sha256"] for r in plan["cells"]}), 1)

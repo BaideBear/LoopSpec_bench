@@ -69,6 +69,11 @@ failed attempt. `kv_capacity_rejected` is a runtime pool-size check, and
 `KV_CAPACITY_PRECHECK` identifies an oversized planned calibration before
 admission. An exit signal such as `SIGKILL` alone does not prove OOM. None
 of these outcomes is entered as a performance point.
+The PackLoop band preserves the failed stage and its receipt digest. A
+standalone LoopFill SpecBench run writes `status: failed` and a `failure`
+object with the stage, classification and original memory error, even when
+model loading fails before any timings are available. It still exits
+nonzero and does not publish a throughput ratio.
 
 For the Ouro-1.4B historical panel, pass `--single-pass-coverage COVERAGE
 --single-pass-coverage-sha256 SHA256 --output CHART` to

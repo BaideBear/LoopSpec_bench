@@ -6,7 +6,6 @@ from hashlib import sha256
 from importlib.metadata import version
 import os
 from pathlib import Path
-import re
 from signal import Signals
 import socket
 import subprocess
@@ -26,6 +25,7 @@ from bench.recurrent.matrix import (
     independent_batches, load_reference, sha256_file, verify_expanded_inputs, verify_reference_job,
 )
 from bench.recurrent.sglang_compact_kv import layer_kv_bytes
+from scripts.a800_failure import EXCEPTION_LINE, memory_failure
 from scripts.audit_shared_a800 import A800, PREFLIGHT, _execution_source, _profile, _verified_checks
 
 
@@ -41,11 +41,6 @@ CALIBRATION_CONTEXTS = (8, 64, 256, 576, 1024, 1056)
 CALIBRATION_WIDTHS = (3, 8)
 CALIBRATION_BLOCK = 8
 CAPACITY_PREFIX = "KV_CAPACITY_PRECHECK"
-OOM_EXCEPTION = re.compile(
-    r"^(?:torch(?:\.cuda)?\.OutOfMemoryError|OutOfMemoryError|RuntimeError): "
-    r"(?:CUDA out of memory\b|CUDA error: out of memory\b)", re.IGNORECASE,
-)
-FAILURE_EXCEPTION = re.compile(r"^[\w.]+(?:Error|Exception): ")
 
 
 def stage_failure(log, offset, rc):
@@ -61,14 +56,9 @@ def stage_failure(log, offset, rc):
     with log.open("rb") as stream:
         stream.seek(max(offset, log.stat().st_size - 65536))
         lines = stream.read().decode(errors="replace").splitlines()
-    line = next((line for line in reversed(lines) if FAILURE_EXCEPTION.match(line)), "")
-    if OOM_EXCEPTION.match(line):
-        evidence.update(kind="cuda_oom", signal=line[:1024])
-    elif line.startswith(("ValueError: Compact Huginn KV pool needs ",
-                          "ValueError: SGLang KV pool is too small:")):
-        evidence.update(kind="kv_capacity_rejected", signal=line[:1024])
-    if evidence["kind"] != "stage_error":
-        evidence.update(log=log.name, log_offset=offset, log_sha256=sha256_file(log))
+    line = next((line for line in reversed(lines) if EXCEPTION_LINE.match(line)), "")
+    if failure := memory_failure(line):
+        return dict(failure, log=log.name, log_offset=offset, log_sha256=sha256_file(log))
     return evidence
 
 
@@ -517,11 +507,17 @@ def run_steps(directory, steps, manifest, run):
         log = directory / f"{name}.log"
         offset = log.stat().st_size if log.is_file() else 0
         rc = run(name, command)
+        failure = stage_failure(log, offset, rc)
+        if failure["kind"] != "stage_error":
+            # A failed worker may leave a partial output; it cannot override an explicit process failure.
+            state.update(status="failed", exit_code=rc, failure=failure)
+            write_json(path, state)
+            return rc
         report = read_json(output) if output.is_file() else {}
         if rc == 1 and report.get("status") == "mismatch":
             state.update(status="mismatch", artifact_sha256=sha256_file(output))
         elif rc != 0 or not report or module != CALIBRATE and report.get("status") != "ok":
-            state.update(status="failed", exit_code=rc, failure=stage_failure(log, offset, rc))
+            state.update(status="failed", exit_code=rc, failure=failure)
             write_json(path, state)
             return rc or 2
         else:

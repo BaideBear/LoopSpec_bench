@@ -150,6 +150,7 @@ class SinglePassAuditTests(TestCase):
 
         def fail(name, command):
             log.write_text("torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2 GiB.\n")
+            (self.cell / f"{STAGE}.json.gz").write_bytes(b"interrupted output")
             return 1
 
         self.assertEqual(run_steps(self.cell, self.manifest["steps"], self.manifest, fail), 1)

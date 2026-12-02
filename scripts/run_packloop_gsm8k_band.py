@@ -78,11 +78,13 @@ def execute(plan, directory, manifest, run):
     if eligible:
         tuning = directory / "tuning"
         rc = stage(tuning, plan["tuning_steps"], manifest["inputs"])
-        receipt = read_json(tuning / "pipeline.json")
+        tuning_receipt = tuning / "pipeline.json"
+        receipt = read_json(tuning_receipt)
         if rc or receipt["status"] != "ok":
             for row in eligible:
                 row.update(status="tuning_failed", failure_stage=receipt["stage"],
-                           exit_code=rc, failure=receipt.get("failure"))
+                           exit_code=rc, failure=receipt.get("failure"),
+                           receipt_sha256=sha256_file(tuning_receipt))
         else:
             inputs = dict(manifest["inputs"])
             for row in receipt["completed"]:
@@ -95,6 +97,8 @@ def execute(plan, directory, manifest, run):
                 outcome = read_json(path / "pipeline.json")
                 row.update(status=outcome["status"], exit_code=rc, failure=outcome.get("failure"),
                            receipt_sha256=sha256_file(path / "pipeline.json"))
+                if outcome["status"] == "failed":
+                    row["failure_stage"] = outcome["stage"]
                 write_json(directory / "band.json", plan)
     write_json(directory / "band.json", plan)
     return 0 if all(row["status"] == "ok" for row in plan["cells"]) else 1

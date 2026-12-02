@@ -1,11 +1,12 @@
 from copy import deepcopy
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from bench.common import digest
+from bench.common import ROOT, digest, read_json
 from bench.recurrent.benchmark import LoopFillHistory
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
@@ -40,6 +41,43 @@ class Turns:
 
 
 class SpecBenchPairTests(TestCase):
+    def test_explicit_memory_error_writes_a_terminal_report_without_speedup(self):
+        import torch
+
+        with TemporaryDirectory(dir=ROOT) as temp:
+            for stage, error, kind in (
+                ("setup", torch.OutOfMemoryError("CUDA out of memory. Tried to allocate 2 GiB."), "cuda_oom"),
+                ("setup", ValueError("SGLang KV pool is too small: need 10 slots, have 9"),
+                 "kv_capacity_rejected"),
+                ("timing", RuntimeError("CUDA error: out of memory"), "cuda_oom"),
+                ("setup", torch.OutOfMemoryError("CPU allocation failed"), None),
+            ):
+                with self.subTest(stage=stage, error=error):
+                    output = Path(temp) / f"{stage}-{kind}-{type(error).__name__}.json"
+                    opts = ["driver", "--source", "source", "--cohort", "cohort", "--cohort-sha256", "digest",
+                            "--model-root", "models", "--model", "ouro-1.4b", "--profile", PAPER_THROUGHPUT,
+                            "--batch", "2", "--output", str(output)]
+
+                    def run(args, first_ar_path, progress):
+                        if stage == "timing":
+                            progress.update(stage=stage, report=dict(kind=SINGLE_PASS_KIND, pairs=[],
+                                                                    setup=dict(gpu_uuid="GPU-test")))
+                        raise error
+
+                    with (patch.object(sys, "argv", opts), patch.object(driver, "execute", side_effect=run),
+                          self.assertRaises(type(error))):
+                        driver.main()
+                    if kind is None:
+                        self.assertFalse(output.exists())
+                        continue
+                    report = read_json(output)
+                    self.assertEqual((report["kind"], report["status"]), (SINGLE_PASS_KIND, "failed"))
+                    self.assertIsNone(report["shared_ar_throughput_ratio"])
+                    self.assertEqual((report["failure"]["stage"], report["failure"]["kind"]), (stage, kind))
+                    self.assertIn(str(error), report["failure"]["signal"])
+                    if stage == "timing":
+                        self.assertEqual(report["setup"]["gpu_uuid"], "GPU-test")
+
     def test_paper_cli_defaults_to_single_pass_and_rejects_implicit_legacy(self):
         opts = ["driver", "--source", "source", "--cohort", "cohort", "--cohort-sha256", "digest",
                 "--model-root", "models", "--model", "ouro-1.4b", "--profile", PAPER_THROUGHPUT,
