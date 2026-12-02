@@ -15,9 +15,22 @@ HF comparisons below remain useful for diagnosing backend differences.
 Attribution of a token discrepancy to a kernel requires a replay that
 isolates the numerical change.
 
+The common runner loads the LoopSpec recurrent-state adapter into SGLang
+`ModelRunner` and uses its Triton attention and KV slot pools. Timed fixed
+batches run in deterministic eager mode with CUDA Graph replay, overlap
+scheduling, and RadixCache disabled. SpecBench runs 128-token prefill chunks
+through the shared runtime. [Runner settings](../bench/recurrent/sglang_ouro.py)
+· [SpecBench settings](../scripts/run_specbench_shared.py)
+
 A CPU rerun on matrix revision `d42bb17` used the four recorded upstream
 commits. It passed 54 tests across the six methods and their shared runtime.
 Three CUDA-specific tests were skipped in that rerun.
+
+A follow-up on clean `main` revision `c4ef070` used the same four upstream
+pins in both the local and original A800 Python environments. Each run
+passed 51 tests across the six methods, the shared runtime, the LoopFill
+decode evaluator, and the N-ablation auditor. Each skipped two CUDA-only
+tests.
 
 The [Ouro-1.4B depth-1 curves](benchmarks/shared_a800_mixed64_20261202/README.md)
 include execution manifests, timing receipt digests, and separate results
