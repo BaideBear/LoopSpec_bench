@@ -1,0 +1,203 @@
+"""Verify completed single-pass A800 cells and export separate matrix coverage."""
+import argparse
+import csv
+from hashlib import sha256
+from io import StringIO
+from pathlib import Path
+
+from bench.common import MODELS, decode_json_bytes, digest, project_path, read_json, write_json
+from bench.recurrent import paired64
+from bench.recurrent.benchmark import timing_implementations
+from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, planned_cells, sha256_file
+from scripts.audit_shared_a800 import (
+    A800, _execution_source, _kv_regime, _profile, _verify_packloop_bindings, _verify_pipeline_identity,
+)
+
+
+STAGE = "single-pass"
+STAGES = ("calibration", "width", STAGE)
+CELL = ("model", "draft", "workload", "batch")
+REPORT_KIND = "shared-a800-single-pass-coverage-v2"
+CSV_FIELDS = (*CELL, "method", "timed_cases", "matched_cases", "gpu_uuid", "commit",
+              "batch_speedup", "decode_speedup", "ar_tokens_per_second", "method_tokens_per_second", "timing_sha256")
+
+
+def _option(options, flag):
+    if options.count(flag) != 1:
+        raise ValueError(f"Expected one receipt argument {flag}")
+    i = options.index(flag) + 1
+    if i == len(options) or options[i].startswith("--"):
+        raise ValueError(f"Missing receipt argument {flag}")
+    return options[i]
+
+
+def _load_seal(directory):
+    path = directory / "pipeline.json"
+    receipt = path.read_bytes()
+    state = decode_json_bytes(path, receipt)
+    manifest = state["manifest"]
+    stages = tuple(step[0] for step in manifest["steps"])
+    done = tuple(entry["name"] for entry in state["completed"])
+    if (stages[-1:] != (STAGE,) or stages != tuple(name for name in STAGES if name in stages)
+            or manifest["steps"][-1][1] != "bench.recurrent.benchmark"
+            or manifest["steps"][-1][2].count("--a800-paired64") != 1):
+        raise ValueError(f"Receipt is not for the single-pass A800 protocol: {directory}")
+    hashes = {entry["name"]: entry["sha256"] for entry in state["completed"]}
+    status = state["status"]
+    if status == "ok" and state["stage"] is None and done == stages:
+        pass
+    elif status == "mismatch" and state["stage"] == STAGE and done == stages[:-1]:
+        hashes[STAGE] = state["artifact_sha256"]
+    else:
+        raise ValueError(f"Receipt does not seal a completed timing stage: {directory}")
+    timing = None
+    for name, checksum in hashes.items():
+        artifact = directory / (f"{name}.json.gz" if name == STAGE else f"{name}.json")
+        raw = artifact.read_bytes()
+        if sha256(raw).hexdigest() != checksum:
+            raise ValueError(f"Receipt digest differs from {artifact.name}")
+        if name == STAGE:
+            timing = decode_json_bytes(artifact, raw)
+    if timing["status"] != status:
+        raise ValueError("Timing and pipeline disagree on terminal status")
+    return timing, manifest, hashes, sha256(receipt).hexdigest()
+
+
+def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile):
+    timing, manifest, hashes, receipt_sha = _load_seal(directory)
+    setup = timing["setup"]
+    model, draft, workload, batch = (setup[key] for key in CELL)
+    if (type(draft) is not int or type(batch) is not int
+            or model not in config["models"] or draft not in config["models"][model]["draft_depths"]
+            or workload not in ("historical", "independent") or batch not in config["batch_sizes"]):
+        raise ValueError("Timing is outside the planned A800 matrix")
+    input_cohort = cohort if workload == "independent" else None
+    records, cases = paired64.load_cases(config, assets, input_cohort, model, workload, batch)
+    slots = paired64.execution_slots(cases, config["datasets"])
+    implementations = timing_implementations(config["speculative_methods"])
+    methods = list(implementations)
+    target = HUGINN_DEPTH if model == "huginn-3.5b" else OURO_DEPTH
+    model_manifest = read_json(assets / "models" / MODELS[model] / "benchmark_manifest.json")
+    expected = dict(
+        mode="single_pass", methods=methods, method_implementations=implementations, matrix_sha256=matrix_sha,
+        comparison=config["comparison"], canonical=config["canonical"], tokens=config["tokens"],
+        cases_sha256=digest(cases), case_count=len(cases), timing_slots_sha256=digest(slots),
+        timed_cases=len(slots), max_timed_cases=paired64.MAX_CASES, seed=paired64.SEED, context=paired64.CONTEXT,
+        target_depth=target, initial_state=HUGINN_INITIAL_STATE if target == HUGINN_DEPTH else None,
+        backend="shared_eager_sglang_model_runner", reference_role="same_gpu_sglang_ar",
+        correctness_scope="timed_slots", warmup_tokens_per_arm=4, audit_target_logits=False,
+        gpu=A800, dtype=config["models"][model]["dtype"], model_manifest_sha256=model_manifest["manifest_sha256"],
+    )
+    if input_cohort is not None:
+        expected["cohort_sha256"] = config["independent_cohort_sha256"]
+    else:
+        expected["cohort_sha256"] = None
+    if ((timing["kind"], timing["schema_version"]) != (paired64.PROTOCOL, 2)
+            or model_manifest["weights_verified"] is not True or _profile(setup) != profile
+            or not all(setup.get(k) == v for k, v in expected.items())
+            or {"reference_sha256", "reference_job_sha256", "historical_references", "sampling"} & setup.keys()):
+        raise ValueError("Timing setup differs from the frozen single-pass protocol")
+    _verify_pipeline_identity(manifest, setup, "Single-pass pipeline")
+    if setup["cuda_visible_devices"] != manifest["gpu_uuid"]:
+        raise ValueError("Timing did not use the receipt's pinned physical GPU")
+    options = manifest["steps"][-1][2]
+    original_assets = Path(_option(options, "--a800-assets"))
+    inputs = manifest["inputs"]
+    if (not original_assets.is_absolute()
+            or tuple(_option(options, f"--{key}") for key in CELL) != (model, str(draft), workload, str(batch))
+            or inputs.get(str(original_assets / config["canonical"]["path"])) != config["canonical"]["sha256"]
+            or "--reference" in options or "--verified-correctness" in options):
+        raise ValueError("Timing setup or frozen input digest differs from the receipt")
+    if workload == "independent":
+        original_cohort = _option(options, "--paired64-cohort")
+        if (not Path(original_cohort).is_absolute()
+                or inputs.get(original_cohort) != config["independent_cohort_sha256"]):
+            raise ValueError("Expanded input digest differs from the receipt")
+    elif "--paired64-cohort" in options:
+        raise ValueError("Historical timing cannot use the expanded input panel")
+    _verify_packloop_bindings(manifest, hashes, setup, STAGE)
+    arena = _kv_regime(setup)
+    execution_source = _execution_source(setup)
+    summary = paired64.summarize(timing["cases"], slots, records, config["tokens"], methods,
+                                  share_prompt_kv=arena["shared_prompt_kv"])
+    accepted = sum(row["matched_cases"] == len(slots) for row in summary["methods"].values())
+    terminal = "ok" if accepted == len(methods) else "mismatch"
+    if timing["status"] != terminal or digest(timing["summary"]) != digest(summary):
+        raise ValueError("Recomputed timings or correctness differ from the sealed summary")
+    return dict(
+        **{key: setup[key] for key in CELL}, status="accepted" if terminal == "ok" else "mismatch",
+        accepted_methods=accepted, timing_sha256=hashes[STAGE], receipt_sha256=receipt_sha, path=str(directory),
+        gpu_uuid=manifest["gpu_uuid"], commit=setup["git_commit"], execution_source=execution_source,
+        runtime=setup["runtime"], arena=arena, summary=summary,
+    )
+
+
+def coverage(config, assets, cohort, directories, *, matrix_sha, profile):
+    measured = {}
+    for directory in directories:
+        cell = verify_cell(config, assets, cohort, directory, matrix_sha=matrix_sha, profile=profile)
+        key = tuple(cell[k] for k in CELL)
+        if key in measured:
+            raise ValueError(f"Select exactly one sealed receipt for {key}")
+        measured[key] = cell
+    rows = [measured.get(tuple(cell[k] for k in CELL), dict(
+        **{key: cell[key] for key in CELL}, status="missing",
+    )) for cell in planned_cells(config)]
+    accepted = sum(cell["status"] == "accepted" for cell in rows)
+    return dict(kind=REPORT_KIND, schema_version=2, matrix_sha256=matrix_sha, profile=profile,
+                status="ok" if accepted == len(rows) else "incomplete", expected_cells=len(rows),
+                sealed_cells=len(measured), accepted_cells=accepted,
+                accepted_method_cells=sum(cell["accepted_methods"] for cell in measured.values()), cells=rows)
+
+
+def performance_csv(report):
+    stream = StringIO()
+    table = csv.DictWriter(stream, fieldnames=CSV_FIELDS, lineterminator="\n")
+    table.writeheader()
+    for cell in report["cells"]:
+        if cell["status"] == "missing":
+            continue
+        summary = cell["summary"]
+        for method, row in summary["methods"].items():
+            speedup = row["speedup"]
+            if speedup is None:
+                continue
+            table.writerow(dict(
+                **{k: cell[k] for k in (*CELL, "gpu_uuid", "commit", "timing_sha256")},
+                method=method, timed_cases=summary["timed_cases"], matched_cases=row["matched_cases"],
+                batch_speedup=speedup["tokens_per_second"], decode_speedup=speedup["decode_tokens_per_second"],
+                ar_tokens_per_second=summary["shared_ar"]["tokens_per_second"],
+                method_tokens_per_second=row["timing"]["tokens_per_second"],
+            ))
+    return stream.getvalue()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--cohort", type=Path, help="Frozen expanded input panel for independent cells")
+    parser.add_argument("--pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
+    parser.add_argument("--profile", choices=("native-packloop", "unified-decode", "default"), default="native-packloop")
+    parser.add_argument("--output", type=project_path, required=True)
+    parser.add_argument("--performance-csv", type=project_path)
+    args = parser.parse_args()
+    paths = [p for p in (args.output, args.performance_csv) if p is not None]
+    if any(p.exists() for p in paths) or len(set(paths)) != len(paths):
+        parser.error("Choose new and distinct result paths")
+    try:
+        report = coverage(read_json(CONFIG), args.assets, args.cohort, args.pipeline,
+                          matrix_sha=sha256_file(CONFIG), profile=args.profile)
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        parser.exit(2, f"{error}\n")
+    write_json(args.output, report)
+    if args.performance_csv is not None:
+        args.performance_csv.parent.mkdir(parents=True, exist_ok=True)
+        with args.performance_csv.open("x", encoding="utf-8", newline="") as output:
+            output.write(performance_csv(report))
+    print(f"{report['status']}: {report['accepted_cells']}/{report['expected_cells']} accepted, "
+          f"{report['sealed_cells']} sealed, {report['accepted_method_cells']} accepted method-cells")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

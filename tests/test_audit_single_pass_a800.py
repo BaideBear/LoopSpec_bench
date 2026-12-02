@@ -1,0 +1,144 @@
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+from bench.common import MODELS, ROOT, digest, read_json, write_json
+from bench.recurrent import paired64
+from bench.recurrent.benchmark import measure_fixed_arm, measure_shared_slot, timing_implementations
+from bench.recurrent.matrix import OURO_DEPTH, sha256_file
+from bench.recurrent.runtime import Runtime
+from scripts.audit_shared_a800 import A800
+from scripts.audit_single_pass_a800 import STAGE, coverage, performance_csv, verify_cell
+
+from test_recurrent_runtime import OracleExecutor
+
+
+class SinglePassAuditTests(TestCase):
+    model = "ouro-1.4b"
+    gpu = "abcd"
+
+    def setUp(self):
+        temp = TemporaryDirectory(dir=ROOT)
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.cell = self.root / "sealed"
+        self.timing_path = self.cell / "single-pass.json.gz"
+        self.matrix_sha = digest("matrix")
+        model_root = self.root / "models" / MODELS[self.model]
+        model_manifest = digest("weights")
+        write_json(model_root / "benchmark_manifest.json", dict(weights_verified=True, manifest_sha256=model_manifest))
+        datasets = ["gsm8k", "math500", "humaneval"]
+        inputs = self.root / "inputs.json"
+        write_json(inputs, dict(records=[
+            dict(id=f"{dataset}:0", dataset=dataset, index=0, input_ids_by_model={self.model: [i + 7]},
+                 input_sha256_by_model={self.model: digest([i + 7])})
+            for i, dataset in enumerate(datasets)
+        ]))
+        self.config = dict(
+            comparison="shared_ar", datasets=datasets, batch_sizes=[1, 2], tokens=4,
+            canonical=dict(path=inputs.name, sha256=sha256_file(inputs)), speculative_methods=["wavefront", "loopspec"],
+            models={self.model: dict(draft_depths=[1], dtype="float16")},
+        )
+        self.records, cases = paired64.load_cases(self.config, self.root, None, self.model, "historical", 2)
+        self.slots = paired64.execution_slots(cases, datasets)
+        self.methods = timing_implementations(self.config["speculative_methods"])
+        code = {k: digest(k) for k in ("benchmark.py", "sglang_compat.py")}
+        engine = Runtime(OracleExecutor(), 2, 16)
+
+        def measure(requests, arm):
+            return measure_fixed_arm(engine, requests, None, arm, 1, lambda: None, lambda: 0, lambda: None,
+                                     require_full_batch=True, formal=True, shared_ar_only=True)
+
+        rows = [measure_shared_slot(case, i, self.methods, self.records, 4, measure)
+                for i, case in enumerate(self.slots)]
+        cal_sha, width_sha = digest("calibration"), digest("width")
+        self.setup = dict(
+            model=self.model, draft=1, workload="historical", batch=2, mode="single_pass", methods=list(self.methods),
+            method_implementations=self.methods, matrix_sha256=self.matrix_sha, comparison="shared_ar",
+            canonical=self.config["canonical"], tokens=4, cases_sha256=digest(cases), case_count=len(cases),
+            timing_slots_sha256=digest(self.slots), timed_cases=len(self.slots), max_timed_cases=paired64.MAX_CASES,
+            seed=paired64.SEED, context=paired64.CONTEXT, target_depth=OURO_DEPTH, initial_state=None,
+            backend="shared_eager_sglang_model_runner", reference_role="same_gpu_sglang_ar",
+            correctness_scope="timed_slots", warmup_tokens_per_arm=4, audit_target_logits=False, gpu=A800,
+            dtype="float16", model_manifest_sha256=model_manifest, code_sha256=code, git_commit=digest("commit")[:40],
+            gpu_uuid=self.gpu, cuda_visible_devices=f"GPU-{self.gpu}", native_packloop_attention=True,
+            arena=dict(layout="rectangular", shared_prompt_kv=False), runtime={"torch": "test"},
+            packloop_adaptive=dict(calibration_sha256=cal_sha, width_sweep_sha256=width_sha),
+        )
+        cal, width = self.root / "calibration.json", self.root / "width.json"
+        self.manifest = dict(
+            gpu_uuid=f"GPU-{self.gpu}", code_sha256=code, matrix_sha256=self.matrix_sha,
+            git_commit=self.setup["git_commit"],
+            inputs={str(inputs): self.config["canonical"]["sha256"], str(cal): cal_sha, str(width): width_sha},
+            steps=[[STAGE, "bench.recurrent.benchmark", [
+                "--a800-paired64", "--a800-assets", str(self.root), "--model", self.model, "--draft", "1",
+                "--workload", "historical", "--batch", "2",
+                "--packloop-calibration", str(cal), "--packloop-width-sweep", str(width),
+            ]]],
+        )
+        self.timing = dict(kind=paired64.PROTOCOL, schema_version=2, status="ok", setup=self.setup, cases=rows,
+                           summary=self.summarize(rows))
+
+    def summarize(self, cases):
+        return paired64.summarize(cases, self.slots, self.records, 4, list(self.methods), share_prompt_kv=False)
+
+    def seal(self, timing=None, **overrides):
+        timing = self.timing if timing is None else timing
+        write_json(self.timing_path, timing)
+        timing_sha = sha256_file(self.timing_path)
+        if timing["status"] == "ok":
+            status = dict(status="ok", stage=None, completed=[dict(name=STAGE, sha256=timing_sha)])
+        else:
+            status = dict(status="mismatch", stage=STAGE, completed=[], artifact_sha256=timing_sha)
+        write_json(self.cell / "pipeline.json", dict(status, manifest=self.manifest) | overrides)
+
+    def verify(self):
+        return verify_cell(self.config, self.root, None, self.cell, matrix_sha=self.matrix_sha, profile="native-packloop")
+
+    def coverage(self, *dirs):
+        return coverage(self.config, self.root, None, dirs, matrix_sha=self.matrix_sha, profile="native-packloop")
+
+    def test_recomputes_one_sealed_cell_and_separates_missing(self):
+        self.seal()
+        cell = self.verify()
+        self.assertEqual((cell["status"], cell["summary"]["ar_executions"]), ("accepted", 3))
+        report = self.coverage(self.cell)
+        self.assertEqual((report["expected_cells"], report["sealed_cells"], report["accepted_method_cells"]), (4, 1, 2))
+        self.assertEqual(len(performance_csv(report).splitlines()), 3)
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            self.coverage(self.cell, self.cell)
+
+    def test_refuses_unsealed_mismatched_gpu_and_wrong_frozen_hash(self):
+        self.seal(status="running")
+        with self.assertRaisesRegex(ValueError, "does not seal"):
+            self.verify()
+        self.seal(manifest=dict(self.manifest, gpu_uuid="GPU-other"))
+        with self.assertRaisesRegex(ValueError, "identity"):
+            self.verify()
+        manifest = deepcopy(self.manifest)
+        manifest["inputs"][str(self.root / "inputs.json")] = digest("independent input swap")
+        self.seal(manifest=manifest)
+        with self.assertRaisesRegex(ValueError, "frozen input digest"):
+            self.verify()
+        self.seal()
+        timing = read_json(self.timing_path)
+        write_json(self.timing_path, dict(timing, status="mismatch"))
+        with self.assertRaisesRegex(ValueError, "Receipt digest"):
+            self.verify()
+
+    def test_valid_receipt_does_not_authorize_forged_speedup_or_mismatched_method(self):
+        wrong = deepcopy(self.timing)
+        wrong["summary"]["methods"]["wavefront"]["speedup"]["tokens_per_second"] = 99.0
+        self.seal(wrong)
+        with self.assertRaisesRegex(ValueError, "Recomputed timings"):
+            self.verify()
+        method = wrong["cases"][0]["arms"]["wavefront"]
+        method["requests"][0]["output_sha256"] = digest("different output")
+        wrong["cases"][0]["first_shared_ar_difference"]["wavefront"][0] = 0
+        wrong.update(status="mismatch", summary=self.summarize(wrong["cases"]))
+        self.seal(wrong)
+        report = self.coverage(self.cell)
+        self.assertEqual((report["accepted_cells"], report["sealed_cells"], report["accepted_method_cells"]), (0, 1, 1))
+        self.assertNotIn("wavefront", performance_csv(report))
+        self.assertIn("loopspec", performance_csv(report))

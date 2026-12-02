@@ -34,3 +34,10 @@ Use `--single-pass` on `scripts.run_specbench_shared` or
 method each replay the full frozen conversation corpus or selected GSM8K
 queue once. Concurrency, refill, coupled draws (SpecBench), and timing
 boundaries are unchanged. A mismatch withholds the speedup.
+
+Use `python -m scripts.audit_single_pass_a800 --assets ASSETS --pipeline CELL
+--output COVERAGE --performance-csv CSV` to verify terminal fixed-batch
+receipts and export results. Repeat `--pipeline` for each cell and provide
+`--cohort` for independent cells. The auditor reconstructs the frozen
+schedule and throughput from the recorded arms, and excludes mismatched
+methods from the CSV. It never combines single-pass and legacy timing.
