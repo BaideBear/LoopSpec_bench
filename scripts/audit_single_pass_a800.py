@@ -107,7 +107,7 @@ def verify_failure(config, directory, *, matrix_sha, profile):
                 path=str(directory))
 
 
-def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile):
+def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, worklist=None):
     timing, manifest, hashes, receipt_sha = _load_seal(directory)
     setup = timing["setup"]
     model, draft, workload, batch = (setup[key] for key in CELL)
@@ -162,8 +162,11 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile):
     _verify_packloop_bindings(manifest, hashes, setup, STAGE)
     arena = _kv_regime(setup)
     execution_source = _execution_source(setup)
+    witness_schema = setup.get("mismatch_witness_schema")
+    if witness_schema not in (None, paired64.WITNESS_SCHEMA):
+        raise ValueError("Unknown single-pass mismatch witness schema")
     summary = paired64.summarize(timing["cases"], slots, records, config["tokens"], methods,
-                                  share_prompt_kv=arena["shared_prompt_kv"])
+                                 share_prompt_kv=arena["shared_prompt_kv"], require_witnesses=witness_schema is not None)
     accepted = sum(row["matched_cases"] == len(slots) for row in summary["methods"].values())
     terminal = "ok" if accepted == len(methods) else "mismatch"
     if timing["status"] != terminal or digest(timing["summary"]) != digest(summary):
@@ -172,6 +175,21 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile):
         gpu=manifest["gpu_uuid"], model=_model_environment(setup), profile=profile, arena=arena,
         memory_fraction=setup["arena"].get("sglang_memory_fraction"), packloop=setup["packloop_adaptive"],
     ))
+    if worklist is not None and terminal == "mismatch":
+        divergent = []
+        for row in timing["cases"]:
+            differences = row["first_shared_ar_difference"]
+            if not any(i is not None for lanes in differences.values() for i in lanes):
+                continue
+            divergent.append(dict(
+                slot=row["slot"], samples=row["samples"], order=row["order"], first_shared_ar_difference=differences,
+                input_sha256=[r["input_sha256"] for r in row["arms"]["ar"]["requests"]],
+                witnesses=row.get("mismatch_witnesses"),
+            ))
+        worklist.append(dict(
+            **{key: setup[key] for key in CELL}, gpu_uuid=manifest["gpu_uuid"],
+            path=str(directory), timing_sha256=hashes[STAGE], receipt_sha256=receipt_sha, slots=divergent,
+        ))
     return dict(
         **{key: setup[key] for key in CELL}, status="accepted" if terminal == "ok" else "mismatch",
         accepted_methods=accepted, timing_sha256=hashes[STAGE], receipt_sha256=receipt_sha, path=str(directory),
@@ -180,10 +198,10 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile):
     )
 
 
-def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=()):
+def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=(), worklist=None):
     measured = {}
     for directory in directories:
-        cell = verify_cell(config, assets, cohort, directory, matrix_sha=matrix_sha, profile=profile)
+        cell = verify_cell(config, assets, cohort, directory, matrix_sha=matrix_sha, profile=profile, worklist=worklist)
         key = tuple(cell[k] for k in CELL)
         if key in measured:
             raise ValueError(f"Select exactly one sealed receipt for {key}")
@@ -246,16 +264,23 @@ def main():
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--performance-csv", type=project_path)
     parser.add_argument("--status-csv", type=project_path)
+    parser.add_argument("--mismatch-worklist", type=project_path, help="Export audited same-input divergences for replay")
     args = parser.parse_args()
-    paths = [p for p in (args.output, args.performance_csv, args.status_csv) if p is not None]
+    paths = [p for p in (args.output, args.performance_csv, args.status_csv, args.mismatch_worklist) if p is not None]
     if any(p.exists() for p in paths) or len(set(paths)) != len(paths):
         parser.error("Choose new and distinct result paths")
     try:
+        worklist = [] if args.mismatch_worklist is not None else None
         report = coverage(read_json(CONFIG), args.assets, args.cohort, args.pipeline,
-                          matrix_sha=sha256_file(CONFIG), profile=args.profile, failed_directories=args.failed_pipeline)
+                          matrix_sha=sha256_file(CONFIG), profile=args.profile, failed_directories=args.failed_pipeline,
+                          worklist=worklist)
     except (KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
     write_json(args.output, report)
+    if args.mismatch_worklist is not None:
+        write_json(args.mismatch_worklist, dict(kind="shared-a800-mismatch-worklist-v1", diagnostic_only=True,
+                                                matrix_sha256=report["matrix_sha256"], profile=args.profile,
+                                                cells=worklist))
     for path, render in ((args.performance_csv, performance_csv), (args.status_csv, status_csv)):
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)

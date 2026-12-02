@@ -47,12 +47,22 @@ class SinglePassAuditTests(TestCase):
         code = {k: digest(k) for k in ("benchmark.py", "sglang_compat.py")}
         engine = Runtime(OracleExecutor(), 2, 16)
 
-        def measure(requests, arm):
-            return measure_fixed_arm(engine, requests, None, arm, 1, lambda: None, lambda: 0, lambda: None,
-                                     require_full_batch=True, formal=True, shared_ar_only=True)
+        def measure(requests, arm, *, mismatch=False):
+            packet, sequences = measure_fixed_arm(
+                engine, requests, None, arm, 1, lambda: None, lambda: 0, lambda: None,
+                require_full_batch=True, formal=True, shared_ar_only=True,
+            )
+            if mismatch and arm == "wavefront":
+                sequences[1] = [sequences[1][0] + 1, *sequences[1][1:]]
+                packet["requests"][1]["output_sha256"] = digest(sequences[1])
+            return packet, sequences
 
         rows = [measure_shared_slot(case, i, self.methods, self.records, 4, measure)
                 for i, case in enumerate(self.slots)]
+        self.mismatched_slot = measure_shared_slot(
+            self.slots[0], 0, self.methods, self.records, 4,
+            lambda requests, arm: measure(requests, arm, mismatch=True),
+        )
         cal_sha, width_sha = digest("calibration"), digest("width")
         self.setup = dict(
             model=self.model, draft=1, workload="historical", batch=2, mode="single_pass", methods=list(self.methods),
@@ -137,12 +147,40 @@ class SinglePassAuditTests(TestCase):
         method = wrong["cases"][0]["arms"]["wavefront"]
         method["requests"][0]["output_sha256"] = digest("different output")
         wrong["cases"][0]["first_shared_ar_difference"]["wavefront"][0] = 0
+        wrong["cases"][0].pop("mismatch_witnesses")
         wrong.update(status="mismatch", summary=self.summarize(wrong["cases"]))
         self.seal(wrong)
         report = self.coverage(self.cell)
         self.assertEqual((report["accepted_cells"], report["sealed_cells"], report["accepted_method_cells"]), (0, 1, 1))
         self.assertNotIn("wavefront", performance_csv(report))
         self.assertIn("loopspec", performance_csv(report))
+
+    def test_worklist_exports_verified_tokens_and_preserves_reading_old_receipts(self):
+        self.timing["cases"][0] = self.mismatched_slot
+        self.timing.update(status="mismatch", summary=self.summarize(self.timing["cases"]))
+        self.timing["setup"]["mismatch_witness_schema"] = paired64.WITNESS_SCHEMA
+        self.seal()
+
+        def collect():
+            worklist = []
+            coverage(self.config, self.root, None, [self.cell], matrix_sha=self.matrix_sha,
+                     profile="native-packloop", worklist=worklist)
+            cell, = worklist
+            self.assertEqual(cell["timing_sha256"], sha256_file(self.timing_path))
+            slot, = cell["slots"]
+            return slot
+
+        self.assertEqual(collect()["input_sha256"], [
+            digest(self.records[key][0]) for key in self.slots[0]
+        ])
+        self.assertEqual(collect()["witnesses"][0]["lane"], 1)
+        self.timing["cases"][0].pop("mismatch_witnesses")
+        self.seal()
+        with self.assertRaisesRegex(ValueError, "lacks its mismatch witness"):
+            collect()
+        self.timing["setup"].pop("mismatch_witness_schema")
+        self.seal()
+        self.assertIsNone(collect()["witnesses"])
 
     def test_oom_receipt_is_explicit_and_never_exports_a_speedup(self):
         self.cell.mkdir()

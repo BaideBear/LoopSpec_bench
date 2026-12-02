@@ -90,7 +90,9 @@ class Paired64Tests(TestCase):
         self.assertEqual(report["methods"]["wavefront"]["matched_cases"], 3)
         self.assertIsNotNone(report["methods"]["loopspec"]["speedup"])
         self.assertEqual(rows[0]["order"], list(reversed(rows[1]["order"])))
+        self.assertEqual(rows[0]["mismatch_witnesses"], [])
         changed = deepcopy(rows)
+        changed[0].pop("mismatch_witnesses")  # An older receipt only recorded hashes.
         changed[0]["arms"]["wavefront"]["requests"][0]["output_sha256"] = digest([0, 0, 0, 0])
         with self.assertRaisesRegex(ValueError, "comparison does not match"):
             summary(changed)
@@ -107,6 +109,47 @@ class Paired64Tests(TestCase):
         changed[0]["arms"]["ar"]["max_forward_requests"] = 1
         with self.assertRaisesRegex(ValueError, "full batch"):
             summary(changed)
+
+    def test_witness_keeps_only_divergent_arms_and_verifies_tokens_and_first_difference(self):
+        case = ("gsm8k:0", "gsm8k:0")
+        records = {case[0]: ((5, 6), None)}
+        methods = {m: m for m in ("wavefront", "loopspec", "copyloop")}
+        runtime = Runtime(OracleExecutor(), 2, 16)
+
+        def measure(requests, arm):
+            packet, sequences = measure_fixed_arm(
+                runtime, requests, None, arm, 1, lambda: None, lambda: 0, lambda: None,
+                require_full_batch=True, formal=True, shared_ar_only=True,
+            )
+            if arm in ("wavefront", "loopspec"):
+                token_index = {"wavefront": 1, "loopspec": 2}[arm]
+                a = list(sequences[0])
+                a[token_index] += 1
+                sequences[0] = a
+                packet["requests"][0]["output_sha256"] = digest(a)
+            return packet, sequences
+
+        def verify(row):
+            return paired64.verify_slot(row, case, records, 4, 0, list(methods),
+                                        share_prompt_kv=False, require_witnesses=True)
+
+        row = measure_shared_slot(case, 0, methods, records, 4, measure)
+        self.assertEqual(verify(row), dict(wavefront=False, loopspec=False, copyloop=True))
+        witness, = row["mismatch_witnesses"]
+        self.assertEqual(witness["lane"], 0)
+        self.assertEqual(witness["token_ids"].keys(), {"ar", "wavefront", "loopspec"})
+
+        changed = deepcopy(row)
+        changed["mismatch_witnesses"][0]["token_ids"]["wavefront"][1] += 1
+        with self.assertRaisesRegex(ValueError, "output fingerprint"):
+            verify(changed)
+        changed = deepcopy(row)
+        changed["first_shared_ar_difference"]["wavefront"][0] = 0
+        with self.assertRaisesRegex(ValueError, "reported first token difference"):
+            verify(changed)
+        changed.pop("mismatch_witnesses")
+        with self.assertRaisesRegex(ValueError, "lacks its mismatch witness"):
+            verify(changed)
 
     def test_resume_never_restarts_a_saved_case(self):
         with TemporaryDirectory(dir=ROOT) as tmp:

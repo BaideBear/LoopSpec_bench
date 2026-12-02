@@ -10,6 +10,7 @@ from bench.common import digest, read_json
 from .matrix import independent_batches, sha256_file
 
 PROTOCOL = "shared-a800-sglang-single-pass-v2"
+WITNESS_SCHEMA = "divergent-requests-v1"
 MAX_CASES = 64
 SEED = 20261125
 CONTEXT = 2048
@@ -117,14 +118,36 @@ def arm_order(slot, methods):
     return arms if slot % 2 == 0 else list(reversed(arms))
 
 
-def verify_slot(row, case, records, tokens, slot, methods, *, share_prompt_kv):
+def _verify_witnesses(row, hashes, positions, tokens):
+    witnesses = row["mismatch_witnesses"]
+    if not isinstance(witnesses, list) or len(witnesses) != len(positions):
+        raise ValueError("Mismatch witnesses do not cover the divergent requests")
+    for witness, (lane, methods) in zip(witnesses, sorted(positions.items()), strict=True):
+        if (not isinstance(witness, dict) or type(witness.get("lane")) is not int
+                or witness["lane"] != lane or set(witness) != {"lane", "token_ids"}
+                or not isinstance(witness["token_ids"], dict)
+                or set(witness["token_ids"]) != {"ar", *methods}):
+            raise ValueError("Mismatch witness has the wrong lane or arms")
+        sequences = witness["token_ids"]
+        for arm, ids in sequences.items():
+            if (not isinstance(ids, (list, tuple)) or len(ids) != tokens
+                    or any(type(i) is not int or i < 0 for i in ids) or digest(ids) != hashes[arm][lane]):
+                raise ValueError("Mismatch witness token IDs differ from the output fingerprint")
+        for method, first in methods.items():
+            observed = next(i for i, (a, b) in enumerate(zip(sequences["ar"], sequences[method], strict=True))
+                            if a != b)
+            if observed != first:
+                raise ValueError("Mismatch witness differs from the reported first token difference")
+
+
+def verify_slot(row, case, records, tokens, slot, methods, *, share_prompt_kv, require_witnesses=False):
     if (type(row["slot"]) is not int or row["slot"] != slot or tuple(row["samples"]) != case
             or list(row["order"]) != arm_order(slot, methods)
             or set(row["arms"]) != {"ar", *methods} or set(row["first_shared_ar_difference"]) != set(methods)):
         raise ValueError("Invalid single-pass timing slot or arm order")
     hashes = {arm: _arm_hashes(data, case, records, tokens, slot, share_prompt_kv)
               for arm, data in row["arms"].items()}
-    valid = {}
+    valid, positions = {}, defaultdict(dict)
     for method in methods:
         matches = [a == b for a, b in zip(hashes["ar"], hashes[method], strict=True)]
         differences = row["first_shared_ar_difference"][method]
@@ -133,16 +156,24 @@ def verify_slot(row, case, records, tokens, slot, methods, *, share_prompt_kv):
                        for d, same in zip(differences, matches, strict=True))):
             raise ValueError("Shared AR comparison does not match the recorded outputs")
         valid[method] = all(matches)
+        for lane, first in enumerate(differences):
+            if first is not None:
+                positions[lane][method] = first
+    if "mismatch_witnesses" in row:
+        _verify_witnesses(row, hashes, positions, tokens)
+    elif require_witnesses:
+        raise ValueError("Timing slot lacks its mismatch witness field")
     return valid
 
 
-def summarize(rows, slots, records, tokens, methods, *, share_prompt_kv):
+def summarize(rows, slots, records, tokens, methods, *, share_prompt_kv, require_witnesses=False):
     n = len(slots)
     if not 0 < n <= MAX_CASES or len(rows) != n or len(set(slots)) != n or not methods:
         raise ValueError("Expected a complete, unique single-pass timing schedule")
     grouped = defaultdict(list)
     for i, (row, case) in enumerate(zip(rows, slots, strict=True)):
-        valid = verify_slot(row, case, records, tokens, i, methods, share_prompt_kv=share_prompt_kv)
+        valid = verify_slot(row, case, records, tokens, i, methods, share_prompt_kv=share_prompt_kv,
+                            require_witnesses=require_witnesses)
         for method, match in valid.items():
             grouped[method].append((match, row["arms"]))
 

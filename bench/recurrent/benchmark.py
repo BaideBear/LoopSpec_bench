@@ -317,10 +317,17 @@ def measure_shared_slot(case, slot, methods, records, tokens, measure):
     packets, sequences = {}, {}
     for arm in order:
         packets[arm], sequences[arm] = measure(requests, "ar" if arm == "ar" else methods[arm])
-    return dict(slot=slot, samples=case, order=order, arms=packets, first_shared_ar_difference={
+    differences = {
         arm: [first_difference(actual, ref) for actual, ref in zip(sequences[arm], sequences["ar"], strict=True)]
         for arm in methods
-    })
+    }
+    witnesses = []
+    for i in range(len(requests)):
+        divergent = [arm for arm in methods if differences[arm][i] is not None]
+        if divergent:
+            witnesses.append(dict(lane=i, token_ids={arm: sequences[arm][i] for arm in ("ar", *divergent)}))
+    return dict(slot=slot, samples=case, order=order, arms=packets, first_shared_ar_difference=differences,
+                mismatch_witnesses=witnesses)
 
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
@@ -845,7 +852,7 @@ def main():
         setup.update(mode="single_pass", methods=list(methods), method_implementations=methods,
                      max_timed_cases=paired64.MAX_CASES, timed_cases=len(timing_slots),
                      timing_slots_sha256=digest(timing_slots), warmup_tokens_per_arm=4, correctness_scope="timed_slots",
-                     reference_role="same_gpu_sglang_ar")
+                     reference_role="same_gpu_sglang_ar", mismatch_witness_schema=paired64.WITNESS_SCHEMA)
         header = dict(schema_version=2, kind=paired64.PROTOCOL, setup=setup)
 
         def measure(reqs, arm):
@@ -867,11 +874,11 @@ def main():
             for i in range(start, len(timing_slots)):
                 row = measure_shared_slot(timing_slots[i], i, methods, records, args.tokens, measure)
                 valid = paired64.verify_slot(row, timing_slots[i], records, args.tokens, i, methods,
-                                             share_prompt_kv=args.huginn_share_prompt_kv)
+                                             share_prompt_kv=args.huginn_share_prompt_kv, require_witnesses=True)
                 checkpoint.append([row])
                 print(f"single-pass {i + 1}/{len(timing_slots)}: {sum(valid.values())}/{len(valid)} matched", flush=True)
             summary = paired64.summarize(checkpoint.rows, timing_slots, records, args.tokens, list(methods),
-                                         share_prompt_kv=args.huginn_share_prompt_kv)
+                                         share_prompt_kv=args.huginn_share_prompt_kv, require_witnesses=True)
             exact = all(result["matched_cases"] == len(timing_slots) for result in summary["methods"].values())
             checkpoint.finish("ok" if exact else "mismatch", summary=summary)
         return 0 if exact else 1

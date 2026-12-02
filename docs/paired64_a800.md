@@ -23,6 +23,13 @@ uses Hugging Face generation or its archived output files.
   throughput, decode throughput, mean TTFT and mean TPOT. The short
   four-token warm-up per arm is excluded. A resumed process skips already
   committed groups.
+- New runs record full AR and method token IDs only for divergent requests,
+  after the arm timings finish. The auditor verifies both output hashes and
+  the first difference against the frozen batch and lane order. Add
+  `--mismatch-worklist FILE.json.gz` to export these replay inputs. Older
+  receipts may have only a first difference and hashes and show `witnesses:
+  null` in the worklist; neither kind of record attributes a kernel error
+  or makes a mismatching method eligible for a speedup.
 
 This profile does not amend any existing artifacts. Fixed
 batch results are also separate from continuous LoopFill and PackLoop paper
