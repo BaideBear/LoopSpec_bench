@@ -9,6 +9,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bench.common import digest, project_path, write_json
+from bench.recurrent.sampling import SAMPLING_PROTOCOL
 from scripts.run_specbench_hf import (
     FULL_COUNTS, PAPER_THROUGHPUT, add_input_arguments, load_inputs, resolve_input_profile, stop_reason,
 )
@@ -76,6 +77,8 @@ def classify_differences(comparison, differences, repeat, actual, expected, actu
         if a.sampling is not None:
             draw = a.sampling.draw(index)
             witness["sample_draw"] = dict(temperature=draw.temperature, uniform=draw.uniform)
+            if draw.protocol != SAMPLING_PROTOCOL:
+                witness["sample_draw"]["protocol"] = draw.protocol
         witnesses.append(witness)
     return witnesses, changed_inputs, termination
 
@@ -263,7 +266,6 @@ def audit(report, setup, turns, requests, hf, hf_sha):
 
 
 def main():
-    from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, SAMPLING_PROTOCOL
     from scripts.replay_specbench_hf_sampling import pinned_artifact
 
     cli = argparse.ArgumentParser(description=__doc__)
@@ -282,8 +284,7 @@ def main():
         cli.error("Supply both HF reference options, or omit both with --method-only")
     resolve_input_profile(args)
     shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
-    protocol = (FIXED_CDF_PROTOCOL if args.method_only
-                and shared["setup"]["sampling_protocol"] == FIXED_CDF_PROTOCOL else SAMPLING_PROTOCOL)
+    protocol = shared["setup"]["sampling_protocol"] if args.method_only else SAMPLING_PROTOCOL
     _, turns, requests, setup = load_inputs(args, sampling_protocol=protocol)
     if args.method_only:
         report = audit_method_pair(shared, setup, turns, requests)

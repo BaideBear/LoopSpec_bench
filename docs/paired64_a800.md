@@ -179,6 +179,10 @@ normalized FP32 exponential weights to multiples of 2⁻⁴⁴, and accumulates
 them as exact 64-bit integers. The same draw and weights are invariant to
 integer addition order. Reports identify this sampler separately. Qualify
 the CUDA row-layout test and the sampled pair before using it for throughput.
+Method-only replay uses the sampler recorded in the pinned pair. For fixed
+CDF, it uses the integer sampler for the single-row check and verifies the
+exact integer cut for each archived uint24 draw. Huginn supports readout
+replay. Committed-node and causal KV tracing in this tool require Ouro.
 
 ### LoopFill single-request decode workload
 

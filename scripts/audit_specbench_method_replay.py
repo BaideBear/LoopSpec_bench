@@ -9,7 +9,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bench.common import digest, project_path, write_json
-from bench.recurrent.sampling import SampleDraw
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, SAMPLING_PROTOCOL, SampleDraw
 from scripts.audit_specbench_drift import select_input_only_witnesses
 from scripts.audit_specbench_sampler_swap import _sample
 from scripts.replay_specbench_hf_sampling import pinned_artifact
@@ -185,7 +185,9 @@ def audit_receipt(replay, source, pair, witnesses, *, source_sha, reference_sha,
     rows = []
     for rid, witness in witnesses.items():
         observed = replay["traces"][rid]
-        if observed["witness"] != witness or observed.keys() != {"witness", *pair["order"]}:
+        draw = SampleDraw(**witness["sample_draw"])
+        if (observed["witness"] != witness or observed.keys() != {"witness", *pair["order"]}
+                or draw.protocol != source["setup"].get("sampling_protocol", SAMPLING_PROTOCOL)):
             raise ValueError(f"Receipt changed the archived witness: {rid}")
         hashes = {}
         for arm in pair["order"]:
@@ -194,7 +196,8 @@ def audit_receipt(replay, source, pair, witnesses, *, source_sha, reference_sha,
                                          trace_tensors=schema == 3)
         sampler = compare_sampler_readouts(observed)
         if sampler is not None:
-            result = "same_logits_different_sampler_cdf"
+            result = ("same_logits_different_fixed_cdf" if draw.protocol == FIXED_CDF_PROTOCOL
+                      else "same_logits_different_sampler_cdf")
         elif not all(hashes.values()):
             result = "emission_not_explained_by_captured_readouts"
         elif hashes["ar"] & hashes["loopfill"]:
@@ -237,8 +240,9 @@ def main():
         cli.error("Choose a new audit output")
     try:
         resolve_input_profile(args)
-        _, turns, requests, setup = load_inputs(args)
         source = pinned_artifact(args.shared_report, args.shared_report_sha256)
+        protocol = source["setup"]["sampling_protocol"] if args.method_only else SAMPLING_PROTOCOL
+        _, turns, requests, setup = load_inputs(args, sampling_protocol=protocol)
         replay = pinned_artifact(args.replay, args.replay_sha256)
         if args.method_only:
             pair, witnesses = select_input_only_witnesses(source, setup, turns, requests, args.request_id)

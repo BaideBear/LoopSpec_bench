@@ -5,7 +5,7 @@ import importlib.util
 
 from bench.common import digest
 from bench.recurrent.runtime import Request, RequestResult
-from bench.recurrent.sampling import PositionSampling, select_tokens
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, SAMPLING_PROTOCOL, PositionSampling, select_tokens
 from scripts.replay_specbench_shared_sampling import capture, capture_method, select_examples
 
 
@@ -144,14 +144,16 @@ class SharedSamplingReplayTests(TestCase):
                            synchronize=lambda: None)
         self.assertIsNone(self.runtime.executor.audit)
 
-    def completion_prefix_fixture(self, fault=None):
+    def completion_prefix_fixture(self, fault=None, *, protocol=SAMPLING_PROTOCOL):
         import torch
 
         tail = Request("unrelated-tail", (30,), 10)
         requests = [self.a, self.b, tail]
-        draw = self.a.sampling.draw(1)
+        draw = PositionSampling(1., 42, "a", protocol).draw(1)
         witness = dict(index=1, prefix_tokens=2, prefix_sha256=digest((10, 1)), actual=2, expected=1,
                        sample_draw=dict(temperature=draw.temperature, uniform=draw.uniform))
+        if protocol != SAMPLING_PROTOCOL:
+            witness["sample_draw"]["protocol"] = protocol
         archived = {
             arm: {"b": [2], "a": [1, token], tail.request_id: [0]}
             for arm, token in (("ar", 1), ("loopfill", 2))
@@ -206,6 +208,18 @@ class SharedSamplingReplayTests(TestCase):
                                    for arm in pair["order"]})
         self.assertTrue(all(traces["a"][arm]["emitted_with_expected_draw"] for arm in pair["order"]))
         self.assertIsNone(self.runtime.executor.audit)
+
+    def test_fixed_cdf_replays_the_archived_draw_without_the_float_sampler(self):
+        requests, pair, witnesses, _ = self.completion_prefix_fixture(protocol=FIXED_CDF_PROTOCOL)
+        with patch("scripts.replay_specbench_shared_sampling.sample_one",
+                   side_effect=AssertionError("FP32 CDF substituted for fixed CDF")):
+            traces = capture_method(self.runtime, SimpleNamespace(followup=lambda *_: None),
+                                    requests, pair, witnesses, setup=dict(self.setup, warmup=0),
+                                    synchronize=lambda: None, completion_prefix={})
+        for arm in pair["order"]:
+            readout, = traces["a"][arm]["target_readouts"]
+            self.assertEqual(readout["independent_sampler_token"], traces["a"][arm]["emitted"])
+            self.assertIs(type(readout["sample"]["total_mass"]), int)
 
     def test_completion_prefix_never_certifies_changed_history_or_missing_readouts(self):
         turns = SimpleNamespace(followup=lambda *_: None)

@@ -1,10 +1,11 @@
 from copy import deepcopy
+from dataclasses import replace
 from unittest import TestCase
 from unittest.mock import patch
 
 from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
-from bench.recurrent.sampling import PositionSampling
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, PositionSampling
 from scripts.audit_specbench_drift import (
     audit, audit_first_ar, audit_method_pair, audit_pair, classify_differences, select_input_only_witnesses,
 )
@@ -246,6 +247,19 @@ class SpecBenchDriftAuditTests(TestCase):
                 audit_method_pair(corrupt, setup, self.turns, self.requests)
             with self.assertRaisesRegex(ValueError, "terminal sampled"):
                 audit_method_pair(dict(new, status="ok"), setup, self.turns, self.requests)
+
+    def test_fixed_cdf_witness_retains_protocol_in_method_only_worklist(self):
+        self.requests = [replace(r, sampling=replace(r.sampling, protocol=FIXED_CDF_PROTOCOL)) for r in self.requests]
+        pair = self.capture(spec_bias=1)
+        setup = dict(self.setup, temperature=1, sampling_protocol=FIXED_CDF_PROTOCOL)
+        report = self.report(pair, status="mismatch")
+        report["setup"].update(setup)
+        report.update(kind=SINGLE_PASS_KIND, independent_reference_sha256=None, first_rejected_repeat=0,
+                      rejected_stage="paired_run", pairs=[dict(pair, independent_hf_match=None, hf_differences=None)])
+        rid = self.requests[0].request_id
+        with patch("scripts.audit_specbench_drift.FULL_COUNTS", (2, 3)):
+            _, selected = select_input_only_witnesses(report, setup, self.turns, self.requests, [rid])
+        self.assertEqual(selected[rid]["sample_draw"]["protocol"], FIXED_CDF_PROTOCOL)
 
     def test_fixed_logits_sampled_transcripts_with_real_followup_and_chunked_prefill(self):
         import torch

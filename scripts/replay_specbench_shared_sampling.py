@@ -13,7 +13,7 @@ if not __package__:
 from bench.common import ROOT, digest, git_revision, project_path, write_json
 from bench.recurrent.matrix import sha256_file
 from bench.recurrent.runtime import Runtime
-from bench.recurrent.sampling import SampleDraw
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, SAMPLING_PROTOCOL, SampleDraw, select_tokens
 from scripts import run_specbench_shared as shared_runner
 from scripts.audit_specbench_drift import audit_pair, select_input_only_witnesses
 from scripts.replay_specbench_hf_sampling import pinned_artifact, replay_cases
@@ -153,10 +153,11 @@ class MethodSampleAudit:
                 raise ValueError(f"Readout did not use the archived position draw: {rid}")
             scores = logits[index:index + 1]
             host = scores.detach().cpu().contiguous()
+            single = select_tokens(scores, [draw]) if draw.protocol == FIXED_CDF_PROTOCOL else sample_one(scores, draw)
             row = dict(
                 sample=sample, readout_requests=list(request_ids),
                 logits_sha256=sha256(host.view(torch.uint8).numpy().tobytes()).hexdigest(),
-                independent_sampler_token=int(sample_one(scores, draw)),
+                independent_sampler_token=int(single),
                 token_logits={str(token): float(host[0, token]) for token in (witness["actual"], witness["expected"])},
             )
             if self.commit is not None:
@@ -280,13 +281,14 @@ def main():
     if (not args.temperature or args.limit is not None or (args.huginn_backend_root is not None)
             != (args.model == "huginn-3.5b") or (args.output is not None and args.output.exists())):
         parser.error("Expected the full sampled replay, matching model backend options and a new output")
-    model, turns, requests, setup = load_inputs(args)
+    shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
+    archived = shared["setup"]
+    protocol = archived["sampling_protocol"] if args.method_only else SAMPLING_PROTOCOL
+    model, turns, requests, setup = load_inputs(args, sampling_protocol=protocol)
     reference = None
     if not args.method_only:
         reference = pinned_artifact(args.hf_reference, args.hf_reference_sha256)
         verify_reference(reference, setup, turns, requests)
-    shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
-    archived = shared["setup"]
     if args.through_selected_turns and not method_replay:
         parser.error("--through-selected-turns requires --comparison loopfill_vs_shared_ar")
     if args.trace_commits and not args.through_selected_turns:
@@ -299,8 +301,8 @@ def main():
         else:
             pair, witnesses = select_method_witnesses(shared, reference, args.hf_reference_sha256, turns, requests,
                                                      args.request_id, 0)
-        if archived["model"] == "huginn-3.5b":
-            parser.error("Method replay currently requires the first pair on the sampled Ouro executor")
+        if args.trace_commits and archived["model"] == "huginn-3.5b":
+            parser.error("Committed KV tracing requires the sampled Ouro executor")
         if args.trace_commits and any(w["index"] <= 0 for w in witnesses.values()):
             parser.error("--trace-commits requires decode witnesses")
     else:

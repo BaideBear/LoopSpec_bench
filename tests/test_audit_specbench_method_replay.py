@@ -2,6 +2,7 @@ from copy import deepcopy
 from unittest import TestCase
 
 from bench.common import digest
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL
 from scripts.audit_specbench_method_replay import audit_receipt
 
 
@@ -50,6 +51,27 @@ class MethodReplayReceiptTests(TestCase):
         self.assertIsNone(self.audit()["independent_reference_sha256"])
         self.replay["independent_reference_sha256"] = "2" * 64
         with self.assertRaisesRegex(ValueError, "pinned diagnostic receipt"):
+            self.audit()
+
+    def test_fixed_cdf_requires_exact_integer_mass_and_archived_protocol(self):
+        self.fixture()
+        for packet in (self.source, self.replay):
+            packet["setup"]["sampling_protocol"] = FIXED_CDF_PROTOCOL
+        draw = self.witnesses["a"]["sample_draw"]
+        draw["protocol"] = FIXED_CDF_PROTOCOL
+        for arm in self.pair["order"]:
+            sample = self.replay["traces"]["a"][arm]["target_readouts"][0]["sample"]
+            sample.update(total_mass=10, target_mass=2, lower_mass=0, upper_mass=5)
+        self.assertEqual(self.audit()["results"][0]["result"], "different_recorded_logits")
+        for wrong in (2., 3):
+            with self.subTest(wrong=wrong):
+                sample["target_mass"] = wrong
+                with self.assertRaisesRegex(ValueError, "archived draw"):
+                    self.audit()
+        sample["target_mass"] = 2
+        self.source["setup"].pop("sampling_protocol")
+        self.replay["setup"].pop("sampling_protocol")
+        with self.assertRaisesRegex(ValueError, "changed the archived witness"):
             self.audit()
 
     def test_readout_batch_counts_distinct_requests_not_tree_lanes(self):

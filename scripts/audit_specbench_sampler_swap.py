@@ -4,6 +4,7 @@ from math import isfinite, isclose
 from pathlib import Path
 
 from bench.common import project_path, write_json
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL
 from scripts.replay_specbench_hf_sampling import pinned_artifact, replay_cases, select_case_ids
 from scripts.run_specbench_hf import add_input_arguments, load_inputs, resolve_input_profile, verify_reference
 
@@ -20,9 +21,16 @@ def _bounds(row, total):
 def _sample(row, draw):
     total, cut = row["total_mass"], row["target_mass"]
     low, high = _bounds(row, total)
+    if draw.protocol == FIXED_CDF_PROTOCOL:
+        u24 = draw.uniform * (1 << 24)
+        correct_cut = (0 <= u24 < (1 << 24) and u24 == int(u24)
+                       and all(type(value) is int for value in (cut, low, high, total))
+                       and total < (1 << 63) and cut == ((total * int(u24)) >> 24))
+    else:
+        correct_cut = (type(cut) in (int, float)
+                       and isclose(cut / total, draw.uniform, abs_tol=2**-23, rel_tol=0))
     if ((row["temperature"], row["uniform"]) != (draw.temperature, draw.uniform)
-            or type(cut) not in (int, float) or not (low <= cut < high)
-            or not isclose(cut / total, draw.uniform, abs_tol=2**-23, rel_tol=0)):
+            or not correct_cut or not (low <= cut < high)):
         raise ValueError("Replay sample does not use the archived draw and half-open CDF interval")
     return row["token"]
 
