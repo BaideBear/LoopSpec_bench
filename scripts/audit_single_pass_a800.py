@@ -172,6 +172,43 @@ def verify_calibration_retry(config, original, retry, *, matrix_sha, profile, pl
     return prior, state["status"], retry_sha
 
 
+def verify_draft_cli_retry(config, original, retry, *, matrix_sha, profile, plan):
+    """Prove that the original Huginn worker stopped at argument parsing."""
+    prior = verify_failure(config, original, matrix_sha=matrix_sha, profile=profile)
+    failed, old, _, _, original_sha = _read_receipt(original)
+    state, new, stages, _, retry_sha = _read_receipt(retry)
+    for manifest in (old, new):
+        verify_plan_binding(manifest, plan)
+    if (original.resolve() == retry.resolve() or prior["receipt_sha256"] != original_sha
+            or (prior["model"], prior["draft"], prior["stage"], prior["exit_code"], prior["failure_kind"])
+            != ("huginn-3.5b", 4, STAGE, 2, "stage_error")
+            or (original / f"{STAGE}.json.gz").exists() or stages != (STAGE,)
+            or state["status"] not in ("ok", "mismatch", "failed")):
+        raise ValueError("A draft CLI retry requires a terminal Huginn depth-4 parse failure without timings")
+    raw = (original / f"{STAGE}.log").read_bytes()
+    errors = [line for line in raw.decode(errors="replace").splitlines() if line.startswith("benchmark.py: error:")]
+    expected = "benchmark.py: error: argument --draft: invalid choice: 4 (choose from 1, 2, 8, 16)"
+    if errors != [expected]:
+        raise ValueError("Original worker log does not establish the Huginn depth-4 parse failure")
+    identity = ("gpu_uuid", "matrix_sha256", "upstream")
+    if (any(old.get(key) != new.get(key) for key in identity) or old["git_commit"] == new["git_commit"]
+            or old["steps"][-1] != new["steps"][0]):
+        raise ValueError("Draft CLI retry changed GPU, upstream, or worker arguments")
+    inputs = dict(old["inputs"])
+    for row in failed["completed"]:
+        name = row["name"]
+        flag = {"calibration": "--packloop-calibration", "width": "--packloop-width-sweep"}[name]
+        path = original.resolve() / f"{name}.json"
+        if _option(old["steps"][-1][2], flag) != str(path):
+            raise ValueError("Original worker did not use its sealed tuning artifact")
+        inputs[str(path)] = row["sha256"]
+    if new["inputs"] != inputs or any(sha256_file(Path(path)) != checksum for path, checksum in inputs.items()):
+        raise ValueError("Draft CLI retry changed the frozen inputs or sealed tuning")
+    prior.update(status="draft_cli_rejected", failure_kind="draft_cli_rejected", signal=expected,
+                 log_sha256=sha256(raw).hexdigest())
+    return prior, state["status"], retry_sha
+
+
 def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, worklist=None, plan=None):
     timing, manifest, hashes, receipt_sha = _load_seal(directory)
     setup = timing["setup"]
@@ -308,7 +345,8 @@ def compact_huginn_calibration_prechecks(config, assets, cohort, cells, gpu):
 
 
 def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=(), worklist=None,
-             compact_huginn_calibration_gpu=None, plan=None, calibration_retries=(), legacy_signals=()):
+             compact_huginn_calibration_gpu=None, plan=None, calibration_retries=(), draft_cli_retries=(),
+             legacy_signals=()):
     if plan is not None and sha256_file(Path(plan[0])) != plan[1]:
         raise ValueError("Mixed-batch timing plan checksum differs")
     directories, failed_directories = list(directories), list(failed_directories)
@@ -319,15 +357,19 @@ def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed
             raise ValueError(f"Select one archived calibration signal for {path}")
         archived[path] = entry
     retry_history = {}
-    for original, retry in calibration_retries:
-        prior, status, checksum = verify_calibration_retry(config, original, retry, matrix_sha=matrix_sha,
-                                                           profile=profile, plan=plan,
-                                                           legacy_signal=archived.pop(original.resolve(), None))
-        key = tuple(prior[k] for k in CELL)
-        if key in retry_history:
-            raise ValueError(f"Select exactly one calibration retry for {key}")
-        retry_history[key] = (prior, checksum)
-        (failed_directories if status == "failed" else directories).append(retry)
+    for pairs, verify, field in (
+        (calibration_retries, verify_calibration_retry, "original_calibration_failure"),
+        (draft_cli_retries, verify_draft_cli_retry, "original_draft_cli_failure"),
+    ):
+        for original, retry in pairs:
+            options = {"legacy_signal": archived.pop(original.resolve(), None)} if verify is verify_calibration_retry else {}
+            prior, status, checksum = verify(config, original, retry, matrix_sha=matrix_sha, profile=profile,
+                                             plan=plan, **options)
+            key = tuple(prior[k] for k in CELL)
+            if key in retry_history:
+                raise ValueError(f"Select exactly one retry for {key}")
+            retry_history[key] = (field, prior, checksum)
+            (failed_directories if status == "failed" else directories).append(retry)
     measured = {}
     for directory in directories:
         options = {} if plan is None else {"plan": plan}
@@ -349,10 +391,10 @@ def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed
     if archived:
         raise ValueError("Archived calibration signals must match selected failure or retry receipts")
     outcomes = measured | failures
-    for key, (prior, checksum) in retry_history.items():
+    for key, (field, prior, checksum) in retry_history.items():
         if outcomes.get(key, {}).get("receipt_sha256") != checksum:
-            raise ValueError(f"Calibration retry outcome differs from the verified pair for {key}")
-        outcomes[key]["original_calibration_failure"] = prior
+            raise ValueError(f"Retry outcome differs from the verified pair for {key}")
+        outcomes[key][field] = prior
     rows = [outcomes.get(tuple(cell[k] for k in CELL), dict(
         **{key: cell[key] for key in CELL}, status="missing",
     )) for cell in planned_cells(config)]
@@ -407,6 +449,8 @@ def main():
     parser.add_argument("--failed-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
     parser.add_argument("--calibration-retry", type=Path, action="append", nargs=2, default=[],
                         metavar=("ORIGINAL", "RETRY"), help="Retain a failed calibration with its terminal retry")
+    parser.add_argument("--draft-cli-retry", type=Path, action="append", nargs=2, default=[],
+                        metavar=("ORIGINAL", "RETRY"), help="Retain a Huginn depth-4 parse failure with its terminal retry")
     parser.add_argument("--archived-calibration-signals", type=Path, action="append", default=[],
                         help="Verify explicit memory signals against old failure receipts and original log digests")
     parser.add_argument("--compact-huginn-calibration-gpu", type=int, choices=(4, 5, 6, 7),
@@ -428,7 +472,7 @@ def main():
                           matrix_sha=sha256_file(CONFIG), profile=args.profile, failed_directories=args.failed_pipeline,
                           worklist=worklist, compact_huginn_calibration_gpu=args.compact_huginn_calibration_gpu,
                           plan=args.mixed64_plan, calibration_retries=args.calibration_retry,
-                          legacy_signals=legacy_signals)
+                          draft_cli_retries=args.draft_cli_retry, legacy_signals=legacy_signals)
     except (CalledProcessError, KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
     write_json(args.output, report)

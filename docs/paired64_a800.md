@@ -68,6 +68,11 @@ For older calibration receipts marked as generic failures, pass
 digest, and explicit failure evidence. The auditor verifies the exact
 stage log, offset and digest before exporting a memory classification.
 It preserves the evidence with the failed cell or its recovered outcome.
+For the older Huginn depth-4 CLI rejection, use
+`--draft-cli-retry ORIGINAL RETRY`. The audit requires the parser's
+specific error, the same worker arguments, the same GPU, and the original
+sealed tuning artifacts. It retains the failed receipt alongside the
+corrected run.
 
 Before GPU admission, `python -m scripts.plan_shared_a800_capacity --assets ASSETS
 --cohort COHORT --gpu GPU --output PLAN` budgets the fixed-batch matrix from

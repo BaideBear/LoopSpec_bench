@@ -8,11 +8,12 @@ from unittest.mock import patch
 from bench.common import MODELS, ROOT, digest, read_json, write_json
 from bench.recurrent import paired64
 from bench.recurrent.benchmark import measure_fixed_arm, measure_shared_slot, timing_implementations
-from bench.recurrent.matrix import OURO_DEPTH, sha256_file
+from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
 from bench.recurrent.runtime import Runtime
 from scripts.audit_shared_a800 import A800
 from scripts.audit_single_pass_a800 import (
     STAGE, compact_huginn_calibration_prechecks, coverage, performance_csv, status_csv, verify_cell,
+    verify_draft_cli_retry,
 )
 from scripts.run_shared_a800_cell import run_steps
 
@@ -312,3 +313,41 @@ class SinglePassAuditTests(TestCase):
         (original / f"{STAGE}.log").touch()
         with self.assertRaisesRegex(ValueError, "no original timed stage"):
             result()
+
+    def test_draft_cli_retry_requires_the_original_parser_error_and_identical_tuning(self):
+        original = self.root / "original"
+        original.mkdir()
+        calibration = original / "calibration.json"
+        write_json(calibration, {"status": "ok"})
+        old = deepcopy(self.manifest)
+        _, _, options = old["steps"][0]
+        for flag, value in (("--model", "huginn-3.5b"), ("--draft", "4"),
+                            ("--packloop-calibration", str(calibration))):
+            options[options.index(flag) + 1] = value
+        old["inputs"] = {str(CONFIG): sha256_file(CONFIG)}
+        new = dict(deepcopy(old), git_commit="corrected")
+        new["inputs"][str(calibration)] = sha256_file(calibration)
+        old["steps"].insert(0, ["calibration", "bench.recurrent.packloop_calibrate", []])
+        write_json(original / "pipeline.json", dict(manifest=old, status="failed", stage=STAGE, exit_code=2,
+                   completed=[dict(name="calibration", sha256=sha256_file(calibration))]))
+        write_json(self.cell / "pipeline.json", dict(manifest=new, status="ok", completed=[]))
+        log = original / f"{STAGE}.log"
+        log.write_text("benchmark.py: error: argument --draft: invalid choice: 4 (choose from 1, 2, 8, 16)\n")
+
+        def verify():
+            return verify_draft_cli_retry(read_json(CONFIG), original, self.cell, matrix_sha=self.matrix_sha,
+                                          profile="native-packloop", plan=None)
+
+        prior, status, receipt = verify()
+        self.assertEqual((prior["failure_kind"], status), ("draft_cli_rejected", "ok"))
+        self.assertEqual(prior["log_sha256"], sha256_file(log))
+        self.assertEqual(receipt, sha256_file(self.cell / "pipeline.json"))
+        bad = deepcopy(new)
+        bad["inputs"][str(calibration)] = digest("different tuning")
+        write_json(self.cell / "pipeline.json", dict(manifest=bad, status="ok", completed=[]))
+        with self.assertRaisesRegex(ValueError, "frozen inputs or sealed tuning"):
+            verify()
+        write_json(self.cell / "pipeline.json", dict(manifest=new, status="ok", completed=[]))
+        (original / f"{STAGE}.json.gz").touch()
+        with self.assertRaisesRegex(ValueError, "without timings"):
+            verify()
