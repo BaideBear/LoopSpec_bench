@@ -78,8 +78,12 @@ PLAN SHA256` prepares the remaining knots for that same B=64 workload.
 indices, optionally in disjoint ranges. `scripts.audit_huginn_b64_surface`
 reopens the CUDA receipts and joins them with the holdout anchors pinned to
 their producer revisions. It reports unresolved indices and holdout errors.
-Complete coverage verifies the attention measurements. Formal timing still
-requires runtime qualification.
+For compact native Huginn B=64, pass the complete surface audit as
+`scripts.run_shared_a800_cell --calibration AUDIT --width-sweep SWEEP` with the
+same mixed64 plan and a same-card width sweep. Historical cells use
+`--huginn-share-prompt-kv` across all arms. The runner rechecks the checkpoint,
+GPU, layout and exact timed groups, and binds the shared prompt when costing
+the active decode batch. The same-card AR check still gates published speedups.
 
 Full paper workloads in `scripts.run_specbench_shared` and
 `scripts.run_packloop_gsm8k_pair` also default to single-pass. `--single-pass`

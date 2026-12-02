@@ -10,6 +10,7 @@ from bench.common import MODELS, decode_json_bytes, digest, project_path, read_j
 from bench.recurrent import paired64
 from bench.recurrent.benchmark import timing_implementations
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, planned_cells, sha256_file
+from bench.recurrent.packloop_ragged import RAGGED_AUDIT, load_ragged_costs
 from scripts.audit_shared_a800 import (
     A800, _execution_source, _kv_regime, _model_environment, _profile, _verify_packloop_bindings,
     _verify_pipeline_identity,
@@ -181,6 +182,21 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, workl
         raise ValueError("Historical timing cannot use the expanded input panel")
     _verify_packloop_bindings(manifest, hashes, setup, STAGE)
     arena = _kv_regime(setup)
+    packloop = setup.get("packloop_adaptive", {})
+    if packloop.get("calibration_schema") == RAGGED_AUDIT or packloop.get("attention_costs") == "per_layout_ragged":
+        identity = packloop["calibration_identity"]
+        if (plan is None or profile != "native-packloop" or target != HUGINN_DEPTH
+                or arena["layout"] != "huginn_role_compact" or identity.get("gpu_uuid") != setup["gpu_uuid"]
+                or packloop["calibration_schema"] != RAGGED_AUDIT or packloop["attention_costs"] != "per_layout_ragged"
+                or not packloop.get("width_sweep_sha256")):
+            raise ValueError("Ragged calibration timing used a different benchmark or runtime")
+        calibration = Path(_option(options, "--packloop-calibration"))
+        raw = calibration.read_bytes()
+        if sha256(raw).hexdigest() != packloop["calibration_sha256"]:
+            raise ValueError("Ragged calibration changed after timing")
+        load_ragged_costs(decode_json_bytes(calibration, raw), identity=identity, draft=draft, workload=workload,
+                          slots=slots, records=records, tokens=config["tokens"], plan_sha=plan[1],
+                          shared_prompt_kv=arena["shared_prompt_kv"])
     execution_source = _execution_source(setup)
     witness_schema = setup.get("mismatch_witness_schema")
     if witness_schema not in (None, paired64.WITNESS_SCHEMA):

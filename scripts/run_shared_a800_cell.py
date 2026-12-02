@@ -159,9 +159,10 @@ def verify_independent_reference(args, config, *, include_bounds=False):
     return hashes
 
 
-def verify_packloop_inputs(args, config, gpu_uuid, bounds):
+def verify_packloop_inputs(args, config, gpu_uuid, bounds, *, frozen=None):
     """Check supplied calibration inputs before allocating the CUDA model."""
     from bench.recurrent.packloop_calibration import layout_costs
+    from bench.recurrent.packloop_ragged import RAGGED_AUDIT, load_ragged_costs
     from bench.recurrent.packloop_width import BUDGET, CONTEXTS, verify_width_artifact
 
     hashes = {}
@@ -181,8 +182,9 @@ def verify_packloop_inputs(args, config, gpu_uuid, bounds):
     identity = None
     if args.calibration is not None:
         calibration = load(args.calibration)
-        if (calibration.get("input") != "synthetic_kv_and_queries"
-                or calibration.get("diagnostic_only", False) is not False):
+        ragged = calibration.get("kind") == RAGGED_AUDIT
+        if not ragged and (calibration.get("input") != "synthetic_kv_and_queries"
+                           or calibration.get("diagnostic_only", False) is not False):
             raise ValueError("Formal A800 cells require a measured calibration table from packloop_calibrate; "
                              "diagnostic bank-control measurements are not eligible")
         identity = calibration["identity"]
@@ -196,14 +198,22 @@ def verify_packloop_inputs(args, config, gpu_uuid, bounds):
         if (manifest["weights_verified"] is not True or any(identity[k] != v for k, v in expected.items())
                 or identity.get("kv_layout", "rectangular") != layout):
             raise ValueError("PackLoop calibration belongs to a different checkpoint, precision, or KV layout")
-        costs = layout_costs(calibration, identity=identity, depth=depth, draft_depth=args.draft,
-                             block=8, require_measured_layouts=True)
-        lo, hi = bounds
-        batch = args.batch
-        if args.width_sweep is None:
-            lo, hi, batch = min(lo, min(CONTEXTS)), max(hi, max(CONTEXTS) + BUDGET - 1), max(config["batch_sizes"])
-        for table in costs.values():
-            table.require_coverage(batch, lo, hi, (3, 8))
+        if ragged:
+            if frozen is None or args.width_sweep is None:
+                raise ValueError("Ragged calibration requires mixed64 inputs and an existing same-card width sweep")
+            slots, records = frozen
+            load_ragged_costs(calibration, identity=identity, draft=args.draft, workload=args.workload,
+                              slots=slots, records=records, tokens=config["tokens"], plan_sha=args.mixed64_plan[1],
+                              shared_prompt_kv=args.huginn_share_prompt_kv)
+        else:
+            costs = layout_costs(calibration, identity=identity, depth=depth, draft_depth=args.draft,
+                                 block=8, require_measured_layouts=True)
+            lo, hi = bounds
+            batch = args.batch
+            if args.width_sweep is None:
+                lo, hi, batch = min(lo, min(CONTEXTS)), max(hi, max(CONTEXTS) + BUDGET - 1), max(config["batch_sizes"])
+            for table in costs.values():
+                table.require_coverage(batch, lo, hi, (3, 8))
     if args.width_sweep is not None:
         width = load(args.width_sweep)
         check_device(width["identity"])
@@ -587,12 +597,13 @@ def main():
         check_calibration = args.calibration is not None and not args.preflight_only
         bound_generated = uses_frozen_calibration_bound(args)
         need_bounds = check_calibration or bound_generated
-        reference_inputs, bounds = {}, None
+        reference_inputs, bounds, frozen = {}, None, None
         if args.paired64:
             records, cases = paired64.load_cases(config, args.assets, args.paired64_cohort,
                                                  args.model, args.workload, args.batch)
             if args.mixed64_plan is not None:
-                paired64.frozen_slots(args.mixed64_plan, config, args.model, args.workload, args.batch, records, cases)
+                slots = paired64.frozen_slots(args.mixed64_plan, config, args.model, args.workload, args.batch, records, cases)
+                frozen = slots, records
                 reference_inputs[args.mixed64_plan[0]] = args.mixed64_plan[1]
             bounds = context_bounds(records, config["tokens"])
             reference_inputs[str(args.assets / config["canonical"]["path"])] = config["canonical"]["sha256"]
@@ -616,7 +627,7 @@ def main():
             packloop_gpu, _, _ = query_gpu(args.gpu)
             if args.model == "huginn-3.5b" and args.calibration is None:
                 verify_generated_huginn_calibration_budget(args, config, packloop_gpu)
-            packloop_inputs = verify_packloop_inputs(args, config, packloop_gpu, bounds)
+            packloop_inputs = verify_packloop_inputs(args, config, packloop_gpu, bounds, frozen=frozen)
         source = {}
         if args.execution_anchor or args.ar_preflight_proof or not args.dry_run:
             source = {p.name: sha256_file(p) for p in (ROOT / "bench/recurrent").glob("*.py")}

@@ -195,13 +195,17 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     trace = []
     controller = timer = None
     if arm in ADAPTIVE_PACKLOOP:
+        from .packloop_ragged import RaggedAttentionCosts
         from .packloop_timing import CudaPassTimer
 
         if packloop is None or audit is not None or runtime.executor.pass_timer is not None:
             raise ValueError("Adaptive PackLoop requires validated costs and an independent pass timer")
         packed = arm.endswith("_packed")
         timer = CudaPassTimer.for_device(runtime.executor.device)
-        controller = PackLoopEOQ(target_depth, draft, packloop["costs"]["packed" if packed else "split"],
+        attention_cost = packloop["costs"]["packed" if packed else "split"]
+        if isinstance(attention_cost, RaggedAttentionCosts):
+            attention_cost = attention_cost.for_requests(requests)
+        controller = PackLoopEOQ(target_depth, draft, attention_cost,
                                  narrow_at=packloop["narrow_at"], packed=packed,
                                  screen_all=target_depth != HUGINN_DEPTH, device_pass_times=timer.completed,
                                  on_admission=trace.append if trace_admissions else None)
@@ -774,18 +778,31 @@ def main():
     runtime = Runtime(executor, args.batch, max_rows)
     packloop = packloop_setup = None
     if adaptive:
+        from bench.common import decode_json_bytes
+
         from .packloop_calibrate import engine_identity
         from .packloop_calibration import LAYOUT_SCHEMA, layout_costs
+        from .packloop_ragged import RAGGED_AUDIT, load_ragged_costs
 
         calibration = args.packloop_calibration
         calibration_bytes = calibration.read_bytes()
-        artifact = json.loads(calibration_bytes)
+        artifact = decode_json_bytes(calibration, calibration_bytes)
         identity = engine_identity(executor, args.model, manifest["manifest_sha256"], backend_manifest)
-        costs = layout_costs(artifact, identity=identity, depth=target_depth, draft_depth=args.draft,
-                             block=8, require_measured_layouts=matrix is not None)
-        lengths = [len(records[key][0]) for case in cases for key in case]
-        for layout in costs.values():
-            layout.require_coverage(args.batch, min(lengths), max(lengths) + args.tokens - 1, (3, 8))
+        if artifact.get("kind") == RAGGED_AUDIT:
+            if not fast or args.mixed64_plan is None or args.packloop_width_sweep is None:
+                raise ValueError("Ragged calibration requires mixed64 inputs and an existing same-card width sweep")
+            costs = load_ragged_costs(artifact, identity=identity, draft=args.draft, workload=args.workload,
+                                      slots=timing_slots, records=records, tokens=args.tokens,
+                                      plan_sha=args.mixed64_plan[1], shared_prompt_kv=args.huginn_share_prompt_kv)
+            calibration_schema, attention_model = RAGGED_AUDIT, "per_layout_ragged"
+        else:
+            costs = layout_costs(artifact, identity=identity, depth=target_depth, draft_depth=args.draft,
+                                 block=8, require_measured_layouts=matrix is not None)
+            lengths = [len(records[key][0]) for case in cases for key in case]
+            for layout in costs.values():
+                layout.require_coverage(args.batch, min(lengths), max(lengths) + args.tokens - 1, (3, 8))
+            calibration_schema = artifact["schema"]
+            attention_model = "per_layout" if calibration_schema == LAYOUT_SCHEMA else "legacy_shared_extend"
         narrow_at, sweep_sha = args.packloop_narrow_at, None
         if args.packloop_width_sweep is not None:
             from .packloop_width import verify_width_artifact
@@ -797,9 +814,8 @@ def main():
             sweep_sha = sha256(sweep_bytes).hexdigest()
         packloop = dict(costs=costs, narrow_at=narrow_at)
         packloop_setup = dict(calibration_sha256=sha256(calibration_bytes).hexdigest(),
-                              calibration_schema=artifact["schema"], calibration_identity=identity,
-                              attention_costs="per_layout" if artifact["schema"] == LAYOUT_SCHEMA
-                              else "legacy_shared_extend",
+                              calibration_schema=calibration_schema, calibration_identity=identity,
+                              attention_costs=attention_model,
                               narrow_at=narrow_at, width_sweep_sha256=sweep_sha, narrow_width=3, wide_width=8, block=8,
                               admission_clock="per_layout_cuda_pass",
                               comparison="layouts_select_their_own_schedules")

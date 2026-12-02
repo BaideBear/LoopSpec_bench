@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from bench.common import ROOT, decode_json_bytes, digest, project_path, write_json
+from bench.recurrent.packloop_ragged import RAGGED_AUDIT
 from scripts.measure_huginn_packloop_grid import CANDIDATE_KIND, measure_panel, measurement_plan, verified_plan, verify_receipt
 from scripts.plan_huginn_packloop_holdout import HOLDOUT_KIND
 from scripts.run_shared_a800_cell import query_gpu, query_gpu_capacity
@@ -80,7 +81,7 @@ def audit_surface(plan, holdout, args, device):
 
     missing = [i for i in eligible if i not in costs]
     points = [dict(key=point["key"], cost_deltas=costs[i]) for i, point in enumerate(panel["grid"]) if i in costs]
-    return dict(kind="huginn-b64-attention-surface-audit-v1", diagnostic_only=True,
+    return dict(kind=RAGGED_AUDIT, diagnostic_only=True,
                 status="partial" if missing else "complete", panel=args.panel, identity=held_receipt["identity"],
                 mixed64_plan_sha256=args.mixed64_plan[1], slots_sha256=plan["timing_slots_sha256"][args.panel],
                 surface_plan_sha256=args.plan[1], holdout_plan_sha256=args.holdout_plan[1],

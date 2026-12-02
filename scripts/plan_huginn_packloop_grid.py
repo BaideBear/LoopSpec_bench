@@ -1,18 +1,13 @@
 """Plan four-bank synthetic PackLoop calibration inputs for both Huginn panels."""
 import argparse
-from dataclasses import dataclass
 from pathlib import Path
 
 from bench.common import digest, write_json
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, sha256_file
+from bench.recurrent.packloop_ragged import DRAFTS as DRAFT_DEPTHS, RAGGED_BATCH as BATCH
+from bench.recurrent.packloop_ragged import WIDTH, WIDTHS, SyntheticShape, ragged_slots
 from bench.recurrent.sglang_compact_kv import layer_kv_bytes
 from scripts.plan_huginn_ragged_calibration import read_frozen_batches
-
-BATCH = 64
-DRAFT_DEPTHS = (4, 8)
-WIDTHS = (3, 8)
-WIDTH = max(WIDTHS)
-
 
 def _midpoints(low, high):
     if low > high:
@@ -59,35 +54,10 @@ def _occupancy_shapes(panel, samples, active, budget):
     return sorted(shapes)
 
 
-def _slots(shared_prompt, contexts, width):
-    return shared_prompt + sum(context - shared_prompt + width for context in contexts)
-
-
 def _kv_bytes(slots):
     """Size the four distinct recurrent banks and four idle non-recurrent layers."""
     return layer_kv_bytes((slots * HUGINN_DEPTH,) * 4 + (1,) * 4,
                           heads=55, key_dim=96, value_dim=96, element_bytes=2)
-
-
-@dataclass(frozen=True)
-class SyntheticShape:
-    contexts: tuple[int, ...]
-    shared_prompt_length: int
-
-    def paths(self, capacity, loop, width, *, reserve_width=WIDTH):
-        """Place this shape in a fixed arena; only immutable prefix addresses may alias."""
-        if (not self.contexts or min(self.contexts) < 1
-                or not 1 <= width <= reserve_width or not 0 <= loop < HUGINN_DEPTH
-                or not 0 <= self.shared_prompt_length <= min(self.contexts)
-                or _slots(self.shared_prompt_length, self.contexts, reserve_width) > capacity):
-            raise ValueError("Calibration shape outside the fixed four-bank arena")
-        offset = loop * capacity
-        shared = tuple(range(offset + 1, offset + self.shared_prompt_length + 1))
-        cursor = offset + len(shared) + 1
-        for context in self.contexts:
-            first_write = cursor + context - len(shared)
-            yield shared + tuple(range(cursor, first_write)), tuple(range(first_write, first_write + width))
-            cursor = first_write + reserve_width
 
 
 def panel_grid(panel, cases, *, batch, decode_positions, width):
@@ -100,12 +70,12 @@ def panel_grid(panel, cases, *, batch, decode_positions, width):
     shared = panel == "historical"
     if shared and any(row[0] != row[-1] for row in samples):
         raise ValueError("Historical calibration expects a single duplicated prompt per batch")
-    capacity = max(_slots(row[0] if shared else 0, tuple(n + decode_positions for n in row), width)
+    capacity = max(ragged_slots(row[0] if shared else 0, tuple(n + decode_positions for n in row), width)
                    for row in samples)
     grid = []
     for active in range(1, batch + 1):
         for shared_prompt, contexts in _occupancy_shapes(panel, samples, active, decode_positions):
-            slots = _slots(shared_prompt, contexts, width)
+            slots = ragged_slots(shared_prompt, contexts, width)
             if slots > capacity:
                 raise ValueError("Synthetic calibration exceeded the panel's exact KV slot envelope")
             paths = tuple(SyntheticShape(contexts, shared_prompt).paths(
