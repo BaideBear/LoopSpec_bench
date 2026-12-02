@@ -29,6 +29,14 @@ batch results are also separate from continuous LoopFill and PackLoop paper
 workloads; a fixed-batch ratio does not establish a reproduction of either
 paper's reported speedup.
 
+Before GPU admission, `python -m scripts.plan_shared_a800_capacity --assets ASSETS
+--cohort COHORT --gpu GPU --output PLAN` budgets the fixed-batch matrix from
+the same frozen inputs, without loading HF outputs. It reports the timed
+case count separately from the full-panel KV reservation. For compact Huginn,
+it also shows historical prompt KV sharing as an alternative and reports
+homogeneous PackLoop calibration separately. These are KV size estimates,
+not measured peak memory or correctness results.
+
 Full paper workloads in `scripts.run_specbench_shared` and
 `scripts.run_packloop_gsm8k_pair` also default to single-pass. `--single-pass`
 remains an explicit spelling of the default in all three runners. The
