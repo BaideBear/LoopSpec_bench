@@ -1,11 +1,13 @@
+import csv
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from bench.common import read_json
-from bench.recurrent.matrix import CONFIG
-from scripts.plot_shared_a800_batch_speedup import REPORTS, load_batch, series_segments
+from bench.recurrent.matrix import CONFIG, sha256_file
+from scripts.plot_shared_a800_batch_speedup import REPORTS, load_batch, load_rerun, series_segments
 
 
 class SharedA800BatchPlotTests(TestCase):
@@ -81,3 +83,56 @@ class SharedA800BatchPlotTests(TestCase):
                     (directory / path.name).write_text(json.dumps(report))
                     with self.assertRaisesRegex(ValueError, message):
                         load_batch(1, config, directory)
+
+    def test_rerun_chart_uses_sealed_timing_and_keeps_archived_batches_separate(self):
+        config = read_json(CONFIG)
+        batch_one = REPORTS / "native_ouro14_historical_b1_rerun_summary.json"
+        point = load_batch(1, config, summary=batch_one)
+        seal = dict(kind="shared_a800_matrix_coverage", schema_version=3, matrix_sha256=sha256_file(CONFIG),
+                    attention_profile="native-packloop",
+                    execution_source_by_model={"ouro-1.4b": point["execution_source"]}, cells=[
+                        dict(model="ouro-1.4b", workload="historical", draft=1, batch=batch, status="incomplete")
+                        for batch in config["batch_sizes"]])
+        seal["cells"][0].update(
+            status="ok", gpu_uuid=point["gpu_uuid"], commit=point["commit"], baseline="shared_ar",
+            timing=dict(sha256=point["timing_sha256"]), expected_pairs=point["pairs"],
+            observed_pairs=point["pairs"], strict_pairs=point["pairs"],
+        )
+        rows = [dict(model="ouro-1.4b", workload="historical", draft=1, batch=1, method=method,
+                     acceptance_tier="strict", baseline="shared_ar", gpu_uuid=point["gpu_uuid"],
+                     commit=point["commit"], execution_source_sha256=point["execution_source"],
+                     timing_sha256=point["timing_sha256"], batch_speedup=m["batch"], decode_speedup=m["decode"])
+                for method, m in point["values"].items()]
+        with TemporaryDirectory() as scratch:
+            coverage = Path(scratch) / "coverage.json"
+            overall = coverage.with_name("overall.csv")
+
+            def publish():
+                with overall.open("w", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=rows[0])
+                    writer.writeheader()
+                    writer.writerows(rows)
+                seal["overall_export"] = dict(sha256=sha256_file(overall), rows=len(rows))
+                coverage.write_text(json.dumps(seal))
+                return sha256_file(coverage)
+
+            digest = publish()
+            data = load_rerun(config, [1, 2], coverage, digest, summaries={1: batch_one})
+            self.assertEqual([r["series"] for r in data], ["current", "archived"])
+            self.assertEqual(data[0]["values"], point["values"])
+            forced_same_fingerprint = dict(data[1], execution_source=data[0]["execution_source"],
+                                           execution_environment=data[0]["execution_environment"])
+            self.assertEqual(series_segments([data[0], forced_same_fingerprint], [1, 2]),
+                             [[data[0]], [forced_same_fingerprint]])
+            with self.assertRaisesRegex(ValueError, "does not match its accepted timing"):
+                load_rerun(config, [1, 2], coverage, digest)
+            with self.assertRaisesRegex(ValueError, "strictly accepted chart tiers"):
+                load_rerun(config, [1, 2], coverage, digest, summaries={1: batch_one, 2: batch_one})
+            with self.assertRaisesRegex(ValueError, "pinned native-PackLoop"):
+                load_rerun(config, [1], coverage, sha256(b"wrong coverage").hexdigest(), summaries={1: batch_one})
+            overall.write_bytes(overall.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "export differs from the coverage seal"):
+                load_rerun(config, [1], coverage, digest, summaries={1: batch_one})
+            rows[0]["batch_speedup"] *= 1.1
+            with self.assertRaisesRegex(ValueError, "differs from pooled paired timing"):
+                load_rerun(config, [1], coverage, publish(), summaries={1: batch_one})

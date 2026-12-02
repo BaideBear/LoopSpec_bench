@@ -1,6 +1,8 @@
 """Plot pooled speedups for verified Ouro-1.4B historical batches."""
 import argparse
 import csv
+from hashlib import sha256
+from io import StringIO
 from itertools import product
 from math import isclose, isfinite
 from pathlib import Path
@@ -9,7 +11,7 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.common import ROOT, digest, read_json
+from bench.common import ROOT, decode_json_bytes, digest, read_json
 from bench.recurrent.matrix import CONFIG, matrix_sha_matches, sha256_file
 from scripts.audit_shared_a800 import A800, _execution_source, _kv_regime, _model_environment, _profile
 
@@ -58,10 +60,11 @@ def execution_environment(setup):
     return digest(dict(model=_model_environment(setup), attention={k: engine[k] for k in ENGINE_FIELDS}))
 
 
-def load_batch(batch, config, directory=REPORTS, *, draft=1):
+def load_batch(batch, config, directory=REPORTS, *, draft=1, summary=None):
     suffix = "" if draft == 1 else f"_d{draft}"
-    path = directory / f"native_ouro14{suffix}_historical_b{batch}_summary.json"
-    report = read_json(path)
+    path = summary or directory / f"native_ouro14{suffix}_historical_b{batch}_summary.json"
+    raw = path.read_bytes()
+    report = decode_json_bytes(path, raw)
     s = report["setup"]
     if ((report["kind"], report["status"], s["model"], s["draft"], s["batch"], s["workload"],
          s["gpu"], s["dtype"], _profile(s), _kv_regime(s)) !=
@@ -85,11 +88,70 @@ def load_batch(batch, config, directory=REPORTS, *, draft=1):
         inputs = [rows[method, dataset] for dataset in config["datasets"]]
         result[method] = {metric: pool(inputs, metric, rate) for metric, rate in METRICS}
     return dict(batch=batch, execution_source=_execution_source(s), execution_environment=execution_environment(s),
-                summary_sha256=sha256_file(path), values=result)
+                summary_sha256=sha256(raw).hexdigest(), timing_sha256=report.get("timing_sha256"),
+                gpu_uuid=s.get("gpu_uuid"), commit=s.get("git_commit"), pairs=expected, values=result)
+
+
+def load_rerun(config, batches, coverage, expected_sha, *, draft=1, summaries=None, directory=REPORTS):
+    raw = coverage.read_bytes()
+    seal = decode_json_bytes(coverage, raw)
+    if (sha256(raw).hexdigest() != expected_sha
+            or (seal["kind"], seal["schema_version"], seal["matrix_sha256"], seal["attention_profile"])
+            != ("shared_a800_matrix_coverage", 3, sha256_file(CONFIG), "native-packloop")):
+        raise ValueError("Expected a pinned native-PackLoop coverage seal for the current matrix")
+    export = seal["overall_export"]
+    overall = coverage.with_name("overall.csv").read_bytes()
+    rows = list(csv.DictReader(StringIO(overall.decode("utf-8"), newline="")))
+    if sha256(overall).hexdigest() != export["sha256"] or len(rows) != export["rows"]:
+        raise ValueError("Pooled performance export differs from the coverage seal")
+    model, workload = "ouro-1.4b", "historical"
+    cells = [c for c in seal["cells"] if (c["model"], c["workload"], c["draft"]) == (model, workload, draft)]
+    if sorted(c["batch"] for c in cells) != config["batch_sizes"]:
+        raise ValueError("Coverage seal is missing or repeats chart tiers")
+    accepted = {c["batch"]: c for c in cells if c["status"] == "ok" and c["batch"] in batches}
+    summaries = summaries or {}
+    if summaries.keys() - accepted.keys():
+        raise ValueError("Summary overrides require strictly accepted chart tiers")
+    performance = {}
+    for row in rows:
+        if (row["model"], row["workload"], int(row["draft"]), row["acceptance_tier"]) != (
+                model, workload, draft, "strict"):
+            continue
+        key = int(row["batch"]), row["method"]
+        if key in performance:
+            raise ValueError("Pooled performance export repeats a chart method")
+        performance[key] = row
+    if {key for key in performance if key[0] in batches} != set(product(accepted, METHODS)):
+        raise ValueError("Pooled performance export does not match the strictly accepted chart tiers")
+
+    data = []
+    for batch in batches:
+        item = load_batch(batch, config, directory, draft=draft, summary=summaries.get(batch))
+        cell = accepted.get(batch)
+        item["series"] = "current" if cell else "archived"
+        if cell:
+            timing = cell["timing"]["sha256"]
+            expected_source = seal["execution_source_by_model"][model]
+            pipeline = cell.get("pipeline")
+            if ((item["timing_sha256"], item["gpu_uuid"], item["commit"], item["execution_source"])
+                    != (timing, cell["gpu_uuid"], cell["commit"], expected_source)
+                    or (cell["expected_pairs"], cell["observed_pairs"], cell["strict_pairs"]) != (item["pairs"],) * 3
+                    or cell["baseline"] != "shared_ar"
+                    or pipeline is not None and item["summary_sha256"] != pipeline["summary_sha256"]):
+                raise ValueError(f"Batch {batch} summary does not match its accepted timing")
+            for method, metrics in item["values"].items():
+                row = performance[batch, method]
+                if ((row["timing_sha256"], row["gpu_uuid"], row["commit"], row["execution_source_sha256"],
+                     row["baseline"]) != (timing, item["gpu_uuid"], item["commit"], expected_source, "shared_ar")
+                        or not all(isclose(metrics[name], float(row[f"{name}_speedup"]), rel_tol=1e-12)
+                                   for name, _ in METRICS)):
+                    raise ValueError(f"Batch {batch} {method} differs from pooled paired timing")
+        data.append(item)
+    return data
 
 
 def curve_key(row):
-    return row["execution_source"], row["execution_environment"]
+    return row.get("series"), row["execution_source"], row["execution_environment"]
 
 
 def series_segments(data, batches):
@@ -121,6 +183,7 @@ def render(data, output, *, draft=1, batches=None):
     batches = [item["batch"] for item in data] if batches is None else batches
     groups = series_segments(data, batches)
     first_key = curve_key(data[0])
+    labeled = "series" in data[0]
     missing = len(data) < len(batches)
     values = [value for row in data for method in row["values"].values() for value in method.values()]
     axes[0].set_ylim(min(1, min(values)) - .12, max(1, max(values)) + .18)
@@ -144,19 +207,23 @@ def render(data, output, *, draft=1, batches=None):
                     ax.axvline(boundary, color="#adb9c6", linewidth=.9)
         for method, (label, color, marker, style) in METHODS.items():
             for i, group in enumerate(groups):
+                filled = group[0]["series"] == "current" if labeled else curve_key(group[0]) == first_key
                 line, = ax.plot([r["batch"] for r in group], [r["values"][method][metric] for r in group],
                                 label=label, color=color, marker=marker, linestyle=style, markersize=5.2,
                                 linewidth=1.8,
-                                markerfacecolor=color if curve_key(group[0]) == first_key else "white")
+                                markerfacecolor=color if filled else "white")
                 if ax is axes[0] and not i:
                     handles.append(line)
     axes[0].set_ylabel("Speedup vs. shared AR")
     axes[0].yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}×"))
     fig.legend(handles=handles, ncols=5, loc="lower center", bbox_to_anchor=(.52, .097),
                frameon=False, fontsize=9)
-    note = ("Only selected verified tiers are shown. Lines connect adjacent tiers with the same fingerprint."
-            if missing else
-            "Lines connect only the same execution fingerprint. Open markers use a different fingerprint.")
+    if labeled:
+        note = "Filled: current audited run. Open: archived reference. Lines stay within the same run tier and fingerprint."
+    elif missing:
+        note = "Only selected verified tiers are shown. Lines connect adjacent tiers with the same fingerprint."
+    else:
+        note = "Lines connect only the same execution fingerprint. Open markers use a different fingerprint."
     fig.text(.08, .045, note, color="#425469", fontsize=10)
     fig.savefig(output.with_suffix(".png"), dpi=180)
     fig.savefig(output.with_suffix(".pdf"), metadata={"CreationDate": None, "ModDate": None})
@@ -168,6 +235,10 @@ def main():
     parser.add_argument("--draft", type=int, choices=(1, 2), default=1)
     parser.add_argument("--batches", type=int, nargs="+", help="Explicitly choose verified tiers (default: full sweep)")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--rerun-coverage", type=Path, help="Pinned coverage.json next to its exported overall.csv")
+    parser.add_argument("--rerun-coverage-sha256")
+    parser.add_argument("--rerun-summary", action="append", nargs=2, default=[], metavar=("BATCH", "SUMMARY"),
+                        help="Summary for a strictly accepted tier that uses a noncanonical filename")
     args = parser.parse_args()
     config = read_json(CONFIG)
     tiers = config["batch_sizes"]
@@ -176,16 +247,33 @@ def main():
         parser.error("Choose unique batch sizes from the frozen matrix")
     if selected != tiers and args.output is None:
         parser.error("Use an explicit output path for a partial sweep")
+    if bool(args.rerun_coverage) != bool(args.rerun_coverage_sha256) or args.rerun_summary and not args.rerun_coverage:
+        parser.error("Use --rerun-coverage and --rerun-coverage-sha256 together")
+    if args.rerun_coverage and args.output is None:
+        parser.error("Use an explicit output path for a coverage-bound rerun chart")
     output = args.output or REPORTS / f"native_ouro14_d{args.draft}_batch_speedup"
-    data = [load_batch(batch, config, draft=args.draft) for batch in selected]
+    if args.rerun_coverage:
+        summaries = {int(batch): Path(path) for batch, path in args.rerun_summary}
+        if len(summaries) != len(args.rerun_summary):
+            parser.error("Use at most one summary override per batch")
+        data = load_rerun(config, selected, args.rerun_coverage, args.rerun_coverage_sha256,
+                          draft=args.draft, summaries=summaries)
+    else:
+        data = [load_batch(batch, config, draft=args.draft) for batch in selected]
     with output.with_suffix(".csv").open("w", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(("batch", "method", "end_to_end_speedup", "decode_speedup", "execution_source",
-                         "summary_sha256", "execution_environment"))
+        base = ("batch", "method", "end_to_end_speedup", "decode_speedup")
+        writer.writerow(base + (("series", "execution_source_sha256", "execution_environment_sha256", "summary_sha256")
+                                if args.rerun_coverage else ("execution_source", "summary_sha256", "execution_environment")))
         for row in data:
             for method, value in row["values"].items():
-                writer.writerow((row["batch"], method, f'{value["batch"]:.8f}', f'{value["decode"]:.8f}',
-                                 row["execution_source"], row["summary_sha256"], row["execution_environment"]))
+                if args.rerun_coverage:
+                    tail = (row["series"], row["execution_source"], row["execution_environment"], row["summary_sha256"])
+                    ratios = (value["batch"], value["decode"])
+                else:
+                    tail = (row["execution_source"], row["summary_sha256"], row["execution_environment"])
+                    ratios = (f'{value["batch"]:.8f}', f'{value["decode"]:.8f}')
+                writer.writerow((row["batch"], method, *ratios, *tail))
     render(data, output, draft=args.draft, batches=tiers)
 
 

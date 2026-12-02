@@ -18,7 +18,7 @@
 | LoopFill | 4.113× | 4.236× |
 | PackLoop packed | 4.017× | 4.132× |
 
-[按数据集的机器可读汇总](native_ouro14_historical_b1_rerun_summary.json)另含吞吐、TTFT、TPOT、峰值显存和按输入组重抽样的区间。[各 batch 折线图](native_ouro14_d1_batch_speedup_rerun.png)的实心点为本轮 `B=1/64`，空心点为旧执行指纹的 `B=2/4/8/16/32`；不同执行指纹不连线，[CSV](native_ouro14_d1_batch_speedup_rerun.csv)逐行标记 `current` 或 `archived`。这是固定 batch、FP16、greedy 历史面板，不能作为 LoopFill 或 PackLoop 的论文协议复现倍率。
+[按数据集的机器可读汇总](native_ouro14_historical_b1_rerun_summary.json)另含吞吐、TTFT、TPOT、峰值显存和按输入组重抽样的区间。[各 batch 折线图](native_ouro14_d1_batch_speedup_rerun.png)的实心点为本轮 `B=1/4/8/16/64`，空心点为旧执行指纹的 `B=2/32`；不同执行指纹不连线，[CSV](native_ouro14_d1_batch_speedup_rerun.csv)逐行标记 `current` 或 `archived`。这是固定 batch、FP16、greedy 历史面板，不能作为 LoopFill 或 PackLoop 的论文协议复现倍率。
 
 ## 审计与追溯
 

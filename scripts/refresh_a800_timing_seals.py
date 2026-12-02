@@ -48,7 +48,7 @@ def verify_preflight_promotion(preflight, correctness):
 
 def refresh(config, assets, previous, timings, output_dir, references, *,
             new_strict=(), new_drift=(), new_evidence=(), new_ar_passed=(), promote_ar_passed=(),
-            finalize_strict=(), finalize_drift=()):
+            finalize_strict=(), finalize_drift=(), new_strict_pipelines=()):
     profile = previous["attention_profile"]
     cells = {cell_key(row): row for row in previous["cells"]}
     if ((previous["kind"], previous["schema_version"], previous["matrix_sha256"]) !=
@@ -125,7 +125,8 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
         admissions[key] = (sealed_proof, target)
 
     finalized = {}
-    for directory in finalize_strict:
+    for directory, is_new in chain(((d, False) for d in finalize_strict),
+                                   ((d, True) for d in new_strict_pipelines)):
         directory = directory.resolve()
         seal = _pipeline_seal(directory)
         proof, source = (seal["paths"][name] for name in ("correctness", "timing"))
@@ -133,15 +134,19 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
         timing = decode_json_bytes(source, raw)
         key = cell_key(timing["setup"])
         old = cells.get(key)
-        if (key in seen or old is None or old["status"] != "incomplete" or "pipeline" in old
-                or "timing" not in old or "correctness" not in old):
+        if is_new:
+            if key in seen or old is None or old["status"] != "missing":
+                raise ValueError(f"New strict pipeline requires one unregistered frozen cell: {key}")
+        elif (key in seen or old is None or old["status"] != "incomplete" or "pipeline" in old
+              or "timing" not in old or "correctness" not in old):
             raise ValueError(f"Strict pipeline finalization requires one registered incomplete strict cell: {key}")
         seen.add(key)
         if timing["status"] != "ok" or sha256(raw).hexdigest() != seal["hashes"]["timing"]:
             raise ValueError(f"Strict pipeline finalization requires its sealed terminal timing: {key}")
-        old_proof = checked_path(old["correctness"])
-        if not (sha256_file(proof) == seal["hashes"]["correctness"] == old["correctness"]["sha256"]):
-            raise ValueError(f"Terminal pipeline changed the registered correctness proof: {old_proof}")
+        if not is_new:
+            old_proof = checked_path(old["correctness"])
+            if not (sha256_file(proof) == seal["hashes"]["correctness"] == old["correctness"]["sha256"]):
+                raise ValueError(f"Terminal pipeline changed the registered correctness proof: {old_proof}")
         finalized[key] = (directory, seal)
 
     finalized_drift = {}
@@ -202,7 +207,8 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
             pipeline, seal = finalized[key]
             proof, source = (seal["paths"][name] for name in ("correctness", "timing"))
             strict_pipes.append(pipeline)
-            guards[source] = checked_path(old["timing"])
+            if "timing" in old:
+                guards[source] = checked_path(old["timing"])
             if "correctness_prefix" in old:
                 check_guards[proof] = checked_path(old["correctness_prefix"])
             continue
@@ -256,7 +262,7 @@ def refresh(config, assets, previous, timings, output_dir, references, *,
             if (cell["status"] != "ok" or cell["correctness"]["sha256"] != proof_sha
                     or cell["timing"]["sha256"] != timing_sha or cell["pipeline"]["sha256"] != seal["sha256"]
                     or cell["pipeline"]["summary_sha256"] != summary_sha
-                    or cell["sealed_prefix"]["sha256"] != old["timing"]["sha256"]):
+                    or cell.get("sealed_prefix", {}).get("sha256") != old.get("timing", {}).get("sha256")):
                 raise ValueError(f"Strict pipeline changed during finalization or failed acceptance: {key}")
         elif key in finalized_drift:
             directory, seal, timing_sha = finalized_drift[key]
@@ -316,6 +322,8 @@ def main():
     cli.add_argument("--timing", type=Path, action="append", default=[])
     cli.add_argument("--finalize-strict-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY",
                      help="Finalize a registered incomplete strict cell with its terminal pipeline receipt")
+    cli.add_argument("--new-strict-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY",
+                     help="Admit an unregistered completed strict cell with its terminal pipeline receipt")
     cli.add_argument("--finalize-drift-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY",
                      help="Bind a registered drift cell to its terminal pipeline receipt without waiving attribution")
     cli.add_argument("--new-strict", type=Path, nargs=2, action="append", default=[],
@@ -332,7 +340,8 @@ def main():
     cli.add_argument("--output-dir", type=project_path, required=True)
     args = cli.parse_args()
     if not (args.timing or args.new_strict or args.new_drift or args.new_ar_passed or args.new_drift_evidence
-            or args.promote_ar_passed or args.finalize_strict_pipeline or args.finalize_drift_pipeline):
+            or args.promote_ar_passed or args.finalize_strict_pipeline or args.finalize_drift_pipeline
+            or args.new_strict_pipeline):
         cli.error("Provide a timing, terminal pipeline, AR preflight, or new drift replay")
     try:
         config = read_json(CONFIG)
@@ -347,7 +356,7 @@ def main():
                          new_drift=args.new_drift, new_evidence=args.new_drift_evidence,
                          new_ar_passed=args.new_ar_passed,
                          promote_ar_passed=args.promote_ar_passed, finalize_strict=args.finalize_strict_pipeline,
-                         finalize_drift=args.finalize_drift_pipeline)
+                         finalize_drift=args.finalize_drift_pipeline, new_strict_pipelines=args.new_strict_pipeline)
     except (KeyError, OSError, TypeError, ValueError) as error:
         cli.exit(2, f"A800 seal refresh rejected an artifact: {error}\n")
     print(f"{report['accepted_cells']}/{len(report['cells'])} accepted; {args.output_dir / 'coverage.json'}")

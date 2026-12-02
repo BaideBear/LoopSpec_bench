@@ -166,6 +166,16 @@ class RefreshA800TimingSealsTests(TestCase):
             self.assertEqual(accepted["timing"]["sha256"], sha256_file(terminal_path))
             carried = refresh(config, root, result, [], root / "carried", {})
             self.assertIn(accepted, carried["cells"])
+            empty, _ = fixture.run_audit()
+            completed = refresh(config, root, empty, [], root / "new-pipeline", {},
+                                new_strict_pipelines=[directory])
+            published, = [cell for cell in completed["cells"] if cell["status"] == "ok"]
+            self.assertEqual(published, {k: v for k, v in accepted.items() if k != "sealed_prefix"})
+            with self.assertRaisesRegex(ValueError, "unregistered frozen cell"):
+                refresh(config, root, result, [], root / "reregister", {}, new_strict_pipelines=[directory])
+            write_json(receipt, dict(state, status="running", stage="timing"))
+            with self.assertRaisesRegex(ValueError, "complete, sealed strict timing pipeline"):
+                refresh(config, root, empty, [], root / "register-running", {}, new_strict_pipelines=[directory])
 
     def test_drift_admission_does_not_certify_a_finished_collection(self):
         fixture = drift_tests.DriftCollectionTests()
