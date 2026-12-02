@@ -2,10 +2,29 @@
 
 Review date: 2026-11-30. The three cross-reviewers were GLM-5.3 Flash
 (WaveFront and LoopCache), DeepSeek Flash (LoopSpec and CopyLoop), and GPT-6.2
-Astra (LoopFill and PackLoop). The checked-in A800 matrix requires a real
-full-batch forward and exact tokens against both shared AR and independent HF
-AR. Those gates do not prove matching cache topology, kernel cost, or original
-paper speedups.
+Astra (LoopFill and PackLoop). The original matrix checked real full-batch
+forwards against both shared AR and independent HF AR. The table and targeted
+checks below record that review and its follow-up evidence.
+
+The current [A800 timing protocol](paired64_a800.md) freezes 64 batch
+executions across the seven batch sizes for each model, draft depth, and
+workload panel. Each execution uses one full-depth SGLang AR result on the
+same GPU for all nine method configurations. Current timing requires real
+full-batch forwards and compares outputs with the shared AR. The historical
+HF comparisons below remain useful for diagnosing backend differences.
+Attribution of a token discrepancy to a kernel requires a replay that
+isolates the numerical change.
+
+A CPU rerun on matrix revision `d42bb17` used the four recorded upstream
+commits. It passed 54 tests across the six methods and their shared runtime.
+Three CUDA-specific tests were skipped in that rerun.
+
+The [Ouro-1.4B depth-1 curves](benchmarks/shared_a800_mixed64_20261202/README.md)
+include execution manifests, timing receipt digests, and separate results
+for repeated and disjoint requests. LoopFill's sampled SpecBench and
+decode-only experiments and PackLoop's steady-state refill experiment
+measure the shared AR within each workload. PackLoop additionally reports
+throughput against the fastest validated schedule at each load point.
 
 | Baseline | Current evidence | Remaining fidelity checks |
 | --- | --- | --- |
