@@ -1,6 +1,6 @@
 from pathlib import Path
 from copy import deepcopy
-from contextlib import contextmanager, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from fcntl import LOCK_EX, LOCK_NB, flock
 from io import StringIO
 from itertools import product
@@ -14,6 +14,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from bench.common import MODELS, ROOT, digest, job_digest, read_json, write_json
+from bench.recurrent import benchmark
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
 from bench.recurrent.benchmark import correctness_methods, cyclic_options, method_prefills
 from bench.recurrent.matrix import CONFIG, EXPANDED_REFERENCE_PROTOCOL, HUGINN_DEPTH, planned_cells, sha256_file
@@ -24,6 +25,29 @@ from scripts.run_shared_a800_cell import (
     BENCHMARK, CALIBRATE, SUMMARY, WIDTH, build_steps, lease_directory, run_steps,
     verify_ar_preflight, verify_execution_anchor, verify_independent_reference, verify_preflight_upstream,
 )
+
+
+class WorkerDraftTests(TestCase):
+    def test_matrix_accepts_huginn_depth_four_and_applies_model_specific_limits(self):
+        config = read_json(CONFIG)
+        with TemporaryDirectory(dir=ROOT) as temp:
+            args = ["benchmark", "--model-root", temp, "--a800-assets", temp, "--a800-paired64",
+                    "--output", str(Path(temp) / "result.json.gz"), "--workload", "historical",
+                    "--batch", "8", "--executor", "sglang_model_runner", "--loopfill-index", "indexed",
+                    "--native-packloop-attention", "--deterministic", "--packloop-calibration", temp,
+                    "--packloop-width-sweep", temp]
+            with (patch.object(sys, "argv", [*args, "--model", "huginn-3.5b", "--draft", "4"]),
+                  patch.object(benchmark, "read_json", side_effect=(config, RuntimeError("load manifest"))),
+                  self.assertRaisesRegex(RuntimeError, "load manifest")):
+                benchmark.main()
+            for model, draft, message in (("ouro-1.4b", "4", "requires --draft from"),
+                                          ("huginn-3.5b", "16", "requires the frozen full matrix")):
+                with self.subTest(model=model, draft=draft):
+                    errors = StringIO()
+                    with (patch.object(sys, "argv", [*args, "--model", model, "--draft", draft]),
+                          redirect_stderr(errors), self.assertRaises(SystemExit)):
+                        benchmark.main()
+                    self.assertIn(message, errors.getvalue())
 
 
 class GPUAdmissionTests(TestCase):

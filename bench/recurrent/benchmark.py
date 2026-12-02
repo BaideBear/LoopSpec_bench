@@ -472,7 +472,7 @@ def main():
     parser.add_argument("--methods", nargs="+", choices=METHODS)
     parser.add_argument("--workload", choices=("historical", "heterogeneous", "independent"), required=True)
     parser.add_argument("--batch", type=int, required=True)
-    parser.add_argument("--draft", type=int, choices=(1, 2, 8, 16))
+    parser.add_argument("--draft", type=int, help="Draft depth supported by the selected model")
     parser.add_argument("--tokens", type=int, default=128)
     parser.add_argument("--repeats", type=int, help="Default: 5 for timing, 1 for correctness")
     parser.add_argument("--cases", type=int)
