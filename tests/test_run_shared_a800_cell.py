@@ -665,6 +665,21 @@ class A800CellPipelineTests(TestCase):
             log.write_bytes(b"RuntimeError: CUDA error: out of memory\n")
             self.assertEqual(driver.stage_failure(log, 0, 1)["kind"], "cuda_oom")
 
+    def test_distributed_failure_preserves_original_signal(self):
+        with TemporaryDirectory(dir=ROOT) as temp:
+            log = Path(temp) / "calibration.log"
+            kv_error = "[rank0]: ValueError: SGLang KV pool is too small: need 144896 slots, have 133608 available"
+            cuda_error = "[rank3]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1 GiB."
+            for signal, kind in ((kv_error, "kv_capacity_rejected"), (cuda_error, "cuda_oom")):
+                with self.subTest(kind=kind):
+                    log.write_text(signal + "\nWARNING:root:worker exited\n")
+                    result = driver.stage_failure(log, 0, 1)
+                    self.assertEqual(result["kind"], kind)
+                    self.assertEqual(result["signal"], signal)
+                    self.assertEqual(result["log_offset"], 0)
+            log.write_text(f"{cuda_error}\n[rank0]: RuntimeError: unrelated terminal failure\n")
+            self.assertEqual(driver.stage_failure(log, 0, 1), {"kind": "stage_error"})
+
     def test_resumes_compressed_timing_and_binds_summary_to_it(self):
         with TemporaryDirectory(dir=ROOT) as temp:
             out = Path(temp)
