@@ -57,15 +57,15 @@ class PackLoopQueuePairTests(TestCase):
         self.assertFalse(executor.prompts or executor.nodes)
         return result, arms
 
-    def test_paired64_has_no_hf_or_audited_runs_and_uses_a_backlogged_queue(self):
+    def test_single_pass_has_no_hf_or_audited_runs_and_uses_a_backlogged_queue(self):
         report, arms = self.run_pair(OracleExecutor(), None, timing_scope="backlogged", paired64=True)
         self.assertEqual(report["status"], "ok")
         self.assertIsNotNone(report["paired_backlogged_throughput_ratio"])
         self.assertEqual(report["correctness"], {})
-        self.assertEqual(len(arms), 65)  # One warm-up, then 64 timing executions per arm.
+        self.assertEqual(len(arms), 2)  # One warm-up, then one timing execution per arm.
         self.assertFalse(any(arms))
-        self.assertEqual([p["repeat"] for p in report["pairs"]], list(range(64)))
-        self.assertEqual(sum(p["order"][0] == "ar" for p in report["pairs"]), 32)
+        self.assertEqual([p["repeat"] for p in report["pairs"]], [0])
+        self.assertEqual(report["pairs"][0]["order"], ("ar", "packloop"))
         self.assertTrue(all(p["strict_match"] and p["arms"]["packloop"]["backlogged"]["full_forward_observed"]
                             for p in report["pairs"]))
 

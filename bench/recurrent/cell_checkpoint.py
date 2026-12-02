@@ -15,20 +15,17 @@ def _payload_digest(report):
 
 
 class CellCheckpoint:
-    def __init__(self, path, header, cases, *, timing, resume, slot_timing=False):
+    def __init__(self, path, header, cases, *, timing, resume):
         self.path, self.header, self.cases = path, header, cases
         self.timing, self.resume = timing, resume
-        self.slot_timing = slot_timing
         self.field = "pairs" if timing else "cases"
         self.completed_cases = 0
         self.rows = []
 
-    def _keys(self, index, case):
+    def _keys(self, case):
         if not self.timing:
             return [case]
         setup = self.header["setup"]
-        if self.slot_timing:
-            return [(case, method, index) for method in setup["methods"]]
         return [(case, method, i) for i in range(setup["repeats"]) for method in setup["methods"]]
 
     def _observed_keys(self, rows):
@@ -62,14 +59,14 @@ class CellCheckpoint:
         count, rows = report.get("completed_cases"), report.get(self.field)
         if type(count) is not int or not 0 <= count <= len(self.cases) or not isinstance(rows, list):
             raise ValueError("Invalid complete-case checkpoint")
-        expected = [key for i, case in enumerate(self.cases[:count]) for key in self._keys(i, case)]
+        expected = [key for case in self.cases[:count] for key in self._keys(case)]
         if self._observed_keys(rows) != expected:
             raise ValueError("Checkpoint does not contain an ordered prefix of complete A800 cases")
         self.completed_cases, self.rows = count, rows
 
     def append(self, rows):
         if (self.completed_cases >= len(self.cases)
-                or self._observed_keys(rows) != self._keys(self.completed_cases, self.cases[self.completed_cases])):
+                or self._observed_keys(rows) != self._keys(self.cases[self.completed_cases])):
             raise ValueError("Cannot checkpoint an out-of-order or partial A800 case")
         self.rows.extend(rows)
         self.completed_cases += 1

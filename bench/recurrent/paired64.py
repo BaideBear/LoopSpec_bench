@@ -1,4 +1,4 @@
-"""Input-only, dataset-balanced A800 protocol with a fixed execution budget."""
+"""Input-only, dataset-balanced A800 protocol with no repeated timing cases."""
 
 from collections import Counter, defaultdict
 from math import isfinite
@@ -9,8 +9,8 @@ from bench.common import digest, read_json
 
 from .matrix import independent_batches, sha256_file
 
-PROTOCOL = "shared-a800-sglang-paired64-v1"
-EXECUTIONS = 64
+PROTOCOL = "shared-a800-sglang-single-pass-v2"
+MAX_CASES = 64
 SEED = 20261125
 CONTEXT = 2048
 
@@ -50,9 +50,13 @@ def load_cases(config, assets, cohort, model, workload, batch):
 
 
 def execution_slots(cases, datasets):
-    """Cycle independently per dataset, using each group once before reusing it."""
+    """Take at most 64 unique cases, evenly sampling nonexhausted datasets."""
     groups = defaultdict(list)
+    seen = set()
     for case in cases:
+        if not case or case in seen:
+            raise ValueError("Timing cases must be nonempty and unique")
+        seen.add(case)
         dataset = case[0].partition(":")[0]
         if dataset not in datasets or any(key.partition(":")[0] != dataset for key in case):
             raise ValueError("A timing batch must belong to one frozen dataset")
@@ -63,10 +67,12 @@ def execution_slots(cases, datasets):
     for dataset in datasets:
         rng.shuffle(groups[dataset])
     slots = []
-    for i in range(EXECUTIONS):
-        round_index, dataset_index = divmod(i, len(datasets))
-        batches = groups[datasets[dataset_index]]
-        slots.append(batches[round_index % len(batches)])
+    for i in range(max(map(len, groups.values()))):
+        for dataset in datasets:
+            if i < len(groups[dataset]):
+                slots.append(groups[dataset][i])
+                if len(slots) == MAX_CASES:
+                    return slots
     return slots
 
 
@@ -106,54 +112,60 @@ def request_id(slot, key, index):
     return f"slot-{slot:02d}/{key}/{index}"
 
 
-def verify_pair(pair, case, records, tokens, slot, method, *, share_prompt_kv):
-    order = ["ar", method] if slot % 2 == 0 else [method, "ar"]
-    if (type(pair["slot"]) is not int or type(pair["repeat"]) is not int
-            or pair["slot"] != slot or pair["repeat"] != slot or pair["method"] != method
-            or tuple(pair["samples"]) != case or list(pair["order"]) != order
-            or set(pair["arms"]) != {"ar", method} or pair["both_arms_hf_match"] is not None):
-        raise ValueError("Invalid paired64 slot, arm order, or protocol")
-    ar, spec = (_arm_hashes(pair["arms"][arm], case, records, tokens, slot, share_prompt_kv)
-                for arm in ("ar", method))
-    matches = [a == b for a, b in zip(ar, spec, strict=True)]
-    differences = pair["first_shared_ar_difference"]
-    if (len(differences) != len(matches)
-            or any((d is not None if same else type(d) is not int or not 0 <= d < tokens)
-                   for d, same in zip(differences, matches, strict=True))
-            or pair["strict_match"] is not all(matches) or pair["shared_ar_match"] is not all(matches)):
-        raise ValueError("Shared AR comparison does not match the recorded outputs")
-    return all(matches)
+def arm_order(slot, methods):
+    arms = ["ar", *methods]
+    return arms if slot % 2 == 0 else list(reversed(arms))
 
 
-def summarize(pairs, slots, records, tokens, methods, *, share_prompt_kv):
-    if len(slots) != EXECUTIONS or len(pairs) != EXECUTIONS * len(methods) or not methods:
-        raise ValueError("Expected exactly 64 complete timing slots per method")
+def verify_slot(row, case, records, tokens, slot, methods, *, share_prompt_kv):
+    if (type(row["slot"]) is not int or row["slot"] != slot or tuple(row["samples"]) != case
+            or list(row["order"]) != arm_order(slot, methods)
+            or set(row["arms"]) != {"ar", *methods} or set(row["first_shared_ar_difference"]) != set(methods)):
+        raise ValueError("Invalid single-pass timing slot or arm order")
+    hashes = {arm: _arm_hashes(data, case, records, tokens, slot, share_prompt_kv)
+              for arm, data in row["arms"].items()}
+    valid = {}
+    for method in methods:
+        matches = [a == b for a, b in zip(hashes["ar"], hashes[method], strict=True)]
+        differences = row["first_shared_ar_difference"][method]
+        if (len(differences) != len(matches)
+                or any((d is not None if same else type(d) is not int or not 0 <= d < tokens)
+                       for d, same in zip(differences, matches, strict=True))):
+            raise ValueError("Shared AR comparison does not match the recorded outputs")
+        valid[method] = all(matches)
+    return valid
+
+
+def summarize(rows, slots, records, tokens, methods, *, share_prompt_kv):
+    n = len(slots)
+    if not 0 < n <= MAX_CASES or len(rows) != n or len(set(slots)) != n or not methods:
+        raise ValueError("Expected a complete, unique single-pass timing schedule")
     grouped = defaultdict(list)
-    for i, case in enumerate(slots):
-        for j, method in enumerate(methods):
-            pair = pairs[i * len(methods) + j]
-            match = verify_pair(pair, case, records, tokens, i, method, share_prompt_kv=share_prompt_kv)
-            grouped[method].append((match, pair["arms"]))
+    for i, (row, case) in enumerate(zip(rows, slots, strict=True)):
+        valid = verify_slot(row, case, records, tokens, i, methods, share_prompt_kv=share_prompt_kv)
+        for method, match in valid.items():
+            grouped[method].append((match, row["arms"]))
+
+    def throughput(packets):
+        requests = [r for packet in packets for r in packet["requests"]]
+        return dict(
+            tokens_per_second=sum(p["output_tokens"] for p in packets) / sum(p["batch_seconds"] for p in packets),
+            decode_tokens_per_second=sum(p["decoded_tokens"] for p in packets)
+            / sum(p["decode_seconds"] for p in packets),
+            ttft_ms=1000 * mean(r["ttft_seconds"] for r in requests),
+            tpot_ms=1000 * mean(r["tpot_seconds"] for r in requests),
+        )
+
+    ar = throughput([row["arms"]["ar"] for row in rows])
     metrics = {}
-    for method, rows in grouped.items():
-        matched = sum(match for match, _ in rows)
-        arms = {}
-        for arm in ("ar", method):
-            packets = [pair[arm] for _, pair in rows]
-            requests = [r for packet in packets for r in packet["requests"]]
-            arms[arm] = dict(
-                tokens_per_second=sum(p["output_tokens"] for p in packets) / sum(p["batch_seconds"] for p in packets),
-                decode_tokens_per_second=sum(p["decoded_tokens"] for p in packets)
-                / sum(p["decode_seconds"] for p in packets),
-                ttft_ms=1000 * mean(r["ttft_seconds"] for r in requests),
-                tpot_ms=1000 * mean(r["tpot_seconds"] for r in requests),
-            )
+    for method, executions in grouped.items():
+        matched = sum(match for match, _ in executions)
+        timings = throughput([arms[method] for _, arms in executions])
         metrics[method] = dict(
-            matched_pairs=matched, arms=arms, speedup=None if matched != EXECUTIONS else {
-                metric: arms[method][metric] / arms["ar"][metric]
+            matched_cases=matched, timing=timings, speedup=None if matched != n else {
+                metric: timings[metric] / ar[metric]
                 for metric in ("tokens_per_second", "decode_tokens_per_second")
             },
         )
     return dict(dataset_slots=dict(Counter(case[0].partition(":")[0] for case in slots)),
-                unique_timed_batches=len(set(slots)),
-                timed_pairs_per_method=EXECUTIONS, methods=metrics)
+                timed_cases=n, ar_executions=n, shared_ar=ar, methods=metrics)

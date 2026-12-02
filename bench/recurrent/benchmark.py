@@ -263,18 +263,75 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     return result, diagnostics
 
 
+def measure_fixed_arm(runtime, requests, targets, arm, draft, synchronize, peak_memory, reset_peak,
+                      *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
+                      require_full_batch=False, formal=False, prefill_chunk_tokens=None, shared_ar_only=False):
+    synchronize()
+    reset_peak()
+    result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
+                                  cyclic=cyclic, packloop=packloop, target_depth=target_depth,
+                                  trace_admissions=not formal, prefill_chunk_tokens=prefill_chunk_tokens)
+    synchronize()
+    peak = peak_memory()
+    decoded = 0
+    decode = 0.0
+    rows, sequences = [], []
+    for request, expected in zip(requests, targets if targets is not None else [None] * len(requests), strict=True):
+        r = result.requests[request.request_id]
+        if len(r.tokens) != request.max_new_tokens:
+            raise RuntimeError("Unexpected fixed-budget output length")
+        decoded += len(r.tokens) - 1
+        decode = max(decode, r.request_seconds - r.ttft_seconds)
+        sequences.append(r.tokens)
+        row = dict(request_id=request.request_id, input_tokens=len(request.prompt), input_sha256=digest(request.prompt),
+                   loop_steps=r.loop_steps, loop_rows=r.loop_rows,
+                   **latency_fields(r.request_seconds, r.ttft_seconds, len(r.tokens), "shared_engine"))
+        if shared_ar_only:
+            row["output_tokens"] = len(r.tokens)
+        else:
+            row["first_hf_ar_difference"] = first_difference(r.tokens, expected) if expected is not None else None
+        if formal:
+            row["output_sha256"] = digest(r.tokens)
+        else:
+            row["token_ids"] = r.tokens
+        rows.append(row)
+    if prefill_chunk_tokens is None and len(requests) > 1 and decoded and not result.mixed_forwards:
+        raise RuntimeError("No real mixed-request forwards in the fixed batch")
+    if require_full_batch and decoded and result.max_forward_requests != len(requests):
+        raise RuntimeError(f"{arm} never advanced all {len(requests)} requests in one forward")
+    loop_steps, loop_rows = (sum(row[field] for row in rows) for field in ("loop_steps", "loop_rows"))
+    packet = dict(batch_seconds=result.elapsed_seconds, decode_seconds=decode,
+                  decoded_tokens=decoded, output_tokens=decoded + len(rows),
+                  loop_steps=loop_steps, loop_rows=loop_rows,
+                  gamma=target_depth * decoded / loop_steps if loop_steps else None,
+                  loop_rows_per_decoded_token=loop_rows / decoded if decoded else None,
+                  peak_allocated_bytes=peak, recurrent_forwards=result.forwards,
+                  mixed_forwards=result.mixed_forwards, max_width=result.max_width,
+                  max_forward_requests=result.max_forward_requests, requests=rows, **diagnostics)
+    return packet, sequences
+
+
+def measure_shared_slot(case, slot, methods, records, tokens, measure):
+    requests = [Request(paired64.request_id(slot, key, i), records[key][0], tokens) for i, key in enumerate(case)]
+    order = paired64.arm_order(slot, methods)
+    packets, sequences = {}, {}
+    for arm in order:
+        packets[arm], sequences[arm] = measure(requests, "ar" if arm == "ar" else methods[arm])
+    return dict(slot=slot, samples=case, order=order, arms=packets, first_shared_ar_difference={
+        arm: [first_difference(actual, ref) for actual, ref in zip(sequences[arm], sequences["ar"], strict=True)]
+        for arm in methods
+    })
+
+
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
              *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
-             require_full_batch=False, formal=False, prefill_chunk_tokens=None, drift_evidence=False,
-             shared_ar_only=False):
+             require_full_batch=False, formal=False, prefill_chunk_tokens=None, drift_evidence=False):
     packets, sequences = {}, {}
     sampled = any(r.sampling is not None for r in requests)
     if sampled and (method != "loopfill" or targets is not None
                     or any(r.sampling is None for r in requests)):
         raise ValueError("Sampled diagnostics require LoopFill, coupled draws, and no greedy AR reference")
-    if shared_ar_only and (sampled or targets is not None or drift_evidence or not formal or not require_full_batch):
-        raise ValueError("Shared-AR-only fixed timing requires a full greedy batch with no HF targets")
-    if not sampled and targets is None and not shared_ar_only:
+    if not sampled and targets is None:
         raise ValueError("Greedy comparisons require the independent AR reference")
     order = ("ar", method) if repeat % 2 == 0 else (method, "ar")
     if history is not None and method != "loopfill":
@@ -283,54 +340,17 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
     audit = getattr(runtime.executor, "audit", None)
     audit_emissions = method == "loopfill" and bool((loopfill or {}).get("audit_emissions"))
     for arm in order:
-        synchronize()
-        reset_peak()
-        result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
-                                      cyclic=cyclic, packloop=packloop, target_depth=target_depth,
-                                      trace_admissions=not formal, prefill_chunk_tokens=prefill_chunk_tokens)
-        synchronize()
-        decoded = 0
-        decode = 0.0
-        rows = []
-        for request, expected in zip(requests, targets if targets is not None else [None] * len(requests),
-                                     strict=True):
-            r = result.requests[request.request_id]
-            if len(r.tokens) != request.max_new_tokens:
-                raise RuntimeError("Unexpected fixed-budget output length")
-            decoded += len(r.tokens) - 1
-            decode = max(decode, r.request_seconds - r.ttft_seconds)
-            rows.append(dict(request_id=request.request_id, input_tokens=len(request.prompt),
-                             input_sha256=digest(request.prompt), token_ids=r.tokens,
-                             loop_steps=r.loop_steps, loop_rows=r.loop_rows,
-                             first_hf_ar_difference=first_difference(r.tokens, expected)
-                             if expected is not None else None,
-                             **latency_fields(r.request_seconds, r.ttft_seconds, len(r.tokens), "shared_engine")))
-            if shared_ar_only:
-                rows[-1]["output_tokens"] = len(r.tokens)
-                del rows[-1]["first_hf_ar_difference"]
-        if prefill_chunk_tokens is None and len(requests) > 1 and decoded and not result.mixed_forwards:
-            raise RuntimeError("No real mixed-request forwards in the fixed batch")
-        if require_full_batch and decoded and result.max_forward_requests != len(requests):
-            raise RuntimeError(f"{arm} never advanced all {len(requests)} requests in one forward")
-        sequences[arm] = [r["token_ids"] for r in rows]
-        loop_steps, loop_rows = (sum(row[field] for row in rows) for field in ("loop_steps", "loop_rows"))
-        packets[arm] = dict(batch_seconds=result.elapsed_seconds, decode_seconds=decode,
-                            decoded_tokens=decoded, output_tokens=decoded + len(rows),
-                            loop_steps=loop_steps, loop_rows=loop_rows,
-                            gamma=target_depth * decoded / loop_steps if loop_steps else None,
-                            loop_rows_per_decoded_token=loop_rows / decoded if decoded else None,
-                            peak_allocated_bytes=peak_memory(), recurrent_forwards=result.forwards,
-                            mixed_forwards=result.mixed_forwards, max_width=result.max_width,
-                            max_forward_requests=result.max_forward_requests, requests=rows, **diagnostics)
-        if formal:
-            for row in rows:
-                row["output_sha256"] = digest(row.pop("token_ids"))
+        packets[arm], sequences[arm] = measure_fixed_arm(
+            runtime, requests, targets, arm, draft, synchronize, peak_memory, reset_peak,
+            loopfill=loopfill, history=history, cyclic=cyclic, packloop=packloop, target_depth=target_depth,
+            require_full_batch=require_full_batch, formal=formal, prefill_chunk_tokens=prefill_chunk_tokens,
+        )
     first_ar = [first_difference(actual, ar)
                 for actual, ar in zip(sequences[method], sequences["ar"], strict=True)]
     shared_exact = all(d is None for d in first_ar)
     hf_exact = (all(r["first_hf_ar_difference"] is None
                     for packet in packets.values() for r in packet["requests"]) if targets is not None else None)
-    exact = shared_exact and (shared_ar_only or hf_exact is True)
+    exact = shared_exact and hf_exact is True
     ar, spec = packets["ar"], packets[method]
     publish_speedup = (not formal and prefill_chunk_tokens is None and method not in DIAGNOSTICS
                        and audit is None and not audit_emissions and exact)
@@ -431,7 +451,7 @@ def main():
     verification.add_argument("--a800-drift-collection", action="store_true",
                               help="Collect paired timings and token drift for attribution, outside strict coverage")
     verification.add_argument("--a800-paired64", action="store_true",
-                              help="Exactly 64 full-batch timing pairs per method against shared SGLang AR only")
+                              help="At most 64 distinct batches, once per arm, with shared SGLang AR only")
     parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input JSON for paired64 independent")
     parser.add_argument("--verified-correctness", type=Path,
                         help="Require a complete matching correctness result before measuring an A800 cell")
@@ -822,45 +842,37 @@ def main():
         for key in ("repeats", "historical_references", "reference_sha256", "reference_job_sha256"):
             del setup[key]
         methods = timing_implementations(matrix["speculative_methods"])
-        setup.update(mode="paired64", methods=list(methods), method_implementations=methods,
-                     paired_executions=paired64.EXECUTIONS, timing_slots_sha256=digest(timing_slots),
-                     warmup_pairs_per_method_per_session=1, correctness_scope="timed_slots",
+        setup.update(mode="single_pass", methods=list(methods), method_implementations=methods,
+                     max_timed_cases=paired64.MAX_CASES, timed_cases=len(timing_slots),
+                     timing_slots_sha256=digest(timing_slots), warmup_tokens_per_arm=4, correctness_scope="timed_slots",
                      reference_role="same_gpu_sglang_ar")
-        header = dict(schema_version=1, kind=paired64.PROTOCOL, setup=setup)
+        header = dict(schema_version=2, kind=paired64.PROTOCOL, setup=setup)
 
-        def measure_slot(slot, label, method):
-            case = timing_slots[slot]
-            reqs = [Request(paired64.request_id(slot, key, i), records[key][0], args.tokens)
-                    for i, key in enumerate(case)]
-            result = run_pair(
-                runtime, reqs, None, method, args.draft, slot, torch.cuda.synchronize,
+        def measure(reqs, arm):
+            return measure_fixed_arm(
+                runtime, reqs, None, arm, args.draft, torch.cuda.synchronize,
                 torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
-                loopfill=loopfill, cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
+                loopfill=loopfill, cyclic=cyclic.get(arm), packloop=packloop, target_depth=target_depth,
                 require_full_batch=True, formal=True, shared_ar_only=True,
             )
-            if label != method:
-                result["arms"][label] = result["arms"].pop(method)
-                result["order"] = [label if arm == method else arm for arm in result["order"]]
-                result["method"] = label
-            return dict(result, slot=slot, samples=case)
 
-        with CellCheckpoint(args.output, header, timing_slots, timing=True,
-                            resume=args.resume, slot_timing=True).open() as checkpoint:
+        with CellCheckpoint(args.output, header, timing_slots, timing=False, resume=args.resume).open() as checkpoint:
             start = checkpoint.completed_cases
             if start < len(timing_slots):
-                for label, method in methods.items():
-                    measure_slot(start, label, method)  # Warm-up is outside the recorded slots.
+                warm = [Request(f"warmup/{i}", records[key][0], 4) for i, key in enumerate(timing_slots[start])]
+                for arm in ("ar", *methods.values()):
+                    run_arm(runtime, warm, arm, args.draft, loopfill=loopfill, cyclic=cyclic.get(arm),
+                            packloop=packloop, target_depth=target_depth, trace_admissions=False)
+                torch.cuda.synchronize()
             for i in range(start, len(timing_slots)):
-                rows = [measure_slot(i, label, method) for label, method in methods.items()]
-                for row in rows:
-                    paired64.verify_pair(row, timing_slots[i], records, args.tokens, i, row["method"],
-                                         share_prompt_kv=args.huginn_share_prompt_kv)
-                checkpoint.append(rows)
-                print(f"paired64 {i + 1}/{paired64.EXECUTIONS}: "
-                      f"{sum(row['strict_match'] for row in rows)}/{len(rows)} matched", flush=True)
+                row = measure_shared_slot(timing_slots[i], i, methods, records, args.tokens, measure)
+                valid = paired64.verify_slot(row, timing_slots[i], records, args.tokens, i, methods,
+                                             share_prompt_kv=args.huginn_share_prompt_kv)
+                checkpoint.append([row])
+                print(f"single-pass {i + 1}/{len(timing_slots)}: {sum(valid.values())}/{len(valid)} matched", flush=True)
             summary = paired64.summarize(checkpoint.rows, timing_slots, records, args.tokens, list(methods),
                                          share_prompt_kv=args.huginn_share_prompt_kv)
-            exact = all(row["strict_match"] for row in checkpoint.rows)
+            exact = all(result["matched_cases"] == len(timing_slots) for result in summary["methods"].values())
             checkpoint.finish("ok" if exact else "mismatch", summary=summary)
         return 0 if exact else 1
     if verifying:

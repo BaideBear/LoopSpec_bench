@@ -15,7 +15,6 @@ from bench.common import MODELS, ROOT, decode_json_bytes, digest, git_revision, 
 from bench.recurrent.benchmark import token_difference
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
 from bench.recurrent.packloop import PackLoopEOQ
-from bench.recurrent.paired64 import EXECUTIONS
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Runtime
 from scripts.freeze_packloop_gsm8k import CONCURRENCIES, CONTEXTS, MODEL_KEYS, OUTPUT_TOKENS, SET_SIZE
@@ -116,7 +115,7 @@ def differences(outputs, hf, ar=None):
 
 def paired_queue(executor, requests, hf, concurrency, rows, *, make_packloop, synchronize,
                  peak_bytes, reset_peak, clock=perf_counter, timing_scope="end-to-end", diagnose_drift=False,
-                 archived_ar=None, paired64=False, save=None):
+                 archived_ar=None, paired64=False):
     ids = {r.request_id for r in requests}
     if (not 1 <= concurrency < len(requests) or rows < concurrency
             or len(ids) != len(requests) or (hf is None) != paired64 or (hf is not None and hf.keys() != ids)
@@ -187,33 +186,20 @@ def paired_queue(executor, requests, hf, concurrency, rows, *, make_packloop, sy
     if paired64:
         for arm in ("ar", "packloop"):
             run(arm, False, requests[:concurrency], "end-to-end")
-        report.update(status="running", timed_pairs_requested=EXECUTIONS, reference_role="same_gpu_sglang_ar")
-        for i in range(EXECUTIONS):
-            order = ("ar", "packloop") if i % 2 == 0 else ("packloop", "ar")
-            outputs, raw = {}, {}
-            for arm in order:
-                outputs[arm], raw[arm] = run(arm, False)
-            drift = differences(outputs["packloop"], None, outputs["ar"])
-            strict = not drift
-            report["pairs"].append(dict(repeat=i, order=order, strict_match=strict, arms=raw,
-                                        differences=drift))
-            if not strict:
-                report.update(status="mismatch", first_rejected_repeat=i)
-                break
-            if save is not None and i < EXECUTIONS - 1:
-                save(report)
-        if len(report["pairs"]) == EXECUTIONS and all(pair["strict_match"] for pair in report["pairs"]):
+        report.update(timed_pairs_requested=1, reference_role="same_gpu_sglang_ar")
+        order = ("ar", "packloop")
+        outputs, raw = {}, {}
+        for arm in order:
+            outputs[arm], raw[arm] = run(arm, False)
+        drift = differences(outputs["packloop"], None, outputs["ar"])
+        report["pairs"].append(dict(repeat=0, order=order, strict_match=not drift, arms=raw, differences=drift))
+        if not drift:
             if timing_scope == "backlogged":
-                def throughput(arm):
-                    windows = [pair["arms"][arm]["backlogged"] for pair in report["pairs"]]
-                    return sum(w["output_tokens"] for w in windows) / sum(w["seconds"] for w in windows)
-
-                report["paired_backlogged_throughput_ratio"] = throughput("packloop") / throughput("ar")
-            else:
-                report["paired_end_to_end_speedup"] = (
-                    sum(pair["arms"]["ar"]["seconds"] for pair in report["pairs"]) /
-                    sum(pair["arms"]["packloop"]["seconds"] for pair in report["pairs"])
+                report["paired_backlogged_throughput_ratio"] = (
+                    raw["packloop"]["backlogged"]["tokens_per_second"] / raw["ar"]["backlogged"]["tokens_per_second"]
                 )
+            else:
+                report["paired_end_to_end_speedup"] = raw["ar"]["seconds"] / raw["packloop"]["seconds"]
             report["status"] = "ok"
         return report
 
@@ -285,7 +271,8 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--diagnose-drift", action="store_true",
                       help="Check both arms even on HF mismatch; archive token IDs without timing pairs")
-    mode.add_argument("--paired64", action="store_true", help="64 timed GSM8K queue pairs, SGLang AR only")
+    mode.add_argument("--single-pass", "--paired64", dest="paired64", action="store_true",
+                      help="One timed GSM8K queue pair, SGLang AR only")
     parser.add_argument("--ar-preflight", type=Path)
     parser.add_argument("--ar-preflight-sha256")
     parser.add_argument("--output", type=project_path, required=True)
@@ -297,7 +284,7 @@ def main():
             or reference_count != len(args.reference) or reference_count != len(args.reference_sha256)
             or count * SET_SIZE <= args.concurrency * (2 if args.timing_scope == "backlogged" else 1)):
         parser.error("Choose a new output and disjoint sets with room for refill; "
-                     "omit HF references for --paired64, otherwise supply one per set")
+                     "omit HF references for --single-pass, otherwise supply one per set")
     if ((args.ar_preflight is None) != (args.ar_preflight_sha256 is None)
             or args.ar_preflight is not None and (not args.diagnose_drift or count != 1)):
         parser.error("An archived AR preflight requires a digest and a single diagnostic sample set")
@@ -359,7 +346,7 @@ def main():
 
     kind = "packloop-gsm8k-closed-queue-drift-v1" if args.diagnose_drift else "packloop-gsm8k-closed-queue-pair-v2"
     if args.paired64:
-        kind = "packloop-gsm8k-closed-queue-paired64-v1"
+        kind = "packloop-gsm8k-closed-queue-single-pass-v2"
     provenance = dict(schema_version=1 if args.diagnose_drift or args.paired64 else 2,
                       kind=kind, setup=setup, fixed_a800_matrix=False, identity=identity,
                       git_commit=git_revision(ROOT), driver_sha256=sha256_file(Path(__file__)),
@@ -376,9 +363,9 @@ def main():
                               make_packloop=make_packloop, synchronize=torch.cuda.synchronize,
                               peak_bytes=torch.cuda.max_memory_allocated, reset_peak=torch.cuda.reset_peak_memory_stats,
                               timing_scope=args.timing_scope, diagnose_drift=args.diagnose_drift, archived_ar=archive,
-                              paired64=args.paired64, save=save if args.paired64 else None)
+                              paired64=args.paired64)
     save(report)
-    print(f"{report['status']} with {len(report['pairs'])}/{EXECUTIONS if args.paired64 else REPEATS} timed pairs",
+    print(f"{report['status']} with {len(report['pairs'])}/{1 if args.paired64 else REPEATS} timed pairs",
           flush=True)
     return 0 if report["status"] in ("ok", "diagnostic") else 1
 

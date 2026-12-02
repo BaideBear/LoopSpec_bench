@@ -41,7 +41,7 @@ CALIBRATION_BLOCK = 8
 
 
 def stage_output(directory, stage):
-    return directory / (f"{stage}.json.gz" if stage in ("timing", "drift-timing", "paired64") else f"{stage}.json")
+    return directory / (f"{stage}.json.gz" if stage in ("timing", "drift-timing", "single-pass") else f"{stage}.json")
 
 
 def context_bounds(records, tokens):
@@ -331,7 +331,7 @@ def build_steps(args, config):
                                       "--max-batch", str(max(config["batch_sizes"])), *attention]))
     qualified = [*common, "--packloop-calibration", calibration, "--packloop-width-sweep", width]
     if fast:
-        return [*steps, ("paired64", BENCHMARK, qualified)]
+        return [*steps, ("single-pass", BENCHMARK, qualified)]
     if collecting:
         return [*steps, ("drift-timing", BENCHMARK, [*qualified, "--a800-drift-collection"])]
     steps += [
@@ -511,8 +511,9 @@ def main():
     parser.add_argument("--gpu-admission-wait-seconds", type=int, default=15, metavar="SECONDS",
                         help="Wait up to this many seconds for idle GPU admission (default 15, use 0 to fail fast)")
     parser.add_argument("--reference", type=Path)
-    parser.add_argument("--paired64", action="store_true", help="Use the SGLang-only 64-pair timing protocol")
-    parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input panel for --paired64")
+    parser.add_argument("--single-pass", "--paired64", dest="paired64", action="store_true",
+                        help="At most 64 distinct cases, once per arm, SGLang AR only")
+    parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input panel for --single-pass")
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--width-sweep", type=Path)
     parser.add_argument("--calibration-context-cap", type=int,

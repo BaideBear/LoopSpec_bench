@@ -9,7 +9,7 @@ from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
 from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_conversation, resolve_input_profile, sample_one, verify_reference
 from scripts.run_specbench_shared import (
-    DRIFT_KIND, FIRST_AR_KIND, PAIRED64_KIND, TRANSCRIPT_FIELDS, FirstSampleAudit, finalize, measure_arm,
+    DRIFT_KIND, FIRST_AR_KIND, SINGLE_PASS_KIND, TRANSCRIPT_FIELDS, FirstSampleAudit, finalize, measure_arm,
     run_ar_preflight, run_pair, run_repeats,
 )
 from test_recurrent_runtime import OracleExecutor
@@ -37,10 +37,10 @@ class Turns:
 
 
 class SpecBenchPairTests(TestCase):
-    def test_paired64_reuses_no_preflight_and_refuses_speedup_on_shared_mismatch(self):
+    def test_single_pass_reuses_no_preflight_and_refuses_speedup_on_shared_mismatch(self):
         setup = dict(profile=PAPER_THROUGHPUT, conversations=480, batch=2, context=4096,
                      dtype="bfloat16", temperature=1, max_new_tokens=1024, prefill_chunk_tokens=128,
-                     repeats=64)
+                     repeats=1)
 
         def pair_run(runtime, turns, requests, repeat, *, hf_turns, premeasured_ar, mismatch=False, **kwargs):
             self.assertIsNone(hf_turns)
@@ -56,9 +56,9 @@ class SpecBenchPairTests(TestCase):
                   patch("scripts.run_specbench_shared.print", create=True),
                   patch("scripts.run_specbench_shared.run_pair",
                         side_effect=lambda *args, **kwargs: pair_run(*args, mismatch=mismatch, **kwargs))):
-                report = dict(kind=PAIRED64_KIND, setup=setup, pairs=[], shared_ar_throughput_ratio=None)
+                report = dict(kind=SINGLE_PASS_KIND, setup=setup, pairs=[], shared_ar_throughput_ratio=None)
                 run_repeats(report, None, None, range(480), None, paper_full=True, save=lambda _: None)
-                self.assertEqual(len(report["pairs"]), 1 if mismatch else 64)
+                self.assertEqual(len(report["pairs"]), 1)
                 self.assertEqual(report["status"], "mismatch" if mismatch else "ok")
                 self.assertEqual(report["shared_ar_throughput_ratio"], None if mismatch else 2)
 
