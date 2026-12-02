@@ -12,6 +12,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bench.common import ROOT, decode_json_bytes, digest, read_json
+from bench.recurrent.paired64 import batch_budget
 from bench.recurrent.matrix import CONFIG, matrix_sha_matches, sha256_file
 from scripts.audit_shared_a800 import A800, _execution_source, _kv_regime, _model_environment, _profile
 from scripts.audit_single_pass_a800 import REPORT_KIND
@@ -167,12 +168,18 @@ def load_single_pass(config, batches, coverage, expected_sha, *, draft=1):
               (cell["model"], cell["draft"], cell["workload"]) == ("ouro-1.4b", draft, "historical")]
     if sorted(cell["batch"] for cell in target) != config["batch_sizes"]:
         raise ValueError("Single-pass coverage has a missing or duplicate batch tier")
+    historical_cases = HISTORICAL_CASES_PER_DATASET * len(config["datasets"])
+    capacity = dict.fromkeys(config["batch_sizes"], historical_cases)
+    plan_sha = report.get("mixed64_plan_sha256")
+    if plan_sha is not None and (len(plan_sha) != 64 or any(c not in "0123456789abcdef" for c in plan_sha)):
+        raise ValueError("Invalid mixed-batch plan fingerprint")
+    quota = batch_budget(config["batch_sizes"], capacity) if plan_sha is not None else capacity
     output = []
     for cell in sorted(target, key=lambda row: row["batch"]):
         if cell["batch"] not in batches or cell["status"] not in ("accepted", "mismatch"):
             continue
         summary = cell["summary"]
-        cases = HISTORICAL_CASES_PER_DATASET * len(config["datasets"])
+        cases = quota[cell["batch"]]
         if (summary["timed_cases"] != cases or summary["ar_executions"] != cases
                 or set(summary["methods"]) != set(METHODS)):
             raise ValueError("Incomplete single-pass timing summary")
@@ -197,7 +204,7 @@ def load_single_pass(config, batches, coverage, expected_sha, *, draft=1):
             output.append(dict(batch=cell["batch"], values=values, timed_cases=cases, gpu_uuid=cell["gpu_uuid"],
                                timing_sha256=cell["timing_sha256"], receipt_sha256=cell["receipt_sha256"],
                                execution_source=cell["execution_source"],
-                               execution_environment=cell["execution_environment"]))
+                               execution_environment=cell["execution_environment"], mixed64_plan_sha256=plan_sha))
     if not output:
         raise ValueError("No accepted single-pass chart points")
     return output
@@ -229,8 +236,10 @@ def render(data, output, *, draft=1, batches=None, single_pass=False):
     fig.text(.08, .949, "Ouro-1.4B  |  Batch speedup", fontsize=24, weight="bold", color="#152332")
     fig.text(.08, .896, f"NVIDIA A800  ·  FP16  ·  Draft depth {draft}  ·  Historical panel",
              fontsize=12, color="#425469")
-    subtitle = ("Single pass · 15 frozen cases per batch · Shared full-depth SGLang AR"
-                if single_pass else "Pooled GSM8K, MATH-500 and HumanEval  |  Paired against shared full-depth SGLang AR")
+    subtitle = "Pooled GSM8K, MATH-500 and HumanEval  |  Paired against shared full-depth SGLang AR"
+    if single_pass:
+        allocation = "64 executions across batch tiers" if data[0].get("mixed64_plan_sha256") else "15 cases per batch"
+        subtitle = f"Single pass · {allocation} · Shared full-depth SGLang AR"
     fig.text(.08, .85, subtitle,
              fontsize=10, color="#425469")
     batches = [item["batch"] for item in data] if batches is None else batches

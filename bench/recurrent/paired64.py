@@ -2,18 +2,20 @@
 
 from collections import Counter, defaultdict
 from math import isfinite
+from pathlib import Path
 from random import Random
 from statistics import mean
 
 from bench.common import digest, read_json
 
-from .matrix import independent_batches, sha256_file
+from .matrix import CONFIG, independent_batches, sha256_file
 
 PROTOCOL = "shared-a800-sglang-single-pass-v2"
 WITNESS_SCHEMA = "divergent-requests-v1"
 MAX_CASES = 64
 SEED = 20261125
 CONTEXT = 2048
+MIXED_PLAN = "shared-a800-mixed-batch-64-v1"
 
 
 def _inputs(path, checksum, model, datasets):
@@ -74,6 +76,48 @@ def execution_slots(cases, datasets):
                 slots.append(groups[dataset][i])
                 if len(slots) == MAX_CASES:
                     return slots
+    return slots
+
+
+def batch_budget(batches, capacities):
+    """Distribute 64 batch executions evenly, skipping exhausted tiers."""
+    quota = dict.fromkeys(batches, 0)
+    if sum(capacities.values()) < MAX_CASES:
+        raise ValueError("Frozen batch groups cannot support 64 distinct executions")
+    while sum(quota.values()) < MAX_CASES:
+        for batch in batches:
+            if quota[batch] < capacities[batch]:
+                quota[batch] += 1
+                if sum(quota.values()) == MAX_CASES:
+                    break
+    return quota
+
+
+def frozen_slots(plan, config, model, workload, batch, records, cases):
+    standard = execution_slots(cases, config["datasets"])
+    if plan is None:
+        return standard
+    path, sha = Path(plan[0]), plan[1]
+    if sha256_file(path) != sha:
+        raise ValueError("Mixed-batch timing plan checksum differs")
+    packet = read_json(path)
+    batches = config["batch_sizes"]
+    capacities = {b: len(cases) if workload == "historical" else (
+        config["independent_samples_per_dataset"] // b * len(config["datasets"])
+    ) for b in batches}
+    quota = batch_budget(batches, capacities)
+    band = packet["models"][model][workload]
+    if (packet["protocol"] != MIXED_PLAN or packet["max_executions"] != MAX_CASES
+            or packet["seed"] != SEED or packet["matrix_sha256"] != sha256_file(CONFIG)
+            or packet["source"] != dict(historical=config["canonical"]["sha256"],
+                                        independent=config["independent_cohort_sha256"])
+            or {int(b): len(rows) for b, rows in band.items()} != quota):
+        raise ValueError("Mixed-batch timing plan does not preserve the 64-run allocation")
+    slots = standard[:quota[batch]]
+    planned = [{"samples": list(case), "input_sha256": [digest(records[key][0]) for key in case]}
+               for case in slots]
+    if band[str(batch)] != planned:
+        raise ValueError("Frozen timing case ID, order or model inputs differ")
     return slots
 
 

@@ -7,6 +7,15 @@ pass `--paired64-cohort /absolute/path/to/cohort.json`. For `historical`, the
 runner reads the canonical input manifest under `--assets`. Neither panel
 uses Hugging Face generation or its archived output files.
 
+For the mixed-batch budget, first run `python -m scripts.freeze_shared_a800_mixed64
+--assets ASSETS --cohort COHORT --output PLAN`. Pass `--mixed64-plan PLAN SHA256`
+to each cell and to `scripts.audit_single_pass_a800`. Each model, draft depth,
+and workload shares 64 batch executions across the seven tiers. Each planned
+execution records the ordered request IDs and model-specific input hashes.
+The allocation cycles through ascending batch sizes and skips exhausted
+tiers. Timing retains each tier's full batch and one shared AR per execution.
+Use the plan-specific audit and plot for these runs.
+
 - Each model, draft depth, workload and batch size uses at most 64 **distinct**
   frozen batch groups. A group is timed once per method, with one full-depth
   SGLang AR execution shared by all methods. All arms use the same physical

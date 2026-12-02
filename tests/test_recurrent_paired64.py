@@ -18,6 +18,13 @@ from test_recurrent_runtime import OracleExecutor
 class Paired64Tests(TestCase):
     datasets = ("gsm8k", "math500", "humaneval")
 
+    def test_mixed_batch_budget_redistributes_exhausted_batch_tiers(self):
+        batches = (1, 2, 4, 8, 16, 32, 64)
+        capacities = {batch: (128 // batch) * 3 for batch in batches}
+        self.assertEqual(list(paired64.batch_budget(batches, capacities).values()), [10, 10, 10, 10, 9, 9, 6])
+        self.assertEqual(list(paired64.batch_budget(batches, dict.fromkeys(batches, 15)).values()),
+                         [10, 9, 9, 9, 9, 9, 9])
+
     def test_slots_are_deterministic_balanced_and_do_not_repeat(self):
         cases = [(f"{dataset}:{i}", f"{dataset}:{i+1}")
                  for dataset in self.datasets for i in range(0, 64, 2)]

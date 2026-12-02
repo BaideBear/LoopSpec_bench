@@ -111,7 +111,21 @@ def verify_failure(config, directory, *, matrix_sha, profile):
                 path=str(directory))
 
 
-def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, worklist=None):
+def verify_plan_binding(manifest, plan):
+    options = manifest["steps"][-1][2]
+    if plan is None:
+        if "--mixed64-plan" in options:
+            raise ValueError("Audit mixed-batch and previous fixed-tier receipts separately")
+        return
+    original = _option(options, "--mixed64-plan")
+    index = options.index("--mixed64-plan")
+    if not Path(original).is_absolute() or options[index + 2:index + 3] != [plan[1]] or (
+        manifest["inputs"].get(original) != plan[1]
+    ):
+        raise ValueError("Pipeline receipt does not bind the supplied mixed-batch plan")
+
+
+def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, worklist=None, plan=None):
     timing, manifest, hashes, receipt_sha = _load_seal(directory)
     setup = timing["setup"]
     model, draft, workload, batch = (setup[key] for key in CELL)
@@ -121,7 +135,8 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, workl
         raise ValueError("Timing is outside the planned A800 matrix")
     input_cohort = cohort if workload == "independent" else None
     records, cases = paired64.load_cases(config, assets, input_cohort, model, workload, batch)
-    slots = paired64.execution_slots(cases, config["datasets"])
+    verify_plan_binding(manifest, plan)
+    slots = paired64.frozen_slots(plan, config, model, workload, batch, records, cases)
     implementations = timing_implementations(config["speculative_methods"])
     methods = list(implementations)
     target = HUGINN_DEPTH if model == "huginn-3.5b" else OURO_DEPTH
@@ -140,6 +155,7 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, workl
         expected["cohort_sha256"] = config["independent_cohort_sha256"]
     else:
         expected["cohort_sha256"] = None
+    expected["mixed64_plan_sha256"] = plan[1] if plan is not None else None
     if ((timing["kind"], timing["schema_version"]) != (paired64.PROTOCOL, 2)
             or model_manifest["weights_verified"] is not True or _profile(setup) != profile
             or not all(setup.get(k) == v for k, v in expected.items())
@@ -230,16 +246,21 @@ def compact_huginn_calibration_prechecks(config, assets, cohort, cells, gpu):
 
 
 def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=(), worklist=None,
-             compact_huginn_calibration_gpu=None):
+             compact_huginn_calibration_gpu=None, plan=None):
+    if plan is not None and sha256_file(Path(plan[0])) != plan[1]:
+        raise ValueError("Mixed-batch timing plan checksum differs")
     measured = {}
     for directory in directories:
-        cell = verify_cell(config, assets, cohort, directory, matrix_sha=matrix_sha, profile=profile, worklist=worklist)
+        options = {} if plan is None else {"plan": plan}
+        cell = verify_cell(config, assets, cohort, directory, matrix_sha=matrix_sha, profile=profile,
+                           worklist=worklist, **options)
         key = tuple(cell[k] for k in CELL)
         if key in measured:
             raise ValueError(f"Select exactly one sealed receipt for {key}")
         measured[key] = cell
     failures = {}
     for directory in failed_directories:
+        verify_plan_binding(_read_receipt(directory)[1], plan)
         cell = verify_failure(config, directory, matrix_sha=matrix_sha, profile=profile)
         key = tuple(cell[k] for k in CELL)
         if key in failures or key in measured:
@@ -257,7 +278,8 @@ def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed
     return dict(kind=REPORT_KIND, schema_version=2, matrix_sha256=matrix_sha, profile=profile,
                 status="ok" if accepted == len(rows) else "incomplete", expected_cells=len(rows),
                 sealed_cells=len(measured), accepted_cells=accepted,
-                accepted_method_cells=sum(cell["accepted_methods"] for cell in measured.values()), cells=rows)
+                accepted_method_cells=sum(cell["accepted_methods"] for cell in measured.values()), cells=rows,
+                **({"mixed64_plan_sha256": plan[1]} if plan is not None else {}))
 
 
 def performance_csv(report):
@@ -294,6 +316,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--cohort", type=Path, help="Frozen expanded input panel for independent cells")
+    parser.add_argument("--mixed64-plan", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
     parser.add_argument("--failed-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
     parser.add_argument("--compact-huginn-calibration-gpu", type=int, choices=(4, 5, 6, 7),
@@ -312,7 +335,8 @@ def main():
         worklist = [] if args.mismatch_worklist is not None else None
         report = coverage(read_json(CONFIG), args.assets, args.cohort, args.pipeline,
                           matrix_sha=sha256_file(CONFIG), profile=args.profile, failed_directories=args.failed_pipeline,
-                          worklist=worklist, compact_huginn_calibration_gpu=args.compact_huginn_calibration_gpu)
+                          worklist=worklist, compact_huginn_calibration_gpu=args.compact_huginn_calibration_gpu,
+                          plan=args.mixed64_plan)
     except (CalledProcessError, KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
     write_json(args.output, report)

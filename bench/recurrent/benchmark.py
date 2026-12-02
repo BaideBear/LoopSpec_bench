@@ -460,6 +460,7 @@ def main():
     verification.add_argument("--a800-paired64", action="store_true",
                               help="At most 64 distinct batches, once per arm, with shared SGLang AR only")
     parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input JSON for paired64 independent")
+    parser.add_argument("--mixed64-plan", nargs=2, metavar=("PATH", "SHA256"), help="Frozen 64 runs across batch tiers")
     parser.add_argument("--verified-correctness", type=Path,
                         help="Require a complete matching correctness result before measuring an A800 cell")
     parser.add_argument("--output", type=project_path, required=True)
@@ -511,6 +512,8 @@ def main():
     args = parser.parse_args()
     verifying = args.correctness_only or args.a800_ar_preflight
     fast = args.a800_paired64
+    if args.mixed64_plan is not None and not fast:
+        parser.error("A mixed-batch timing plan requires --a800-paired64")
     if ((fast and (args.a800_assets is None or args.reference is not None or args.repeats is not None))
             or (args.paired64_cohort is not None and not fast)):
         parser.error("Paired64 needs --a800-assets, owns the timing budget and accepts input-only cohorts")
@@ -650,7 +653,8 @@ def main():
     if fast:
         records, cases = paired64.load_cases(matrix, args.a800_assets, args.paired64_cohort,
                                               args.model, args.workload, args.batch)
-        timing_slots = paired64.execution_slots(cases, matrix["datasets"])
+        timing_slots = paired64.frozen_slots(args.mixed64_plan, matrix, args.model, args.workload, args.batch,
+                                            records, cases)
         context, seed = paired64.CONTEXT, paired64.SEED
     elif matrix is not None:
         historical, (context, seed) = historical_records(matrix, args.a800_assets, args.model,
@@ -853,6 +857,8 @@ def main():
                      max_timed_cases=paired64.MAX_CASES, timed_cases=len(timing_slots),
                      timing_slots_sha256=digest(timing_slots), warmup_tokens_per_arm=4, correctness_scope="timed_slots",
                      reference_role="same_gpu_sglang_ar", mismatch_witness_schema=paired64.WITNESS_SCHEMA)
+        if args.mixed64_plan is not None:
+            setup["mixed64_plan_sha256"] = args.mixed64_plan[1]
         header = dict(schema_version=2, kind=paired64.PROTOCOL, setup=setup)
 
         def measure(reqs, arm):

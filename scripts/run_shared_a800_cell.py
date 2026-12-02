@@ -300,11 +300,12 @@ def build_steps(args, config):
     collecting = getattr(args, "drift_collection", False)
     fast = getattr(args, "paired64", False)
     cohort = getattr(args, "paired64_cohort", None)
+    plan = getattr(args, "mixed64_plan", None)
     cap = getattr(args, "calibration_context_cap", None)
     if (args.batch not in config["batch_sizes"] or args.draft not in spec["draft_depths"]
             or (args.workload == "independent") != ((cohort if fast else args.reference) is not None)
             or (fast and (args.reference is not None or collecting or args.preflight_only or preflight_proof))
-            or (cohort is not None and not fast)
+            or ((cohort is not None or plan is not None) and not fast)
             or (args.huginn_backend_root is not None) != huginn
             or args.huginn_compact_kv and not huginn
             or args.huginn_share_prompt_kv and (not huginn or args.workload != "historical")
@@ -322,6 +323,8 @@ def build_steps(args, config):
     ref = ["--reference", str(args.reference)] if args.reference else []
     if fast:
         ref = ["--a800-paired64"] + (["--paired64-cohort", str(cohort)] if cohort else [])
+        if plan is not None:
+            ref.extend(("--mixed64-plan", *plan))
     attention = list(PROFILES[args.profile])
     deterministic = ["--deterministic"] if spec["deterministic"] or attention else []
     memory = (["--sglang-memory-fraction", str(args.sglang_memory_fraction)]
@@ -549,6 +552,7 @@ def main():
     mode.add_argument("--legacy-repeats", action="store_true",
                       help="Explicitly opt into the archived repeated-timing and reference protocol")
     parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input panel for --single-pass")
+    parser.add_argument("--mixed64-plan", nargs=2, metavar=("PATH", "SHA256"), help="Frozen 64 runs across batch tiers")
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--width-sweep", type=Path)
     parser.add_argument("--calibration-context-cap", type=int,
@@ -577,14 +581,19 @@ def main():
         if value := getattr(args, field):
             setattr(args, field, value.resolve())
     try:
+        if args.mixed64_plan is not None:
+            args.mixed64_plan[0] = str(Path(args.mixed64_plan[0]).resolve())
         steps = build_steps(args, config)
         check_calibration = args.calibration is not None and not args.preflight_only
         bound_generated = uses_frozen_calibration_bound(args)
         need_bounds = check_calibration or bound_generated
         reference_inputs, bounds = {}, None
         if args.paired64:
-            records, _ = paired64.load_cases(config, args.assets, args.paired64_cohort,
-                                             args.model, args.workload, args.batch)
+            records, cases = paired64.load_cases(config, args.assets, args.paired64_cohort,
+                                                 args.model, args.workload, args.batch)
+            if args.mixed64_plan is not None:
+                paired64.frozen_slots(args.mixed64_plan, config, args.model, args.workload, args.batch, records, cases)
+                reference_inputs[args.mixed64_plan[0]] = args.mixed64_plan[1]
             bounds = context_bounds(records, config["tokens"])
             reference_inputs[str(args.assets / config["canonical"]["path"])] = config["canonical"]["sha256"]
             if args.paired64_cohort is not None:
