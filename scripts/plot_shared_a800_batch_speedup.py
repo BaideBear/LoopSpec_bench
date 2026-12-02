@@ -169,7 +169,7 @@ def load_single_pass(config, batches, coverage, expected_sha, *, draft=1):
         raise ValueError("Single-pass coverage has a missing or duplicate batch tier")
     output = []
     for cell in sorted(target, key=lambda row: row["batch"]):
-        if cell["batch"] not in batches or cell["status"] == "missing":
+        if cell["batch"] not in batches or cell["status"] not in ("accepted", "mismatch"):
             continue
         summary = cell["summary"]
         cases = HISTORICAL_CASES_PER_DATASET * len(config["datasets"])

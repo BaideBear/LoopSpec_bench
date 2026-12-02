@@ -653,6 +653,18 @@ class A800CellPipelineTests(TestCase):
             self.assertEqual(phases, ["preflight", "correctness", "correctness", "timing", "summary"])
             self.assertNotIn("exit_code", read_json(out / "pipeline.json"))
 
+    def test_failure_signal_excludes_previous_attempt_and_unattributed_sigkill(self):
+        with TemporaryDirectory(dir=ROOT) as temp:
+            log = Path(temp) / "calibration.log"
+            stale = b"torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 1 GiB.\n"
+            log.write_bytes(stale + b"RuntimeError: another failure\n")
+            self.assertEqual(driver.stage_failure(log, len(stale), 1), {"kind": "stage_error"})
+            self.assertEqual(driver.stage_failure(log, 0, -9), {"kind": "process_signal", "signal": "SIGKILL"})
+            log.write_bytes(stale + b"ValueError: Compact Huginn KV pool needs 10 bytes, have 9 profiled bytes\n")
+            self.assertEqual(driver.stage_failure(log, len(stale), 1)["kind"], "kv_capacity_rejected")
+            log.write_bytes(b"RuntimeError: CUDA error: out of memory\n")
+            self.assertEqual(driver.stage_failure(log, 0, 1)["kind"], "cuda_oom")
+
     def test_resumes_compressed_timing_and_binds_summary_to_it(self):
         with TemporaryDirectory(dir=ROOT) as temp:
             out = Path(temp)

@@ -56,6 +56,12 @@ receipts and export results. Repeat `--pipeline` for each cell and provide
 `--cohort` for independent cells. The auditor reconstructs the frozen
 schedule and throughput from the recorded arms, and excludes mismatched
 methods from the CSV. It never combines single-pass and legacy timing.
+Use `--failed-pipeline DIRECTORY` and `--status-csv CSV` to include failure
+signals. `cuda_oom` requires an explicit CUDA allocation error from the
+failed attempt. `kv_capacity_rejected` is a runtime pool-size check, and
+`KV_CAPACITY_PRECHECK` identifies an oversized planned calibration before
+admission. An exit signal such as `SIGKILL` alone does not prove OOM. None
+of these outcomes is entered as a performance point.
 
 For the Ouro-1.4B historical panel, pass `--single-pass-coverage COVERAGE
 --single-pass-coverage-sha256 SHA256 --output CHART` to

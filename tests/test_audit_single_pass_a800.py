@@ -9,7 +9,8 @@ from bench.recurrent.benchmark import measure_fixed_arm, measure_shared_slot, ti
 from bench.recurrent.matrix import OURO_DEPTH, sha256_file
 from bench.recurrent.runtime import Runtime
 from scripts.audit_shared_a800 import A800
-from scripts.audit_single_pass_a800 import STAGE, coverage, performance_csv, verify_cell
+from scripts.audit_single_pass_a800 import STAGE, coverage, performance_csv, status_csv, verify_cell
+from scripts.run_shared_a800_cell import run_steps
 
 from test_recurrent_runtime import OracleExecutor
 
@@ -74,7 +75,7 @@ class SinglePassAuditTests(TestCase):
             steps=[[STAGE, "bench.recurrent.benchmark", [
                 "--a800-paired64", "--a800-assets", str(self.root), "--model", self.model, "--draft", "1",
                 "--workload", "historical", "--batch", "2",
-                "--packloop-calibration", str(cal), "--packloop-width-sweep", str(width),
+                "--native-packloop-attention", "--packloop-calibration", str(cal), "--packloop-width-sweep", str(width),
             ]]],
         )
         self.timing = dict(kind=paired64.PROTOCOL, schema_version=2, status="ok", setup=self.setup, cases=rows,
@@ -142,3 +143,25 @@ class SinglePassAuditTests(TestCase):
         self.assertEqual((report["accepted_cells"], report["sealed_cells"], report["accepted_method_cells"]), (0, 1, 1))
         self.assertNotIn("wavefront", performance_csv(report))
         self.assertIn("loopspec", performance_csv(report))
+
+    def test_oom_receipt_is_explicit_and_never_exports_a_speedup(self):
+        self.cell.mkdir()
+        log = self.cell / f"{STAGE}.log"
+
+        def fail(name, command):
+            log.write_text("torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2 GiB.\n")
+            return 1
+
+        self.assertEqual(run_steps(self.cell, self.manifest["steps"], self.manifest, fail), 1)
+
+        def result():
+            return coverage(self.config, self.root, None, [], matrix_sha=self.matrix_sha,
+                            profile="native-packloop", failed_directories=[self.cell])
+
+        report = result()
+        self.assertEqual((report["accepted_cells"], report["sealed_cells"]), (0, 0))
+        self.assertIn("cuda_oom,single-pass,cuda_oom,torch.OutOfMemoryError:", status_csv(report))
+        self.assertEqual(len(performance_csv(report).splitlines()), 1)
+        log.write_text("RuntimeError: unrelated\n")
+        with self.assertRaisesRegex(ValueError, "Memory failure evidence changed"):
+            result()

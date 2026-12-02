@@ -13,6 +13,7 @@ from scripts.audit_shared_a800 import (
     A800, _execution_source, _kv_regime, _model_environment, _profile, _verify_packloop_bindings,
     _verify_pipeline_identity,
 )
+from scripts.run_shared_a800_cell import stage_failure
 
 
 STAGE = "single-pass"
@@ -21,6 +22,7 @@ CELL = ("model", "draft", "workload", "batch")
 REPORT_KIND = "shared-a800-single-pass-coverage-v2"
 CSV_FIELDS = (*CELL, "method", "timed_cases", "matched_cases", "gpu_uuid", "commit",
               "batch_speedup", "decode_speedup", "ar_tokens_per_second", "method_tokens_per_second", "timing_sha256")
+STATUS_FIELDS = (*CELL, "status", "stage", "failure_kind", "signal", "exit_code", "gpu_uuid", "receipt_sha256")
 
 
 def _option(options, flag):
@@ -32,7 +34,7 @@ def _option(options, flag):
     return options[i]
 
 
-def _load_seal(directory):
+def _read_receipt(directory):
     path = directory / "pipeline.json"
     receipt = path.read_bytes()
     state = decode_json_bytes(path, receipt)
@@ -43,6 +45,11 @@ def _load_seal(directory):
             or manifest["steps"][-1][1] != "bench.recurrent.benchmark"
             or manifest["steps"][-1][2].count("--a800-paired64") != 1):
         raise ValueError(f"Receipt is not for the single-pass A800 protocol: {directory}")
+    return state, manifest, stages, done, sha256(receipt).hexdigest()
+
+
+def _load_seal(directory):
+    state, manifest, stages, done, receipt_sha = _read_receipt(directory)
     hashes = {entry["name"]: entry["sha256"] for entry in state["completed"]}
     status = state["status"]
     if status == "ok" and state["stage"] is None and done == stages:
@@ -61,7 +68,43 @@ def _load_seal(directory):
             timing = decode_json_bytes(artifact, raw)
     if timing["status"] != status:
         raise ValueError("Timing and pipeline disagree on terminal status")
-    return timing, manifest, hashes, sha256(receipt).hexdigest()
+    return timing, manifest, hashes, receipt_sha
+
+
+def verify_failure(config, directory, *, matrix_sha, profile):
+    state, manifest, stages, done, receipt_sha = _read_receipt(directory)
+    options = manifest["steps"][-1][2]
+    fingerprints = {"--native-packloop-attention", "--unified-decode-attention"} & set(options)
+    expected_flags = {"native-packloop": {"--native-packloop-attention"},
+                      "unified-decode": {"--unified-decode-attention"}, "default": set()}
+    stage, rc = state["stage"], state["exit_code"]
+    model, draft, panel, batch = (_option(options, f"--{k}") for k in CELL)
+    key = (model, int(draft), panel, int(batch))
+    if (state["status"] != "failed" or stage not in stages or done != stages[:stages.index(stage)]
+            or type(rc) is not int or manifest["matrix_sha256"] != matrix_sha
+            or fingerprints != expected_flags[profile]
+            or not any(key == tuple(row[k] for k in CELL) for row in planned_cells(config))):
+        raise ValueError(f"Receipt does not identify a failed single-pass cell: {directory}")
+    for row in state["completed"]:
+        if sha256_file(directory / f"{row['name']}.json") != row["sha256"]:
+            raise ValueError(f"Completed stage changed in failed cell: {directory}")
+    failure = state.get("failure", {"kind": "stage_error"})
+    kind = failure["kind"]
+    if kind in ("cuda_oom", "kv_capacity_rejected"):
+        log = directory / f"{stage}.log"
+        offset = failure["log_offset"]
+        if (rc <= 0 or type(offset) is not int or not 0 <= offset < log.stat().st_size
+                or failure != stage_failure(log, offset, rc)):
+            raise ValueError(f"Memory failure evidence changed: {directory}")
+    elif kind == "process_signal":
+        if rc >= 0 or failure != stage_failure(directory / f"{stage}.log", 0, rc):
+            raise ValueError(f"Signal failure must come from the child exit status: {directory}")
+    elif kind != "stage_error":
+        raise ValueError(f"Unknown stage failure kind: {kind}")
+    return dict(zip(CELL, key, strict=True), status=kind if kind != "stage_error" else "failed",
+                stage=stage, exit_code=rc, failure_kind=kind, signal=failure.get("signal"),
+                gpu_uuid=manifest["gpu_uuid"], commit=manifest["git_commit"], receipt_sha256=receipt_sha,
+                path=str(directory))
 
 
 def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile):
@@ -137,7 +180,7 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile):
     )
 
 
-def coverage(config, assets, cohort, directories, *, matrix_sha, profile):
+def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=()):
     measured = {}
     for directory in directories:
         cell = verify_cell(config, assets, cohort, directory, matrix_sha=matrix_sha, profile=profile)
@@ -145,7 +188,15 @@ def coverage(config, assets, cohort, directories, *, matrix_sha, profile):
         if key in measured:
             raise ValueError(f"Select exactly one sealed receipt for {key}")
         measured[key] = cell
-    rows = [measured.get(tuple(cell[k] for k in CELL), dict(
+    failures = {}
+    for directory in failed_directories:
+        cell = verify_failure(config, directory, matrix_sha=matrix_sha, profile=profile)
+        key = tuple(cell[k] for k in CELL)
+        if key in failures or key in measured:
+            raise ValueError(f"Select exactly one outcome for {key}")
+        failures[key] = cell
+    outcomes = measured | failures
+    rows = [outcomes.get(tuple(cell[k] for k in CELL), dict(
         **{key: cell[key] for key in CELL}, status="missing",
     )) for cell in planned_cells(config)]
     accepted = sum(cell["status"] == "accepted" for cell in rows)
@@ -160,7 +211,7 @@ def performance_csv(report):
     table = csv.DictWriter(stream, fieldnames=CSV_FIELDS, lineterminator="\n")
     table.writeheader()
     for cell in report["cells"]:
-        if cell["status"] == "missing":
+        if cell["status"] not in ("accepted", "mismatch"):
             continue
         summary = cell["summary"]
         for method, row in summary["methods"].items():
@@ -177,28 +228,39 @@ def performance_csv(report):
     return stream.getvalue()
 
 
+def status_csv(report):
+    stream = StringIO()
+    table = csv.DictWriter(stream, fieldnames=STATUS_FIELDS, lineterminator="\n")
+    table.writeheader()
+    table.writerows({key: cell.get(key) for key in STATUS_FIELDS} for cell in report["cells"])
+    return stream.getvalue()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--cohort", type=Path, help="Frozen expanded input panel for independent cells")
     parser.add_argument("--pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
+    parser.add_argument("--failed-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
     parser.add_argument("--profile", choices=("native-packloop", "unified-decode", "default"), default="native-packloop")
     parser.add_argument("--output", type=project_path, required=True)
     parser.add_argument("--performance-csv", type=project_path)
+    parser.add_argument("--status-csv", type=project_path)
     args = parser.parse_args()
-    paths = [p for p in (args.output, args.performance_csv) if p is not None]
+    paths = [p for p in (args.output, args.performance_csv, args.status_csv) if p is not None]
     if any(p.exists() for p in paths) or len(set(paths)) != len(paths):
         parser.error("Choose new and distinct result paths")
     try:
         report = coverage(read_json(CONFIG), args.assets, args.cohort, args.pipeline,
-                          matrix_sha=sha256_file(CONFIG), profile=args.profile)
+                          matrix_sha=sha256_file(CONFIG), profile=args.profile, failed_directories=args.failed_pipeline)
     except (KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
     write_json(args.output, report)
-    if args.performance_csv is not None:
-        args.performance_csv.parent.mkdir(parents=True, exist_ok=True)
-        with args.performance_csv.open("x", encoding="utf-8", newline="") as output:
-            output.write(performance_csv(report))
+    for path, render in ((args.performance_csv, performance_csv), (args.status_csv, status_csv)):
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("x", encoding="utf-8", newline="") as output:
+                output.write(render(report))
     print(f"{report['status']}: {report['accepted_cells']}/{report['expected_cells']} accepted, "
           f"{report['sealed_cells']} sealed, {report['accepted_method_cells']} accepted method-cells")
     return 0

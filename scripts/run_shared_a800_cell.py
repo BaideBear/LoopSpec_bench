@@ -6,6 +6,8 @@ from hashlib import sha256
 from importlib.metadata import version
 import os
 from pathlib import Path
+import re
+from signal import Signals
 import socket
 import subprocess
 import sys
@@ -38,6 +40,36 @@ GPU_ADMISSION_POLL_SECONDS = 2
 CALIBRATION_CONTEXTS = (8, 64, 256, 576, 1024, 1056)
 CALIBRATION_WIDTHS = (3, 8)
 CALIBRATION_BLOCK = 8
+CAPACITY_PREFIX = "KV_CAPACITY_PRECHECK"
+OOM_EXCEPTION = re.compile(
+    r"^(?:torch(?:\.cuda)?\.OutOfMemoryError|OutOfMemoryError|RuntimeError): "
+    r"(?:CUDA out of memory\b|CUDA error: out of memory\b)", re.IGNORECASE,
+)
+FAILURE_EXCEPTION = re.compile(r"^[\w.]+(?:Error|Exception): ")
+
+
+def stage_failure(log, offset, rc):
+    evidence = dict(kind="stage_error")
+    if rc < 0:
+        try:
+            evidence.update(kind="process_signal", signal=Signals(-rc).name)
+        except ValueError:
+            evidence.update(kind="process_signal", signal=str(-rc))
+        return evidence
+    if rc == 0 or not log.is_file():
+        return evidence
+    with log.open("rb") as stream:
+        stream.seek(max(offset, log.stat().st_size - 65536))
+        lines = stream.read().decode(errors="replace").splitlines()
+    line = next((line for line in reversed(lines) if FAILURE_EXCEPTION.match(line)), "")
+    if OOM_EXCEPTION.match(line):
+        evidence.update(kind="cuda_oom", signal=line[:1024])
+    elif line.startswith(("ValueError: Compact Huginn KV pool needs ",
+                          "ValueError: SGLang KV pool is too small:")):
+        evidence.update(kind="kv_capacity_rejected", signal=line[:1024])
+    if evidence["kind"] != "stage_error":
+        evidence.update(log=log.name, log_offset=offset, log_sha256=sha256_file(log))
+    return evidence
 
 
 def stage_output(directory, stage):
@@ -95,7 +127,8 @@ def verify_generated_huginn_calibration_budget(args, config, gpu_uuid):
     capacity = query_gpu_capacity(gpu_uuid)
     if required >= capacity:
         gib = 1024 ** 3
-        raise ValueError(f"Generated Huginn PackLoop calibration (B={batches[-1]}, context={contexts[-1]}) "
+        raise ValueError(f"{CAPACITY_PREFIX}: generated Huginn PackLoop calibration "
+                         f"(B={batches[-1]}, context={contexts[-1]}) "
                          f"needs {required / gib:.2f} GiB of KV alone on {capacity / gib:.2f} GiB GPU {gpu_uuid}. "
                          "This precheck does not test inference capacity. Provide same-GPU qualified calibration "
                          "covering this workload or use --preflight-only for the AR check.")
@@ -479,13 +512,16 @@ def run_steps(directory, steps, manifest, run):
                 raise ValueError(f"{name} output exists without a matching completed record: {output}")
         state.update(status="running", stage=name)
         state.pop("exit_code", None)
+        state.pop("failure", None)
         write_json(path, state)
+        log = directory / f"{name}.log"
+        offset = log.stat().st_size if log.is_file() else 0
         rc = run(name, command)
         report = read_json(output) if output.is_file() else {}
         if rc == 1 and report.get("status") == "mismatch":
             state.update(status="mismatch", artifact_sha256=sha256_file(output))
         elif rc != 0 or not report or module != CALIBRATE and report.get("status") != "ok":
-            state.update(status="failed", exit_code=rc)
+            state.update(status="failed", exit_code=rc, failure=stage_failure(log, offset, rc))
             write_json(path, state)
             return rc or 2
         else:
