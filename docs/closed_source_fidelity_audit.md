@@ -2,9 +2,18 @@
 
 首轮审计代码：`12964d8`。论文版本：[LoopFill v1](https://arxiv.org/html/2611.19649v1)（2026-11-14）、[PackLoop v1](https://arxiv.org/html/2611.30205v1)（2026-11-23）。未查到可独立核验的作者代码；PackLoop 的 Code Availability 写明待发布。本文核对的是**公开规格、现有代码和可重复证据**，不是对作者内部实现的比对。输出等于 AR、候选轨迹等价、论文性能可比是三个不同的判定。
 
-## 当前验收状态（2026-12-01）
+## 新版单次配对证据（2026-12-03）
 
-统一矩阵的两臂都用共享 SGLang `ModelRunner`。同进程、同物理 GPU 的全深度 AR 是唯一计时分母，HF 只校验输出。下表是已验证的现状；后文按旧快照保留，不是当前功能清单。
+固定批按模型、草稿深度和输入面板复用同一份跨七档 batch 的 64 次冻结推理计划。每个执行组由各方法分别计时一次，共享同卡、同输入的全深度 SGLang AR。Ouro-1.4B 草稿深度 1 的[两套加速图、冻结输入及收据摘要](benchmarks/shared_a800_mixed64_20261202/README.md)均覆盖七档 batch，每档九个方法都通过逐 token 校验。当前固定批和论文负载的入口、冻结方式与验收命令见[单次配对协议](paired64_a800.md)。
+
+| 论文负载 | A800 证据 |
+| --- | --- |
+| LoopFill 温度 1 SpecBench | 旧 FP32 CDF 配对的两处同前缀、同采样值见证 `specbench:81/1` 和 `specbench:84/0` 已在原卡、原队列重放。两臂的目标 logits 指纹和单行采样结果一致，实际批量采样结果不同，审计将两处标为 `same_logits_different_sampler_cdf`。归因范围为这两处见证。采用整数 CDF 规避该累加路径差异的新版配对仍须独立验收。旧见证的重放收据位于 `/gx/LoopSpec_bench_main_a470380.hJZnpRqI/repo/specbench-b2-completion-prefix.it5yyLw6/replay.json.gz`。 |
+| PackLoop BF16 GSM8K 持续并发 | Ouro-1.4B、上下文 1024、并发 4、64 请求的稳态补位窗口中，PackLoop 为 **148.13 token/s**，共享 SGLang AR 为 **37.91 token/s**，最快已实现的论文对照 `wave_screened` 为 **101.25 token/s**。两种分母对应 **3.91×** 和 **1.46×**。六个计时分支的队列输出均通过同卡 AR 校验。配对收据位于 `/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-1.4b-ctx1024/b4/pair.json`，SHA-256 为 `54cf17144a126547b3a4a2d06ee262a77afa2c877a45a44353decb0094c0c511`。论文的 **1.25×** 汇总了各档对最强调度的中位加速，当前 A800 这一档仅提供单点证据。 |
+
+## 旧版验收状态（2026-12-01）
+
+这批历史实验在共享 SGLang `ModelRunner` 上用全深度 AR 计时，用冻结 HF 输出校验。保留以下记录以便复查当时的工作负载和执行配置。
 
 | 范围 | 已验证 | 尚未验证 |
 | --- | --- | --- |
