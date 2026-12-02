@@ -92,10 +92,23 @@ def validated_arm(path, args, cell, arena, slots, records, tokens, gpu_uuid, arm
         dict(arm=arm, plan_sha256=args.plan_sha256, slots_sha256=cell["slots_sha256"]),
     ):
         raise ValueError("Ablation arm receipt differs from the shared run")
+    ar_work = cell["target_depth"] * (tokens - 1)
     for i, (row, keys) in enumerate(zip(report["cases"], slots, strict=True)):
         if row["slot"] != i or tuple(row["samples"]) != keys:
             raise ValueError("Ablation request order differs from the frozen plan")
-        hashes = paired64._arm_hashes(row["timing"], keys, records, tokens, i, cell["share_prompt_kv"])
+        timing = row["timing"]
+        hashes = paired64._arm_hashes(timing, keys, records, tokens, i, cell["share_prompt_kv"])
+        steps = rows = 0
+        for request in timing["requests"]:
+            request_steps, request_rows = request["loop_steps"], request["loop_rows"]
+            if (type(request_steps) is not int or type(request_rows) is not int
+                    or not 0 < request_steps <= request_rows
+                    or (arm == "ar" and (request_steps, request_rows) != (ar_work, ar_work))):
+                raise ValueError("Invalid recurrent work counters for an ablation request")
+            steps += request_steps
+            rows += request_rows
+        if (steps, rows) != (timing["loop_steps"], timing["loop_rows"]):
+            raise ValueError("Ablation work totals differ from the per-request counters")
         if any(len(ids) != tokens or digest(ids) != expected or any(type(t) is not int or t < 0 for t in ids)
                for ids, expected in zip(row["sequences"], hashes, strict=True)):
             raise ValueError("Ablation token evidence differs from the output digest")

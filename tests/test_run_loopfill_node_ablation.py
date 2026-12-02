@@ -4,7 +4,8 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from bench.common import ROOT, read_json, write_json
+from bench.common import ROOT, digest, read_json, write_json
+from bench.recurrent.paired64 import request_id
 from scripts import audit_loopfill_node_ablation as audit
 from scripts import run_loopfill_node_ablation as ablation
 
@@ -21,6 +22,41 @@ class LoopFillNodeAblationTests(TestCase):
               patch("bench.recurrent.sglang_ouro.load_sglang_ouro", side_effect=load)):
             actual = ablation.create_executor(args, {}, cell, dict(logical_slots=32, rows=17))
         self.assertEqual(actual, (Path("assets/models/Ouro-1.4B"), 4, 32, 17, True, True))
+
+    def test_arm_audit_checks_recurrent_work_against_each_request(self):
+        slots = [("gsm8k:10", "gsm8k:20")]
+        records = {key: ((i,), None) for i, key in enumerate(slots[0], start=1)}
+        ids = (5, 6)
+        requests = [dict(request_id=request_id(0, key, i), input_tokens=1,
+                         input_sha256=digest(records[key][0]), output_tokens=2, output_sha256=digest(ids),
+                         ttft_seconds=0.1, tpot_seconds=0.2, latency_scope="shared_engine",
+                         loop_steps=4, loop_rows=4)
+                    for i, key in enumerate(slots[0])]
+        timing = dict(output_tokens=4, decoded_tokens=2, max_forward_requests=2, recurrent_forwards=4,
+                      mixed_forwards=4, batch_seconds=0.3, decode_seconds=0.2, requests=requests,
+                      loop_steps=8, loop_rows=8)
+        args = SimpleNamespace(plan_sha256="plan")
+        cell = dict(slots_sha256="slots", share_prompt_kv=False, target_depth=4)
+        arena = dict(logical_slots=32, rows=17)
+        gpu = "GPU-1094da48-3df4-418e-9a33-b9813c41b119"
+        packet = dict(kind="loopfill-fixed-n-ablation-arm-v1", status="ok", gpu_uuid=gpu, arena=arena,
+                      setup=dict(arm="ar", plan_sha256="plan", slots_sha256="slots"),
+                      cases=[dict(samples=slots[0], slot=0, timing=timing, sequences=[ids, ids])])
+
+        with TemporaryDirectory(dir=ROOT / "tests") as tmp:
+            path = Path(tmp) / "arm.json"
+            values = (path, args, cell, arena, slots, records, 2, gpu, "ar")
+            write_json(path, packet)
+            self.assertEqual(ablation.validated_arm(*values)[0]["timing"]["loop_rows"], 8)
+            timing["loop_rows"] = 7
+            write_json(path, packet)
+            with self.assertRaisesRegex(ValueError, "per-request counters"):
+                ablation.validated_arm(*values)
+            requests[0].update(loop_steps=3, loop_rows=3)
+            timing["loop_steps"] = 7
+            write_json(path, packet)
+            with self.assertRaisesRegex(ValueError, "Invalid recurrent work counters"):
+                ablation.validated_arm(*values)
 
     def test_ar_is_measured_once_and_smaller_tree_budgets_keep_the_same_batch(self):
         cell = dict(model="ouro-1.4b", batch=16, target_depth=4, samples=[], arenas_by_n={
