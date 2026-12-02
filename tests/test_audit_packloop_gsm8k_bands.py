@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from bench.common import ROOT, digest, write_json
 from bench.recurrent.matrix import OURO_DEPTH, sha256_file
+from bench.recurrent.packloop_controls import PAPER_CONTROLS
 from scripts.audit_packloop_gsm8k_bands import DEVICE_BYTES, KIND, verify_band, verify_pair
 from scripts.audit_shared_a800 import A800
 from scripts.freeze_packloop_gsm8k import OUTPUT_TOKENS
@@ -77,6 +78,32 @@ class PackLoopBandAuditTests(TestCase):
         report["pairs"][0]["arms"]["packloop"]["output_sha256"] = digest("different outputs")
         report.update(status="mismatch", paired_backlogged_throughput_ratio=None)
         self.assertEqual(verify_pair(report, setup, 2, self.manifest), {})
+
+    def test_paper_ratio_requires_all_controls_and_recomputes_fastest(self):
+        setup = self.setup(self.requests())
+        report = self.pair(setup, 2)
+        arms = {arm: deepcopy(report["pairs"][0]["arms"]["ar"]) for arm in PAPER_CONTROLS}
+        arms["block_q4"]["backlogged"].update(seconds=1.25, tokens_per_second=400.)
+        report["paper_schedule_controls"] = controls = dict(
+            execution_order=["ar", *PAPER_CONTROLS, "packloop"], arms=arms, status="ok",
+            differences={arm: [] for arm in PAPER_CONTROLS}, fastest_baseline="block_q4", throughput_ratio=1.25,
+        )
+        def check():
+            return verify_pair(report, setup, 2, self.manifest, paper_baselines=True)
+
+        self.assertEqual(check()["speedup_vs_fastest_paper_baseline"], 1.25)
+        self.assertEqual(check()["speedup_vs_shared_ar"], 2.)
+        controls["fastest_baseline"] = "ar"
+        with self.assertRaisesRegex(ValueError, "best-scheduler"):
+            check()
+        controls.update(status="mismatch", fastest_baseline=None, throughput_ratio=None)
+        arms["block_q4"]["output_sha256"] = digest("wrong")
+        controls["differences"]["block_q4"] = [{"request_id": "gsm8k:0"}]
+        self.assertIsNone(check()["speedup_vs_fastest_paper_baseline"])
+        self.assertEqual(check()["speedup_vs_shared_ar"], 2.)
+        del arms["wave"]
+        with self.assertRaisesRegex(ValueError, "missing or reordered"):
+            check()
 
     def test_band_verifies_runner_receipts_and_keeps_oom_out_of_ratios(self):
         with TemporaryDirectory(dir=ROOT) as temp:

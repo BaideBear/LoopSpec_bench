@@ -8,6 +8,7 @@ from pathlib import Path
 from bench.common import decode_json_bytes, digest, project_path, read_json, write_json
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
 from bench.recurrent.packloop_calibration import layout_costs
+from bench.recurrent.packloop_controls import PAPER_CONTROLS
 from bench.recurrent.packloop_width import WIDTHS, verify_gsm8k_width
 from scripts.audit_shared_a800 import A800
 from scripts.freeze_packloop_gsm8k import CONCURRENCIES, CONTEXTS, MODEL_KEYS, OUTPUT_TOKENS
@@ -21,7 +22,8 @@ DEVICE_BYTES = 80 * 2**30
 KIND = "packloop-gsm8k-a800-single-pass-band"
 CSV_FIELDS = ("model", "context", "batch", "status", "stage", "failure_kind", "signal", "requests",
               "ar_tokens_per_second", "packloop_tokens_per_second", "speedup_vs_shared_ar", "gpu_uuid", "commit",
-              "receipt_sha256", "pair_sha256", "runtime_kv_bytes", "calibration_kv_bytes")
+              "receipt_sha256", "pair_sha256", "runtime_kv_bytes", "calibration_kv_bytes",
+              "paper_controls_status", "fastest_paper_baseline", "speedup_vs_fastest_paper_baseline")
 
 
 def fingerprint(value):
@@ -32,8 +34,8 @@ def positive(value):
     return type(value) in (int, float) and isfinite(value) and value > 0
 
 
-def verify_pair(report, setup, batch, manifest):
-    """Recompute a backlogged ratio, never an end-to-end or other-scheduler ratio."""
+def verify_pair(report, setup, batch, manifest, *, paper_baselines=False):
+    """Recompute a backlogged ratio and any separately requested schedule controls."""
     count = setup["request_count"]
     identity = report["identity"]
     if ((report["kind"], report["schema_version"], report["fixed_a800_matrix"], report["references"],
@@ -59,8 +61,17 @@ def verify_pair(report, setup, batch, manifest):
             or not isinstance(pair["differences"], list)):
         raise ValueError("Expected exactly one shared AR and PackLoop timed pair")
 
+    arms = dict(pair["arms"])
+    control = report.get("paper_schedule_controls")
+    if paper_baselines:
+        if (not isinstance(control, dict) or control["execution_order"] != ["ar", *PAPER_CONTROLS, "packloop"]
+                or set(control["arms"]) != set(PAPER_CONTROLS) or set(control["differences"]) != set(PAPER_CONTROLS)):
+            raise ValueError("Paper schedule controls are missing or reordered")
+        arms.update(control["arms"])
+    elif "paper_schedule_controls" in report:
+        raise ValueError("Paper schedule controls were not requested")
     rates = {}
-    for arm, packet in pair["arms"].items():
+    for arm, packet in arms.items():
         window = packet["backlogged"]
         start, end, refills, tokens = (window[key] for key in (
             "admitted_at_start", "admitted_at_end", "refill_first_tokens", "output_tokens",
@@ -77,21 +88,40 @@ def verify_pair(report, setup, batch, manifest):
                 or not positive(seconds) or not positive(window["tokens_per_second"])
                 or not isclose(window["tokens_per_second"], tokens / seconds, rel_tol=1e-12)):
             raise ValueError(f"Missing full-batch refill, token budget or valid timing: {arm}")
-        rates[f"{arm}_tokens_per_second"] = tokens / seconds
+        rates[arm] = tokens / seconds
 
     exact = pair["arms"]["ar"]["output_sha256"] == pair["arms"]["packloop"]["output_sha256"]
     ratio = report["paired_backlogged_throughput_ratio"]
     if (pair["strict_match"] is not exact or bool(pair["differences"]) == exact
             or report["status"] != ("ok" if exact else "mismatch")):
         raise ValueError("Output fingerprints and paired verdict disagree")
+    result = {}
+    if paper_baselines:
+        checks = []
+        for arm in PAPER_CONTROLS:
+            same = arms["ar"]["output_sha256"] == arms[arm]["output_sha256"]
+            drift = control["differences"][arm]
+            if not isinstance(drift, list) or bool(drift) == same:
+                raise ValueError(f"Paper-control output fingerprint and verdict disagree: {arm}")
+            checks.append(same)
+        eligible = exact and all(checks)
+        winner = max(("ar", *PAPER_CONTROLS), key=rates.get) if eligible else None
+        reported = control["throughput_ratio"]
+        if (control["status"] != ("ok" if eligible else "mismatch") or control["fastest_baseline"] != winner
+                or (reported is not None and not positive(reported)) or (reported is not None) != eligible
+                or eligible and not isclose(reported, rates["packloop"] / rates[winner], rel_tol=1e-12)):
+            raise ValueError("Paper-control verdict or best-scheduler rate differs from the raw arms")
+        result.update(paper_controls_status=control["status"], fastest_paper_baseline=winner,
+                      speedup_vs_fastest_paper_baseline=rates["packloop"] / rates[winner] if eligible else None)
     if not exact:
         if ratio is not None:
             raise ValueError("Mismatched pair reported a speedup")
-        return {}
-    recomputed = rates["packloop_tokens_per_second"] / rates["ar_tokens_per_second"]
+        return result
+    recomputed = rates["packloop"] / rates["ar"]
     if not positive(ratio) or not isclose(ratio, recomputed, rel_tol=1e-12):
         raise ValueError("Reported speedup differs from the raw backlogged timings")
-    return dict(rates, speedup_vs_shared_ar=recomputed)
+    return dict(result, ar_tokens_per_second=rates["ar"], packloop_tokens_per_second=rates["packloop"],
+                speedup_vs_shared_ar=recomputed)
 
 
 def pipeline(path, steps, inputs, uuid, matrix_sha, expected_sha=None):
@@ -135,7 +165,11 @@ def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha):
         (KIND, 1, DEVICE_BYTES, cohort_sha) or model not in MODEL_KEYS or context not in CONTEXTS
             or not uuid.startswith("GPU-") or not band["cells"] or band["cells"][-1]["batch"] not in CONCURRENCIES):
         raise ValueError(f"Unexpected A800 band: {directory}")
-    plan = plan_band(assets, cohort, cohort_sha, model, context, band["cells"][-1]["batch"], DEVICE_BYTES, directory)
+    if "paper_baselines" in band and band["paper_baselines"] is not True:
+        raise ValueError("Invalid paper baseline selector in band receipt")
+    paper_baselines = band.get("paper_baselines", False)
+    plan = plan_band(assets, cohort, cohort_sha, model, context, band["cells"][-1]["batch"], DEVICE_BYTES, directory,
+                     paper_baselines=paper_baselines)
     if any(band[key] != value for key, value in plan.items() if key != "cells"):
         raise ValueError(f"Band plan differs from the frozen protocol: {directory}")
     eligible = [row for row in plan["cells"] if row["status"] == "planned"]
@@ -204,7 +238,9 @@ def verify_band(directory, assets, cohort, cohort_sha, config, matrix_sha):
                                     config, calibration_sha=tuning_artifacts["calibration"])
         if report["narrow_at"] != cutoff:
             raise ValueError("Pair did not use the verified held-out width cutoff")
-        result.update(pair_sha256=artifacts["pair"], **verify_pair(report, setup, row["batch"], state["manifest"]))
+        result.update(pair_sha256=artifacts["pair"], **verify_pair(
+            report, setup, row["batch"], state["manifest"], paper_baselines=paper_baselines,
+        ))
     return rows
 
 

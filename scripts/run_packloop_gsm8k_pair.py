@@ -15,6 +15,7 @@ from bench.common import MODELS, ROOT, decode_json_bytes, digest, git_revision, 
 from bench.recurrent.benchmark import token_difference
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
 from bench.recurrent.packloop import PackLoopEOQ
+from bench.recurrent.packloop_controls import PAPER_CONTROLS, paper_control_policy
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Runtime
 from scripts.freeze_packloop_gsm8k import CONCURRENCIES, CONTEXTS, MODEL_KEYS, OUTPUT_TOKENS, SET_SIZE
@@ -115,7 +116,7 @@ def differences(outputs, hf, ar=None):
 
 def paired_queue(executor, requests, hf, concurrency, rows, *, make_packloop, synchronize,
                  peak_bytes, reset_peak, clock=perf_counter, timing_scope="end-to-end", diagnose_drift=False,
-                 archived_ar=None, paired64=False):
+                 archived_ar=None, paired64=False, paper_baselines=False):
     ids = {r.request_id for r in requests}
     if (not 1 <= concurrency < len(requests) or rows < concurrency
             or len(ids) != len(requests) or (hf is None) != paired64 or (hf is not None and hf.keys() != ids)
@@ -130,6 +131,8 @@ def paired_queue(executor, requests, hf, concurrency, rows, *, make_packloop, sy
         raise ValueError("An archived AR preflight is only for an untimed drift diagnostic")
     if timing_scope not in TIMING_SCOPES or (timing_scope == "backlogged" and len(requests) <= 2 * concurrency):
         raise ValueError("Backlogged timing needs more than two full waves in the frozen queue")
+    if paper_baselines and (not paired64 or timing_scope != "backlogged"):
+        raise ValueError("PackLoop paper controls need single-pass backlogged timing")
     report = dict(status="mismatch", timing_scope=None if diagnose_drift else TIMING_SCOPES[timing_scope],
                   correctness={}, pairs=[],
                   paired_end_to_end_speedup=None, paired_backlogged_throughput_ratio=None)
@@ -137,9 +140,11 @@ def paired_queue(executor, requests, hf, concurrency, rows, *, make_packloop, sy
     def run(arm, audit, queue=requests, scope=timing_scope):
         if arm == "ar":
             policy, controller, timer = lambda r: GreedyPipeline(r, OURO_DEPTH), None, None
-        else:
+        elif arm == "packloop":
             controller, timer = make_packloop(audit)
             policy = controller.make_policy
+        else:
+            policy, controller, timer = paper_control_policy(arm, OURO_DEPTH), None, None
         synchronize()
         reset_peak()
         executor.pass_timer = timer
@@ -184,15 +189,18 @@ def paired_queue(executor, requests, hf, concurrency, rows, *, make_packloop, sy
         return outputs, packet
 
     if paired64:
-        for arm in ("ar", "packloop"):
+        controls = PAPER_CONTROLS if paper_baselines else ()
+        execution_order = ("ar", *controls, "packloop")
+        for arm in execution_order:
             run(arm, False, requests[:concurrency], "end-to-end")
         report.update(timed_pairs_requested=1, reference_role="same_gpu_sglang_ar")
         order = ("ar", "packloop")
         outputs, raw = {}, {}
-        for arm in order:
+        for arm in execution_order:
             outputs[arm], raw[arm] = run(arm, False)
         drift = differences(outputs["packloop"], None, outputs["ar"])
-        report["pairs"].append(dict(repeat=0, order=order, strict_match=not drift, arms=raw, differences=drift))
+        report["pairs"].append(dict(repeat=0, order=order, strict_match=not drift,
+                                    arms={arm: raw[arm] for arm in order}, differences=drift))
         if not drift:
             if timing_scope == "backlogged":
                 report["paired_backlogged_throughput_ratio"] = (
@@ -201,6 +209,19 @@ def paired_queue(executor, requests, hf, concurrency, rows, *, make_packloop, sy
             else:
                 report["paired_end_to_end_speedup"] = raw["ar"]["seconds"] / raw["packloop"]["seconds"]
             report["status"] = "ok"
+        if controls:
+            control_drifts = {arm: differences(outputs[arm], None, outputs["ar"]) for arm in controls}
+            group = dict(execution_order=execution_order,
+                         arms={arm: raw[arm] for arm in controls}, differences=control_drifts,
+                         status="mismatch", fastest_baseline=None, throughput_ratio=None)
+            if not drift and not any(control_drifts.values()):
+                eligible = ("ar", *controls)
+                fastest = max(eligible, key=lambda arm: raw[arm]["backlogged"]["tokens_per_second"])
+                group.update(status="ok", fastest_baseline=fastest, throughput_ratio=(
+                    raw["packloop"]["backlogged"]["tokens_per_second"] /
+                    raw[fastest]["backlogged"]["tokens_per_second"]
+                ))
+            report["paper_schedule_controls"] = group
         return report
 
     shared, ar = run("ar", True)
@@ -268,6 +289,8 @@ def main():
     parser.add_argument("--calibration", type=Path, required=True)
     parser.add_argument("--width-sweep", type=Path, required=True)
     parser.add_argument("--timing-scope", choices=TIMING_SCOPES, default="end-to-end")
+    parser.add_argument("--paper-baselines", action="store_true",
+                        help="Also time wavefront, screened wavefront and Q=2/4 block controls in this job")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--diagnose-drift", action="store_true",
                       help="Check both arms even on HF mismatch; archive token IDs without timing pairs")
@@ -280,6 +303,8 @@ def main():
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
     args.paired64 = not (args.legacy_repeats or args.diagnose_drift)
+    if args.paper_baselines and (not args.paired64 or args.timing_scope != "backlogged"):
+        parser.error("--paper-baselines requires single-pass backlogged timing")
     count = len(args.sample_set)
     reference_count = 0 if args.paired64 else count
     if (args.output.exists() or args.diagnose_drift and args.timing_scope != "end-to-end"
@@ -366,7 +391,7 @@ def main():
                               make_packloop=make_packloop, synchronize=torch.cuda.synchronize,
                               peak_bytes=torch.cuda.max_memory_allocated, reset_peak=torch.cuda.reset_peak_memory_stats,
                               timing_scope=args.timing_scope, diagnose_drift=args.diagnose_drift, archived_ar=archive,
-                              paired64=args.paired64)
+                              paired64=args.paired64, paper_baselines=args.paper_baselines)
     save(report)
     print(f"{report['status']} with {len(report['pairs'])}/{1 if args.paired64 else REPEATS} timed pairs",
           flush=True)

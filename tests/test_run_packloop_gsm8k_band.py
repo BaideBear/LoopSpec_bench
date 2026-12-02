@@ -40,6 +40,16 @@ class PackLoopBandTests(TestCase):
             self.assertNotIn("--reference", options)
         self.assertEqual(plan["cells"][-1]["sample_sets"], [0, 1, 2])
 
+    def test_opt_in_paper_baselines_only_change_the_timed_pair_command(self):
+        plain = self.plan()
+        paper = plan_band(self.root, self.root / "cohort.json", "frozen", "ouro-2.6b", 4096,
+                          64, 80 * 2**30, self.root, paper_baselines=True)
+        self.assertIs(paper.pop("paper_baselines"), True)
+        for cell in paper["cells"]:
+            if cell["status"] == "planned":
+                self.assertEqual(cell["steps"][0][2].pop(), "--paper-baselines")
+        self.assertEqual(paper, plain)
+
     def test_tuning_is_shared_and_one_failed_cell_does_not_stop_the_band(self):
         events = []
         plan = self.plan(context=256, batch=4)

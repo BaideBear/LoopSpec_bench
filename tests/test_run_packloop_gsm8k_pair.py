@@ -10,6 +10,7 @@ from unittest.mock import patch
 from bench.common import digest, read_json
 from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
 from bench.recurrent.packloop import PackLoopEOQ
+from bench.recurrent.packloop_controls import PAPER_CONTROLS, paper_control_policy
 from bench.recurrent.packloop_width import BUDGET, GSM8K_SCHEMA, verify_gsm8k_width
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Lane, Prefill, Readout, Request, Retention, Runtime
@@ -45,7 +46,7 @@ class PackLoopQueuePairTests(TestCase):
         load.assert_not_called()
 
     def run_pair(self, executor, hf, *, fail_spec_run=None, timing_scope="end-to-end", diagnose_drift=False,
-                 archived_ar=None, paired64=False):
+                 archived_ar=None, paired64=False, paper_baselines=False):
         clock = count()
         arms = []
         updates = 0
@@ -73,7 +74,7 @@ class PackLoopQueuePairTests(TestCase):
         result = paired_queue(executor, self.requests, hf, 2, 64, make_packloop=make_packloop,
                               synchronize=lambda: None, peak_bytes=lambda: 123, reset_peak=lambda: None,
                               clock=wall_clock, timing_scope=timing_scope, diagnose_drift=diagnose_drift,
-                              archived_ar=archived_ar, paired64=paired64)
+                              archived_ar=archived_ar, paired64=paired64, paper_baselines=paper_baselines)
         self.assertIsNone(executor.pass_timer)
         self.assertFalse(executor.prompts or executor.nodes)
         return result, arms
@@ -89,6 +90,56 @@ class PackLoopQueuePairTests(TestCase):
         self.assertEqual(report["pairs"][0]["order"], ("ar", "packloop"))
         self.assertTrue(all(p["strict_match"] and p["arms"]["packloop"]["backlogged"]["full_forward_observed"]
                             for p in report["pairs"]))
+
+    def test_paper_controls_use_one_measured_queue_and_select_fastest_including_ar(self):
+        executor = OracleExecutor()
+        report, _ = self.run_pair(executor, None, timing_scope="backlogged", paired64=True, paper_baselines=True)
+        controls = report["paper_schedule_controls"]
+        self.assertEqual(controls["status"], "ok")
+        order = ("ar", *PAPER_CONTROLS, "packloop")
+        self.assertEqual(controls["execution_order"], order)
+        admitted = [rid for batch in executor.admissions for rid in batch]
+        self.assertEqual(admitted, ["0", "1"] * len(order) + [r.request_id for r in self.requests] * len(order))
+        arms = report["pairs"][0]["arms"] | controls["arms"]
+        rates = {arm: arms[arm]["backlogged"]["tokens_per_second"] for arm in order}
+        winner = max(order[:-1], key=rates.get)
+        self.assertEqual(controls["fastest_baseline"], winner)
+        self.assertAlmostEqual(controls["throughput_ratio"], rates["packloop"] / rates[winner])
+        self.assertTrue(all(p["backlogged"]["full_forward_observed"] for p in arms.values()))
+
+    def test_paper_control_mismatch_does_not_supply_a_paper_ratio(self):
+        executor = OracleExecutor()
+        original = executor.advance
+
+        def inject(batch):
+            readouts = original(batch)
+            if executor.pass_timer is None:
+                for lane in batch:
+                    if lane.pack and lane.readout == "target":
+                        readouts[lane.key] = Readout((readouts[lane.key].token + 1) % 67)
+            return readouts
+
+        with patch.object(executor, "advance", side_effect=inject):
+            report, _ = self.run_pair(executor, None, timing_scope="backlogged", paired64=True, paper_baselines=True)
+        controls = report["paper_schedule_controls"]
+        self.assertEqual(controls["status"], "mismatch")
+        self.assertIsNone(controls["fastest_baseline"])
+        self.assertIsNone(controls["throughput_ratio"])
+
+    def test_paper_round_blocks_separate_draft_and_verification_and_drain_tail(self):
+        request = Request("round", (5, 9), 8)
+        for arm, width in (("block_q2", 2), ("block_q4", 4)):
+            with self.subTest(arm=arm):
+                executor = OracleExecutor(lambda prefix, role: OracleExecutor.default_prediction(prefix, "target"))
+                result = Runtime(executor, 1, 8).run([request], paper_control_policy(arm, OURO_DEPTH))
+                expected = Runtime(OracleExecutor(), 1, 1).run(
+                    [request], lambda r: GreedyPipeline(r, OURO_DEPTH),
+                )
+                self.assertEqual(result.requests[request.request_id].tokens, expected.requests[request.request_id].tokens)
+                self.assertEqual([len(batch) for batch in executor.batches if batch[0].loop == OURO_DEPTH - 1],
+                                 [width] * (7 // width) + [7 % width])
+                self.assertTrue(all(len({lane.loop for lane in batch}) == 1 for batch in executor.batches))
+                self.assertTrue(all(lane.pack for batch in executor.batches for lane in batch if lane.loop > 0))
 
     def test_five_paired_wall_times_follow_two_audited_runs(self):
         result, arms = self.run_pair(OracleExecutor(), self.expected)

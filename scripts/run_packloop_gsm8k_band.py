@@ -17,7 +17,7 @@ from scripts.run_shared_a800_cell import (
 )
 
 
-def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, directory):
+def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, directory, *, paper_baselines=False):
     model_root = assets / "models"
     model_path = model_root / MODELS[model]
     shape = read_json(model_path / "config.json")
@@ -61,10 +61,12 @@ def plan_band(assets, cohort, cohort_sha, model, context, max_batch, gpu_bytes, 
              ["--assets", str(assets), "--cohort", str(cohort), "--cohort-sha256", cohort_sha,
               "--model", model, "--context", str(context), "--concurrency", str(row["batch"]),
               *sets, "--timing-scope", "backlogged", "--single-pass",
-              "--calibration", calibration, "--width-sweep", width]],
+              "--calibration", calibration, "--width-sweep", width,
+              *(["--paper-baselines"] if paper_baselines else [])]],
         ]
     return dict(model=model, context=context, output_tokens=OUTPUT_TOKENS, device_bytes=gpu_bytes,
-                timing_scope="backlogged", tuning_steps=config_steps, cells=rows)
+                timing_scope="backlogged", tuning_steps=config_steps, cells=rows,
+                **({"paper_baselines": True} if paper_baselines else {}))
 
 
 def execute(plan, directory, manifest, run):
@@ -115,12 +117,13 @@ def main():
     parser.add_argument("--gpu", type=int, choices=(4, 5, 6, 7), required=True)
     parser.add_argument("--directory", type=project_path, required=True)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--paper-baselines", action="store_true")
     args = parser.parse_args()
     assets, cohort, directory = args.assets.resolve(), args.cohort.resolve(), args.directory
     try:
         uuid, _, _ = query_gpu(args.gpu)
         plan = plan_band(assets, cohort, args.cohort_sha256, args.model, args.context, args.max_batch,
-                         query_gpu_capacity(uuid), directory)
+                         query_gpu_capacity(uuid), directory, paper_baselines=args.paper_baselines)
         eligible = [row for row in plan["cells"] if row["status"] == "planned"]
         sets = eligible[-1]["sample_sets"] if eligible else (0,)
         frozen = {}
