@@ -76,7 +76,7 @@ def _load_seal(directory):
     return timing, manifest, hashes, receipt_sha
 
 
-def verify_failure(config, directory, *, matrix_sha, profile):
+def verify_failure(config, directory, *, matrix_sha, profile, legacy_signal=None):
     state, manifest, stages, done, receipt_sha = _read_receipt(directory)
     options = manifest["steps"][-1][2]
     fingerprints = {"--native-packloop-attention", "--unified-decode-attention"} & set(options)
@@ -94,6 +94,12 @@ def verify_failure(config, directory, *, matrix_sha, profile):
         if sha256_file(directory / f"{row['name']}.json") != row["sha256"]:
             raise ValueError(f"Completed stage changed in failed cell: {directory}")
     failure = state.get("failure", {"kind": "stage_error"})
+    if legacy_signal is not None:
+        if (failure["kind"] != "stage_error" or stage != "calibration" or rc <= 0
+                or legacy_signal["receipt_sha256"] != receipt_sha or legacy_signal["stage"] != stage
+                or legacy_signal["failure"]["kind"] not in ("cuda_oom", "kv_capacity_rejected")):
+            raise ValueError(f"Archived memory evidence does not match the failed calibration: {directory}")
+        failure = legacy_signal["failure"]
     kind = failure["kind"]
     if kind in ("cuda_oom", "kv_capacity_rejected"):
         log = directory / f"{stage}.log"
@@ -109,7 +115,7 @@ def verify_failure(config, directory, *, matrix_sha, profile):
     return dict(zip(CELL, key, strict=True), status=kind if kind != "stage_error" else "failed",
                 stage=stage, exit_code=rc, failure_kind=kind, signal=failure.get("signal"),
                 gpu_uuid=manifest["gpu_uuid"], commit=manifest["git_commit"], receipt_sha256=receipt_sha,
-                path=str(directory))
+                path=str(directory), **({"archived_calibration_failure": failure} if legacy_signal else {}))
 
 
 def verify_plan_binding(manifest, plan):
@@ -139,9 +145,9 @@ def _retry_options(options, *, calibration_path=False):
     return options
 
 
-def verify_calibration_retry(config, original, retry, *, matrix_sha, profile, plan):
+def verify_calibration_retry(config, original, retry, *, matrix_sha, profile, plan, legacy_signal=None):
     """Accept a retry relationship only when the original never began timing."""
-    prior = verify_failure(config, original, matrix_sha=matrix_sha, profile=profile)
+    prior = verify_failure(config, original, matrix_sha=matrix_sha, profile=profile, legacy_signal=legacy_signal)
     _, old, old_stages, _, original_sha = _read_receipt(original)
     state, new, new_stages, _, retry_sha = _read_receipt(retry)
     for manifest in (old, new):
@@ -302,14 +308,21 @@ def compact_huginn_calibration_prechecks(config, assets, cohort, cells, gpu):
 
 
 def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=(), worklist=None,
-             compact_huginn_calibration_gpu=None, plan=None, calibration_retries=()):
+             compact_huginn_calibration_gpu=None, plan=None, calibration_retries=(), legacy_signals=()):
     if plan is not None and sha256_file(Path(plan[0])) != plan[1]:
         raise ValueError("Mixed-batch timing plan checksum differs")
     directories, failed_directories = list(directories), list(failed_directories)
+    archived = {}
+    for entry in legacy_signals:
+        path = Path(entry["path"]).resolve()
+        if path in archived:
+            raise ValueError(f"Select one archived calibration signal for {path}")
+        archived[path] = entry
     retry_history = {}
     for original, retry in calibration_retries:
         prior, status, checksum = verify_calibration_retry(config, original, retry, matrix_sha=matrix_sha,
-                                                           profile=profile, plan=plan)
+                                                           profile=profile, plan=plan,
+                                                           legacy_signal=archived.pop(original.resolve(), None))
         key = tuple(prior[k] for k in CELL)
         if key in retry_history:
             raise ValueError(f"Select exactly one calibration retry for {key}")
@@ -327,11 +340,14 @@ def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed
     failures = {}
     for directory in failed_directories:
         verify_plan_binding(_read_receipt(directory)[1], plan)
-        cell = verify_failure(config, directory, matrix_sha=matrix_sha, profile=profile)
+        cell = verify_failure(config, directory, matrix_sha=matrix_sha, profile=profile,
+                              legacy_signal=archived.pop(directory.resolve(), None))
         key = tuple(cell[k] for k in CELL)
         if key in failures or key in measured:
             raise ValueError(f"Select exactly one outcome for {key}")
         failures[key] = cell
+    if archived:
+        raise ValueError("Archived calibration signals must match selected failure or retry receipts")
     outcomes = measured | failures
     for key, (prior, checksum) in retry_history.items():
         if outcomes.get(key, {}).get("receipt_sha256") != checksum:
@@ -391,6 +407,8 @@ def main():
     parser.add_argument("--failed-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
     parser.add_argument("--calibration-retry", type=Path, action="append", nargs=2, default=[],
                         metavar=("ORIGINAL", "RETRY"), help="Retain a failed calibration with its terminal retry")
+    parser.add_argument("--archived-calibration-signals", type=Path, action="append", default=[],
+                        help="Verify explicit memory signals against old failure receipts and original log digests")
     parser.add_argument("--compact-huginn-calibration-gpu", type=int, choices=(4, 5, 6, 7),
                         help="Precheck missing compact Huginn cells that need homogeneous calibration "
                              "with a saved width sweep")
@@ -405,10 +423,12 @@ def main():
         parser.error("Choose new and distinct result paths")
     try:
         worklist = [] if args.mismatch_worklist is not None else None
+        legacy_signals = [entry for path in args.archived_calibration_signals for entry in read_json(path)]
         report = coverage(read_json(CONFIG), args.assets, args.cohort, args.pipeline,
                           matrix_sha=sha256_file(CONFIG), profile=args.profile, failed_directories=args.failed_pipeline,
                           worklist=worklist, compact_huginn_calibration_gpu=args.compact_huginn_calibration_gpu,
-                          plan=args.mixed64_plan, calibration_retries=args.calibration_retry)
+                          plan=args.mixed64_plan, calibration_retries=args.calibration_retry,
+                          legacy_signals=legacy_signals)
     except (CalledProcessError, KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
     write_json(args.output, report)

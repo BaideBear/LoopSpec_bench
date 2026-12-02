@@ -63,6 +63,11 @@ bind the same physical GPU, inputs, upstream pins and benchmark arguments.
 The KV budget and generated calibration paths may differ. Coverage retains
 the original failure in the cell's `original_calibration_failure` field and
 counts the retry as the cell's single outcome.
+For older calibration receipts marked as generic failures, pass
+`--archived-calibration-signals FILE.json` with the captured stage, receipt
+digest, and explicit failure evidence. The auditor verifies the exact
+stage log, offset and digest before exporting a memory classification.
+It preserves the evidence with the failed cell or its recovered outcome.
 
 Before GPU admission, `python -m scripts.plan_shared_a800_capacity --assets ASSETS
 --cohort COHORT --gpu GPU --output PLAN` budgets the fixed-batch matrix from

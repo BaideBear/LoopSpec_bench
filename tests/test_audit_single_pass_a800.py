@@ -1,4 +1,5 @@
 from copy import deepcopy
+from csv import DictReader
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -278,6 +279,26 @@ class SinglePassAuditTests(TestCase):
         self.assertEqual(prior["receipt_sha256"], sha256_file(original / "pipeline.json"))
         with self.assertRaisesRegex(ValueError, "exactly one outcome"):
             result(failed_directories=[original])
+
+        legacy = read_json(original / "pipeline.json")
+        explicit = legacy["failure"]
+        legacy["failure"] = {"kind": "stage_error"}
+        write_json(original / "pipeline.json", legacy)
+        evidence = dict(path=str(original), receipt_sha256=sha256_file(original / "pipeline.json"),
+                        stage="calibration", failure=explicit)
+        archived = coverage(self.config, self.root, None, [], matrix_sha=self.matrix_sha, profile="native-packloop",
+                            failed_directories=[original], legacy_signals=[evidence])
+        failure_row, = [row for row in DictReader(status_csv(archived).splitlines())
+                        if row["status"] == "kv_capacity_rejected"]
+        self.assertEqual(failure_row["signal"], explicit["signal"])
+        self.assertEqual(len(performance_csv(archived).splitlines()), 1)
+        combined = result(legacy_signals=[evidence])
+        row, = [row for row in combined["cells"] if row["status"] == "accepted"]
+        self.assertEqual(row["original_calibration_failure"]["archived_calibration_failure"], explicit)
+        with self.assertRaisesRegex(ValueError, "does not match the failed calibration"):
+            result(legacy_signals=[dict(evidence, receipt_sha256=digest("different"))])
+        with self.assertRaisesRegex(ValueError, "Memory failure evidence changed"):
+            result(legacy_signals=[dict(evidence, failure=dict(explicit, log_sha256=digest("another log")))])
 
         state["manifest"]["gpu_uuid"] = "GPU-other"
         write_json(receipt, state)
