@@ -17,6 +17,7 @@ from bench.latency import latency_fields
 from bench.recurrent.benchmark import LoopFillHistory, policy_for, token_difference
 from bench.recurrent.matrix import HUGINN_DEPTH, OURO_DEPTH, sha256_file
 from bench.recurrent.runtime import Runtime
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, SAMPLING_PROTOCOL
 from scripts.a800_failure import memory_failure
 from scripts.run_specbench_hf import (
     FULL_COUNTS, PAPER_CONTEXT, PAPER_THROUGHPUT, PAPER_TOKENS, add_input_arguments, load_inputs,
@@ -403,6 +404,8 @@ def main():
                       help="Explicitly opt into the archived reference and repetition protocol")
     parser.add_argument("--audit-sampling", action="store_true",
                         help="In sampled AR preflight, record the first same-prefix CDF disagreement per turn")
+    parser.add_argument("--fixed-cdf", action="store_true",
+                        help="Use the same integer-accumulated inverse CDF in both sampled SGLang arms")
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
     try:
@@ -411,6 +414,8 @@ def main():
         parser.error(str(error))
     paper_full = args.profile == PAPER_THROUGHPUT and args.limit is None
     archived = args.legacy_repeats or args.collect_numeric_drift or args.ar_preflight
+    if args.fixed_cdf and (archived or not args.temperature):
+        parser.error("--fixed-cdf requires a sampled SGLang-only pair")
     if not archived and (args.hf_reference is not None or args.hf_reference_sha256 is not None
                          or args.repeats is not None):
         parser.error("HF references and repeat overrides require an explicit legacy or diagnostic mode")
@@ -463,7 +468,8 @@ def execute(args, first_ar_path, progress):
 
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin exactly one physical GPU")
-    model, turns, requests, setup = load_inputs(args)
+    protocol = FIXED_CDF_PROTOCOL if args.fixed_cdf else SAMPLING_PROTOCOL
+    model, turns, requests, setup = load_inputs(args, sampling_protocol=protocol)
     hf_turns = None
     if args.hf_reference is not None:
         hf_turns = load_verified_reference(args.hf_reference, args.hf_reference_sha256, setup, turns, requests)

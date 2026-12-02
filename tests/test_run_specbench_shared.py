@@ -9,7 +9,7 @@ from unittest.mock import patch
 from bench.common import ROOT, digest, read_json
 from bench.recurrent.benchmark import LoopFillHistory
 from bench.recurrent.runtime import Readout, Request, Runtime
-from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, SAMPLING_PROTOCOL, PositionSampling, SampleDraw, select_tokens
 from scripts import run_specbench_shared as driver
 from scripts.run_specbench_hf import KIND, PAPER_THROUGHPUT, collect_conversation, resolve_input_profile, sample_one, verify_reference
 from scripts.run_specbench_shared import (
@@ -83,6 +83,7 @@ class SpecBenchPairTests(TestCase):
                 "--model-root", "models", "--model", "ouro-1.4b", "--profile", PAPER_THROUGHPUT,
                 "--batch", "2", "--output", str(Path(__file__).parent / "unused-specbench-result.json")]
         for flags, expected in (([], (True, 1)), (["--single-pass"], (True, 1)),
+                                (["--single-pass", "--fixed-cdf"], (True, 1)),
                                 (["--legacy-repeats", "--hf-reference", "old",
                                   "--hf-reference-sha256", "old-digest"], (False, 3))):
             with (self.subTest(flags=flags), patch.object(sys, "argv", opts + flags),
@@ -92,6 +93,8 @@ class SpecBenchPairTests(TestCase):
                 driver.main()
             args, = load.call_args.args
             self.assertEqual((args.paired64, args.repeats), expected)
+            self.assertEqual(load.call_args.kwargs["sampling_protocol"],
+                             FIXED_CDF_PROTOCOL if "--fixed-cdf" in flags else SAMPLING_PROTOCOL)
         with (patch.object(sys, "argv", opts + ["--repeats", "3"]),
               patch.object(driver, "load_inputs") as load, self.assertRaises(SystemExit) as error):
             driver.main()

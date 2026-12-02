@@ -122,6 +122,33 @@ def audit_readouts(trace, rid, witness, emitted, known_requests, batch, *, depth
     return matching_hashes
 
 
+def compare_sampler_readouts(observed):
+    selected = {}
+    for arm in ("ar", "loopfill"):
+        trace = observed[arm]
+        reads = trace["target_readouts"]
+        if "committed_readout" in trace:
+            selected[arm] = reads[trace["committed_readout"]["readout_index"]]
+        else:
+            emitted = [row for row in reads if row["sample"]["token"] == trace["emitted"]]
+            if len(emitted) != 1:
+                return None
+            selected[arm] = emitted[0]
+    ar, spec = selected["ar"], selected["loopfill"]
+    if ar["logits_sha256"] != spec["logits_sha256"]:
+        return None
+    if ar["token_logits"] != spec["token_logits"]:
+        raise ValueError("Identical logits fingerprints record different token scores")
+    independent = ar["independent_sampler_token"]
+    if (independent != spec["independent_sampler_token"]
+            or independent not in (ar["sample"]["token"], spec["sample"]["token"])
+            or ar["sample"]["total_mass"] == spec["sample"]["total_mass"]):
+        return None
+    return dict(logits_sha256=ar["logits_sha256"], single_row_token=independent,
+                sampler_rows={arm: len(row["readout_requests"]) for arm, row in selected.items()},
+                samples={arm: row["sample"] for arm, row in selected.items()})
+
+
 def audit_receipt(replay, source, pair, witnesses, *, source_sha, reference_sha, driver_sha):
     schema = replay["schema_version"]
     if ((replay["kind"], replay["diagnostic_only"], replay["status"]) !=
@@ -165,7 +192,10 @@ def audit_receipt(replay, source, pair, witnesses, *, source_sha, reference_sha,
             emitted = pair["output_token_ids"][arm][rid][witness["index"]]
             hashes[arm] = audit_readouts(observed[arm], rid, witness, emitted, known_by_arm[arm], batch, depth=depth,
                                          trace_tensors=schema == 3)
-        if not all(hashes.values()):
+        sampler = compare_sampler_readouts(observed)
+        if sampler is not None:
+            result = "same_logits_different_sampler_cdf"
+        elif not all(hashes.values()):
             result = "emission_not_explained_by_captured_readouts"
         elif hashes["ar"] & hashes["loopfill"]:
             result = "conflicting_readout_hashes"
@@ -173,6 +203,8 @@ def audit_receipt(replay, source, pair, witnesses, *, source_sha, reference_sha,
             result = "different_recorded_logits"
         row = dict(witness=witness, result=result,
                    matching_readout_hashes={arm: sorted(values) for arm, values in hashes.items()})
+        if sampler is not None:
+            row["sampler_comparison"] = sampler
         if schema == 3:
             row["tensor_comparison"] = compare_boundaries(*(
                 observed[arm]["target_readouts"][observed[arm]["committed_readout"]["readout_index"]]

@@ -12,7 +12,7 @@ if not __package__:
 from bench.common import MODELS, digest, project_path, read_json, write_json
 from bench.recurrent.matrix import sha256_file
 from bench.recurrent.runtime import Request
-from bench.recurrent.sampling import PositionSampling
+from bench.recurrent.sampling import PositionSampling, SAMPLING_PROTOCOL
 
 
 PROTOCOL = "specbench-first-turn-native-chat-v1"
@@ -96,7 +96,7 @@ class SpecBenchTurns:
     """Construct each follow-up from the generating arm's actual first answer."""
 
     def __init__(self, questions, panel, model, manifest, tokenizer, *, max_new_tokens, context, eos_ids,
-                 temperature=0, seed=0):
+                 temperature=0, seed=0, sampling_protocol=SAMPLING_PROTOCOL):
         records = verify_panel(panel, model, manifest)
         if digest(tokenizer.chat_template) != panel["models"][model]["chat_template_sha256"]:
             raise ValueError("Follow-up tokenizer template differs from the frozen input")
@@ -104,6 +104,7 @@ class SpecBenchTurns:
             raise ValueError("Invalid SpecBench generation budget or context")
         self.tokenizer, self.eos_ids = tokenizer, frozenset(eos_ids)
         self.budget, self.context, self.temperature, self.seed = max_new_tokens, context, temperature, seed
+        self.sampling_protocol = sampling_protocol
         self.next_turn = {}
         self.requests = []
         for (qid, category, turns), row in zip(questions, records, strict=True):
@@ -120,7 +121,8 @@ class SpecBenchTurns:
     def request(self, rid, prompt):
         if len(prompt) + self.budget > self.context:
             raise ValueError(f"SpecBench request exceeds context without truncation: {rid}")
-        sampling = PositionSampling(self.temperature, self.seed, rid) if self.temperature else None
+        sampling = (PositionSampling(self.temperature, self.seed, rid, self.sampling_protocol)
+                    if self.temperature else None)
         return Request(rid, prompt, self.budget, self.eos_ids, sampling=sampling)
 
     def followup(self, request, result):

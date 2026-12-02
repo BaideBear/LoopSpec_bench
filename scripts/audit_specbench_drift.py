@@ -263,6 +263,7 @@ def audit(report, setup, turns, requests, hf, hf_sha):
 
 
 def main():
+    from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, SAMPLING_PROTOCOL
     from scripts.replay_specbench_hf_sampling import pinned_artifact
 
     cli = argparse.ArgumentParser(description=__doc__)
@@ -280,8 +281,10 @@ def main():
     if any((value is None) != args.method_only for value in (args.hf_reference, args.hf_reference_sha256)):
         cli.error("Supply both HF reference options, or omit both with --method-only")
     resolve_input_profile(args)
-    _, turns, requests, setup = load_inputs(args)
     shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
+    protocol = (FIXED_CDF_PROTOCOL if args.method_only
+                and shared["setup"]["sampling_protocol"] == FIXED_CDF_PROTOCOL else SAMPLING_PROTOCOL)
+    _, turns, requests, setup = load_inputs(args, sampling_protocol=protocol)
     if args.method_only:
         report = audit_method_pair(shared, setup, turns, requests)
     else:

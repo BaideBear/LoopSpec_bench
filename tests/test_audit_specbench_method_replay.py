@@ -155,6 +155,20 @@ class MethodReplayReceiptTests(TestCase):
         with self.assertRaisesRegex(ValueError, "sample flag"):
             self.audit()
 
+    def test_identical_logits_and_single_row_choice_isolate_a_batched_sampler_difference(self):
+        trace = self.commit_fixture()
+        row = trace["target_readouts"][0]
+        row.update(logits_sha256="1" * 64, independent_sampler_token=1)
+        row["readout_requests"] = ["a", "a", "c"]
+        row["sample"].update(total_mass=2., target_mass=.5, lower_mass=.4, upper_mass=.7)
+        trace["emitted_with_expected_draw"] = False
+        report = self.audit()
+        finding = report["results"][0]
+        self.assertEqual(finding["result"], "same_logits_different_sampler_cdf")
+        self.assertEqual(finding["sampler_comparison"]["single_row_token"], 1)
+        self.assertEqual(finding["sampler_comparison"]["sampler_rows"], {"ar": 2, "loopfill": 3})
+        self.assertFalse(report["algorithm_equivalence_established"])
+
     def test_rejects_forged_provenance_completion_and_draw(self):
         for fault, expected in (("driver", "pinned diagnostic"), ("order", "completion prefix"),
                                 ("batch", "completion prefix"), ("peer", "target readout"),

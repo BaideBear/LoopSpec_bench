@@ -91,6 +91,18 @@ with `--method-only --comparison loopfill_vs_shared_ar
 --method-only` audit also needs no HF outputs. `--plan-only` verifies the
 frozen inputs and archived disagreements offline. Executing the replay
 still requires the original GPU, host, runtime and execution snapshot.
+The replay audit reports `same_logits_different_sampler_cdf` when the
+emitting readouts share a logits fingerprint and single-row sampler result,
+while the serving sampler records different total masses at the same draw.
+Two archived Ouro-1.4B B=2 witnesses showed this pattern. PyTorch 2.11
+[dispatches different CUDA scans](https://github.com/pytorch/pytorch/blob/v2.11.0/aten/src/ATen/native/cuda/ScanUtils.cuh#L415-L435)
+for single- and multi-row CDFs.
+`scripts.run_specbench_shared --fixed-cdf` is a separate sampled,
+SGLang-only protocol. It preserves the per-position uint24 draws, rounds
+normalized FP32 exponential weights to multiples of 2⁻⁴⁴, and accumulates
+them as exact 64-bit integers. The same draw and weights are invariant to
+integer addition order. Reports identify this sampler separately. Qualify
+the CUDA row-layout test and the sampled pair before using it for throughput.
 
 Use `python -m scripts.audit_single_pass_a800 --assets ASSETS --pipeline CELL
 --output COVERAGE --performance-csv CSV` to verify terminal fixed-batch

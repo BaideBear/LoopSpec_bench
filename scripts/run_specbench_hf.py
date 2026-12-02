@@ -24,7 +24,7 @@ PAPER_TOKENS = 1024
 PAPER_CONTEXT = 4096
 
 
-def load_inputs(args, *, tokenizer_session=None):
+def load_inputs(args, *, tokenizer_session=None, sampling_protocol=SAMPLING_PROTOCOL):
     if sha256_file(args.cohort) != args.cohort_sha256:
         raise ValueError("Frozen cohort file digest differs")
     model = args.model_root.resolve() / MODELS[args.model]
@@ -42,7 +42,7 @@ def load_inputs(args, *, tokenizer_session=None):
     turns = SpecBenchTurns(
         load_questions(args.source), panel, args.model, manifest["manifest_sha256"], tokenizer,
         max_new_tokens=args.max_new_tokens, context=args.context, eos_ids=(eos_id,),
-        temperature=args.temperature, seed=args.seed,
+        temperature=args.temperature, seed=args.seed, sampling_protocol=sampling_protocol,
     )
     requests = turns.requests[:args.limit]
     setup = dict(
@@ -51,7 +51,7 @@ def load_inputs(args, *, tokenizer_session=None):
         target_depth=HUGINN_DEPTH if args.model == "huginn-3.5b" else OURO_DEPTH,
         temperature=args.temperature, seed=args.seed, conversations=len(requests),
         cohort_sha256=args.cohort_sha256, source_sha256=panel["source"]["sha256"],
-        tokenizer_runtime=tokenizer_identity, sampling_protocol=SAMPLING_PROTOCOL if args.temperature else "greedy",
+        tokenizer_runtime=tokenizer_identity, sampling_protocol=sampling_protocol if args.temperature else "greedy",
     )
     return model, turns, requests, setup
 

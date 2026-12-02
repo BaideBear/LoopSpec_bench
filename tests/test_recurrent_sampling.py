@@ -1,12 +1,12 @@
 from dataclasses import replace
-from unittest import TestCase, skipIf
+from unittest import TestCase, skipIf, skipUnless
 
 from bench.common import digest
 from bench.recurrent.benchmark import run_pair, sampled_requests
 from bench.recurrent.logit_audit import sampled_divergences
 from bench.recurrent.policies import GreedyPipeline, LoopFill
 from bench.recurrent.runtime import Readout, Request, Runtime
-from bench.recurrent.sampling import PositionSampling, SampleDraw, select_tokens
+from bench.recurrent.sampling import FIXED_CDF_PROTOCOL, PositionSampling, SampleDraw, select_tokens
 from test_recurrent_runtime import OracleExecutor
 
 try:
@@ -57,6 +57,42 @@ class StreamTests(TestCase):
 
 @skipIf(torch is None, "CDF tests require PyTorch")
 class SamplingTests(TestCase):
+    def test_fixed_cdf_preserves_draws_and_exact_half_open_intervals(self):
+        legacy = PositionSampling(1, 12, "same-stream")
+        fixed = replace(legacy, protocol=FIXED_CDF_PROTOCOL)
+        self.assertEqual(legacy.draw(1).uniform, fixed.draw(1).uniform)
+        logits = torch.tensor([[float("-inf"), 0, float("-inf"), 0]] * 3)
+        draws = [SampleDraw(1, u, FIXED_CDF_PROTOCOL) for u in (0, .5, 1 - 2**-24)]
+        intervals = {}
+        self.assertEqual(select_tokens(logits, draws, intervals=intervals).flatten().tolist(), [1, 3, 3])
+        self.assertEqual(intervals[1]["target_mass"], intervals[1]["lower_mass"])
+        self.assertEqual(intervals[2]["total_mass"], 1 << 45)
+        self.assertEqual(intervals[2]["target_mass"], (1 << 45) - (1 << 21))
+
+    def check_cdf_row_layout(self, device):
+        rng = torch.Generator().manual_seed(613)
+        logits = torch.randn(48, 65536, generator=rng).to(device=device, dtype=torch.bfloat16)
+        stream = PositionSampling(1, 25, "layout", FIXED_CDF_PROTOCOL)
+        draw = stream.draw(3)
+        expected = {}
+        select_tokens(logits[13:14], [draw], intervals=expected)
+        for width in (2, 4, 17, 48):
+            with self.subTest(device=device, width=width):
+                row = width // 2
+                scores = logits[:width].clone()
+                scores[row] = logits[13]
+                intervals = {}
+                select_tokens(scores, [stream.draw(i + 19) if i != row else draw for i in range(width)],
+                              intervals=intervals)
+                self.assertEqual(intervals[row], expected[0])
+
+    def test_fixed_cdf_is_independent_of_cpu_row_layout(self):
+        self.check_cdf_row_layout("cpu")
+
+    @skipUnless(torch is not None and torch.cuda.is_available(), "CUDA sampler replay requires a visible GPU")
+    def test_fixed_cdf_is_independent_of_cuda_row_layout(self):
+        self.check_cdf_row_layout("cuda")
+
     def test_cdf_boundaries_zero_probability_and_mixed_temperatures(self):
         from math import log
 
