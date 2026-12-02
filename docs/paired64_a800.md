@@ -44,6 +44,14 @@ it also shows historical prompt KV sharing as an alternative and reports
 homogeneous PackLoop calibration separately. These are KV size estimates,
 not measured peak memory or correctness results.
 
+For the Huginn `B=64` alternative, use `python -m
+scripts.plan_huginn_ragged_calibration --assets ASSETS --single-pass-cohort
+COHORT --include-progress-shapes --output PLAN`. This binds the original
+64-request groups, their order and per-lane contexts to the same frozen
+inputs as timing. It preserves four independent recurrent KV banks; only
+identical immutable prompts may share KV in the historical panel. The
+result is a CPU allocation plan, not a CUDA calibration or an OOM verdict.
+
 Full paper workloads in `scripts.run_specbench_shared` and
 `scripts.run_packloop_gsm8k_pair` also default to single-pass. `--single-pass`
 remains an explicit spelling of the default in all three runners. The

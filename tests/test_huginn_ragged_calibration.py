@@ -1,10 +1,57 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
+from bench.common import ROOT, digest, write_json
+from bench.recurrent import paired64
+from scripts import plan_huginn_ragged_calibration as planner
 from scripts.plan_huginn_ragged_calibration import bounds, progress_shapes, ragged_plan, tail_progress_shapes
 
 
 class RaggedCalibrationTests(TestCase):
     prompts = [(10, 11, 12), (30,), (10, 11, 12), (12, 11, 10)]
+
+    def test_single_pass_uses_only_frozen_inputs_and_timing_slot_order(self):
+        with TemporaryDirectory(dir=ROOT) as directory:
+            assets = Path(directory)
+            model, batch = "huginn-3.5b", 64
+            datasets = ("gsm8k", "math500", "humaneval")
+            checkpoint = assets / "models" / "Huginn-3.5B"
+            write_json(checkpoint / "benchmark_manifest.json", dict(weights_verified=True, manifest_sha256="weights"))
+            write_json(checkpoint / "config.json",
+                       dict(num_key_value_heads=55, head_dim=96, n_layers_in_recurrent_block=4))
+
+            def input_file(name, n):
+                pairs = ((dataset, i) for dataset in datasets for i in range(n))
+                rows = [dict(id=f"{dataset}:{i}", dataset=dataset, index=i,
+                             input_ids_by_model={model: [i + 1]}, input_sha256_by_model={model: digest([i + 1])})
+                        for dataset, i in pairs]
+                path = assets / name
+                write_json(path, dict(records=rows))
+                return path, paired64.sha256_file(path)
+
+            historical, canonical_sha = input_file("historical.json", 5)
+            expanded, expanded_sha = input_file("expanded.json", 128)
+            config = dict(datasets=datasets, independent_samples_per_dataset=128,
+                          canonical=dict(path=historical.name, sha256=canonical_sha),
+                          independent_cohort_sha256=expanded_sha, tokens=128)
+            with (patch.object(planner, "CONFIG", assets / "matrix.json"),
+                  patch.object(planner, "load_reference", side_effect=AssertionError("unexpected HF outputs"))):
+                write_json(planner.CONFIG, config)
+                _, observed_checkpoint, panels = planner.read_single_pass_batches(assets, expanded, batch)
+                self.assertEqual(observed_checkpoint, "weights")
+                for (name, cohort, count), (panel, slots, records) in zip(
+                    (("historical", None, 15), ("independent", expanded, 6)), panels, strict=True,
+                ):
+                    self.assertEqual((panel, len(slots)), (name, count))
+                    expected, cases = paired64.load_cases(config, assets, cohort, model, name, batch)
+                    self.assertEqual((slots, records), (paired64.execution_slots(cases, datasets), expected))
+                    self.assertTrue(all(len(case) == batch for case in slots))
+                    self.assertTrue(all(target is None for _, target in records.values()))
+                write_json(expanded, dict(records=[]))
+                with self.assertRaisesRegex(ValueError, "Frozen input file digest differs"):
+                    planner.read_single_pass_batches(assets, expanded, batch)
 
     def test_only_equal_prompts_share_and_candidate_writes_do_not(self):
         plan = ragged_plan(self.prompts, 2, 3, share_identical_prompts=True)

@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from bench.common import MODELS, digest, read_json, write_json
+from bench.recurrent import paired64
 from bench.recurrent.matrix import (
     CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, historical_records, independent_batches,
     load_reference, sha256_file, verify_reference_job,
@@ -84,7 +85,7 @@ def ragged_plan(prompts, generated, max_width, *, share_identical_prompts):
     return RaggedKVPlan(tuple(paths), tuple(private), cursor - 1, generated, max_width)
 
 
-def read_frozen_batches(assets, reference, batch):
+def read_huginn_checkpoint(assets):
     model = "huginn-3.5b"
     config = read_json(CONFIG)
     model_root = assets / "models" / MODELS[model]
@@ -93,7 +94,12 @@ def read_frozen_batches(assets, reference, batch):
     if (manifest["weights_verified"] is not True
             or (shape["num_key_value_heads"], shape["head_dim"], shape["n_layers_in_recurrent_block"]) != (55, 96, 4)):
         raise ValueError("Expected the verified Huginn-3.5B checkpoint")
-    checkpoint = manifest["manifest_sha256"]
+    return config, manifest["manifest_sha256"]
+
+
+def read_frozen_batches(assets, reference, batch):
+    model = "huginn-3.5b"
+    config, checkpoint = read_huginn_checkpoint(assets)
     historical, _ = historical_records(config, assets, model, checkpoint)
     hashes = verify_independent_reference(SimpleNamespace(model=model, assets=assets, reference=reference, batch=batch),
                                          config)
@@ -108,6 +114,23 @@ def read_frozen_batches(assets, reference, batch):
         ("independent", independent_batches(expanded, historical, config["datasets"],
                                             config["independent_samples_per_dataset"], batch), expanded),
     )
+
+
+def read_single_pass_batches(assets, cohort, batch):
+    config, checkpoint = read_huginn_checkpoint(assets)
+    inputs = {
+        assets / config["canonical"]["path"]: config["canonical"]["sha256"],
+        cohort: config["independent_cohort_sha256"],
+    }
+    panels = []
+    for name in ("historical", "independent"):
+        records, cases = paired64.load_cases(
+            config, assets, cohort if name == "independent" else None, "huginn-3.5b", name, batch,
+        )
+        panels.append((name, paired64.execution_slots(cases, config["datasets"]), records))
+    if inputs != {path: sha256_file(path) for path in inputs}:
+        raise ValueError("Frozen input files changed while planning")
+    return config, checkpoint, panels
 
 
 def bounds(prompts, generated, width, case):
@@ -174,7 +197,9 @@ def tail_progress_shapes(plan, width, active):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--reference", type=Path, required=True)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--reference", type=Path, help="Archived HF-reference protocol")
+    inputs.add_argument("--single-pass-cohort", type=Path, help="Frozen input-only cohort")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-progress-shapes", action="store_true",
                         help="Also verify exact start/midpoint/skewed/final routes in each frozen batch")
@@ -182,7 +207,16 @@ def main():
     if args.output.exists():
         parser.error("Choose a new output path")
     batch, width = 64, 8
-    config, checkpoint, reference_hash, panels = read_frozen_batches(args.assets, args.reference, batch)
+    if args.single_pass_cohort is not None:
+        config, checkpoint, panels = read_single_pass_batches(args.assets, args.single_pass_cohort, batch)
+        provenance = dict(
+            protocol=paired64.PROTOCOL, canonical_sha256=config["canonical"]["sha256"],
+            independent_cohort_sha256=config["independent_cohort_sha256"],
+            timing_slots_sha256={name: digest(cases) for name, cases, _ in panels},
+        )
+    else:
+        config, checkpoint, reference_hash, panels = read_frozen_batches(args.assets, args.reference, batch)
+        provenance = dict(independent_reference_sha256=reference_hash)
     cells = {name: [bounds([records[key][0] for key in case], config["tokens"] - 1, width, case)
                     for case in cases] for name, cases, records in panels}
     progress = {}
@@ -196,7 +230,7 @@ def main():
     write_json(args.output, dict(kind="huginn_frozen_ragged_kv_plan", diagnostic_only=True, batch=batch,
                                  width=width, tokens=config["tokens"], depth=HUGINN_DEPTH,
                                  matrix_sha256=sha256_file(CONFIG), checkpoint_sha256=checkpoint,
-                                 independent_reference_sha256=reference_hash, cells=cells, **progress))
+                                 cells=cells, **provenance, **progress))
 
 
 if __name__ == "__main__":
