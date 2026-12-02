@@ -4,7 +4,8 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from bench.common import ROOT, read_json
+from bench.common import ROOT, read_json, write_json
+from scripts import audit_loopfill_node_ablation as audit
 from scripts import run_loopfill_node_ablation as ablation
 
 
@@ -22,7 +23,7 @@ class LoopFillNodeAblationTests(TestCase):
         self.assertEqual(actual, (Path("assets/models/Ouro-1.4B"), 4, 32, 17, True, True))
 
     def test_ar_is_measured_once_and_smaller_tree_budgets_keep_the_same_batch(self):
-        cell = dict(model="ouro-1.4b", batch=16, target_depth=4, arenas_by_n={
+        cell = dict(model="ouro-1.4b", batch=16, target_depth=4, samples=[], arenas_by_n={
             str(n): dict(rows=n * 16, logical_slots=8192 + n * 16, kv_bytes=None) for n in ablation.NODES
         })
         plan = dict(tokens=2)
@@ -49,13 +50,28 @@ class LoopFillNodeAblationTests(TestCase):
                                      loop_steps=200, loop_rows=400))]
 
         with TemporaryDirectory(dir=ROOT / "tests") as tmp:
-            args = SimpleNamespace(directory=Path(tmp), plan_sha256="plan")
+            args = SimpleNamespace(directory=Path(tmp), plan_sha256="plan", commit="commit")
+            uuid = "GPU-1094da48-3df4-418e-9a33-b9813c41b119"
             with (patch.object(ablation, "git_revision", return_value="commit"),
                   patch.object(ablation, "query_gpu_capacity", return_value=10**9),
                   patch.object(ablation, "validated_arm", side_effect=verify),
                   patch.object(ablation.subprocess, "run", side_effect=stage)):
-                rc = ablation.run_parent(args, plan, cell, (), {}, "GPU-test", 9)
-            report = read_json(Path(tmp) / "cell.json")
+                rc = ablation.run_parent(args, plan, cell, (), {}, uuid, 9)
+            path = Path(tmp) / "cell.json"
+            report = read_json(path)
+            with patch.object(audit, "validated_arm", side_effect=verify):
+                audited = audit.verify_cell(args.directory, args, cell, plan["tokens"], {})
+                self.assertEqual(audited["arms"], report["arms"])
+                self.assertEqual(audited["status"], "partial")
+                tampered = read_json(path)
+                tampered["arms"]["8"]["speedup"] = 0
+                write_json(path, tampered)
+                with self.assertRaisesRegex(ValueError, "metrics differ"):
+                    audit.verify_cell(args.directory, args, cell, plan["tokens"], {})
+                write_json(path, report)
+                (args.directory / "probe-n64.log").write_text("RuntimeError: unrelated failure\n")
+                with self.assertRaisesRegex(ValueError, "Failure receipt differs"):
+                    audit.verify_cell(args.directory, args, cell, plan["tokens"], {})
         self.assertEqual(rc, 1)
         self.assertEqual(groups, [("probe", "64"), ("probe", "32"), ("ar", "32"),
                                   ("8", "32"), ("16", "32"), ("32", "32")])

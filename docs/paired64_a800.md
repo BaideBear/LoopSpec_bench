@@ -23,9 +23,12 @@ leasing a card. The execution uses one same-card AR and the largest admitted
 common KV arena. It measures each admitted N once per frozen group, reports
 throughput, gamma and recurrent rows per decode token, and retains precheck,
 CUDA OOM and child-signal evidence. The main run uses N=16 throughout.
+`scripts.audit_loopfill_node_ablation` checks the frozen plan and the arm
+receipts again and exports a CSV of metrics and failure signals. Pending arms,
+failed arms and arms with token disagreements have no speedup entry.
 
-- Each model, draft depth, workload and batch size uses at most 64 **distinct**
-  frozen batch groups. A group is timed once per method, with one full-depth
+- Each model, draft depth and workload uses 64 **distinct** frozen batch
+  executions across all batch sizes. A group is timed once per method, with one full-depth
   SGLang AR execution shared by all methods. All arms use the same physical
   GPU, inputs, and output budgets. The arm order reverses on alternating cases.
 - Selection uses a seeded shuffle per dataset and round-robin sampling over

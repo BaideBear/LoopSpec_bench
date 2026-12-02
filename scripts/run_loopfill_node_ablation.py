@@ -110,6 +110,29 @@ def aggregate(rows, depth):
                 rows_per_decode_token=sum(p["loop_rows"] for p in packets) / decoded)
 
 
+def arm_summary(path, rows, depth, reference):
+    stats = aggregate(rows, depth)
+    mismatches = []
+    if reference is None:
+        speedup = 1.0
+    else:
+        for row, ar in zip(rows, reference, strict=True):
+            for lane, (method, expected) in enumerate(zip(row["sequences"], ar["sequences"], strict=True)):
+                if difference := token_difference(method, expected):
+                    mismatches.append(dict(slot=row["slot"], lane=lane, **difference))
+        speedup = None if mismatches else stats["tokens_per_second"] / aggregate(reference, depth)["tokens_per_second"]
+    return dict(status="mismatch" if mismatches else "ok", metrics=stats, speedup=speedup,
+                first_differences=mismatches, sha256=sha256_file(path))
+
+
+def failed_stage(log, rc):
+    marker = "arena"
+    for line in log.read_text(errors="replace").splitlines():
+        if line.startswith("Ablation stage: "):
+            marker = line.removeprefix("Ablation stage: ")
+    return dict(status="failed", stage=marker, exit_code=rc, **stage_failure(log, 0, rc))
+
+
 def run_parent(args, plan, cell, slots, records, gpu, fd):
     target_dir = args.directory
     result_path = target_dir / "cell.json"
@@ -127,11 +150,7 @@ def run_parent(args, plan, cell, slots, records, gpu, fd):
                                 stdout=stream, stderr=subprocess.STDOUT, pass_fds=(fd,)).returncode
         if rc == 0:
             return None, output
-        marker = "arena"
-        for line in log.read_text(errors="replace").splitlines():
-            if line.startswith("Ablation stage: "):
-                marker = line.removeprefix("Ablation stage: ")
-        return dict(stage=marker, exit_code=rc, **stage_failure(log, 0, rc)), output
+        return failed_stage(log, rc), output
 
     common = None
     device_bytes = query_gpu_capacity(gpu)
@@ -147,7 +166,7 @@ def run_parent(args, plan, cell, slots, records, gpu, fd):
                 common = n
                 base["arena"] = arena
                 break
-            rejected[str(n)] = dict(status="failed", **failure)
+            rejected[str(n)] = failure
             if failure["kind"] not in ("cuda_oom", "kv_capacity_rejected"):
                 break
         write_json(result_path, base)
@@ -161,24 +180,15 @@ def run_parent(args, plan, cell, slots, records, gpu, fd):
     for arm in arms:
         failure, path = stage(arm, common)
         if failure is not None:
-            rejected[arm] = dict(status="failed", **failure)
+            rejected[arm] = failure
             if arm == "ar":
                 write_json(result_path, dict(base, status="failed"))
                 return 1
         else:
             rows = validated_arm(path, args, cell, arena, slots, records, plan["tokens"], gpu, arm)
-            stats = aggregate(rows, cell["target_depth"])
-            mismatches = []
+            rejected[arm] = arm_summary(path, rows, cell["target_depth"], reference)
             if arm == "ar":
-                reference, ar_rate = rows, stats["tokens_per_second"]
-            else:
-                for row, ar in zip(rows, reference, strict=True):
-                    for lane, (method, expected) in enumerate(zip(row["sequences"], ar["sequences"], strict=True)):
-                        if difference := token_difference(method, expected):
-                            mismatches.append(dict(slot=row["slot"], lane=lane, **difference))
-            rejected[arm] = dict(status="mismatch" if mismatches else "ok", metrics=stats,
-                                 speedup=None if mismatches else stats["tokens_per_second"] / ar_rate,
-                                 first_differences=mismatches, sha256=sha256_file(path))
+                reference = rows
         write_json(result_path, base)
     ok = all(row["status"] == "ok" for row in rejected.values())
     write_json(result_path, dict(base, status="ok" if ok else "partial"))
