@@ -16,6 +16,14 @@ The allocation cycles through ascending batch sizes and skips exhausted
 tiers. Timing retains each tier's full batch and one shared AR per execution.
 Use the plan-specific audit and plot for these runs.
 
+After the main test suite finishes, `scripts.plan_loopfill_node_ablation`
+freezes the existing cases at B=1/16/32/64 for the separate N=8/16/32/64 sweep.
+`scripts.run_loopfill_node_ablation --plan-only` checks each cell without
+leasing a card. The execution uses one same-card AR and the largest admitted
+common KV arena. It measures each admitted N once per frozen group, reports
+throughput, gamma and recurrent rows per decode token, and retains precheck,
+CUDA OOM and child-signal evidence. The main run uses N=16 throughout.
+
 - Each model, draft depth, workload and batch size uses at most 64 **distinct**
   frozen batch groups. A group is timed once per method, with one full-depth
   SGLang AR execution shared by all methods. All arms use the same physical
