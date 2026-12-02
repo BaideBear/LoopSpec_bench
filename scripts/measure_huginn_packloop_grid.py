@@ -44,8 +44,8 @@ def verified_plan(path, expected_sha, assets, reference, *, cohort=None, mixed64
         raise ValueError("Synthetic PackLoop plan digest differs")
     plan = decode_json_bytes(path, raw)
     rebuild = {CANDIDATE_KIND: build_envelope_plan, HOLDOUT_KIND: build_holdout_plan}.get(plan.get("kind"), build_plan)
-    if cohort is not None and (plan.get("kind") != HOLDOUT_KIND or mixed64_plan is None):
-        raise ValueError("Input-only measurement requires the mixed-batch holdout plan")
+    if cohort is not None and (plan.get("kind") not in (HOLDOUT_KIND, CANDIDATE_KIND) or mixed64_plan is None):
+        raise ValueError("Input-only measurement requires a mixed-batch holdout or cost surface plan")
     if cohort is None and mixed64_plan is not None:
         raise ValueError("A mixed-batch timing plan requires the input-only cohort")
     canonical = (rebuild(assets, reference) if cohort is None else

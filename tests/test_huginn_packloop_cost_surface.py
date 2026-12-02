@@ -2,6 +2,7 @@ from itertools import combinations, product
 from unittest import TestCase
 from unittest.mock import patch
 
+from bench.common import digest
 from scripts.huginn_packloop_cost_surface import CostSurface, build_envelope_plan
 from scripts.plan_huginn_packloop_grid import panel_grid
 
@@ -68,3 +69,27 @@ class HuginnPackLoopCostSurfaceTests(TestCase):
         self.assertEqual(independent["reusable_points"], len(independent["points"]))
         for data in (historical, independent):
             self.assertTrue(all(len(p["last_loop_paths_sha256"]) == 64 for p in data["points"]))
+
+    def test_mixed_plan_measures_every_active_count_and_reuses_only_matching_holdout_anchors(self):
+        cases = [tuple(f"gsm8k:{i * 4 + j}" for j in range(4)) for i in range(len(self.independent))]
+        records = {key: ((0,) * n, None) for case, lengths in zip(cases, self.independent, strict=True)
+                   for key, n in zip(case, lengths, strict=True)}
+        inputs = (dict(tokens=self.budget + 1), "checkpoint", [("independent", cases, records)])
+        seed_grid = panel_grid("independent", self.independent, batch=4, decode_positions=self.budget, width=8)
+        key, shape = next(CostSurface("independent", self.independent, self.budget).points())
+        paths = tuple(shape.paths(seed_grid["logical_slots"], 31, 8))
+        anchor = dict(key=key, contexts=shape.contexts, shared_prompt_length=0, role="anchor",
+                      last_loop_paths_sha256=digest(paths))
+        holdout = {"panels": {"independent": {"points": [anchor]}}}
+        with (patch("scripts.huginn_packloop_cost_surface.BATCH", 4),
+              patch("scripts.huginn_packloop_cost_surface.read_single_pass_batches", return_value=inputs),
+              patch("scripts.plan_huginn_packloop_holdout.build_holdout_plan", return_value=holdout)):
+            report = build_envelope_plan("assets", cohort="cohort", mixed64_plan=("plan", "sha256"))
+            anchor["last_loop_paths_sha256"] = "other geometry"
+            with self.assertRaisesRegex(ValueError, "different four-bank arena"):
+                build_envelope_plan("assets", cohort="cohort", mixed64_plan=("plan", "sha256"))
+        self.assertEqual(report["mixed64_plan_sha256"], "sha256")
+        self.assertEqual(report["timing_slots_sha256"], {"independent": digest(cases)})
+        points = report["panels"]["independent"]["points"]
+        self.assertEqual({point["active"] for point in points}, {1, 2, 3, 4})
+        self.assertEqual([p["key"] for p in points if p["reusable_grid_index"] is not None], [key])
