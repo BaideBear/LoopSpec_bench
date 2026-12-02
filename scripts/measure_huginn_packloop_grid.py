@@ -38,13 +38,19 @@ def components():
     ))
 
 
-def verified_plan(path, expected_sha, assets, reference):
+def verified_plan(path, expected_sha, assets, reference, *, cohort=None, mixed64_plan=None):
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != expected_sha:
         raise ValueError("Synthetic PackLoop plan digest differs")
     plan = decode_json_bytes(path, raw)
     rebuild = {CANDIDATE_KIND: build_envelope_plan, HOLDOUT_KIND: build_holdout_plan}.get(plan.get("kind"), build_plan)
-    if digest(plan) != digest(rebuild(assets, reference)):
+    if cohort is not None and (plan.get("kind") != HOLDOUT_KIND or mixed64_plan is None):
+        raise ValueError("Input-only measurement requires the mixed-batch holdout plan")
+    if cohort is None and mixed64_plan is not None:
+        raise ValueError("A mixed-batch timing plan requires the input-only cohort")
+    canonical = (rebuild(assets, reference) if cohort is None else
+                 rebuild(assets, reference, cohort=cohort, mixed64_plan=mixed64_plan))
+    if digest(plan) != digest(canonical):
         raise ValueError("Synthetic PackLoop plan differs from the frozen inputs")
     return plan
 
@@ -388,7 +394,10 @@ def run_cuda(args, report, work, uuid, output):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--assets", required=True, type=Path)
-    cli.add_argument("--reference", required=True, type=Path)
+    inputs = cli.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--reference", type=Path)
+    inputs.add_argument("--single-pass-cohort", type=Path)
+    cli.add_argument("--mixed64-plan", nargs=2, metavar=("PATH", "SHA256"))
     cli.add_argument("--plan", required=True, type=Path)
     cli.add_argument("--plan-sha256", required=True)
     cli.add_argument("--panel", choices=("historical", "independent"), required=True)
@@ -409,7 +418,8 @@ def main():
     if (args.repeats < 2 or args.replays < 1 or not args.plan_only and args.gpu is None
             or not (args.plan_only or args.audit_receipt) and args.huginn_backend_root is None):
         cli.error("Use at least two repeats, specify the assigned GPU for measure/audit and the backend for CUDA")
-    plan = verified_plan(args.plan, args.plan_sha256, args.assets, args.reference)
+    plan = verified_plan(args.plan, args.plan_sha256, args.assets, args.reference,
+                         cohort=args.single_pass_cohort, mixed64_plan=args.mixed64_plan)
     panel, batch = measure_panel(plan, args.panel)
     holdout = plan.get("kind") == HOLDOUT_KIND
     if holdout and (args.smoke or args.supplemental or args.start_index is not None or args.stop_index is not None):

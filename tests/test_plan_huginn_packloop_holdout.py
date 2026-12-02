@@ -1,15 +1,32 @@
 from math import fsum
 from unittest import TestCase
+from unittest.mock import patch
 
 from bench.common import digest
 from bench.recurrent.matrix import HUGINN_DEPTH
 from scripts.huginn_packloop_cost_surface import CostSurface
 from scripts.plan_huginn_packloop_grid import WIDTH, panel_grid
-from scripts.plan_huginn_packloop_holdout import frozen_shape, holdout_points
+from scripts.plan_huginn_packloop_holdout import build_holdout_plan, frozen_shape, holdout_points
 from scripts.plan_huginn_ragged_calibration import ragged_plan
 
 
 class HuginnPackLoopHoldoutTests(TestCase):
+    def test_mixed_plan_qualifies_only_the_timed_inputs_without_a_reference(self):
+        cases = [tuple(f"gsm8k:{i}" for i in range(64))]
+        records = {rid: ((0,) * (i + 1), None) for i, rid in enumerate(cases[0])}
+        config = dict(tokens=128, datasets=["gsm8k"], canonical=dict(sha256="historical"),
+                      independent_cohort_sha256="cohort")
+        results = config, "checkpoint", [("independent", cases, records)]
+        binding = ("frozen-64", "plan-digest")
+        with patch("scripts.plan_huginn_packloop_holdout.read_single_pass_batches", return_value=results) as load:
+            report = build_holdout_plan("assets", cohort="cohort-path", mixed64_plan=binding)
+        load.assert_called_once_with("assets", "cohort-path", 64, mixed64_plan=binding)
+        self.assertEqual(report["mixed64_plan_sha256"], "plan-digest")
+        self.assertEqual(report["timing_slots_sha256"], {"independent": digest(cases)})
+        self.assertNotIn("independent_reference_sha256", report)
+        holdouts = [p for p in report["panels"]["independent"]["points"] if p["role"] == "holdout"]
+        self.assertEqual({p["case_sha256"] for p in holdouts}, {digest(cases[0])})
+
     def test_controls_use_only_distinct_measured_anchors_and_original_row_order(self):
         prompts = [(9, 3, 16, 8), (7, 3, 25, 11), (8, 4, 27, 20)]
         cases = [tuple(f"gsm8k:{i * 4 + j}" for j in range(4)) for i in range(3)]

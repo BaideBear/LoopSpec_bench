@@ -116,7 +116,7 @@ def read_frozen_batches(assets, reference, batch):
     )
 
 
-def read_single_pass_batches(assets, cohort, batch):
+def read_single_pass_batches(assets, cohort, batch, *, mixed64_plan=None):
     config, checkpoint = read_huginn_checkpoint(assets)
     inputs = {
         assets / config["canonical"]["path"]: config["canonical"]["sha256"],
@@ -127,7 +127,8 @@ def read_single_pass_batches(assets, cohort, batch):
         records, cases = paired64.load_cases(
             config, assets, cohort if name == "independent" else None, "huginn-3.5b", name, batch,
         )
-        panels.append((name, paired64.execution_slots(cases, config["datasets"]), records))
+        slots = paired64.frozen_slots(mixed64_plan, config, "huginn-3.5b", name, batch, records, cases)
+        panels.append((name, slots, records))
     if inputs != {path: sha256_file(path) for path in inputs}:
         raise ValueError("Frozen input files changed while planning")
     return config, checkpoint, panels
@@ -200,20 +201,27 @@ def main():
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--reference", type=Path, help="Archived HF-reference protocol")
     inputs.add_argument("--single-pass-cohort", type=Path, help="Frozen input-only cohort")
+    parser.add_argument("--mixed64-plan", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-progress-shapes", action="store_true",
                         help="Also verify exact start/midpoint/skewed/final routes in each frozen batch")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output path")
+    if args.mixed64_plan and args.single_pass_cohort is None:
+        parser.error("A mixed-batch timing plan requires the input-only cohort")
     batch, width = 64, 8
     if args.single_pass_cohort is not None:
-        config, checkpoint, panels = read_single_pass_batches(args.assets, args.single_pass_cohort, batch)
+        config, checkpoint, panels = read_single_pass_batches(
+            args.assets, args.single_pass_cohort, batch, mixed64_plan=args.mixed64_plan,
+        )
         provenance = dict(
             protocol=paired64.PROTOCOL, canonical_sha256=config["canonical"]["sha256"],
             independent_cohort_sha256=config["independent_cohort_sha256"],
             timing_slots_sha256={name: digest(cases) for name, cases, _ in panels},
         )
+        if args.mixed64_plan is not None:
+            provenance["mixed64_plan_sha256"] = args.mixed64_plan[1]
     else:
         config, checkpoint, reference_hash, panels = read_frozen_batches(args.assets, args.reference, batch)
         provenance = dict(independent_reference_sha256=reference_hash)

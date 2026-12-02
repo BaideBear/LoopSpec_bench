@@ -7,7 +7,7 @@ from bench.common import digest, project_path, write_json
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, sha256_file
 from scripts.huginn_packloop_cost_surface import CostSurface
 from scripts.plan_huginn_packloop_grid import BATCH, WIDTH, panel_grid
-from scripts.plan_huginn_ragged_calibration import RaggedKVPlan, ragged_plan, read_frozen_batches
+from scripts.plan_huginn_ragged_calibration import RaggedKVPlan, ragged_plan, read_frozen_batches, read_single_pass_batches
 
 
 HOLDOUT_KIND = "huginn_packloop_cost_holdout_plan"
@@ -74,8 +74,18 @@ def holdout_points(domain, prompts, cases, budget, capacity, counts):
     return anchors + heldout
 
 
-def build_holdout_plan(assets, reference):
-    config, checkpoint, reference_sha, panels = read_frozen_batches(assets, reference, BATCH)
+def build_holdout_plan(assets, reference=None, *, cohort=None, mixed64_plan=None):
+    if reference is not None and cohort is None and mixed64_plan is None:
+        config, checkpoint, reference_sha, panels = read_frozen_batches(assets, reference, BATCH)
+        sources = dict(independent_reference_sha256=reference_sha)
+    elif reference is None and cohort is not None and mixed64_plan is not None:
+        config, checkpoint, panels = read_single_pass_batches(assets, cohort, BATCH, mixed64_plan=mixed64_plan)
+        sources = dict(canonical_sha256=config["canonical"]["sha256"],
+                       independent_cohort_sha256=config["independent_cohort_sha256"],
+                       mixed64_plan_sha256=mixed64_plan[1],
+                       timing_slots_sha256={panel: digest(cases) for panel, cases, _ in panels})
+    else:
+        raise ValueError("Use the archived reference or the frozen cohort and mixed-batch plan")
     output = {}
     budget = config["tokens"] - 1
     for panel, cases, records in panels:
@@ -93,18 +103,26 @@ def build_holdout_plan(assets, reference):
                              max_context=arena["max_context"], points=points)
     return dict(kind=HOLDOUT_KIND, schema_version=1, diagnostic_only=True, batch=BATCH,
                 matrix_sha256=sha256_file(CONFIG), checkpoint_sha256=checkpoint,
-                independent_reference_sha256=reference_sha, panels=output)
+                panels=output, **sources)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--reference", type=Path, required=True)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--reference", type=Path)
+    inputs.add_argument("--single-pass-cohort", type=Path)
+    parser.add_argument("--mixed64-plan", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--output", type=project_path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new holdout plan path")
-    write_json(args.output, build_holdout_plan(args.assets, args.reference))
+    try:
+        plan = build_holdout_plan(args.assets, args.reference, cohort=args.single_pass_cohort,
+                                  mixed64_plan=args.mixed64_plan)
+    except ValueError as error:
+        parser.error(str(error))
+    write_json(args.output, plan)
 
 
 if __name__ == "__main__":
