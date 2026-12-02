@@ -126,6 +126,46 @@ def verify_plan_binding(manifest, plan):
         raise ValueError("Pipeline receipt does not bind the supplied mixed-batch plan")
 
 
+def _retry_options(options, *, calibration_path=False):
+    options = list(options)
+    flags = ("--sglang-memory-fraction", "--packloop-calibration") if calibration_path else (
+        "--sglang-memory-fraction",
+    )
+    for flag in flags:
+        if flag in options:
+            _option(options, flag)
+            index = options.index(flag)
+            del options[index:index + 2]
+    return options
+
+
+def verify_calibration_retry(config, original, retry, *, matrix_sha, profile, plan):
+    """Accept a retry relationship only when the original never began timing."""
+    prior = verify_failure(config, original, matrix_sha=matrix_sha, profile=profile)
+    _, old, old_stages, _, original_sha = _read_receipt(original)
+    state, new, new_stages, _, retry_sha = _read_receipt(retry)
+    for manifest in (old, new):
+        verify_plan_binding(manifest, plan)
+    if (original.resolve() == retry.resolve() or prior["stage"] != "calibration"
+            or prior["receipt_sha256"] != original_sha
+            or (original / f"{STAGE}.log").exists() or (original / f"{STAGE}.json.gz").exists()
+            or old_stages != ("calibration", STAGE) or new_stages != old_stages
+            or state["status"] not in ("ok", "mismatch", "failed")):
+        raise ValueError("A calibration retry requires a terminal pair with no original timed stage")
+    identity = ("gpu_uuid", "matrix_sha256", "inputs", "upstream")
+    if any(old.get(key) != new.get(key) for key in identity):
+        raise ValueError("Calibration retry changed the GPU, input artifacts, or upstream pins")
+    for (name, old_module, before), (_, new_module, after) in zip(old["steps"], new["steps"], strict=True):
+        timing = name == STAGE
+        if (old_module != new_module or _retry_options(before, calibration_path=timing)
+                != _retry_options(after, calibration_path=timing)):
+            raise ValueError(f"Calibration retry changed {name} arguments beyond the KV budget and artifact path")
+        if timing and any(Path(_option(options, "--packloop-calibration")) != directory.resolve() / "calibration.json"
+                          for options, directory in ((before, original), (after, retry))):
+            raise ValueError("Calibration retry must use each attempt's own calibration")
+    return prior, state["status"], retry_sha
+
+
 def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, worklist=None, plan=None):
     timing, manifest, hashes, receipt_sha = _load_seal(directory)
     setup = timing["setup"]
@@ -262,9 +302,19 @@ def compact_huginn_calibration_prechecks(config, assets, cohort, cells, gpu):
 
 
 def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed_directories=(), worklist=None,
-             compact_huginn_calibration_gpu=None, plan=None):
+             compact_huginn_calibration_gpu=None, plan=None, calibration_retries=()):
     if plan is not None and sha256_file(Path(plan[0])) != plan[1]:
         raise ValueError("Mixed-batch timing plan checksum differs")
+    directories, failed_directories = list(directories), list(failed_directories)
+    retry_history = {}
+    for original, retry in calibration_retries:
+        prior, status, checksum = verify_calibration_retry(config, original, retry, matrix_sha=matrix_sha,
+                                                           profile=profile, plan=plan)
+        key = tuple(prior[k] for k in CELL)
+        if key in retry_history:
+            raise ValueError(f"Select exactly one calibration retry for {key}")
+        retry_history[key] = (prior, checksum)
+        (failed_directories if status == "failed" else directories).append(retry)
     measured = {}
     for directory in directories:
         options = {} if plan is None else {"plan": plan}
@@ -283,6 +333,10 @@ def coverage(config, assets, cohort, directories, *, matrix_sha, profile, failed
             raise ValueError(f"Select exactly one outcome for {key}")
         failures[key] = cell
     outcomes = measured | failures
+    for key, (prior, checksum) in retry_history.items():
+        if outcomes.get(key, {}).get("receipt_sha256") != checksum:
+            raise ValueError(f"Calibration retry outcome differs from the verified pair for {key}")
+        outcomes[key]["original_calibration_failure"] = prior
     rows = [outcomes.get(tuple(cell[k] for k in CELL), dict(
         **{key: cell[key] for key in CELL}, status="missing",
     )) for cell in planned_cells(config)]
@@ -335,6 +389,8 @@ def main():
     parser.add_argument("--mixed64-plan", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
     parser.add_argument("--failed-pipeline", type=Path, action="append", default=[], metavar="DIRECTORY")
+    parser.add_argument("--calibration-retry", type=Path, action="append", nargs=2, default=[],
+                        metavar=("ORIGINAL", "RETRY"), help="Retain a failed calibration with its terminal retry")
     parser.add_argument("--compact-huginn-calibration-gpu", type=int, choices=(4, 5, 6, 7),
                         help="Precheck missing compact Huginn cells that need homogeneous calibration "
                              "with a saved width sweep")
@@ -352,7 +408,7 @@ def main():
         report = coverage(read_json(CONFIG), args.assets, args.cohort, args.pipeline,
                           matrix_sha=sha256_file(CONFIG), profile=args.profile, failed_directories=args.failed_pipeline,
                           worklist=worklist, compact_huginn_calibration_gpu=args.compact_huginn_calibration_gpu,
-                          plan=args.mixed64_plan)
+                          plan=args.mixed64_plan, calibration_retries=args.calibration_retry)
     except (CalledProcessError, KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
     write_json(args.output, report)

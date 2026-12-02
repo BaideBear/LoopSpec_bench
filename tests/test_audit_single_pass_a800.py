@@ -228,3 +228,66 @@ class SinglePassAuditTests(TestCase):
         log.write_text("RuntimeError: unrelated\n")
         with self.assertRaisesRegex(ValueError, "Memory failure evidence changed"):
             result()
+
+    def test_calibration_retry_preserves_original_failure_without_counting_it_twice(self):
+        original = self.root / "original"
+        old = deepcopy(self.manifest)
+        current = self.manifest
+        for directory, manifest, memory in ((original, old, []), (self.cell, current, [
+            "--sglang-memory-fraction", "0.92",
+        ])):
+            _, _, timing_options = manifest["steps"][0]
+            calibration = "--packloop-calibration"
+            manifest["inputs"].pop(timing_options[timing_options.index(calibration) + 1])
+            timing_options[timing_options.index(calibration) + 1] = str(directory / "calibration.json")
+            timing_options.extend(memory)
+            manifest["steps"].insert(0, ["calibration", "bench.recurrent.packloop_calibrate", [
+                "--batches", "1", "2", "--contexts", "8", "64", *memory,
+            ]])
+        original.mkdir()
+
+        def fail(name, command):
+            self.assertEqual(name, "calibration")
+            (original / "calibration.log").write_text(
+                "[rank0]: ValueError: SGLang KV pool is too small: need 10 slots, have 9 available\n"
+            )
+            return 1
+
+        self.assertEqual(run_steps(original, old["steps"], old, fail), 1)
+        calibration = self.cell / "calibration.json"
+        write_json(calibration, {"test": "calibration"})
+        cal_sha = sha256_file(calibration)
+        self.setup["packloop_adaptive"]["calibration_sha256"] = cal_sha
+        self.setup["arena"]["sglang_memory_fraction"] = 0.92
+        self.seal()
+        receipt = self.cell / "pipeline.json"
+        state = read_json(receipt)
+        state["completed"].insert(0, dict(name="calibration", sha256=cal_sha))
+        write_json(receipt, state)
+
+        def result(**options):
+            return coverage(self.config, self.root, None, [], matrix_sha=self.matrix_sha,
+                            profile="native-packloop", calibration_retries=[(original, self.cell)], **options)
+
+        report = result()
+        row, = [row for row in report["cells"] if row["status"] == "accepted"]
+        self.assertEqual(report["sealed_cells"], 1)
+        self.assertEqual(len(performance_csv(report).splitlines()), 3)
+        prior = row["original_calibration_failure"]
+        self.assertEqual(prior["failure_kind"], "kv_capacity_rejected")
+        self.assertEqual(prior["receipt_sha256"], sha256_file(original / "pipeline.json"))
+        with self.assertRaisesRegex(ValueError, "exactly one outcome"):
+            result(failed_directories=[original])
+
+        state["manifest"]["gpu_uuid"] = "GPU-other"
+        write_json(receipt, state)
+        with self.assertRaisesRegex(ValueError, "changed the GPU"):
+            result()
+        state["manifest"]["gpu_uuid"] = current["gpu_uuid"]
+        state["manifest"]["steps"][0][2][4] = "128"
+        write_json(receipt, state)
+        with self.assertRaisesRegex(ValueError, "changed calibration arguments"):
+            result()
+        (original / f"{STAGE}.log").touch()
+        with self.assertRaisesRegex(ValueError, "no original timed stage"):
+            result()

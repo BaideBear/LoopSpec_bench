@@ -56,6 +56,14 @@ batch results are also separate from continuous LoopFill and PackLoop paper
 workloads; a fixed-batch ratio does not establish a reproduction of either
 paper's reported speedup.
 
+For a failed calibration followed by a terminal retry, pass
+`--calibration-retry ORIGINAL RETRY` to `scripts.audit_single_pass_a800`.
+The audit checks that the original never started timing and that both attempts
+bind the same physical GPU, inputs, upstream pins and benchmark arguments.
+The KV budget and generated calibration paths may differ. Coverage retains
+the original failure in the cell's `original_calibration_failure` field and
+counts the retry as the cell's single outcome.
+
 Before GPU admission, `python -m scripts.plan_shared_a800_capacity --assets ASSETS
 --cohort COHORT --gpu GPU --output PLAN` budgets the fixed-batch matrix from
 the same frozen inputs, without loading HF outputs. It reports the timed
