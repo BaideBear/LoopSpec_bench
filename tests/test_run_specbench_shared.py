@@ -129,6 +129,7 @@ class SpecBenchPairTests(TestCase):
                 self.assertEqual(report["status"], "mismatch" if mismatch else "ok")
                 self.assertEqual(report["shared_ar_throughput_ratio"], None if mismatch else 2)
                 self.assertEqual("output_token_ids" in report["pairs"][0], mismatch)
+                self.assertEqual(report["pairs"][0].get("shared_output_token_ids"), None if mismatch else {"row": [1]})
 
     def test_preserves_untimed_ar_transcript_if_first_loopfill_arm_fails(self):
         runtime = Runtime(ChunkOracle(), 2, 8)

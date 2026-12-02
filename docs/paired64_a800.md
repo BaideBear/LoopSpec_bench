@@ -92,6 +92,11 @@ archived repeated-timing protocol requires `--legacy-repeats`. AR and the
 method each replay the full frozen conversation corpus or selected GSM8K
 queue once. Concurrency, refill, coupled draws (SpecBench), and timing
 boundaries are unchanged. A mismatch withholds the speedup.
+For SpecBench, `scripts.audit_specbench_single_pass` reopens the paired receipt
+with the frozen inputs and expected GPU. It recomputes throughput and checks
+concurrency and completion order. Current receipts archive one set of shared
+token IDs on exact agreement, which also lets the audit reconstruct follow-up
+prompts. Archived exact pairs with fingerprints alone retain that evidence level.
 For PackLoop, `python -m scripts.run_packloop_gsm8k_band` reuses one BF16
 calibration and held-out width sweep across the eligible batch sizes for one
 model and initial context. Use `--dry-run` to verify the frozen cohort and
