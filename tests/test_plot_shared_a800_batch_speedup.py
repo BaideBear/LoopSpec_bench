@@ -1,4 +1,5 @@
 import csv
+from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -7,10 +8,59 @@ from unittest import TestCase
 
 from bench.common import read_json
 from bench.recurrent.matrix import CONFIG, sha256_file
-from scripts.plot_shared_a800_batch_speedup import REPORTS, load_batch, load_rerun, series_segments
+from scripts.audit_single_pass_a800 import REPORT_KIND
+from scripts.plot_shared_a800_batch_speedup import (
+    METHODS, REPORTS, load_batch, load_rerun, load_single_pass, series_segments,
+)
 
 
 class SharedA800BatchPlotTests(TestCase):
+    def test_single_pass_binds_coverage_and_does_not_bridge_a_method_mismatch(self):
+        config = read_json(CONFIG)
+        rates = dict(tokens_per_second=10.0, decode_tokens_per_second=20.0)
+        timing = dict(tokens_per_second=20.0, decode_tokens_per_second=50.0)
+        ratios = dict(tokens_per_second=2.0, decode_tokens_per_second=2.5)
+        report = dict(kind=REPORT_KIND, schema_version=2, matrix_sha256=sha256_file(CONFIG),
+                      profile="native-packloop", cells=[])
+        for batch in config["batch_sizes"]:
+            cell = dict(batch=batch, model="ouro-1.4b", draft=1, workload="historical", status="missing")
+            report["cells"].append(cell)
+            if batch not in (1, 2, 4, 8):
+                continue
+            cell.update(
+                status="accepted", accepted_methods=len(METHODS), gpu_uuid="GPU-a" if batch < 8 else "GPU-b",
+                timing_sha256="timing", receipt_sha256="receipt", execution_source="source",
+                execution_environment="env-gpu-a" if batch < 8 else "env-gpu-b",
+                summary=dict(timed_cases=15, ar_executions=15, shared_ar=rates, methods={
+                    name: dict(matched_cases=15, timing=timing, speedup=ratios) for name in METHODS
+                }),
+            )
+            if batch == 2:
+                cell.update(status="mismatch", accepted_methods=len(METHODS) - 1)
+                cell["summary"]["methods"]["loopfill"].update(matched_cases=14, speedup=None)
+        with TemporaryDirectory() as scratch:
+            path = Path(scratch) / "coverage.json"
+
+            def load(document, batches=None):
+                path.write_text(json.dumps(document))
+                return load_single_pass(config, batches or config["batch_sizes"], path, sha256_file(path))
+
+            data = load(report)
+            self.assertEqual([r["batch"] for r in data], [1, 2, 4, 8])
+            self.assertNotIn("loopfill", data[1]["values"])
+            self.assertEqual(data[0]["values"]["loopfill"], {"batch": 2.0, "decode": 2.5})
+            for method, expected in (("loopfill", [[1], [4], [8]]), ("packloop", [[1, 2, 4], [8]])):
+                groups = series_segments(data, config["batch_sizes"], method=method)
+                self.assertEqual([[r["batch"] for r in group] for group in groups], expected)
+            with self.assertRaisesRegex(ValueError, "No accepted"):
+                load(report, [64])
+            with self.assertRaisesRegex(ValueError, "digest differs"):
+                load_single_pass(config, [1], path, "bad")
+            wrong = deepcopy(report)
+            wrong["cells"][0]["summary"]["methods"]["loopfill"]["speedup"]["tokens_per_second"] = 9.0
+            with self.assertRaisesRegex(ValueError, "throughput"):
+                load(wrong)
+
     def test_can_read_the_verified_depth_two_summary(self):
         config = read_json(CONFIG)
         data = load_batch(1, config, draft=2)

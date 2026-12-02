@@ -41,3 +41,9 @@ receipts and export results. Repeat `--pipeline` for each cell and provide
 `--cohort` for independent cells. The auditor reconstructs the frozen
 schedule and throughput from the recorded arms, and excludes mismatched
 methods from the CSV. It never combines single-pass and legacy timing.
+
+For the Ouro-1.4B historical panel, pass `--single-pass-coverage COVERAGE
+--single-pass-coverage-sha256 SHA256 --output CHART` to
+`python -m scripts.plot_shared_a800_batch_speedup`. The chart, PDF and CSV
+use only accepted points. A gap breaks that method's line, and a different
+GPU or execution environment also starts a new segment.

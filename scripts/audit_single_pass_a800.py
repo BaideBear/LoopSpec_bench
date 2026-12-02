@@ -10,7 +10,8 @@ from bench.recurrent import paired64
 from bench.recurrent.benchmark import timing_implementations
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, planned_cells, sha256_file
 from scripts.audit_shared_a800 import (
-    A800, _execution_source, _kv_regime, _profile, _verify_packloop_bindings, _verify_pipeline_identity,
+    A800, _execution_source, _kv_regime, _model_environment, _profile, _verify_packloop_bindings,
+    _verify_pipeline_identity,
 )
 
 
@@ -124,11 +125,15 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile):
     terminal = "ok" if accepted == len(methods) else "mismatch"
     if timing["status"] != terminal or digest(timing["summary"]) != digest(summary):
         raise ValueError("Recomputed timings or correctness differ from the sealed summary")
+    curve_environment = digest(dict(
+        gpu=manifest["gpu_uuid"], model=_model_environment(setup), profile=profile, arena=arena,
+        memory_fraction=setup["arena"].get("sglang_memory_fraction"), packloop=setup["packloop_adaptive"],
+    ))
     return dict(
         **{key: setup[key] for key in CELL}, status="accepted" if terminal == "ok" else "mismatch",
         accepted_methods=accepted, timing_sha256=hashes[STAGE], receipt_sha256=receipt_sha, path=str(directory),
         gpu_uuid=manifest["gpu_uuid"], commit=setup["git_commit"], execution_source=execution_source,
-        runtime=setup["runtime"], arena=arena, summary=summary,
+        execution_environment=curve_environment, runtime=setup["runtime"], arena=arena, summary=summary,
     )
 
 

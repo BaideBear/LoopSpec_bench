@@ -14,6 +14,7 @@ if not __package__:
 from bench.common import ROOT, decode_json_bytes, digest, read_json
 from bench.recurrent.matrix import CONFIG, matrix_sha_matches, sha256_file
 from scripts.audit_shared_a800 import A800, _execution_source, _kv_regime, _model_environment, _profile
+from scripts.audit_single_pass_a800 import REPORT_KIND
 
 
 REPORTS = ROOT / "docs/benchmarks/shared_sglang_20261129"
@@ -154,11 +155,61 @@ def curve_key(row):
     return row.get("series"), row["execution_source"], row["execution_environment"]
 
 
-def series_segments(data, batches):
+def load_single_pass(config, batches, coverage, expected_sha, *, draft=1):
+    raw = coverage.read_bytes()
+    if sha256(raw).hexdigest() != expected_sha:
+        raise ValueError("Single-pass coverage digest differs")
+    report = decode_json_bytes(coverage, raw)
+    if (report["kind"], report["schema_version"], report["matrix_sha256"], report["profile"]) != (
+            REPORT_KIND, 2, sha256_file(CONFIG), "native-packloop"):
+        raise ValueError("Expected native-PackLoop single-pass coverage")
+    target = [cell for cell in report["cells"] if
+              (cell["model"], cell["draft"], cell["workload"]) == ("ouro-1.4b", draft, "historical")]
+    if sorted(cell["batch"] for cell in target) != config["batch_sizes"]:
+        raise ValueError("Single-pass coverage has a missing or duplicate batch tier")
+    output = []
+    for cell in sorted(target, key=lambda row: row["batch"]):
+        if cell["batch"] not in batches or cell["status"] == "missing":
+            continue
+        summary = cell["summary"]
+        cases = HISTORICAL_CASES_PER_DATASET * len(config["datasets"])
+        if (summary["timed_cases"] != cases or summary["ar_executions"] != cases
+                or set(summary["methods"]) != set(METHODS)):
+            raise ValueError("Incomplete single-pass timing summary")
+        values = {}
+        for name, row in summary["methods"].items():
+            matched = row["matched_cases"]
+            ratios = row["speedup"]
+            if type(matched) is not int or not 0 <= matched <= cases or (ratios is not None) != (matched == cases):
+                raise ValueError("Single-pass method coverage and speedup disagree")
+            if ratios is None:
+                continue
+            for _, metric in METRICS:
+                ar, method = summary["shared_ar"][metric], row["timing"][metric]
+                if (not all(type(v) in (int, float) and isfinite(v) and v > 0 for v in (ar, method, ratios[metric]))
+                        or not isclose(ratios[metric], method / ar, rel_tol=1e-12)):
+                    raise ValueError("Single-pass speedup differs from reported throughput")
+            values[name] = {key: ratios[metric] for key, metric in METRICS}
+        if (cell["accepted_methods"] != len(values)
+                or cell["status"] != ("accepted" if len(values) == len(METHODS) else "mismatch")):
+            raise ValueError("Single-pass acceptance count differs from the chart points")
+        if values:
+            output.append(dict(batch=cell["batch"], values=values, timed_cases=cases, gpu_uuid=cell["gpu_uuid"],
+                               timing_sha256=cell["timing_sha256"], receipt_sha256=cell["receipt_sha256"],
+                               execution_source=cell["execution_source"],
+                               execution_environment=cell["execution_environment"]))
+    if not output:
+        raise ValueError("No accepted single-pass chart points")
+    return output
+
+
+def series_segments(data, batches, *, method=None):
     """Do not connect measurements across an unmeasured tier or an execution change."""
     groups = []
     index = {b: i for i, b in enumerate(batches)}
     for row in data:
+        if method is not None and method not in row["values"]:
+            continue
         previous = groups[-1][-1] if groups else None
         if (previous is None or index[row["batch"]] != index[previous["batch"]] + 1
                 or curve_key(row) != curve_key(previous)):
@@ -167,7 +218,7 @@ def series_segments(data, batches):
     return groups
 
 
-def render(data, output, *, draft=1, batches=None):
+def render(data, output, *, draft=1, batches=None, single_pass=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -178,7 +229,9 @@ def render(data, output, *, draft=1, batches=None):
     fig.text(.08, .949, "Ouro-1.4B  |  Batch speedup", fontsize=24, weight="bold", color="#152332")
     fig.text(.08, .896, f"NVIDIA A800  ·  FP16  ·  Draft depth {draft}  ·  Historical panel",
              fontsize=12, color="#425469")
-    fig.text(.08, .85, "Pooled GSM8K, MATH-500 and HumanEval  |  Paired against shared full-depth SGLang AR",
+    subtitle = ("Single pass · 15 frozen cases per batch · Shared full-depth SGLang AR"
+                if single_pass else "Pooled GSM8K, MATH-500 and HumanEval  |  Paired against shared full-depth SGLang AR")
+    fig.text(.08, .85, subtitle,
              fontsize=10, color="#425469")
     batches = [item["batch"] for item in data] if batches is None else batches
     groups = series_segments(data, batches)
@@ -206,7 +259,8 @@ def render(data, output, *, draft=1, batches=None):
                     boundary = (prior[-1]["batch"] * group[0]["batch"])**.5
                     ax.axvline(boundary, color="#adb9c6", linewidth=.9)
         for method, (label, color, marker, style) in METHODS.items():
-            for i, group in enumerate(groups):
+            eligible = series_segments(data, batches, method=method) if single_pass else groups
+            for i, group in enumerate(eligible):
                 filled = group[0]["series"] == "current" if labeled else curve_key(group[0]) == first_key
                 line, = ax.plot([r["batch"] for r in group], [r["values"][method][metric] for r in group],
                                 label=label, color=color, marker=marker, linestyle=style, markersize=5.2,
@@ -218,7 +272,9 @@ def render(data, output, *, draft=1, batches=None):
     axes[0].yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}×"))
     fig.legend(handles=handles, ncols=5, loc="lower center", bbox_to_anchor=(.52, .097),
                frameon=False, fontsize=9)
-    if labeled:
+    if single_pass:
+        note = "Only verified points are shown. Gaps indicate missing or mismatched data; lines require the same runtime and GPU."
+    elif labeled:
         note = "Filled: current audited run. Open: archived reference. Lines stay within the same run tier and fingerprint."
     elif missing:
         note = "Only selected verified tiers are shown. Lines connect adjacent tiers with the same fingerprint."
@@ -239,6 +295,8 @@ def main():
     parser.add_argument("--rerun-coverage-sha256")
     parser.add_argument("--rerun-summary", action="append", nargs=2, default=[], metavar=("BATCH", "SUMMARY"),
                         help="Summary for a strictly accepted tier that uses a noncanonical filename")
+    parser.add_argument("--single-pass-coverage", type=Path, help="Coverage exported by the single-pass auditor")
+    parser.add_argument("--single-pass-coverage-sha256")
     args = parser.parse_args()
     config = read_json(CONFIG)
     tiers = config["batch_sizes"]
@@ -251,7 +309,25 @@ def main():
         parser.error("Use --rerun-coverage and --rerun-coverage-sha256 together")
     if args.rerun_coverage and args.output is None:
         parser.error("Use an explicit output path for a coverage-bound rerun chart")
+    if (bool(args.single_pass_coverage) != bool(args.single_pass_coverage_sha256)
+            or args.single_pass_coverage and (args.rerun_coverage or args.output is None)):
+        parser.error("Single-pass charts need a coverage path, its digest, and a separate output")
     output = args.output or REPORTS / f"native_ouro14_d{args.draft}_batch_speedup"
+    if args.single_pass_coverage:
+        if any(output.with_suffix(ext).exists() for ext in (".csv", ".pdf", ".png")):
+            parser.error("Choose a new output path for the single-pass chart")
+        data = load_single_pass(config, selected, args.single_pass_coverage, args.single_pass_coverage_sha256,
+                                draft=args.draft)
+        with output.with_suffix(".csv").open("x", newline="") as stream:
+            writer = csv.writer(stream, lineterminator="\n")
+            fields = ("timed_cases", "gpu_uuid", "timing_sha256", "receipt_sha256",
+                      "execution_source", "execution_environment")
+            writer.writerow(("batch", "method", "end_to_end_speedup", "decode_speedup", *fields))
+            for row in data:
+                for method, values in row["values"].items():
+                    writer.writerow((row["batch"], method, values["batch"], values["decode"], *(row[k] for k in fields)))
+        render(data, output, draft=args.draft, batches=tiers, single_pass=True)
+        return
     if args.rerun_coverage:
         summaries = {int(batch): Path(path) for batch, path in args.rerun_summary}
         if len(summaries) != len(args.rerun_summary):
