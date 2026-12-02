@@ -1,0 +1,231 @@
+from collections import Counter
+from copy import deepcopy
+from itertools import count, product
+from types import SimpleNamespace
+from unittest import TestCase
+
+from bench.common import digest, read_json
+from bench.recurrent.matrix import CONFIG, OURO_DEPTH, sha256_file
+from bench.recurrent.packloop import PackLoopEOQ
+from bench.recurrent.packloop_width import BUDGET, GSM8K_SCHEMA, verify_gsm8k_width
+from bench.recurrent.policies import GreedyPipeline
+from bench.recurrent.runtime import Lane, Prefill, Readout, Request, Retention, Runtime
+from scripts.run_packloop_gsm8k_pair import REPEATS, TIMING_SCOPES, BackloggedWindow, paired_queue
+from tests.test_recurrent_runtime import OracleExecutor
+
+
+class PackLoopQueuePairTests(TestCase):
+    def setUp(self):
+        self.requests = [Request(str(i), (2, i, 3), 6 + i) for i in range(5)]
+        self.expected = {
+            r.request_id: Runtime(OracleExecutor(), 1, 1).run(
+                [r], lambda req: GreedyPipeline(req, OURO_DEPTH),
+            ).requests[r.request_id].tokens for r in self.requests
+        }
+
+    def run_pair(self, executor, hf, *, fail_spec_run=None, timing_scope="end-to-end", diagnose_drift=False,
+                 archived_ar=None, paired64=False):
+        clock = count()
+        arms = []
+        updates = 0
+
+        def make_packloop(audit):
+            nonlocal updates
+            updates += 1
+            arms.append(audit)
+            timer = SimpleNamespace(dropped=0, completed=lambda: (0.025,), fails=updates == fail_spec_run)
+            releases = Counter()
+
+            def record(admission):
+                releases[admission.release] += 1
+
+            policy = PackLoopEOQ(OURO_DEPTH, 1, lambda *_: (0.001, 0.001), narrow_at=3,
+                                 device_pass_times=timer.completed, on_admission=record if audit else None)
+            policy.release_counts = releases
+            return policy, timer
+
+        def wall_clock():
+            if diagnose_drift:
+                self.fail("Diagnostic must not collect wall-clock timing")
+            return next(clock)
+
+        result = paired_queue(executor, self.requests, hf, 2, 64, make_packloop=make_packloop,
+                              synchronize=lambda: None, peak_bytes=lambda: 123, reset_peak=lambda: None,
+                              clock=wall_clock, timing_scope=timing_scope, diagnose_drift=diagnose_drift,
+                              archived_ar=archived_ar, paired64=paired64)
+        self.assertIsNone(executor.pass_timer)
+        self.assertFalse(executor.prompts or executor.nodes)
+        return result, arms
+
+    def test_paired64_has_no_hf_or_audited_runs_and_uses_a_backlogged_queue(self):
+        report, arms = self.run_pair(OracleExecutor(), None, timing_scope="backlogged", paired64=True)
+        self.assertEqual(report["status"], "ok")
+        self.assertIsNotNone(report["paired_backlogged_throughput_ratio"])
+        self.assertEqual(report["correctness"], {})
+        self.assertEqual(len(arms), 65)  # One warm-up, then 64 timing executions per arm.
+        self.assertFalse(any(arms))
+        self.assertEqual([p["repeat"] for p in report["pairs"]], list(range(64)))
+        self.assertEqual(sum(p["order"][0] == "ar" for p in report["pairs"]), 32)
+        self.assertTrue(all(p["strict_match"] and p["arms"]["packloop"]["backlogged"]["full_forward_observed"]
+                            for p in report["pairs"]))
+
+    def test_five_paired_wall_times_follow_two_audited_runs(self):
+        result, arms = self.run_pair(OracleExecutor(), self.expected)
+        self.assertEqual((result["status"], result["paired_end_to_end_speedup"]), ("ok", 1.0))
+        self.assertEqual(arms, [True, *[False] * REPEATS])
+        self.assertEqual([p["repeat"] for p in result["pairs"]], list(range(REPEATS)))
+        for i, pair in enumerate(result["pairs"]):
+            self.assertTrue(pair["strict_match"])
+            self.assertEqual(pair["order"], ("ar", "packloop") if i % 2 == 0 else ("packloop", "ar"))
+            self.assertNotIn("queue", pair["arms"]["packloop"])
+        for checked in result["correctness"].values():
+            self.assertGreater(checked["queue"]["backlogged_decode_forwards_by_requests"][2], 0)
+
+    def test_shared_mismatch_never_constructs_packloop(self):
+        wrong = dict(self.expected)
+        wrong["0"] = (99, *wrong["0"][1:])
+        result, arms = self.run_pair(OracleExecutor(), wrong)
+        self.assertEqual(arms, [])
+        self.assertEqual(result["status"], "mismatch")
+        self.assertIsNone(result["paired_end_to_end_speedup"])
+        self.assertEqual(result["pairs"], [])
+        self.assertEqual(result["correctness"]["ar"]["differences"][0]["first_hf_ar_difference"]["index"], 0)
+
+    def test_drift_diagnostic_preserves_both_outputs_but_does_not_time(self):
+        wrong = dict(self.expected)
+        wrong["0"] = (99, *wrong["0"][1:])
+        result, arms = self.run_pair(OracleExecutor(), wrong, diagnose_drift=True)
+        self.assertEqual(arms, [True])
+        self.assertEqual(result["status"], "diagnostic")
+        self.assertTrue(result["diagnostic_only"])
+        self.assertFalse(result["kernel_attributed"])
+        self.assertEqual(result["drift_counts"], dict(strict=4, common_hf_drift=1, method_vs_shared_ar=0))
+        self.assertEqual(result["output_token_ids"], dict(ar=self.expected, packloop=self.expected))
+        self.assertIsNone(result["timing_scope"])
+        self.assertIsNone(result["paired_end_to_end_speedup"])
+        self.assertIsNone(result["paired_backlogged_throughput_ratio"])
+        self.assertEqual(result["pairs"], [])
+
+    def test_drift_diagnostic_does_not_label_method_disagreement_as_common(self):
+        executor = OracleExecutor()
+
+        def predict(prefix, kind):
+            output = OracleExecutor.default_prediction(prefix, kind)
+            if kind == "target" and prefix[1] == 0 and executor.pass_timer is not None:
+                return Readout((output.token + 1) % 67)
+            return output
+
+        executor.predict = predict
+        result, _ = self.run_pair(executor, self.expected, diagnose_drift=True)
+        self.assertEqual(result["drift_counts"], dict(strict=4, common_hf_drift=0, method_vs_shared_ar=1))
+        self.assertEqual(result["correctness"]["packloop"]["differences"][0]["request_id"], "0")
+
+    def test_drift_diagnostic_requires_original_occupancy_and_outputs_when_pinned(self):
+        result, _ = self.run_pair(OracleExecutor(), self.expected, diagnose_drift=True)
+        archive = dict(queue=result["correctness"]["ar"]["queue"],
+                       requests=[dict(request_id=rid, output_sha256=digest(output))
+                                 for rid, output in self.expected.items()])
+        reproduced, _ = self.run_pair(OracleExecutor(), self.expected, diagnose_drift=True, archived_ar=archive)
+        self.assertEqual(result, reproduced)
+        broken = deepcopy(archive)
+        broken["requests"][0]["output_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "archived queue and outputs"):
+            self.run_pair(OracleExecutor(), self.expected, diagnose_drift=True, archived_ar=broken)
+
+    def test_timed_packloop_mismatch_withholds_all_speedups(self):
+        executor = OracleExecutor()
+
+        def predict(prefix, kind):
+            readout = OracleExecutor.default_prediction(prefix, kind)
+            if kind == "target" and executor.pass_timer is not None and executor.pass_timer.fails:
+                return Readout((readout.token + 1) % 67)
+            return readout
+
+        executor.predict = predict
+        result, arms = self.run_pair(executor, self.expected, fail_spec_run=3, timing_scope="backlogged")
+        self.assertEqual(arms, [True, False, False])
+        self.assertIsNone(result["paired_end_to_end_speedup"])
+        self.assertIsNone(result["paired_backlogged_throughput_ratio"])
+        self.assertEqual([p["strict_match"] for p in result["pairs"]], [True, False])
+        packloop = result["pairs"][-1]["arms"]["packloop"]
+        self.assertEqual(packloop["differences"][0]["first_shared_ar_difference"]["index"], 0)
+
+    def test_backlogged_pair_uses_measured_token_throughputs(self):
+        result, _ = self.run_pair(OracleExecutor(), self.expected, timing_scope="backlogged")
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["timing_scope"], TIMING_SCOPES["backlogged"])
+        self.assertIsNone(result["paired_end_to_end_speedup"])
+        for pair in result["pairs"]:
+            windows = {arm: row["backlogged"] for arm, row in pair["arms"].items()}
+            self.assertEqual(windows["ar"]["output_tokens"], 26)
+            for arm, window in windows.items():
+                self.assertEqual((window["admitted_at_start"], window["admitted_at_end"]), (2, 4))
+                self.assertEqual(window["refill_first_tokens"], 2)
+                self.assertTrue(window["full_forward_observed"])
+                self.assertLess(window["output_tokens"], pair["arms"][arm]["output_tokens"])
+                self.assertEqual(window["tokens_per_second"], window["output_tokens"] / window["seconds"])
+            self.assertEqual(result["paired_backlogged_throughput_ratio"],
+                             windows["packloop"]["tokens_per_second"] / windows["ar"]["tokens_per_second"])
+
+    def test_window_counts_refills_and_multi_token_commits_excludes_last_refill(self):
+        events = []
+        sink = SimpleNamespace(prefill=lambda batch: events.append(("prefill", len(batch))),
+                               advance=lambda batch: None, retain=lambda _: None, close=lambda _: None)
+        clock = iter((7.0, 9.0)).__next__
+        window = BackloggedWindow(sink, self.requests, 2, lambda: events.append("sync"), clock)
+        prefills = [Prefill(r, OURO_DEPTH, ()) for r in self.requests]
+        window.prefill(prefills[:2])
+        window.advance((Lane(("0", 0), None, 3, 4, 0), Lane(("1", 0), None, 3, 5, 0)))
+        window.retain(Retention(verified=(("0", 1), ("1", 1))))
+        window.prefill(prefills[2:4])
+        window.retain(Retention(verified=(("2", 1), ("2", 2), ("3", 1))))
+        window.prefill(prefills[4:])
+        window.retain(Retention(verified=(("4", 1),)))
+        result = window.finish(11)
+        self.assertEqual(events, [("prefill", 2), "sync", ("prefill", 2), "sync", ("prefill", 1)])
+        self.assertEqual(result, dict(seconds=2.0, output_tokens=7, refill_first_tokens=2,
+                                      tokens_per_second=3.5, admitted_at_start=2, admitted_at_end=4,
+                                      full_forward_observed=True))
+        with self.assertRaisesRegex(ValueError, "account for the complete queue"):
+            window.finish(12)
+
+    def test_full_forward_after_final_refill_does_not_qualify_the_window(self):
+        sink = SimpleNamespace(prefill=lambda _: {}, advance=lambda _: {}, retain=lambda _: None, close=lambda _: None)
+        window = BackloggedWindow(sink, self.requests, 2, lambda: None, iter((1.0, 2.0)).__next__)
+        prefills = [Prefill(r, OURO_DEPTH, ()) for r in self.requests]
+        window.prefill(prefills[:2])
+        window.advance((Lane(("0", 0), None, 3, 4, 0), Lane(("0", 1), None, 4, 5, 0)))
+        window.retain(Retention(verified=(("0", 0),)))
+        window.prefill(prefills[2:4])
+        window.prefill(prefills[4:])
+        window.advance((Lane(("3", 0), None, 3, 4, 0), Lane(("4", 0), None, 3, 5, 0)))
+        with self.assertRaisesRegex(ValueError, "never advanced all resident requests"):
+            window.finish(6)
+
+    def test_backlogged_rejects_a_queue_with_no_intermediate_refill(self):
+        with self.assertRaisesRegex(ValueError, "more than two full waves"):
+            paired_queue(OracleExecutor(), self.requests[:4], {str(i): self.expected[str(i)] for i in range(4)},
+                         2, 64, make_packloop=None, synchronize=None, peak_bytes=None, reset_peak=None,
+                         timing_scope="backlogged")
+
+    def test_bf16_cutoff_refuses_other_contexts_engines_and_calibration(self):
+        config = read_json(CONFIG)
+        identity = dict(model="ouro-1.4b", dtype="torch.bfloat16", deterministic=True,
+                        gpu_uuid="gpu-7", native_packloop_sha256="kernel")
+        rows = [dict(batch=b, context=4096, repeat=r, shared_ar_match=True, max_forward_requests=b,
+                     width_3_seconds=0.75 if b == 4 else 1.25, width_8_seconds=1.0)
+                for b, r in product((1, 2, 4), range(3))]
+        report = dict(schema=GSM8K_SCHEMA, status="ok", model=identity["model"], identity=identity,
+                      contexts=[4096], tokens=BUDGET, matrix_sha256=sha256_file(CONFIG),
+                      calibration_sha256="bf16-cal", heldout_start=config["independent_samples_per_dataset"],
+                      batches=[1, 2, 4], repeats=3, narrow_at=4, crossover_observed=True, measurements=rows)
+        self.assertEqual(verify_gsm8k_width(report, identity, 4, 4096, config, calibration_sha="bf16-cal"), 4)
+        for field, value in (("contexts", [1024]), ("identity", dict(identity, dtype="torch.float16")),
+                             ("calibration_sha256", "fp16-cal"), ("status", "mismatch")):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "matching held-out BF16"):
+                verify_gsm8k_width(dict(report, **{field: value}), identity, 4, 4096, config,
+                                   calibration_sha="bf16-cal")
+        tampered = deepcopy(report)
+        tampered["narrow_at"] = 2
+        with self.assertRaisesRegex(ValueError, "does not match the held-out"):
+            verify_gsm8k_width(tampered, identity, 4, 4096, config, calibration_sha="bf16-cal")

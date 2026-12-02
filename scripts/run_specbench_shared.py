@@ -15,6 +15,7 @@ from bench.common import ROOT, UPSTREAM, decode_json_bytes, digest, git_revision
 from bench.latency import latency_fields
 from bench.recurrent.benchmark import LoopFillHistory, policy_for, token_difference
 from bench.recurrent.matrix import HUGINN_DEPTH, OURO_DEPTH, sha256_file
+from bench.recurrent.paired64 import EXECUTIONS
 from bench.recurrent.runtime import Runtime
 from scripts.run_specbench_hf import (
     FULL_COUNTS, PAPER_CONTEXT, PAPER_THROUGHPUT, PAPER_TOKENS, add_input_arguments, load_inputs,
@@ -26,6 +27,7 @@ PREFILL_TOKENS = 128
 CONCURRENCY = (1, 2, 4, 8, 16)
 DRIFT_KIND = "specbench_shared_numeric_drift_collection"
 FIRST_AR_KIND = "specbench_shared_unpaired_ar_transcript"
+PAIRED64_KIND = "specbench_shared_continuous_paired64_v1"
 TRANSCRIPT_FIELDS = ("prompt_sha256", "prompt_tokens", "output_sha256", "output_tokens", "stop")
 AR_LAYOUT_FIELDS = (
     "max_forward_requests", "mixed_forwards", "recurrent_forwards", "max_decode_lanes",
@@ -238,6 +240,12 @@ def finalize(report):
     if len(pairs) != setup["repeats"]:
         raise ValueError("Cannot finalize an incomplete SpecBench replay")
     hf_required = report.get("independent_reference_sha256") is not None
+    paired64 = report.get("kind") == PAIRED64_KIND
+    if paired64 and (setup["repeats"] != EXECUTIONS or hf_required
+                     or any(p["repeat"] != i or tuple(p["order"]) != (
+                         ("ar", "loopfill") if i % 2 == 0 else ("loopfill", "ar")
+                     ) for i, p in enumerate(pairs))):
+        raise ValueError("Invalid SGLang-only paired64 SpecBench replay")
     report["independent_reference_verified"] = hf_required and all(
         p.get("independent_hf_match") is True for p in pairs
     )
@@ -250,7 +258,7 @@ def finalize(report):
     )
     if setup.get("profile") == PAPER_THROUGHPUT:
         comparable &= (
-            report["independent_reference_verified"] and setup["conversations"] == FULL_COUNTS[0]
+            (paired64 or report["independent_reference_verified"]) and setup["conversations"] == FULL_COUNTS[0]
             and setup["batch"] in CONCURRENCY and setup["context"] >= PAPER_CONTEXT
             and (setup["dtype"], setup["temperature"], setup["max_new_tokens"], setup["prefill_chunk_tokens"])
             == ("bfloat16", 1, PAPER_TOKENS, PREFILL_TOKENS)
@@ -260,6 +268,11 @@ def finalize(report):
         pair["shared_ar_throughput_ratio"] = (
             arms["ar"]["seconds"] / arms["loopfill"]["seconds"] if comparable else None
         )
+    if paired64:
+        report["shared_ar_throughput_ratio"] = (
+            sum(p["arms"]["ar"]["seconds"] for p in pairs) /
+            sum(p["arms"]["loopfill"]["seconds"] for p in pairs) if comparable else None
+        )
     return report
 
 
@@ -267,6 +280,10 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
     """Fail fast for the full paper workload without dropping any passing repetitions."""
     repeats = report["setup"]["repeats"]
     collecting = report.get("kind") == DRIFT_KIND
+    paired64 = report.get("kind") == PAIRED64_KIND
+    if paired64 and (not paper_full or len(requests) != FULL_COUNTS[0]
+                     or hf_turns is not None or repeats != EXECUTIONS):
+        raise ValueError("Paired64 requires the full paper SpecBench workload, 64 pairs and no HF reference")
     if collecting and (not paper_full or report.get("diagnostic_only") is not True
                        or not report.get("independent_reference_sha256") or repeats < 1):
         raise ValueError("Drift collection requires the full paper workload and pinned independent reference")
@@ -275,7 +292,7 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
     if collecting:
         report["independent_reference_verified"] = False
     first_ar = None
-    if paper_full:
+    if paper_full and not paired64:
         if hf_turns is None or len(requests) != FULL_COUNTS[0]:
             raise ValueError("Full paper timing needs the complete independent reference")
         first_ar = measure_arm(runtime, turns, requests, "ar", **common)
@@ -318,10 +335,10 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
                 report["status"] = "collected"
             save(report)
             continue
-        if paper_full and (not pair["shared_ar_match"] or pair["independent_hf_match"] is not True
+        hf_mismatch = not paired64 and pair["independent_hf_match"] is not True
+        if paper_full and (not pair["shared_ar_match"] or hf_mismatch
                            or not pair["complete_corpus"] or not pair["full_concurrency_observed"]):
-            report.update(status="mismatch" if (not pair["shared_ar_match"]
-                                                or pair["independent_hf_match"] is not True) else "insufficient_batch",
+            report.update(status="mismatch" if not pair["shared_ar_match"] or hf_mismatch else "insufficient_batch",
                           rejected_stage="paired_run", first_rejected_repeat=repeat)
             save(report)
             return report
@@ -370,7 +387,7 @@ def main():
     parser.add_argument("--deterministic", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--nodes", type=int, default=16)
     parser.add_argument("--history", choices=("local-only", "online"), default="online")
-    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--repeats", type=int, help="Legacy repetition count (default 3)")
     parser.add_argument("--warmup", type=int, default=1, help="Conversations per arm before measuring")
     parser.add_argument("--mem-fraction", type=float)
     parser.add_argument("--hf-reference", type=Path)
@@ -379,6 +396,7 @@ def main():
     mode.add_argument("--ar-preflight", action="store_true", help="Check shared AR once without publishing timing")
     mode.add_argument("--collect-numeric-drift", action="store_true",
                       help="Collect full paper pairs despite HF drift; never publish ratios")
+    mode.add_argument("--paired64", action="store_true", help="64 timed paper workload pairs, SGLang AR only")
     parser.add_argument("--audit-sampling", action="store_true",
                         help="In sampled AR preflight, record the first same-prefix CDF disagreement per turn")
     parser.add_argument("--output", type=project_path, required=True)
@@ -387,7 +405,13 @@ def main():
         resolve_input_profile(args)
     except ValueError as error:
         parser.error(str(error))
-    if args.profile == PAPER_THROUGHPUT and args.limit is None and args.hf_reference is None:
+    if args.paired64 and (args.profile != PAPER_THROUGHPUT or args.limit is not None
+                          or args.hf_reference is not None or args.hf_reference_sha256 is not None
+                          or args.repeats is not None):
+        parser.error("Paired64 requires the full paper workload, no HF reference, and owns the timing budget")
+    if args.repeats is None:
+        args.repeats = EXECUTIONS if args.paired64 else 3
+    if not args.paired64 and args.profile == PAPER_THROUGHPUT and args.limit is None and args.hf_reference is None:
         parser.error("A full LoopFill paper-workload run requires an independent HF reference")
     if args.ar_preflight and args.hf_reference is None:
         parser.error("AR preflight requires an independent HF reference")
@@ -444,6 +468,8 @@ def main():
     )
     if args.collect_numeric_drift:
         report.update(kind=DRIFT_KIND, diagnostic_only=True)
+    if args.paired64:
+        report.update(kind=PAIRED64_KIND, shared_ar_throughput_ratio=None)
     if args.ar_preflight:
         result = run_ar_preflight(runtime, turns, requests, hf_turns, audit_sampling=args.audit_sampling, **common)
         report.pop("pairs")

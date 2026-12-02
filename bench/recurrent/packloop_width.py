@@ -15,6 +15,8 @@ from .packloop_calibration import _axis, layout_costs
 
 
 SCHEMA = "packloop-shared-a800-width-v1"
+GSM8K_SCHEMA = "packloop-gsm8k-bf16-width-v1"
+GSM8K_CONTEXTS = (256, 1024, 4096)
 CALIBRATION_MODEL = "ouro-1.4b"
 WIDTHS = (3, 8)
 BUDGET = 32
@@ -57,7 +59,7 @@ def select_cutoff(batches, contexts, repeats, rows):
                 batches[-1] + 1)
 
 
-def heldout_prompts(assets, config, encode, count):
+def heldout_prompts(assets, config, encode, count, *, contexts=CONTEXTS):
     path = assets / DATASET_FILES["math500"]
     canonical = assets / config["canonical"]["path"]
     if sha256_file(canonical) != config["canonical"]["sha256"]:
@@ -77,16 +79,16 @@ def heldout_prompts(assets, config, encode, count):
         if q in evaluation or q in padding:
             continue
         ids = tuple(encode(f"Solve the following math problem step by step.\n\nQuestion: {q}\nAnswer:", False))
-        if 0 < len(ids) < min(CONTEXTS) and ids not in seen:
+        if 0 < len(ids) < min(contexts) and ids not in seen:
             suffixes.append((f"math500-dev:{index}", ids))
             seen.add(ids)
         if len(suffixes) == count:
             break
     if not filler or len(suffixes) != count:
-        raise ValueError("Not enough disjoint development prompts fit both context lengths")
+        raise ValueError("Not enough disjoint development prompts fit the requested context lengths")
     return start, source, {
         context: [(key, (filler * (context // len(filler) + 1))[-(context - len(q)):] + q) for key, q in suffixes]
-        for context in CONTEXTS
+        for context in contexts
     }
 
 
@@ -109,11 +111,32 @@ def verify_width_artifact(artifact, identity, required_batch, config):
     return selected
 
 
-def run_sweep(runtime, prompts, batches, costs, repeats, synchronize, run_arm):
+def verify_gsm8k_width(artifact, identity, required_batch, context, config, *, calibration_sha):
+    if (context not in GSM8K_CONTEXTS or identity.get("dtype") != "torch.bfloat16"
+            or identity.get("model") not in ("ouro-1.4b", "ouro-2.6b")
+            or identity.get("deterministic") is not True or not identity.get("native_packloop_sha256")
+            or (artifact.get("schema"), artifact.get("status"), artifact.get("model"),
+                tuple(artifact.get("contexts", ())), artifact.get("tokens"), artifact.get("matrix_sha256"),
+                artifact.get("calibration_sha256"), artifact.get("identity"), artifact.get("heldout_start")) != (
+                    GSM8K_SCHEMA, "ok", identity["model"], (context,), BUDGET, sha256_file(CONFIG),
+                    calibration_sha, identity, config["independent_samples_per_dataset"],
+                )):
+        raise ValueError("Expected a matching held-out BF16 width sweep for the exact context and engine")
+    batches = artifact["batches"]
+    if (not batches or batches != [b for b in config["batch_sizes"] if b <= batches[-1]]
+            or required_batch not in batches):
+        raise ValueError("BF16 width sweep does not cover this concurrency")
+    selected = select_cutoff(batches, (context,), artifact["repeats"], artifact["measurements"])
+    if (artifact["narrow_at"], artifact["crossover_observed"]) != (selected, selected <= batches[-1]):
+        raise ValueError("BF16 width cutoff does not match the held-out measurements")
+    return selected
+
+
+def run_sweep(runtime, prompts, batches, costs, repeats, synchronize, run_arm, *, contexts=CONTEXTS):
     from .runtime import Request
 
     rows = []
-    for batch, context in product(batches, CONTEXTS):
+    for batch, context in product(batches, contexts):
         requests = [Request(key, ids, BUDGET) for key, ids in prompts[context][:batch]]
         if len(requests) != batch or any(len(r.prompt) != context for r in requests):
             raise ValueError(f"Development panel cannot form batch {batch} at context {context}")
@@ -164,7 +187,10 @@ def run_sweep(runtime, prompts, batches, costs, repeats, synchronize, run_arm):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--calibration", type=Path, required=True, help="Ouro-1.4B depth-1 two-layout costs")
+    parser.add_argument("--calibration", type=Path, required=True, help="Matching Ouro depth-1 two-layout costs")
+    parser.add_argument("--gsm8k-context", type=int, choices=GSM8K_CONTEXTS,
+                        help="Run held-out MATH-500 development inputs at this exact BF16 GSM8K evaluation context")
+    parser.add_argument("--model", choices=("ouro-1.4b", "ouro-2.6b"), default=CALIBRATION_MODEL)
     parser.add_argument("--max-batch", type=int, required=True)
     parser.add_argument("--repeats", type=int, default=3)
     attention = parser.add_mutually_exclusive_group()
@@ -177,10 +203,16 @@ def main():
     config = read_json(CONFIG)
     if (args.output.exists() or args.max_batch not in config["batch_sizes"] or args.repeats < 3):
         parser.error("Choose a new output, a matrix batch size, and at least three repeats")
+    gsm8k = args.gsm8k_context is not None
+    if gsm8k and not args.native_packloop_attention:
+        parser.error("BF16 GSM8K width tuning needs the deterministic native PackLoop adapter")
+    if not gsm8k and args.model != CALIBRATION_MODEL:
+        parser.error("The historical matrix width sweep uses only its pinned Ouro-1.4B calibration model")
+    contexts = (args.gsm8k_context,) if gsm8k else CONTEXTS
     batches = [batch for batch in config["batch_sizes"] if batch <= args.max_batch]
     artifact_bytes = args.calibration.read_bytes()
     artifact = json.loads(artifact_bytes)
-    model_path = args.assets / "models" / MODELS[CALIBRATION_MODEL]
+    model_path = args.assets / "models" / MODELS[args.model]
     manifest = read_json(model_path / "benchmark_manifest.json")
     if not manifest["weights_verified"]:
         raise ValueError("Width sweep requires a verified model manifest")
@@ -191,30 +223,38 @@ def main():
     from .benchmark import run_arm
     from .packloop_calibrate import engine_identity
     from .runtime import Runtime
-    from .sglang_ouro import load_sglang_ouro
+    from .sglang_ouro import SGLangOuroExecutor, load_recurrent_runner, load_sglang_ouro
 
     if torch.cuda.device_count() != 1:
         raise ValueError("Pin one physical GPU for width sweep")
     tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True, trust_remote_code=True)
     start, dataset_hash, prompts = heldout_prompts(
         args.assets, config, lambda text, special: tokenizer.encode(text, add_special_tokens=special), args.max_batch,
+        contexts=contexts,
     )
     rows = args.max_batch * OURO_DEPTH * max(WIDTHS)
-    capacity = args.max_batch * (max(CONTEXTS) + BUDGET) + rows
+    capacity = args.max_batch * (max(contexts) + BUDGET) + (0 if gsm8k else rows)
     sys.path.insert(0, str(UPSTREAM["loopspec"]))
     try:
-        executor = load_sglang_ouro(model_path, OURO_DEPTH, capacity, rows,
-                                    deterministic=args.unified_decode_attention or args.native_packloop_attention,
-                                    unified_decode=args.unified_decode_attention,
-                                    native_packloop=args.native_packloop_attention)
+        if gsm8k:
+            runner, state = load_recurrent_runner(model_path, OURO_DEPTH * capacity, rows, dtype="bfloat16",
+                                                  context=max(contexts) + 128, deterministic=True,
+                                                  native_packloop=True)
+            executor = SGLangOuroExecutor(runner, OURO_DEPTH, capacity, rows, state)
+        else:
+            executor = load_sglang_ouro(model_path, OURO_DEPTH, capacity, rows,
+                                        deterministic=args.unified_decode_attention or args.native_packloop_attention,
+                                        unified_decode=args.unified_decode_attention,
+                                        native_packloop=args.native_packloop_attention)
     finally:
         sys.path.pop(0)
-    identity = engine_identity(executor, CALIBRATION_MODEL, manifest["manifest_sha256"], None)
+    identity = engine_identity(executor, args.model, manifest["manifest_sha256"], None)
     costs = layout_costs(artifact, identity=identity, depth=OURO_DEPTH, draft_depth=1, block=8,
                          require_measured_layouts=True)
-    costs["packed"].require_coverage(args.max_batch, min(CONTEXTS), max(CONTEXTS) + BUDGET - 1, WIDTHS)
+    costs["packed"].require_coverage(args.max_batch, min(contexts), max(contexts) + BUDGET - 1, WIDTHS)
     report = dict(
-        schema=SCHEMA, model=CALIBRATION_MODEL, identity=identity, batches=batches, contexts=CONTEXTS,
+        schema=GSM8K_SCHEMA if gsm8k else SCHEMA, model=args.model, identity=identity, batches=batches,
+        contexts=contexts,
         tokens=BUDGET, repeats=args.repeats,
         matrix_sha256=sha256_file(CONFIG), calibration_sha256=sha256(artifact_bytes).hexdigest(),
         dataset_sha256=dataset_hash, heldout_start=start, heldout_inputs_sha256=digest(prompts),
@@ -222,13 +262,13 @@ def main():
     )
     try:
         results = run_sweep(Runtime(executor, args.max_batch, rows), prompts, batches, costs, args.repeats,
-                            torch.cuda.synchronize, run_arm)
+                            torch.cuda.synchronize, run_arm, contexts=contexts)
     except WidthSweepMismatch as error:
         write_json(args.output, dict(report, status="mismatch", failure=error.failure,
                                      matched_measurements=error.matched_measurements))
         print(f"{error}; wrote diagnostic report to {args.output}", file=sys.stderr)
         return 1
-    selected = select_cutoff(batches, CONTEXTS, args.repeats, results)
+    selected = select_cutoff(batches, contexts, args.repeats, results)
     write_json(args.output, dict(report, status="ok", measurements=results,
                                  narrow_at=selected, crossover_observed=selected <= batches[-1]))
 

@@ -14,7 +14,7 @@ import sys
 from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, job_digest, project_path, read_json, write_json
 from bench.latency import latency_fields
 
-from . import acceptance
+from . import acceptance, paired64
 from .cell_checkpoint import CellCheckpoint
 from .copyloop import CopyLoop
 from .loopcache import LoopCacheDynamic
@@ -265,13 +265,16 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
 
 def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, peak_memory, reset_peak,
              *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
-             require_full_batch=False, formal=False, prefill_chunk_tokens=None, drift_evidence=False):
+             require_full_batch=False, formal=False, prefill_chunk_tokens=None, drift_evidence=False,
+             shared_ar_only=False):
     packets, sequences = {}, {}
     sampled = any(r.sampling is not None for r in requests)
     if sampled and (method != "loopfill" or targets is not None
                     or any(r.sampling is None for r in requests)):
         raise ValueError("Sampled diagnostics require LoopFill, coupled draws, and no greedy AR reference")
-    if not sampled and targets is None:
+    if shared_ar_only and (sampled or targets is not None or drift_evidence or not formal or not require_full_batch):
+        raise ValueError("Shared-AR-only fixed timing requires a full greedy batch with no HF targets")
+    if not sampled and targets is None and not shared_ar_only:
         raise ValueError("Greedy comparisons require the independent AR reference")
     order = ("ar", method) if repeat % 2 == 0 else (method, "ar")
     if history is not None and method != "loopfill":
@@ -302,6 +305,9 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                              first_hf_ar_difference=first_difference(r.tokens, expected)
                              if expected is not None else None,
                              **latency_fields(r.request_seconds, r.ttft_seconds, len(r.tokens), "shared_engine")))
+            if shared_ar_only:
+                rows[-1]["output_tokens"] = len(r.tokens)
+                del rows[-1]["first_hf_ar_difference"]
         if prefill_chunk_tokens is None and len(requests) > 1 and decoded and not result.mixed_forwards:
             raise RuntimeError("No real mixed-request forwards in the fixed batch")
         if require_full_batch and decoded and result.max_forward_requests != len(requests):
@@ -323,8 +329,8 @@ def run_pair(runtime, requests, targets, method, draft, repeat, synchronize, pea
                 for actual, ar in zip(sequences[method], sequences["ar"], strict=True)]
     shared_exact = all(d is None for d in first_ar)
     hf_exact = (all(r["first_hf_ar_difference"] is None
-                    for packet in packets.values() for r in packet["requests"]) if not sampled else None)
-    exact = shared_exact and hf_exact is True
+                    for packet in packets.values() for r in packet["requests"]) if targets is not None else None)
+    exact = shared_exact and (shared_ar_only or hf_exact is True)
     ar, spec = packets["ar"], packets[method]
     publish_speedup = (not formal and prefill_chunk_tokens is None and method not in DIAGNOSTICS
                        and audit is None and not audit_emissions and exact)
@@ -424,6 +430,9 @@ def main():
                               help="Check only shared AR on a frozen cell; cannot authorize timing")
     verification.add_argument("--a800-drift-collection", action="store_true",
                               help="Collect paired timings and token drift for attribution, outside strict coverage")
+    verification.add_argument("--a800-paired64", action="store_true",
+                              help="Exactly 64 full-batch timing pairs per method against shared SGLang AR only")
+    parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input JSON for paired64 independent")
     parser.add_argument("--verified-correctness", type=Path,
                         help="Require a complete matching correctness result before measuring an A800 cell")
     parser.add_argument("--output", type=project_path, required=True)
@@ -474,15 +483,19 @@ def main():
                         help="Record LoopFill source and precomputed loops; disable its speedups")
     args = parser.parse_args()
     verifying = args.correctness_only or args.a800_ar_preflight
+    fast = args.a800_paired64
+    if ((fast and (args.a800_assets is None or args.reference is not None or args.repeats is not None))
+            or (args.paired64_cohort is not None and not fast)):
+        parser.error("Paired64 needs --a800-assets, owns the timing budget and accepts input-only cohorts")
     if args.repeats is None:
-        args.repeats = 1 if verifying else 5
+        args.repeats = 1 if verifying or fast else 5
     if verifying and (args.a800_assets is None or args.repeats != 1):
         parser.error("A800 verification requires a full frozen --a800-assets cell and one repeat")
     collecting = args.a800_drift_collection
     if collecting and args.a800_assets is None:
         parser.error("Drift collection requires a frozen --a800-assets cell")
     matrix_timing = args.a800_assets is not None and not verifying
-    formal = matrix_timing and not collecting
+    formal = matrix_timing and not (collecting or fast)
     if args.resume and args.a800_assets is None:
         parser.error("--resume is only supported for frozen --a800-assets cells")
     if formal != (args.verified_correctness is not None):
@@ -514,10 +527,12 @@ def main():
     matrix = read_json(CONFIG) if args.a800_assets else None
     if matrix is not None:
         model_spec = matrix["models"][args.model]
-        expected_repeats = 1 if verifying else matrix["repeats"]
+        expected_repeats = 1 if verifying or fast else matrix["repeats"]
+        input_file = args.paired64_cohort if fast else args.reference
         if (args.workload not in ("historical", "independent") or args.cases is not None
-                or (args.reference is not None) != (args.workload == "independent")):
-            parser.error("A800 needs all historical cases or a full --reference for the independent cohort")
+                or (input_file is not None) != (args.workload == "independent")):
+            parser.error("Paired64 needs the frozen historical panel or --paired64-cohort"
+                         if fast else "A800 needs all historical cases or a full --reference for the independent cohort")
         if (args.batch not in matrix["batch_sizes"] or args.draft not in model_spec["draft_depths"]
                 or (args.tokens, args.repeats, args.executor, args.deterministic)
                 != (matrix["tokens"], expected_repeats, matrix["executor"],
@@ -605,7 +620,12 @@ def main():
         raise ValueError("Weights must have a verified manifest")
     context, seed, reference_job_path, reference_job_id = 2048, 0, None, None
     initial_state = HUGINN_INITIAL_STATE if huginn else None
-    if matrix is not None:
+    if fast:
+        records, cases = paired64.load_cases(matrix, args.a800_assets, args.paired64_cohort,
+                                              args.model, args.workload, args.batch)
+        timing_slots = paired64.execution_slots(cases, matrix["datasets"])
+        context, seed = paired64.CONTEXT, paired64.SEED
+    elif matrix is not None:
         historical, (context, seed) = historical_records(matrix, args.a800_assets, args.model,
                                                          manifest["manifest_sha256"])
         records = historical
@@ -654,7 +674,7 @@ def main():
     def new_history():
         return LoopFillHistory(args.loopfill_history, loopfill["indexed"], frozen)
 
-    histories = [new_history() for _ in range(args.repeats)] if "loopfill" in args.methods else []
+    histories = [new_history() for _ in range(args.repeats)] if not fast and "loopfill" in args.methods else []
     if any(len(records[key][0]) + args.tokens > context for case in cases for key in case):
         raise ValueError("Input exceeds the fixed benchmark context configuration")
 
@@ -797,6 +817,52 @@ def main():
                      methods=args.methods, cases_sha256=digest(cases), case_count=len(cases))
         if args.workload == "independent":
             setup["cohort_sha256"] = matrix["independent_cohort_sha256"]
+    if fast:
+        # This artifact has its own acceptance criteria and never enters the legacy coverage audit.
+        for key in ("repeats", "historical_references", "reference_sha256", "reference_job_sha256"):
+            del setup[key]
+        methods = timing_implementations(matrix["speculative_methods"])
+        setup.update(mode="paired64", methods=list(methods), method_implementations=methods,
+                     paired_executions=paired64.EXECUTIONS, timing_slots_sha256=digest(timing_slots),
+                     warmup_pairs_per_method_per_session=1, correctness_scope="timed_slots",
+                     reference_role="same_gpu_sglang_ar")
+        header = dict(schema_version=1, kind=paired64.PROTOCOL, setup=setup)
+
+        def measure_slot(slot, label, method):
+            case = timing_slots[slot]
+            reqs = [Request(paired64.request_id(slot, key, i), records[key][0], args.tokens)
+                    for i, key in enumerate(case)]
+            result = run_pair(
+                runtime, reqs, None, method, args.draft, slot, torch.cuda.synchronize,
+                torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
+                loopfill=loopfill, cyclic=cyclic.get(method), packloop=packloop, target_depth=target_depth,
+                require_full_batch=True, formal=True, shared_ar_only=True,
+            )
+            if label != method:
+                result["arms"][label] = result["arms"].pop(method)
+                result["order"] = [label if arm == method else arm for arm in result["order"]]
+                result["method"] = label
+            return dict(result, slot=slot, samples=case)
+
+        with CellCheckpoint(args.output, header, timing_slots, timing=True,
+                            resume=args.resume, slot_timing=True).open() as checkpoint:
+            start = checkpoint.completed_cases
+            if start < len(timing_slots):
+                for label, method in methods.items():
+                    measure_slot(start, label, method)  # Warm-up is outside the recorded slots.
+            for i in range(start, len(timing_slots)):
+                rows = [measure_slot(i, label, method) for label, method in methods.items()]
+                for row in rows:
+                    paired64.verify_pair(row, timing_slots[i], records, args.tokens, i, row["method"],
+                                         share_prompt_kv=args.huginn_share_prompt_kv)
+                checkpoint.append(rows)
+                print(f"paired64 {i + 1}/{paired64.EXECUTIONS}: "
+                      f"{sum(row['strict_match'] for row in rows)}/{len(rows)} matched", flush=True)
+            summary = paired64.summarize(checkpoint.rows, timing_slots, records, args.tokens, list(methods),
+                                         share_prompt_kv=args.huginn_share_prompt_kv)
+            exact = all(row["strict_match"] for row in checkpoint.rows)
+            checkpoint.finish("ok" if exact else "mismatch", summary=summary)
+        return 0 if exact else 1
     if verifying:
         setup = acceptance.correctness_setup(setup)
         kind = acceptance.KIND

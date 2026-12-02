@@ -168,6 +168,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=tuple(MODELS), required=True)
     parser.add_argument("--model-root", required=True, type=Path)
+    parser.add_argument("--dtype", choices=("float16", "bfloat16"),
+                        help="Ouro defaults to FP16; use BF16 for the separate GSM8K continuous workload")
     parser.add_argument("--huginn-backend-root", type=Path)
     parser.add_argument("--batches", nargs="+", type=int, required=True)
     parser.add_argument("--contexts", nargs="+", type=int, required=True)
@@ -187,12 +189,15 @@ def main():
     sizes, contexts, widths = (_axis(values, label) for values, label in
                                ((args.batches, "Batches"), (args.contexts, "Contexts"), (args.widths, "Widths")))
     huginn = args.model == "huginn-3.5b"
+    dtype = args.dtype or ("bfloat16" if huginn else "float16")
     depth = HUGINN_DEPTH if huginn else OURO_DEPTH
     draft = args.draft_depth if args.draft_depth is not None else (8 if huginn else 1)
     if not 1 <= draft < depth or min(args.block, args.repeats) < 1:
         parser.error("Invalid draft depth, block or repeat count")
     if huginn and args.huginn_backend_root is None:
         parser.error("Huginn calibration requires --huginn-backend-root")
+    if huginn and dtype != "bfloat16":
+        parser.error("Huginn calibration requires BF16")
     if args.huginn_compact_kv and not huginn:
         parser.error("--huginn-compact-kv requires Huginn")
     if (args.unified_decode_attention or args.native_packloop_attention) and not args.deterministic:
@@ -230,7 +235,7 @@ def main():
     sys.path.insert(0, str(args.huginn_backend_root if huginn else UPSTREAM["loopspec"]))
     try:
         runner, make_state = load_recurrent_runner(
-            path, depth * capacity, max_rows, dtype="bfloat16" if huginn else "float16",
+            path, depth * capacity, max_rows, dtype=dtype,
             seed=args.seed, context=context, deterministic=args.deterministic,
             mem_fraction_static=args.sglang_memory_fraction, compact_huginn_layout=compact,
             unified_decode=args.unified_decode_attention, native_packloop=args.native_packloop_attention,

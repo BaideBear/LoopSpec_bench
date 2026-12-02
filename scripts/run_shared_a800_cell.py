@@ -15,6 +15,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bench.common import MODELS, ROOT, UPSTREAM, decode_json_bytes, git_revision, project_path, read_json, write_json
+from bench.recurrent import paired64
 from bench.recurrent.acceptance import KIND, SCHEMA_VERSION
 from bench.recurrent.a800_summary import load_cell
 from bench.recurrent.benchmark import arena_geometry, correctness_methods, method_prefills
@@ -40,7 +41,7 @@ CALIBRATION_BLOCK = 8
 
 
 def stage_output(directory, stage):
-    return directory / (f"{stage}.json.gz" if stage in ("timing", "drift-timing") else f"{stage}.json")
+    return directory / (f"{stage}.json.gz" if stage in ("timing", "drift-timing", "paired64") else f"{stage}.json")
 
 
 def context_bounds(records, tokens):
@@ -274,9 +275,13 @@ def build_steps(args, config):
     huginn = model == "huginn-3.5b"
     preflight_proof = getattr(args, "ar_preflight_proof", None)
     collecting = getattr(args, "drift_collection", False)
+    fast = getattr(args, "paired64", False)
+    cohort = getattr(args, "paired64_cohort", None)
     cap = getattr(args, "calibration_context_cap", None)
     if (args.batch not in config["batch_sizes"] or args.draft not in spec["draft_depths"]
-            or (args.workload == "independent") != (args.reference is not None)
+            or (args.workload == "independent") != ((cohort if fast else args.reference) is not None)
+            or (fast and (args.reference is not None or collecting or args.preflight_only or preflight_proof))
+            or (cohort is not None and not fast)
             or (args.huginn_backend_root is not None) != huginn
             or args.huginn_compact_kv and not huginn
             or args.huginn_share_prompt_kv and (not huginn or args.workload != "historical")
@@ -292,6 +297,8 @@ def build_steps(args, config):
     if not (args.preflight_only or can_measure_width or args.width_sweep is not None):
         raise ValueError("Supply a same-GPU Ouro-1.4B depth-1 --width-sweep for this cell")
     ref = ["--reference", str(args.reference)] if args.reference else []
+    if fast:
+        ref = ["--a800-paired64"] + (["--paired64-cohort", str(cohort)] if cohort else [])
     attention = list(PROFILES[args.profile])
     deterministic = ["--deterministic"] if spec["deterministic"] or attention else []
     memory = (["--sglang-memory-fraction", str(args.sglang_memory_fraction)]
@@ -304,7 +311,7 @@ def build_steps(args, config):
               "--workload", args.workload, "--batch", str(args.batch), "--draft", str(args.draft),
               "--executor", config["executor"], "--loopfill-index", "indexed",
               *ref, *deterministic, *attention, *backend, *compact, *shared_prompt, *memory]
-    steps = ([] if preflight_proof is not None or collecting
+    steps = ([] if preflight_proof is not None or collecting or fast
              else [("preflight", BENCHMARK, [*common, "--a800-ar-preflight"])])
     if args.preflight_only:
         return steps
@@ -323,6 +330,8 @@ def build_steps(args, config):
         steps.append(("width", WIDTH, ["--assets", assets, "--calibration", calibration,
                                       "--max-batch", str(max(config["batch_sizes"])), *attention]))
     qualified = [*common, "--packloop-calibration", calibration, "--packloop-width-sweep", width]
+    if fast:
+        return [*steps, ("paired64", BENCHMARK, qualified)]
     if collecting:
         return [*steps, ("drift-timing", BENCHMARK, [*qualified, "--a800-drift-collection"])]
     steps += [
@@ -502,6 +511,8 @@ def main():
     parser.add_argument("--gpu-admission-wait-seconds", type=int, default=15, metavar="SECONDS",
                         help="Wait up to this many seconds for idle GPU admission (default 15, use 0 to fail fast)")
     parser.add_argument("--reference", type=Path)
+    parser.add_argument("--paired64", action="store_true", help="Use the SGLang-only 64-pair timing protocol")
+    parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input panel for --paired64")
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--width-sweep", type=Path)
     parser.add_argument("--calibration-context-cap", type=int,
@@ -522,7 +533,7 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.gpu_admission_wait_seconds <= 300:
         parser.error("--gpu-admission-wait-seconds must be between 0 and 300")
-    for field in ("assets", "reference", "calibration", "width_sweep", "execution_anchor", "huginn_backend_root",
+    for field in ("assets", "reference", "paired64_cohort", "calibration", "width_sweep", "execution_anchor", "huginn_backend_root",
                   "ar_preflight_proof"):
         if value := getattr(args, field):
             setattr(args, field, value.resolve())
@@ -532,7 +543,14 @@ def main():
         bound_generated = uses_frozen_calibration_bound(args)
         need_bounds = check_calibration or bound_generated
         reference_inputs, bounds = {}, None
-        if args.reference is not None:
+        if args.paired64:
+            records, _ = paired64.load_cases(config, args.assets, args.paired64_cohort,
+                                             args.model, args.workload, args.batch)
+            bounds = context_bounds(records, config["tokens"])
+            reference_inputs[str(args.assets / config["canonical"]["path"])] = config["canonical"]["sha256"]
+            if args.paired64_cohort is not None:
+                reference_inputs[str(args.paired64_cohort)] = config["independent_cohort_sha256"]
+        elif args.reference is not None:
             if need_bounds:
                 reference_inputs, bounds = verify_independent_reference(args, config, include_bounds=True)
             else:
@@ -589,6 +607,8 @@ def main():
         if args.reference:
             inputs.append(args.reference.with_suffix(".job.json"))
         input_hashes = {str(p): sha256_file(p) for p in inputs}
+        if args.paired64:
+            input_hashes.update({path: sha256_file(Path(path)) for path in reference_inputs})
         if any(input_hashes[path] != value for path, value in (reference_inputs | packloop_inputs).items()):
             raise ValueError("Benchmark input changed after verification")
         with (lease_directory(args.directory) as output_fd,
