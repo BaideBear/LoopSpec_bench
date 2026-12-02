@@ -72,6 +72,15 @@ inputs as timing. It preserves four independent recurrent KV banks; only
 identical immutable prompts may share KV in the historical panel. The
 result is a CPU allocation plan, not a CUDA calibration or an OOM verdict.
 
+`scripts.huginn_packloop_cost_surface --single-pass-cohort COHORT --mixed64-plan
+PLAN SHA256` prepares the remaining knots for that same B=64 workload.
+`scripts.measure_huginn_packloop_grid --supplemental` measures the uncovered
+indices, optionally in disjoint ranges. `scripts.audit_huginn_b64_surface`
+reopens the CUDA receipts and joins them with the holdout anchors pinned to
+their producer revisions. It reports unresolved indices and holdout errors.
+Complete coverage verifies the attention measurements. Formal timing still
+requires runtime qualification.
+
 Full paper workloads in `scripts.run_specbench_shared` and
 `scripts.run_packloop_gsm8k_pair` also default to single-pass. `--single-pass`
 remains an explicit spelling of the default in all three runners. The

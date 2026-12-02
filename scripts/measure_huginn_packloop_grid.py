@@ -98,6 +98,18 @@ def selected_points(points, *, smoke=False, start=None, stop=None, supplemental=
     return [(i, points[i]) for i in indices]
 
 
+def measurement_plan(plan, panel, batch, workload, plan_sha, work, *, commit, source_sha, seed, repeats, replays):
+    report = dict(kind="huginn_packloop_four_bank_grid_measurement", diagnostic_only=True, status="plan",
+                  panel=workload, depth=HUGINN_DEPTH, grid_sha256=plan_sha,
+                  checkpoint_sha256=plan["checkpoint_sha256"], matrix_sha256=plan["matrix_sha256"],
+                  commit=commit, source_sha256=source_sha, seed=seed, repeats=repeats, graph_replays=replays,
+                  logical_slots=panel["logical_slots"], kv_bytes=panel["kv_bytes"], max_context=panel["max_context"],
+                  mapping_rows=batch * HUGINN_DEPTH * WIDTH, requested_indices=[index for index, _ in work])
+    if plan["kind"] == HOLDOUT_KIND:
+        report["holdout_validation"] = True
+    return report
+
+
 class FourBankLayout(HuginnKVLayout):
     def layer_slots(self, role_layers, physical_layers):
         physical = tuple(physical_layers)
@@ -426,16 +438,9 @@ def main():
         cli.error("Measure the complete holdout plan with all interpolation anchors")
     work = selected_points(panel["grid"], smoke=args.smoke, start=args.start_index, stop=args.stop_index,
                            supplemental=args.supplemental)
-    report = dict(kind="huginn_packloop_four_bank_grid_measurement", diagnostic_only=True, status="plan",
-                  panel=args.panel, depth=HUGINN_DEPTH, grid_sha256=args.plan_sha256,
-                  checkpoint_sha256=plan["checkpoint_sha256"], matrix_sha256=plan["matrix_sha256"],
-                  commit=git_revision(ROOT), source_sha256=sha256_file(Path(__file__)), seed=args.seed,
-                  repeats=args.repeats, graph_replays=args.replays, logical_slots=panel["logical_slots"],
-                  kv_bytes=panel["kv_bytes"], max_context=panel["max_context"],
-                  mapping_rows=batch * HUGINN_DEPTH * WIDTH,
-                  requested_indices=[index for index, _ in work])
-    if holdout:
-        report["holdout_validation"] = True
+    report = measurement_plan(plan, panel, batch, args.panel, args.plan_sha256, work,
+                              commit=git_revision(ROOT), source_sha=sha256_file(Path(__file__)),
+                              seed=args.seed, repeats=args.repeats, replays=args.replays)
     with lease_directory(args.output.parent):
         if args.output.exists():
             cli.error("Choose a new measurement output path")
