@@ -44,6 +44,13 @@ archived repeated-timing protocol requires `--legacy-repeats`. AR and the
 method each replay the full frozen conversation corpus or selected GSM8K
 queue once. Concurrency, refill, coupled draws (SpecBench), and timing
 boundaries are unchanged. A mismatch withholds the speedup.
+For PackLoop, `python -m scripts.run_packloop_gsm8k_band` reuses one BF16
+calibration and held-out width sweep across the eligible batch sizes for one
+model and initial context. Use `--dry-run` to verify the frozen cohort and
+report each requested tier's KV-only budget before CUDA allocation. The
+backlogged pair uses the smallest number of disjoint 64-request sets that
+keeps the queue longer than twice the batch size. `band.json` distinguishes
+a planned capacity rejection, a tuning failure, and a measured pair outcome.
 For a SpecBench mismatch, `scripts.audit_specbench_drift --method-only` takes
 the frozen cohort and pinned pair report, without HF reference arguments.
 It reconstructs each arm's causal inputs, separates changed follow-up inputs
