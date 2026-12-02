@@ -319,7 +319,9 @@ def run_repeats(report, runtime, turns, requests, hf_turns, *, paper_full, save,
             return report
     for repeat in range(repeats):
         pair = run_pair(runtime, turns, requests, repeat, hf_turns=hf_turns,
-                        premeasured_ar=first_ar if repeat == 0 else None, archive_outputs=collecting, **common)
+                        premeasured_ar=first_ar if repeat == 0 else None, archive_outputs=collecting or paired64, **common)
+        if paired64 and pair["shared_ar_match"]:
+            pair.pop("output_token_ids", None)
         report["pairs"].append(pair)
         print(f"repeat {repeat + 1}/{repeats}: {len(pair['differences'])} turn differences", flush=True)
         if collecting:

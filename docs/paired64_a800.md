@@ -34,6 +34,11 @@ Use `--single-pass` on `scripts.run_specbench_shared` or
 method each replay the full frozen conversation corpus or selected GSM8K
 queue once. Concurrency, refill, coupled draws (SpecBench), and timing
 boundaries are unchanged. A mismatch withholds the speedup.
+For a SpecBench mismatch, `scripts.audit_specbench_drift --method-only` takes
+the frozen cohort and pinned pair report, without HF reference arguments.
+It reconstructs each arm's causal inputs, separates changed follow-up inputs
+from same-prefix token differences, and ranks witnesses by completion order
+for GPU replay. It does not certify any difference as kernel drift.
 
 Use `python -m scripts.audit_single_pass_a800 --assets ASSETS --pipeline CELL
 --output COVERAGE --performance-csv CSV` to verify terminal fixed-batch

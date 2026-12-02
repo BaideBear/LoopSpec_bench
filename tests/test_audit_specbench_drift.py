@@ -5,12 +5,12 @@ from unittest.mock import patch
 from bench.common import digest
 from bench.recurrent.runtime import Readout, Request, Runtime
 from bench.recurrent.sampling import PositionSampling
-from scripts.audit_specbench_drift import audit, audit_first_ar, audit_pair, classify_differences
+from scripts.audit_specbench_drift import audit, audit_first_ar, audit_method_pair, audit_pair, classify_differences
 from scripts.freeze_specbench_inputs import SpecBenchTurns, freeze
 from scripts.replay_specbench_hf_sampling import replay_cases
 from scripts.replay_specbench_shared_sampling import select_examples, select_method_witnesses
 from scripts.run_specbench_hf import PAPER_THROUGHPUT, collect_conversation
-from scripts.run_specbench_shared import DRIFT_KIND, compare_hf, measure_arm, run_pair, run_repeats
+from scripts.run_specbench_shared import DRIFT_KIND, SINGLE_PASS_KIND, compare_hf, measure_arm, run_pair, run_repeats
 from test_run_specbench_shared import ChunkOracle, Turns
 
 
@@ -208,6 +208,31 @@ class SpecBenchDriftAuditTests(TestCase):
             with self.assertRaisesRegex(ValueError, "terminal full"):
                 select_method_witnesses(dict(raw, status="running"), reference, "reference", self.turns, self.requests,
                                         ["specbench:1/0"], 0)
+
+    def test_method_only_audit_needs_no_hf_and_validates_single_pass_transcript(self):
+        pair = self.capture(spec_bias=1)
+        setup = dict(self.setup, temperature=1)
+        legacy = self.report(pair, status="method_disagreement")
+        legacy["setup"].update(setup)
+        legacy.update(first_rejected_repeat=0, rejected_stage="paired_run")
+        new = dict(legacy, kind=SINGLE_PASS_KIND, status="mismatch", independent_reference_sha256=None,
+                   pairs=[dict(pair, independent_hf_match=None, hf_differences=None)])
+        with patch("scripts.audit_specbench_drift.FULL_COUNTS", (2, 3)):
+            old_result = audit_method_pair(legacy, setup, self.turns, self.requests)
+            result = audit_method_pair(new, setup, self.turns, self.requests)
+            self.assertEqual(result, old_result)
+            self.assertEqual(result["shared_turn_differences"], 3)
+            self.assertFalse(result["kernel_attributed"])
+            self.assertEqual({row["request_id"] for row in result["witnesses"]}, {"specbench:1/0", "specbench:2/0"})
+            self.assertEqual([row["request_id"] for row in result["changed_inputs"]], ["specbench:1/1"])
+            self.assertTrue(all(set(row["completion_rank"]) == {"ar", "loopfill"} for row in result["witnesses"]))
+            corrupt = deepcopy(new)
+            saved = corrupt["pairs"][0]["output_token_ids"]["ar"]["specbench:1/0"]
+            corrupt["pairs"][0]["output_token_ids"]["ar"]["specbench:1/0"] = [99, *saved[1:]]
+            with self.assertRaisesRegex(ValueError, "Archived inputs"):
+                audit_method_pair(corrupt, setup, self.turns, self.requests)
+            with self.assertRaisesRegex(ValueError, "terminal sampled"):
+                audit_method_pair(dict(new, status="ok"), setup, self.turns, self.requests)
 
     def test_fixed_logits_sampled_transcripts_with_real_followup_and_chunked_prefill(self):
         import torch

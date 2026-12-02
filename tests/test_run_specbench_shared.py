@@ -42,12 +42,15 @@ class SpecBenchPairTests(TestCase):
                      dtype="bfloat16", temperature=1, max_new_tokens=1024, prefill_chunk_tokens=128,
                      repeats=1)
 
-        def pair_run(runtime, turns, requests, repeat, *, hf_turns, premeasured_ar, mismatch=False, **kwargs):
+        def pair_run(runtime, turns, requests, repeat, *, hf_turns, premeasured_ar, archive_outputs,
+                     mismatch=False, **kwargs):
             self.assertIsNone(hf_turns)
             self.assertIsNone(premeasured_ar)
+            self.assertTrue(archive_outputs)
             return dict(repeat=repeat, order=("ar", "loopfill") if repeat % 2 == 0 else ("loopfill", "ar"),
                         arms={"ar": {"seconds": 4}, "loopfill": {"seconds": 2}}, shared_ar_match=not mismatch,
                         complete_corpus=True, full_concurrency_observed=True, independent_hf_match=None,
+                        output_token_ids={"ar": {"row": [1]}, "loopfill": {"row": [2 if mismatch else 1]}},
                         differences={"row": {}} if mismatch else {})
 
         for mismatch in (False, True):
@@ -61,6 +64,7 @@ class SpecBenchPairTests(TestCase):
                 self.assertEqual(len(report["pairs"]), 1)
                 self.assertEqual(report["status"], "mismatch" if mismatch else "ok")
                 self.assertEqual(report["shared_ar_throughput_ratio"], None if mismatch else 2)
+                self.assertEqual("output_token_ids" in report["pairs"][0], mismatch)
 
     def test_preserves_untimed_ar_transcript_if_first_loopfill_arm_fails(self):
         runtime = Runtime(ChunkOracle(), 2, 8)

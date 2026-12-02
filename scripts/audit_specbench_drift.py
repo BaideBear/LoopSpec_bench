@@ -13,7 +13,7 @@ from scripts.run_specbench_hf import (
     FULL_COUNTS, PAPER_THROUGHPUT, add_input_arguments, load_inputs, resolve_input_profile, stop_reason,
 )
 from scripts.run_specbench_shared import (
-    AR_LAYOUT_FIELDS, CONCURRENCY, DRIFT_KIND, FIRST_AR_KIND, TRANSCRIPT_FIELDS, compare_hf, compare_shared,
+    AR_LAYOUT_FIELDS, CONCURRENCY, DRIFT_KIND, FIRST_AR_KIND, SINGLE_PASS_KIND, TRANSCRIPT_FIELDS, compare_hf, compare_shared,
     load_verified_reference, meets_batch_requirement,
 )
 
@@ -108,7 +108,7 @@ def audit_first_ar(report, setup, turns, requests, hf, hf_sha):
                 witnesses=witnesses, changed_inputs=changed_inputs, termination_differences=termination)
 
 
-def audit_pair(pair, repeat, turns, requests, hf, batch, *, history_mode="online"):
+def _audit_shared_pair(pair, repeat, turns, requests, batch, history_mode):
     order = ("ar", "loopfill") if repeat % 2 == 0 else ("loopfill", "ar")
     arms, tokens = pair["arms"], pair["output_token_ids"]
     if (pair["repeat"] != repeat or tuple(pair["order"]) != order or pair["shared_ar_throughput_ratio"] is not None
@@ -135,24 +135,37 @@ def audit_pair(pair, repeat, turns, requests, hf, batch, *, history_mode="online
                 or packet["tokens"] != total or packet["output_tokens_per_second"] != total / elapsed):
             raise ValueError(f"Malformed measured arm: {arm}")
     shared = compare_shared(arms, tokens)
-    hf_diff = {arm: compare_hf(arm, packet, tokens[arm], hf) for arm, packet in arms.items()}
     complete = (len(requests), len(by_arm["ar"][0])) == FULL_COUNTS
     batched = all(meets_batch_requirement(packet, batch) for packet in arms.values())
-    if (pair["differences"] != shared or pair["hf_differences"] != hf_diff
+    if (pair["differences"] != shared
             or pair["complete_corpus"] is not complete or pair["full_concurrency_observed"] is not batched
-            or pair["shared_ar_match"] is not (not shared) or pair["independent_hf_match"] is not (not any(hf_diff.values()))):
+            or pair["shared_ar_match"] is not (not shared)):
+        raise ValueError("Pair flags disagree with the reconstructed transcripts")
+    candidates, propagated, stopped = classify_differences(
+        "loopfill_vs_shared_ar", shared, repeat, by_arm["loopfill"], by_arm["ar"], tokens["loopfill"], tokens["ar"],
+    )
+    return dict(repeat=repeat, complete_corpus=complete, full_concurrency_observed=batched,
+                shared_ar_match=not shared, shared_turn_differences=len(shared),
+                witnesses=candidates, changed_inputs=propagated, termination_differences=stopped), by_arm
+
+
+def audit_pair(pair, repeat, turns, requests, hf, batch, *, history_mode="online"):
+    result, by_arm = _audit_shared_pair(pair, repeat, turns, requests, batch, history_mode)
+    arms, tokens = pair["arms"], pair["output_token_ids"]
+    hf_diff = {arm: compare_hf(arm, packet, tokens[arm], hf) for arm, packet in arms.items()}
+    if pair["hf_differences"] != hf_diff or pair["independent_hf_match"] is not (not any(hf_diff.values())):
         raise ValueError("Pair flags disagree with the reconstructed transcripts")
 
     hf_tokens = {rid: row["token_ids"] for rid, row in hf.items()}
     hf_requests = rebuilt_requests(turns, requests, hf_tokens, hf, measured=False)
-    witnesses, changed_inputs, termination = [], [], []
-    for comparison, differences, arm, other_requests, other_tokens in (
-        ("loopfill_vs_shared_ar", shared, "loopfill", by_arm["ar"], tokens["ar"]),
-        ("shared_ar_vs_hf", hf_diff["ar"], "ar", hf_requests, hf_tokens),
-        ("loopfill_vs_hf", hf_diff["loopfill"], "loopfill", hf_requests, hf_tokens),
+    witnesses, changed_inputs, termination = (result[key] for key in
+                                               ("witnesses", "changed_inputs", "termination_differences"))
+    for comparison, differences, arm in (
+        ("shared_ar_vs_hf", hf_diff["ar"], "ar"),
+        ("loopfill_vs_hf", hf_diff["loopfill"], "loopfill"),
     ):
         candidates, propagated, stopped = classify_differences(
-            comparison, differences, repeat, by_arm[arm], other_requests, tokens[arm], other_tokens,
+            comparison, differences, repeat, by_arm[arm], hf_requests, tokens[arm], hf_tokens,
         )
         # LoopFill vs HF is useful for tracing follow-ups, not a third pool of kernel witnesses.
         if comparison != "loopfill_vs_hf":
@@ -163,13 +176,46 @@ def audit_pair(pair, repeat, turns, requests, hf, batch, *, history_mode="online
     def order(row):
         return row["comparison"], row["request_id"]
 
-    return dict(repeat=repeat, complete_corpus=complete, full_concurrency_observed=batched,
-                shared_ar_match=not shared, shared_turn_differences=len(shared),
+    return dict(result,
                 hf_turn_differences={arm: len(diffs) for arm, diffs in hf_diff.items()},
                 hf_changed_inputs={arm: sum(row["input_differs"] for row in diffs.values())
                                    for arm, diffs in hf_diff.items()},
                 witnesses=sorted(witnesses, key=order), changed_inputs=sorted(changed_inputs, key=order),
                 termination_differences=sorted(termination, key=order))
+
+
+def audit_method_pair(report, setup, turns, requests, repeat=None):
+    """Validate a failed archived pair without reading any HF token outputs."""
+    archived = report["setup"]
+    kind = report["kind"]
+    status = {SINGLE_PASS_KIND: "mismatch", DRIFT_KIND: "method_disagreement"}.get(kind)
+    pairs = report["pairs"]
+    index = len(pairs) - 1 if repeat is None else repeat
+    batch = archived["batch"]
+    if (status is None or report["schema_version"] != 1 or report["status"] != status
+            or (kind == DRIFT_KIND and report.get("diagnostic_only") is not True)
+            or (kind == SINGLE_PASS_KIND and (
+                archived["repeats"] != 1 or len(pairs) != 1 or report.get("independent_reference_sha256") is not None
+                or report.get("shared_ar_throughput_ratio") is not None
+                or any(pairs[0][k] is not None for k in ("independent_hf_match", "hf_differences"))))
+            or any(archived.get(key) != value for key, value in setup.items())
+            or archived["profile"] != PAPER_THROUGHPUT or archived["temperature"] <= 0
+            or type(index) is not int or index < 0 or index != len(pairs) - 1
+            or report.get("first_rejected_repeat") != index or report.get("rejected_stage") != "paired_run"
+            or type(batch) is not int or batch not in CONCURRENCY):
+        raise ValueError("Expected the terminal sampled SpecBench pair with method disagreement")
+    pair = pairs[index]
+    result, _ = _audit_shared_pair(pair, index, turns, requests, batch, archived["history"])
+    if not result["complete_corpus"] or not result["full_concurrency_observed"] or result["shared_ar_match"]:
+        raise ValueError("Method audit requires the full corpus, real batch and a method disagreement")
+    order = {arm: {rid: i for i, rid in enumerate(data["turns"], 1)} for arm, data in pair["arms"].items()}
+    result["witnesses"] = sorted(
+        (dict(row, completion_rank={arm: ranks[row["request_id"]] for arm, ranks in order.items()})
+         for row in result["witnesses"]),
+        key=lambda row: (max(row["completion_rank"].values()), row["request_id"]),
+    )
+    return dict(kind="specbench_shared_method_audit", schema_version=1, diagnostic_only=True,
+                kernel_attributed=False, batch=batch, **result)
 
 
 def audit(report, setup, turns, requests, hf, hf_sha):
@@ -211,8 +257,9 @@ def main():
 
     cli = argparse.ArgumentParser(description=__doc__)
     add_input_arguments(cli)
-    cli.add_argument("--hf-reference", type=Path, required=True)
-    cli.add_argument("--hf-reference-sha256", required=True)
+    cli.add_argument("--hf-reference", type=Path)
+    cli.add_argument("--hf-reference-sha256")
+    cli.add_argument("--method-only", action="store_true", help="Audit shared AR versus LoopFill without HF outputs")
     cli.add_argument("--shared-report", type=Path, required=True,
                      help="Paired drift report or its standalone first-AR transcript")
     cli.add_argument("--shared-report-sha256", required=True)
@@ -220,12 +267,17 @@ def main():
     args = cli.parse_args()
     if args.output.exists():
         cli.error("Choose a new audit path")
+    if any((value is None) != args.method_only for value in (args.hf_reference, args.hf_reference_sha256)):
+        cli.error("Supply both HF reference options, or omit both with --method-only")
     resolve_input_profile(args)
     _, turns, requests, setup = load_inputs(args)
-    hf = load_verified_reference(args.hf_reference, args.hf_reference_sha256, setup, turns, requests)
     shared = pinned_artifact(args.shared_report, args.shared_report_sha256)
-    verify = audit_first_ar if shared.get("kind") == FIRST_AR_KIND else audit
-    report = verify(shared, setup, turns, requests, hf, args.hf_reference_sha256)
+    if args.method_only:
+        report = audit_method_pair(shared, setup, turns, requests)
+    else:
+        hf = load_verified_reference(args.hf_reference, args.hf_reference_sha256, setup, turns, requests)
+        verify = audit_first_ar if shared.get("kind") == FIRST_AR_KIND else audit
+        report = verify(shared, setup, turns, requests, hf, args.hf_reference_sha256)
     write_json(args.output, dict(report, shared_report_sha256=args.shared_report_sha256,
                                 independent_reference_sha256=args.hf_reference_sha256))
 
