@@ -35,6 +35,7 @@ class ForestConfig:
     budget_scope: str = "active"
     reserve_root_draft: bool = False
     residency_priority: str = "probability"
+    event_accounting: bool = False
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -66,6 +67,8 @@ class ForestConfig:
             raise ValueError("Host fast paths must be explicit booleans")
         if type(self.share_readout_cache) is not bool:
             raise ValueError('Shared readout cache must be an explicit boolean')
+        if type(self.event_accounting) is not bool:
+            raise ValueError('Event accounting must be an explicit boolean')
         if self.readout_depths is not None:
             depths = self.readout_depths
             if (not isinstance(depths, (tuple, list)) or not depths
@@ -106,11 +109,13 @@ class ForestTree(LoopFill):
     """LoopFill candidates with accounting that includes rejected and tail work."""
 
     def __init__(self, *args, defer_pruning=False, generation=None, fast_plan=False,
-                 share_readout_cache=False, **kwargs):
+                 share_readout_cache=False, event_accounting=False, **kwargs):
         self.defer_pruning = defer_pruning
         self.generation = generation
         self.fast_plan = fast_plan
         self.share_readout_cache = share_readout_cache
+        self.event_accounting = event_accounting
+        self._accounted_commit = None
         self._queried_candidates = set()
         self._draft_feedback = {}
         self.readout_gates = {}
@@ -125,6 +130,15 @@ class ForestTree(LoopFill):
         def on_commit(root, token):
             if original_hook is not None:
                 original_hook(root, token)
+            if self.event_accounting:
+                # GreedyPipeline calls this immediately before removing the
+                # verified root. _retain must not also charge it as discarded.
+                if self._accounted_commit is not None:
+                    raise RuntimeError('Previous accounted commit was not retired')
+                self._accounted_commit = root.key
+                self.committed_cells += root.completed
+                if self._suffix_origin(root):
+                    self.suffix_counts['committed'] += root.completed
             child = self.nodes.get(root.children.get(token))
             has_next = len(self.output) + 1 < self.request.max_new_tokens and token not in self.request.eos_ids
             if has_next and self._suffix_origin(child):
@@ -174,6 +188,16 @@ class ForestTree(LoopFill):
         return node is not None and node.origin is not None and node.origin[0] == "suffix"
 
     def _retain(self, keep):
+        if self.event_accounting:
+            for key, node in self.nodes.items():
+                if key not in keep and key != self._accounted_commit:
+                    self.discarded_cells += node.completed
+                    if self._suffix_origin(node):
+                        self.suffix_counts['discarded'] += node.completed
+            if self._accounted_commit is not None:
+                if self._accounted_commit in keep or self._accounted_commit not in self.nodes:
+                    raise RuntimeError('Accounted commit must leave its speculative tree')
+                self._accounted_commit = None
         super()._retain(keep)
         self._queried_candidates.intersection_update(self.nodes)
         if self._draft_feedback:
@@ -275,14 +299,14 @@ class ForestTree(LoopFill):
         removed = self.nodes.keys() - keys
         # These are actually executed cells, including work on now-evicted
         # candidates. Virtual, never-executed proposals have zero work.
-        self.discarded_cells += sum(self.nodes[key].completed for key in removed)
-        self.suffix_counts["discarded"] += sum(self.nodes[key].completed for key in removed
-                                               if self._suffix_origin(self.nodes[key]))
+        if not self.event_accounting:
+            self.discarded_cells += sum(self.nodes[key].completed for key in removed)
+            self.suffix_counts["discarded"] += sum(self.nodes[key].completed for key in removed
+                                                   if self._suffix_origin(self.nodes[key]))
         self._retain(keys)
         return removed
 
     def step(self, lanes, readouts):
-        before = dict(self.nodes)  # Keep references across commit and local pruning.
         if self.generation and self.generation.skip_feedback_confidence is not None:
             for lane in lanes:
                 end = lane.loop + 1
@@ -290,6 +314,14 @@ class ForestTree(LoopFill):
                     counts = self.readout_gates.setdefault(end, dict(eligible=0, executed=0, skipped=0))
                     counts['eligible'] += 1
                     counts['executed' if lane.readout == 'draft' else 'skipped'] += 1
+        if self.event_accounting:
+            # Only actually executed lanes count, including paused/resumed and
+            # suffix nodes. Commit and eviction hooks account for their exit.
+            self.executed_cells += len(lanes)
+            if self.suffix_budget:
+                self.suffix_counts['executed'] += sum(self._suffix_origin(self.nodes[lane.key]) for lane in lanes)
+            return super().step(lanes, readouts)
+        before = dict(self.nodes)  # Keep references across commit and local pruning.
         delta = super().step(lanes, readouts)
         self.executed_cells += len(lanes)
         self.committed_cells += sum(before[key].completed for key in delta.verified)
@@ -354,7 +386,8 @@ class ForestController:
         policy = ForestTree(request, self.depth, self.draft_depths,
                             defer_pruning=self.config.prune_nodes is not None,
                             generation=self.generation, fast_plan=self.config.fast_plan,
-                            share_readout_cache=self.config.share_readout_cache, **self.loopfill)
+                            share_readout_cache=self.config.share_readout_cache,
+                            event_accounting=self.config.event_accounting, **self.loopfill)
         self.trees[request.request_id] = policy
         return policy
 
