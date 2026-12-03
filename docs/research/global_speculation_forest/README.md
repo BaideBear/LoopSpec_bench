@@ -105,6 +105,11 @@ Winner-only 虽降低废弃计算，吞吐仍退化。下一项开发假设为[�
 保护机制没有改变执行工作，也未超过 WFD8。当前测试[共同执行器的槽位状态存储](tensor_state_storage.md)，
 同时为 WFD 和 Forest 提供开关，检查逐节点 tensor 管理能否减少；尚无 GPU 性能结论。
 
+该[状态存储的七臂 GPU 对照](experiments/20261204-tensor-state-bank/report.html)现已完成并匹配 AR，
+累计 334 个开发测速臂。模型工作量不变，但 WFD/全局 Forest/逐请求 Forest 分别退化约
+21.7%/11.6%/12.4%；显式 gather/scatter 版本保持关闭，不能作为高效底座改进提交到正式配置。
+下一项待验证方向是前沿不变时直接复用完整批次状态，避免逐行视图重建与额外状态搬运；尚未实现。
+
 新集群只保留一张卡，由真实常驻模型服务执行任务并接收下一份计划。
 按最新授权，其他卡空闲时可以临时使用第二张，总数不超过两张，临时任务结束后释放。
 首轮 [Huginn Nsight 诊断](experiments/20261204-huginn-profile/README.md)已完成并备份，

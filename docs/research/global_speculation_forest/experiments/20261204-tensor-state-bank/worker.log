@@ -1,0 +1,50 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Forest stage: load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:02<00:06,  2.02s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:04<00:04,  2.05s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:06<00:02,  2.09s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.53s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.72s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 7.903 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup wavefront_bank
+Forest stage: measure wavefront_bank
+wavefront_bank: 18.216 token/s, speedup=2.3048, exact=True, rows/token=38.400
+Forest stage: warmup feedback3r816raw_shared_bank
+Forest stage: measure feedback3r816raw_shared_bank
+feedback3r816raw_shared_bank: 19.890 token/s, speedup=2.5166, exact=True, rows/token=33.867
+Forest stage: warmup feedback3r816rawlocal_shared_bank
+Forest stage: measure feedback3r816rawlocal_shared_bank
+feedback3r816rawlocal_shared_bank: 19.996 token/s, speedup=2.5301, exact=True, rows/token=33.867
+Forest stage: load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:01<00:05,  1.96s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:03<00:04,  2.00s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:06<00:02,  2.04s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.50s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.68s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 252.966 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup wavefront
+Forest stage: measure wavefront
+wavefront: 356.186 token/s, speedup=1.4080, exact=True, rows/token=35.472
+Forest stage: warmup wavefront_bank
+Forest stage: measure wavefront_bank
+wavefront_bank: 278.962 token/s, speedup=1.1028, exact=True, rows/token=35.472
+Forest stage: warmup feedback3r816raw_shared
+Forest stage: measure feedback3r816raw_shared
+feedback3r816raw_shared: 327.548 token/s, speedup=1.2948, exact=True, rows/token=34.673
+Forest stage: warmup feedback3r816raw_shared_bank
+Forest stage: measure feedback3r816raw_shared_bank
+feedback3r816raw_shared_bank: 289.438 token/s, speedup=1.1442, exact=True, rows/token=34.673
+Forest stage: warmup feedback3r816rawlocal_shared
+Forest stage: measure feedback3r816rawlocal_shared
+feedback3r816rawlocal_shared: 329.793 token/s, speedup=1.3037, exact=True, rows/token=34.118
+Forest stage: warmup feedback3r816rawlocal_shared_bank
+Forest stage: measure feedback3r816rawlocal_shared_bank
+feedback3r816rawlocal_shared_bank: 288.829 token/s, speedup=1.1418, exact=True, rows/token=34.118
