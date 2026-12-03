@@ -26,4 +26,6 @@ PackLoop 在独立面板的七档端到端吞吐均领先，B=1 时为 4.92×，
 
 [完整加速比和吞吐率](fixed_batch_performance.csv) · [84 档验收状态和收据指纹](fixed_batch_status.csv) · [冻结执行计划](frozen-plan.json.gz)
 
+[精简原始证据包与校验方法](evidence/README.md)
+
 性能表同时给出端到端吞吐和仅解码加速比。Huginn B=64 历史面板的两行 PackLoop 成绩附有成本估计来源和测量覆盖。两档独立面板复用 GPU 6 的完整成本表。主矩阵汇总 SHA-256 为 `38ac43739b2986e3e04d04a0e0d52e1ad976e261053b0bb42f40b396bcf0c5a7`。
