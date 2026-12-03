@@ -1,0 +1,26 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Forest stage: load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:02<00:06,  2.06s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:04<00:04,  2.08s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:06<00:02,  2.11s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.55s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.75s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+/data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 267.948 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup wavefront
+Forest stage: measure wavefront
+wavefront: 378.892 token/s, speedup=1.4140, exact=True, rows/token=37.008
+Forest stage: warmup feedback4r816raw
+Forest stage: measure feedback4r816raw
+feedback4r816raw: 368.737 token/s, speedup=1.3761, exact=True, rows/token=37.087
+Forest stage: warmup feedback4r816rawfastplan
+Forest stage: measure feedback4r816rawfastplan
+feedback4r816rawfastplan: 364.914 token/s, speedup=1.3619, exact=True, rows/token=37.087
+[rank0]:[W1203 23:31:39.951265472 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())

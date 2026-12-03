@@ -74,6 +74,12 @@ Huginn [较深读出与 suffix 的独立对照](experiments/20261203-huginn-deep
 截至这一轮，8 轮共 129 个开发臂全部输出一致，无测速 OOM；完整 mixed64 候选验收尚未开始。
 当前没有候选达到完整 mixed64 的目标。
 
+随后完成 [Ouro 跨 batch 与 2.6B 对照](experiments/20261203-depth-bands/README.md)的 54 个开发臂，
+以及 [Lane 构建优化](experiments/20261203-flat-plan/README.md)的 12 个开发臂，均匹配共享 AR。
+已归档开发臂合计 195 个；Ouro-1.4B B16 出现一次约 2.3% 的小幅领先，
+但低 batch 和大 batch 仍未全面达到强对照，Lane 优化也没有端到端收益。
+[新集群迁移证据](migration_20261203/README.md)另含三模型共六个短验证臂，不计入开发测速数量。
+
 CPU 验证覆盖因果依赖、暂停恢复、不同长度和 EOS、连续到达、根节点推进、公平预算和 cell 守恒。
 GPU 开发探针 `scripts.probe_forest` 先测 Ouro-1.4B B1/B64，所有臂使用同一个执行器。
 每个探针只执行一批开发输入，逐臂保留计时、输出证据、模型及代码摘要、GPU UUID。
