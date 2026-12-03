@@ -1,6 +1,6 @@
 # 将相同的执行复用扩展到原子多步周期
 
-状态：已实现显式开发开关并通过 CPU 物理轨迹检查；尚无本轮 GPU 性能结论。
+状态：已实现并完成[同卡 B64 十一臂对照](experiments/20261204-atomic-cycle/report.html)。单／双草稿 metadata 分别提速 32.65%／19.31%，实际模型工作量不变。
 
 当前 metadata 优化由 `Runtime` 的 `quiet_span > 1` 分支调用 `advance_quiet`。
 该分支只接受原始 `Lane.iterations == 1` 的前沿。AR、WFD、Forest 已有此路径。
