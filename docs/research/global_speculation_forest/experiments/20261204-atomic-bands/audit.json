@@ -1,0 +1,46 @@
+{
+  "status": "verified",
+  "new_timed_development_arms": 42,
+  "imported_b64_arms": 7,
+  "all_outputs_match_shared_ar": true,
+  "arena_scope": "Same physical arena within each batch. B1-B16 reuse B32 arena; B64 has its larger arena.",
+  "comparisons": {
+    "1": {
+      "feedback3r81624raw_shared_events_quiet_metadata": 0.9793218965287119,
+      "feedback3r81624rawlocal_shared_events_quiet_metadata": 0.9831895905087682
+    },
+    "2": {
+      "feedback3r81624raw_shared_events_quiet_metadata": 1.0047929939674785,
+      "feedback3r81624rawlocal_shared_events_quiet_metadata": 1.0108551774488792
+    },
+    "4": {
+      "feedback3r81624raw_shared_events_quiet_metadata": 0.9807721797291142,
+      "feedback3r81624rawlocal_shared_events_quiet_metadata": 1.0068377533470285
+    },
+    "8": {
+      "feedback3r81624raw_shared_events_quiet_metadata": 1.0113945297067548,
+      "feedback3r81624rawlocal_shared_events_quiet_metadata": 1.009796326129038
+    },
+    "16": {
+      "feedback3r81624raw_shared_events_quiet_metadata": 1.0218566337778785,
+      "feedback3r81624rawlocal_shared_events_quiet_metadata": 1.0088553475224513
+    },
+    "32": {
+      "feedback3r81624raw_shared_events_quiet_metadata": 1.1108643634344733,
+      "feedback3r81624rawlocal_shared_events_quiet_metadata": 1.1151291378490789
+    },
+    "64": {
+      "feedback3r81624raw_shared_events_quiet_metadata": 1.0681356528135992,
+      "feedback3r81624rawlocal_shared_events_quiet_metadata": 1.035426700910665
+    }
+  },
+  "sources": {
+    "20261204-atomic-bands/005.json.gz": "320aff37e99f9e679c451d4996f66da74e20f15e9641abbe2ecbfd55eeb661dc",
+    "20261204-atomic-bands/004.json.gz": "6317d56e0848a702943ad4ea17e1a89768e67a7f4a82352b22cfde4523ecf58f",
+    "20261204-atomic-bands/003.json.gz": "bb6bd76d96be3a069de826a430f53b8c780ac74e591a83382d6bb3e7aeaa2874",
+    "20261204-atomic-bands/002.json.gz": "660a2060b3d622cc867648d3ed43c0d3d27cefa2b7d4d3aa5d7b0882f5513455",
+    "20261204-atomic-bands/001.json.gz": "e042a168e27573b5b495d487f013ca886390108aca6cbcaf1e10de8f7549e762",
+    "20261204-atomic-bands/000.json.gz": "db12d6ac7133b7b4895b3cd87ecceaa5118dfe9df7317466177baf7371815b64",
+    "20261204-atomic-cycle/001.json.gz": "5b3323d941a5da7e7f46dfaeb0cc7c8c9ffeab715caf3a087c6ad1760732dd3d"
+  }
+}

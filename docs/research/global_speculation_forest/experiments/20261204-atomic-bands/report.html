@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Huginn 全 batch 开发对照</title><style>body{font:16px system-ui;max-width:1200px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:right}table{border-collapse:collapse}th:first-child,td:first-child{text-align:left}</style>
+<h1>Huginn：R24 Forest 与执行优化后的 LoopSpec</h1>
+<p>新测 B1–B32 共 42 臂，复用同代码、同卡、同开发输入的 B64 七臂，全部匹配共享 AR。
+每批每臂一次，固定 128 token/request。B1–B16 复用 B32 arena，B64 为单独较大 arena；同档位内物理资源相同。
+B1–B8 取开发集前 B 条，B16 及以上重复完整 16 条，因此跨 B 曲线也包含输入构成变化；同档配对输入完全相同。</p>
+<img src="atomic-batch-curves.png" alt="随Batch变化的吞吐、AR加速比、强对照差距和实际执行行数">
+<table><tr><th>Batch</th><th>wavefront_quiet_metadata token/s</th><th>loopspec_cycle_metadata token/s</th><th>loopspec_dual_cycle_metadata token/s</th><th>feedback3r81624raw_shared_events_quiet_metadata token/s</th><th>feedback3r81624rawlocal_shared_events_quiet_metadata token/s</th></tr><tr><td>1</td><td>13.240</td><td>13.566</td><td>14.063</td><td>13.772</td><td>13.826</td></tr><tr><td>2</td><td>21.206</td><td>21.101</td><td>24.936</td><td>25.055</td><td>25.206</td></tr><tr><td>4</td><td>42.321</td><td>42.759</td><td>50.504</td><td>49.533</td><td>50.849</td></tr><tr><td>8</td><td>86.840</td><td>85.893</td><td>102.741</td><td>103.911</td><td>103.747</td></tr><tr><td>16</td><td>173.348</td><td>171.632</td><td>193.821</td><td>198.057</td><td>195.537</td></tr><tr><td>32</td><td>336.815</td><td>332.452</td><td>318.818</td><td>374.156</td><td>375.592</td></tr><tr><td>64</td><td>482.454</td><td>472.221</td><td>419.077</td><td>515.326</td><td>499.546</td></tr></table>
+<p>速度包含 prefill。相对强对照只取本轮 WFD、LoopSpec 单草稿与双草稿中的最大值；
+没有包含全部九个基线，也不是冻结 mixed64 验收。开发集较小，单次微小差距不代表稳定优势。</p>
+<p><a href="README.md">结论与限制</a> · <a href="metrics.csv">CSV</a> · <a href="audit.json">审计</a> · <a href="backup.json">直接备份</a> · <a href="../index.html">全部报告</a></p></html>
