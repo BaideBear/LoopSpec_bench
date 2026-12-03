@@ -1,7 +1,7 @@
 """Run a frozen development queue in one actual inference process on one GPU.
 
-The process holds its GPU lease across tasks, including model loading and
-receipt validation. It does not run synthetic occupancy kernels or repeat
+The process holds its GPU lease across tasks for one model, including loading
+and receipt validation. It does not run synthetic occupancy kernels or repeat
 completed measurements. All queue timings remain development-only.
 """
 import argparse
@@ -30,6 +30,9 @@ def main():
     plan = read_json(args.plan)
     if plan.get('role') != 'development_only_not_mixed64' or not plan.get('tasks'):
         raise ValueError('Require an explicit, nonempty development plan')
+    models = {dict(plan['common'],**task)['model'] for task in plan['tasks']}
+    if len(models) != 1:
+        raise ValueError('A persistent worker requires one model and one pinned backend; use separate model queues')
     if args.output.exists() or not args.output.resolve().is_relative_to(ROOT):
         raise ValueError('Require a new queue directory inside this checkout')
     args.output.mkdir(parents=True)
