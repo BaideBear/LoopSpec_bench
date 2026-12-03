@@ -83,6 +83,10 @@ for _label, _depths in (("r12", (1, 2)), ("r123", (1, 2, 3)), ("r8", (8,)), ("r8
                 readout_depths=_depths, min_confidence=_threshold, allocation=_allocation)),
         )
 
+for _label in ("feedback4r123zero", "feedback4r816raw"):
+    _arm, _options, _cfg = ARMS[_label]
+    ARMS[_label + "fastplan"] = (_arm, _options, dict(_cfg, fast_plan=True))
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""

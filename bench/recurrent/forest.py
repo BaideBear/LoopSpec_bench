@@ -8,7 +8,7 @@ from math import isfinite
 from time import perf_counter
 
 from .policies import LoopFill
-from .runtime import Retention
+from .runtime import Lane, Retention
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,7 @@ class ForestConfig:
     suffix_confidence: float = 0.0
     fast_prepare: bool = False
     readout_depths: tuple[int, ...] | None = None
+    fast_plan: bool = False
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -42,8 +43,8 @@ class ForestConfig:
             raise ValueError("Unknown Forest generation control")
         if self.suffix_trigger not in ("always", "draft"):
             raise ValueError("Unknown suffix trigger")
-        if type(self.fast_prepare) is not bool:
-            raise ValueError("The preparation fast path must be an explicit boolean")
+        if type(self.fast_prepare) is not bool or type(self.fast_plan) is not bool:
+            raise ValueError("Host fast paths must be explicit booleans")
         if self.readout_depths is not None:
             depths = self.readout_depths
             if (not isinstance(depths, (tuple, list)) or not depths
@@ -73,9 +74,10 @@ class ForestConfig:
 class ForestTree(LoopFill):
     """LoopFill candidates with accounting that includes rejected and tail work."""
 
-    def __init__(self, *args, defer_pruning=False, generation=None, **kwargs):
+    def __init__(self, *args, defer_pruning=False, generation=None, fast_plan=False, **kwargs):
         self.defer_pruning = defer_pruning
         self.generation = generation
+        self.fast_plan = fast_plan
         self._queried_candidates = set()
         super().__init__(*args, **kwargs)
         self.executed_cells = self.committed_cells = self.discarded_cells = 0
@@ -94,6 +96,27 @@ class ForestTree(LoopFill):
                 self.suffix_counts["matched_children"] += 1
                 self.suffix_counts["matched_progress"] += child.completed
         self._commit_hook = on_commit
+
+    def plan(self):
+        if not self.fast_plan:
+            return super().plan()
+        if self.stop is not None:
+            return ()
+        # Retention leaves exactly the root-reachable nodes. Lane construction
+        # uses position/ID order, never path tuples or confidence products.
+        # Keep confidence traversal in prepare(), where scores affect selection.
+        lanes = []
+        for node in sorted(self.nodes.values(), key=lambda node: (node.position, node.key)):
+            if node.completed >= self.depth:
+                continue
+            end = node.completed + 1
+            readout = "target" if end == self.depth else "draft" if end in self.draft_depths else None
+            sampling = self.request.sampling
+            draw = (sampling.draw(node.position + 1 - len(self.request.prompt))
+                    if sampling is not None and readout == "target" else None)
+            lanes.append(Lane(node.key, node.parent, node.position, node.token, node.completed,
+                              readout, self.topk if readout == "draft" else 1, sample=draw))
+        return tuple(lanes)
 
     @staticmethod
     def _suffix_origin(node):
@@ -256,7 +279,7 @@ class ForestController:
     def make_policy(self, request):
         policy = ForestTree(request, self.depth, self.draft_depths,
                             defer_pruning=self.config.prune_nodes is not None,
-                            generation=self.generation, **self.loopfill)
+                            generation=self.generation, fast_plan=self.config.fast_plan, **self.loopfill)
         self.trees[request.request_id] = policy
         return policy
 

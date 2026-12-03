@@ -34,6 +34,26 @@ class DepthOracle(BoundedOracle):
 
 
 class DepthFeedbackTests(TestCase):
+    def test_flat_planning_preserves_every_lane_with_feedback_eos_and_arrivals(self):
+        requests = [Request("a", (1,3,1), 18), Request("b", (4,5), 13, eos_ids=frozenset((7,))),
+                    Request("c", (3,9), 20)]
+        for depth, depths in ((4,(1,2,3)), (32,(8,16))):
+            for allocation, threshold, continuous in product(("global","independent"), (0,1e-12,.05), (False,True)):
+                cfg = ForestConfig(5, prune_nodes=4, readout_depths=depths, branching="single",
+                                   min_confidence=threshold, allocation=allocation, fast_prepare=True)
+                rs = [replace(r, arrival_tick=i*3 if continuous else 0) for i,r in enumerate(requests)]
+                runs = []
+                for fast in (False, True):
+                    control = ForestController(depth, (1,2), config=replace(cfg, fast_plan=fast),
+                                               loopfill=dict(suffix_budget=0))
+                    executor = DepthOracle(15)
+                    result = Runtime(executor,3,15).run(rs,control.make_policy,batch_policy=control,
+                                                       continuous=continuous)
+                    report = control.diagnostics()
+                    runs.append((executor.batches, {k:r.tokens for k,r in result.requests.items()},
+                                 report["work"], report["pruning"]["trace"]))
+                self.assertEqual(runs[0], runs[1], (depth,allocation,threshold,continuous))
+
     def test_later_readout_removes_unsupported_descendants_even_below_capacity(self):
         c = ForestController(4, (1,2), config=ForestConfig(5, prune_nodes=4, branching="single",
                 readout_depths=(1,2,3), min_confidence=1e-12), loopfill=dict(suffix_budget=0))
