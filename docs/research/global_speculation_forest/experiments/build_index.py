@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 main='../../../benchmarks/shared_a800_mixed64_20261202/a800-report.html'
 assert (ROOT/main).is_file()
-latest=['20261204-local-quota','20261204-quiet-bands','20261204-quiet-execution','20261204-quiet-direct','20261204-quiet-windows',
+latest=['20261204-borrow-gates','20261204-local-quota','20261204-quiet-bands','20261204-quiet-execution','20261204-quiet-direct','20261204-quiet-windows',
         '20261204-memory-root-floor','20261204-feedback-memory']
 reports=list(ROOT.glob('*/report.html'))
 reports.sort(key=lambda p:(latest.index(p.parent.name) if p.parent.name in latest else len(latest),
