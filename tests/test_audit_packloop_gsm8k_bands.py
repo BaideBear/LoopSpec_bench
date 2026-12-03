@@ -27,10 +27,13 @@ class PackLoopBandAuditTests(TestCase):
 
     def test_grid_aggregates_only_audited_ratios_after_all_load_points_are_terminal(self):
         rows = [
-            dict(status="ok", speedup_vs_shared_ar=2., speedup_vs_fastest_paper_baseline=.75),
-            dict(status="ok", speedup_vs_shared_ar=4., speedup_vs_fastest_paper_baseline=1.5),
-            dict(status="ok", speedup_vs_shared_ar=3., speedup_vs_fastest_paper_baseline=None),
-            dict(status="mismatch"),
+            dict(status="ok", speedup_vs_shared_ar=2., speedup_vs_fastest_paper_baseline=.75,
+                 queue_token_evidence="verified"),
+            dict(status="ok", speedup_vs_shared_ar=4., speedup_vs_fastest_paper_baseline=1.5,
+                 queue_token_evidence="fingerprint_only"),
+            dict(status="ok", speedup_vs_shared_ar=3., speedup_vs_fastest_paper_baseline=None,
+                 queue_token_evidence="verified"),
+            dict(status="mismatch", queue_token_evidence="verified"),
             dict(status="kv_capacity_precheck"),
         ]
         for status in ("missing", "planned"):
@@ -40,6 +43,7 @@ class PackLoopBandAuditTests(TestCase):
                              dict(audited_load_points=2, median_speedup=None, faster_load_points=None))
         report = summarize_grid(rows)
         self.assertEqual(report["load_points"], 5)
+        self.assertEqual(report["accepted_output_evidence"], dict(verified=2, fingerprint_only=1))
         self.assertEqual(report["speedup_vs_shared_ar"],
                          dict(audited_load_points=3, median_speedup=3., faster_load_points=3))
         self.assertEqual(report["speedup_vs_fastest_paper_baseline"],
@@ -106,7 +110,8 @@ class PackLoopBandAuditTests(TestCase):
         setup = self.setup(self.requests())
         good = self.pair(setup, 2)
         self.assertEqual(verify_pair(good, setup, 2, self.manifest),
-                         dict(ar_tokens_per_second=250., packloop_tokens_per_second=500., speedup_vs_shared_ar=2.))
+                         dict(ar_tokens_per_second=250., packloop_tokens_per_second=500., speedup_vs_shared_ar=2.,
+                              queue_token_evidence="fingerprint_only"))
         wrong = deepcopy(good)
         wrong["paired_backlogged_throughput_ratio"] = 9.
         with self.assertRaisesRegex(ValueError, "raw backlogged timings"):
@@ -126,7 +131,7 @@ class PackLoopBandAuditTests(TestCase):
         report["pairs"][0].update(strict_match=False, differences=[{"request_id": "gsm8k:0"}])
         report["pairs"][0]["arms"]["packloop"]["output_sha256"] = digest("different outputs")
         report.update(status="mismatch", paired_backlogged_throughput_ratio=None)
-        self.assertEqual(verify_pair(report, setup, 2, self.manifest), {})
+        self.assertEqual(verify_pair(report, setup, 2, self.manifest), {"queue_token_evidence": "fingerprint_only"})
 
     def test_rebuilds_first_divergence_and_prefix_from_the_original_queue(self):
         requests = self.requests()

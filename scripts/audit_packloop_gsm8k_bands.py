@@ -40,7 +40,9 @@ def positive(value):
 def summarize_grid(rows):
     statuses = Counter(row["status"] for row in rows)
     pending = statuses["missing"] + statuses["planned"]
-    summary = dict(load_points=len(rows), pending_load_points=pending, statuses=dict(statuses))
+    evidence = Counter(row["queue_token_evidence"] for row in rows if row["status"] == "ok")
+    summary = dict(load_points=len(rows), pending_load_points=pending, statuses=dict(statuses),
+                   accepted_output_evidence=dict(evidence))
     for field in ("speedup_vs_shared_ar", "speedup_vs_fastest_paper_baseline"):
         values = [row[field] for row in rows if row["status"] == "ok" and positive(row.get(field))]
         summary[field] = dict(audited_load_points=len(values),
@@ -180,6 +182,8 @@ def verify_pair(report, setup, batch, manifest, *, paper_baselines=False, memory
         result["queue_token_evidence"] = "verified"
         if worklist is not None:
             worklist.extend(witnesses)
+    else:
+        result["queue_token_evidence"] = "fingerprint_only"
     if not exact:
         if ratio is not None:
             raise ValueError("Mismatched pair reported a speedup")
