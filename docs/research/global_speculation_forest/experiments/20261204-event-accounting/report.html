@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>事件记账开销对照</title>
+<style>body{font:16px system-ui;max-width:1200px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}</style>
+<h1>Huginn B64：在提交和丢弃时记账</h1><p>六个测速臂全部匹配同卡共享 AR；另有三臂短验证。
+两组配对只改变记账方式，输出、逐请求执行量、suffix 来源和完整剪枝轨迹一致。保持 N3、R8/16、共享 coda 与精确提交。
+只计时一次；这是开发实验，未进入正式 mixed64。</p>
+<img src="throughput-forwards.png" alt="吞吐与实际 forward 次数">
+<table><tr><th>方法</th><th>× AR</th><th>输出 token/s</th><th>Forward 数</th><th>每 token 计算行</th></tr><tr><td>AR</td><td>1.000</td><td>254.6</td><td>4064</td><td>32.000</td></tr><tr><td>WFD8</td><td>1.459</td><td>371.4</td><td>1424</td><td>35.472</td></tr><tr><td>Global original</td><td>1.371</td><td>349.1</td><td>1320</td><td>34.673</td></tr><tr><td>Global events</td><td>1.392</td><td>354.4</td><td>1320</td><td>34.673</td></tr><tr><td>Local original</td><td>1.403</td><td>357.2</td><td>1280</td><td>34.118</td></tr><tr><td>Local events</td><td>1.414</td><td>359.9</td><td>1280</td><td>34.118</td></tr></table><img src="request-tail.png" alt="请求串行执行量与尾部">
+<p><a href="README.md">实验结论与限制</a> · <a href="metrics.csv">指标</a> ·
+<a href="../20261204-remaining-residency/report.html">剩余工作排序对照</a></p>
