@@ -1,5 +1,7 @@
 # Ouro-1.4B 草稿深度 1 的 A800 固定批加速
 
+[下载交互式 HTML 报告](a800-report.html)。下载后可离线打开，按 Batch Size、模型、草稿深度和指标浏览固定批、LoopFill 消融及论文负载、PackLoop 持续并发结果。
+
 同一张 NVIDIA A800 上以 FP16 运行 SGLang ModelRunner。历史面板的每次批推理使用同一条冻结输入填满 batch，并生成 128 个 token。B=1 执行 10 次，B=2、4、8、16、32、64 各执行 9 次，合计 64 次。每次采用共享全深度 SGLang AR，各方法各计时一次。七档的九个方法都通过了逐 token 校验。
 
 ![Ouro-1.4B 七档 batch 加速](ouro14_d1_batch_speedup.png)
