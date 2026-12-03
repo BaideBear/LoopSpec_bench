@@ -48,6 +48,9 @@ Huginn 固定单分支的计算行从 45.189 降到 44.008，仍比完整 AR 的
 同卡加入深度 8 的 WaveFront 与 CopyLoop。这可区分更成熟读出、额外候选和置信度处理的成本，
 不预设其会加速。仅在开发证据足够时才扩大到完整 mixed64 验收。
 
+该独立检查现已完成：[Huginn R8 结果](../20261203-huginn-deep-control/README.md)。
+无 suffix 的 R8 单分支为 1.302×，加入 suffix 降为 0.990×，两者仍未超过同轮 WaveFront 的 1.407×。
+
 [全模型指标](all_metrics.csv) · [32 臂核验](all_audit.json) · [重建脚本](summarize.py) ·
 [Ouro-1.4B B1](b1.json.gz) · [Ouro-1.4B B64](b64.json.gz) ·
 [Ouro-2.6B B64](crossmodel/ouro-2.6b.json.gz) · [Huginn B64](crossmodel/huginn-3.5b.json.gz)
