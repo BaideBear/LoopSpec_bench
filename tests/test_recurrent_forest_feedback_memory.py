@@ -32,8 +32,9 @@ class FeedbackMemoryTests(TestCase):
         self.assertEqual(p.feedback_memory['raised_computed_edges'],2)
 
     def test_memory_can_transfer_global_quota_but_local_control_preserves_its_cap(self):
-        for decay,allocation,expected in ((None,'global',[1,1]),(.5,'global',[2,0]),(.5,'independent',[1,1])):
-            c=self.controller(1,feedback_decay=decay,allocation=allocation)
+        for decay,allocation,floor,expected in ((None,'global',False,[1,1]),(.5,'global',False,[2,0]),
+                                               (.5,'global',True,[1,1]),(.5,'independent',False,[1,1])):
+            c=self.controller(1,feedback_decay=decay,allocation=allocation,reserve_root_draft=floor)
             a,b=[c.make_policy(Request(k,(1,),20)) for k in ('a','b')]
             for p in (a,b):p.start(2);p.nodes[p.root].completed=1
             a._shallow(a.nodes[a.root],Readout(3,((3,.9),(4,.05))))
@@ -44,6 +45,9 @@ class FeedbackMemoryTests(TestCase):
             c.prepare((a,b))
             self.assertEqual([len(p.nodes)-1 for p in (a,b)],expected)
             self.assertTrue(all(p.root in p.nodes for p in (a,b)))
+            if floor:
+                self.assertEqual(c.root_draft['lost_request_steps'],0)
+                self.assertEqual(c.root_draft['protected_request_steps'],2)
 
     def test_suffix_frequency_is_not_draft_history_and_eviction_clears_tracking(self):
         c=self.controller();p=c.make_policy(Request('a',(1,),20));p.start(2)
@@ -109,10 +113,11 @@ class FeedbackMemoryTests(TestCase):
         reqs=[Request('a',(2,3),25),Request('b',(1,4),11),Request('c',(5,6),17,arrival_tick=12)]
         reference=Runtime(huginn_tests.HuginnTimelineTests.executor(8,512,(2,4,8),DepthAwareCoda(self)),
             2,2).run(reqs,lambda r:GreedyPipeline(r,8),continuous=True)
-        for allocation in ('global','independent'):
+        for allocation,floor in (('global',False),('global',True),('independent',False)):
             bridge=DepthAwareCoda(self);executor=huginn_tests.HuginnTimelineTests.executor(8,512,(2,4,8),bridge)
             c=ForestController(8,(2,4),config=ForestConfig(4,prune_nodes=3,feedback_decay=.5,
-                branching='single',event_accounting=True,allocation=allocation,share_readout_cache=True),
+                branching='single',event_accounting=True,allocation=allocation,reserve_root_draft=floor,
+                share_readout_cache=True),
                 loopfill=dict(suffix_budget=0))
             actual=Runtime(executor,2,8).run(reqs,c.make_policy,batch_policy=c,continuous=True)
             self.assertEqual({k:r.tokens for k,r in actual.requests.items()},
@@ -120,3 +125,4 @@ class FeedbackMemoryTests(TestCase):
             self.assertGreater(bridge.wrong_drafts,0);self.assertGreater(bridge.exact_reads,0)
             self.assertFalse(executor.sequences)
             self.assertEqual(sorted(executor.free),list(range(512)))
+            if floor:self.assertEqual(c.root_draft['lost_request_steps'],0)

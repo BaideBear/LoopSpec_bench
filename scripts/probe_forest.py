@@ -138,6 +138,9 @@ for _label in ('feedback3r816raw_shared', 'feedback3r816rawlocal_shared'):
     ARMS[_label + '_events'] = (_arm, _options, dict(_cfg, event_accounting=True))
     ARMS[_label + '_events_memory'] = (_arm, _options, dict(_cfg, event_accounting=True, feedback_decay=.5))
 
+_arm, _options, _cfg = ARMS['feedback3r816raw_shared_events_memory']
+ARMS['feedback3r816raw_shared_events_memory_rootfloor'] = (_arm, _options, dict(_cfg, reserve_root_draft=True))
+
 TENSOR_STATE_ARMS = set()
 for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
                'feedback3r816raw_shared', 'feedback3r816raw_shared_rootfloor', 'feedback3r816rawlocal_shared'):
