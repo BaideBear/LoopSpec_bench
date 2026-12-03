@@ -18,6 +18,16 @@ def controlled_prediction(prefix, kind):
 
 
 class GenerationTests(TestCase):
+    def test_development_baseline_depth_is_explicit_and_model_specific(self):
+        from scripts.probe_forest import baseline_draft
+
+        self.assertEqual(baseline_draft("huginn-3.5b", None), 4)
+        self.assertEqual(baseline_draft("huginn-3.5b", 8), 8)
+        self.assertEqual(baseline_draft("ouro-2.6b", 2), 2)
+        for model, draft in (("huginn-3.5b", 2), ("ouro-1.4b", 8)):
+            with self.assertRaises(ValueError):
+                baseline_draft(model, draft)
+
     def policy(self, **options):
         control = ForestController(4, (1, 2), config=ForestConfig(9, prune_nodes=8, **options),
                                    loopfill=dict(suffix_budget=0))

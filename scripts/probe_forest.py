@@ -52,6 +52,17 @@ for _nodes in (4, 16):
         ARMS[f"generate{_nodes}{_name}"] = (
             "forest", OPTIONS, asdict(ForestConfig(_nodes+1, prune_nodes=_nodes, **_config)),
         )
+ARMS["generate4singlelate_nosuffix"] = (
+    "forest", dict(OPTIONS, suffix_budget=0),
+    asdict(ForestConfig(5, prune_nodes=4, branching="single", checkpoints="last")),
+)
+
+
+def baseline_draft(model, requested):
+    choices = (4, 8) if model == "huginn-3.5b" else (1, 2)
+    if requested is not None and requested not in choices:
+        raise ValueError("The baseline draft must be a frozen model-specific depth")
+    return choices[0] if requested is None else requested
 
 
 def run(args):
@@ -76,6 +87,7 @@ def run(args):
     requests = [Request(f"development/{i}", encoded[i % len(encoded)], args.tokens) for i in range(args.batch)]
     huginn = args.model == "huginn-3.5b"
     depth, drafts = (32, (4, 8)) if huginn else (4, (1, 2))
+    draft = baseline_draft(args.model, args.draft)
     rows = args.batch * 49
     capacity = sum(len(r.prompt) + args.tokens for r in requests) + rows
     cell = dict(model=args.model, workload="independent", batch=args.batch, target_depth=depth,
@@ -90,6 +102,7 @@ def run(args):
             raise ValueError("Probe requires one leased physical GPU")
         packet = dict(kind="forest-development-probe-v1", status="running", model=args.model,
                       batch=args.batch, tokens=args.tokens, role="development_only_not_mixed64",
+                      baseline_draft_depth=draft,
                       gpu_uuid=gpu, code_commit=git_revision(ROOT), inputs_sha256=sha256_file(args.inputs),
                       sources={str(path): sha256_file(ROOT / path) for path in (
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
@@ -110,12 +123,12 @@ def run(args):
             write_json(args.output, packet)
             print(f"Forest stage: warmup {label}", flush=True)
             warm = [Request(f"warmup/{i}", r.prompt, 4) for i, r in enumerate(requests)]
-            run_arm(runtime, warm, arm, drafts[0], loopfill=options, forest=forest, target_depth=depth)
+            run_arm(runtime, warm, arm, draft, loopfill=options, forest=forest, target_depth=depth)
             print(f"Forest stage: measure {label}", flush=True)
             packet["stage"] = f"measure/{label}"
             write_json(args.output, packet)
             stats, sequences = measure_fixed_arm(
-                runtime, requests, None, arm, drafts[0], torch.cuda.synchronize,
+                runtime, requests, None, arm, draft, torch.cuda.synchronize,
                 torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
                 loopfill=options, forest=forest, target_depth=depth, require_full_batch=True,
                 formal=True, shared_ar_only=True,
@@ -146,6 +159,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--gpu", type=int, choices=(4, 5, 6, 7), required=True)
     parser.add_argument("--model", choices=tuple(MODELS), default="ouro-1.4b")
+    parser.add_argument("--draft", type=int, choices=(1, 2, 4, 8),
+                        help="Baseline draft depth; Forest/LoopFill report their own checkpoints")
     parser.add_argument("--batch", type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
     parser.add_argument("--tokens", type=int, default=128)
     parser.add_argument("--arms", nargs="+", choices=tuple(ARMS), default=list(ARMS))
