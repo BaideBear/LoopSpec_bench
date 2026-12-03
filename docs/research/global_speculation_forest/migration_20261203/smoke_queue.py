@@ -9,14 +9,14 @@ import time
 
 REPO = Path('/root/gs/LoopSpec_bench')
 ASSETS = Path('/root/gs/LoopSpec_runtime')
-OUT = Path('/root/gs/migration-20261203/smoke')
+OUT = REPO / 'results/migration-smoke-20261203'
 sys.path.insert(0, str(REPO))
 from scripts.run_shared_a800_cell import query_gpu, stage_failure
 from scripts.audit_forest_probe import audit
 
 
 def main():
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     with (OUT / 'queue.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if (OUT / 'status.json').exists():
