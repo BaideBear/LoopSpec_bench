@@ -30,6 +30,7 @@ class ForestConfig:
     readout_depths: tuple[int, ...] | None = None
     fast_plan: bool = False
     winner_only_feedback: bool = False
+    skip_feedback_confidence: float | None = None
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -68,6 +69,13 @@ class ForestConfig:
         if (type(self.winner_only_feedback) is not bool or self.winner_only_feedback
                 and (self.branching != "single" or self.prune_nodes is None or self.min_confidence <= 0)):
             raise ValueError("Winner-only feedback needs single branches and a positive pruning floor")
+        if self.skip_feedback_confidence is not None and (
+            type(self.skip_feedback_confidence) not in (int, float)
+            or not isfinite(self.skip_feedback_confidence)
+            or not 0 < self.skip_feedback_confidence <= 1
+            or self.branching != "single" or self.prune_nodes is None
+        ):
+            raise ValueError("Conditional feedback needs a bounded single branch and confidence in (0, 1]")
         if self.prune_nodes is not None and (
             type(self.prune_nodes) is not int or self.prune_nodes < 0
             or self.cells_per_request != self.prune_nodes + 1 or self.priority != "probability"
@@ -83,6 +91,8 @@ class ForestTree(LoopFill):
         self.generation = generation
         self.fast_plan = fast_plan
         self._queried_candidates = set()
+        self._draft_feedback = {}
+        self.readout_gates = {}
         super().__init__(*args, **kwargs)
         self.executed_cells = self.committed_cells = self.discarded_cells = 0
         self.generation_counts = {}
@@ -103,7 +113,7 @@ class ForestTree(LoopFill):
 
     def plan(self):
         if not self.fast_plan:
-            return super().plan()
+            return self._gate_feedback(super().plan())
         if self.stop is not None:
             return ()
         # Retention leaves exactly the root-reachable nodes. Lane construction
@@ -120,7 +130,23 @@ class ForestTree(LoopFill):
                     if sampling is not None and readout == "target" else None)
             lanes.append(Lane(node.key, node.parent, node.position, node.token, node.completed,
                               readout, self.topk if readout == "draft" else 1, sample=draw))
-        return tuple(lanes)
+        return self._gate_feedback(tuple(lanes))
+
+    def _gate_feedback(self, lanes):
+        threshold = self.generation.skip_feedback_confidence if self.generation else None
+        if threshold is None:
+            return lanes
+        selected = []
+        for lane in lanes:
+            previous = self._draft_feedback.get(lane.key)
+            # Only omit an optional later readout. A pruned winning child needs
+            # a new proposal opportunity even if its old prediction was sure.
+            if (lane.readout == "draft" and previous is not None
+                    and previous[2] < lane.loop + 1 and previous[1] >= threshold
+                    and previous[0] in self.nodes[lane.key].children):
+                lane = replace(lane, readout=None, topk=1)
+            selected.append(lane)
+        return tuple(selected)
 
     @staticmethod
     def _suffix_origin(node):
@@ -129,6 +155,8 @@ class ForestTree(LoopFill):
     def _retain(self, keep):
         super()._retain(keep)
         self._queried_candidates.intersection_update(self.nodes)
+        if self._draft_feedback:
+            self._draft_feedback = {k: v for k, v in self._draft_feedback.items() if k in self.nodes}
 
     def _on_root(self):
         if self.generation is not None and self.generation.suffix_trigger == "draft":
@@ -170,6 +198,8 @@ class ForestTree(LoopFill):
         for token, key in node.children.items():
             self.nodes[key].weight = probabilities.get(token, 0.0)
         cfg = self.generation
+        if cfg.skip_feedback_confidence is not None:
+            self._draft_feedback[node.key] = (top[0][0], top[0][1], node.completed)
         width = 2
         if top[0][1] < cfg.wait_top1 and node.completed < self.draft_depths[-1]:
             width = 0
@@ -232,6 +262,13 @@ class ForestTree(LoopFill):
 
     def step(self, lanes, readouts):
         before = dict(self.nodes)  # Keep references across commit and local pruning.
+        if self.generation and self.generation.skip_feedback_confidence is not None:
+            for lane in lanes:
+                end = lane.loop + 1
+                if end in self.draft_depths:
+                    counts = self.readout_gates.setdefault(end, dict(eligible=0, executed=0, skipped=0))
+                    counts['eligible'] += 1
+                    counts['executed' if lane.readout == 'draft' else 'skipped'] += 1
         delta = super().step(lanes, readouts)
         self.executed_cells += len(lanes)
         self.committed_cells += sum(before[key].completed for key in delta.verified)
@@ -441,6 +478,7 @@ class ForestController:
         return dict(config=asdict(self.config), candidate_options=self.loopfill,
                     draft_depths=self.draft_depths,
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},
+                    readout_gates={key: tree.readout_gates for key, tree in self.trees.items()},
                     suffix=suffix,
                     scope=("batch_confidence_pruning" if self.config.prune_nodes is not None
                            else "global_execution_budget_local_residency"),

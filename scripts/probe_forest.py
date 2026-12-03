@@ -87,6 +87,14 @@ for _label in ("feedback4r123zero", "feedback4r816raw"):
     _arm, _options, _cfg = ARMS[_label]
     ARMS[_label + "fastplan"] = (_arm, _options, dict(_cfg, fast_plan=True))
 
+for _depth_label in ("r123", "r816"):
+    _arm, _options, _cfg = ARMS[f"feedback4{_depth_label}raw"]
+    for _allocation in ("global", "independent"):
+        _suffix = "local" if _allocation == "independent" else ""
+        ARMS[f"conditional4{_depth_label}08{_suffix}"] = (
+            _arm, _options, dict(_cfg, skip_feedback_confidence=.8, allocation=_allocation),
+        )
+
 for _depth_label, _depths in (("r123", (1, 2, 3)), ("r816", (8, 16))):
     for _nodes, _allocation in ((4, "global"), (2, "global"), (2, "independent")):
         _label = f"winner{_nodes}{_depth_label}" + ("local" if _allocation == "independent" else "")

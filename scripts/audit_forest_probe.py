@@ -100,6 +100,21 @@ def audit(path):
                                 or (forest["config"]["branching"] == "single" and counters["fork"])
                                 or (int(depth_key) == max(forest["draft_depths"]) and counters["wait"])):
                             raise ValueError("Generation actions violate their checkpoint or branching controls")
+            if forest['config'].get('skip_feedback_confidence') is not None:
+                gates = forest.get('readout_gates', {})
+                if set(gates) != set(work):
+                    raise ValueError('Conditional readout evidence misses requests')
+                for key, by_depth in gates.items():
+                    for depth_key, counters in by_depth.items():
+                        emitted = forest['generation'][key].get(depth_key, {})
+                        calls = sum(emitted.get(action, 0) for action in ('wait', 'extend', 'fork'))
+                        if (int(depth_key) not in forest['draft_depths']
+                                or set(counters) != {'eligible', 'executed', 'skipped'}
+                                or any(type(v) is not int or v < 0 for v in counters.values())
+                                or counters['eligible'] != counters['executed'] + counters['skipped']
+                                or calls > counters['executed']
+                                or (int(depth_key) == min(forest['draft_depths']) and counters['skipped'])):
+                            raise ValueError('Conditional readout counters violate checkpoint accounting')
             if set(work) != {r["request_id"] for r in t["requests"]}:
                 raise ValueError("Forest work misses requests")
             if sum(w["executed"] for w in work.values()) != t["loop_rows"] or forest["selected_cells"] != t["loop_rows"]:
