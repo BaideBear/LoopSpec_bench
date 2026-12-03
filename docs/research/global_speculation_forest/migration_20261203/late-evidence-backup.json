@@ -1,0 +1,25 @@
+{
+  "name": "loopspec-evidence-20261203T155948Z.tar.gz",
+  "bytes": 2780300,
+  "sha256": "c286f1afa36247f6d2b8842fa80a503395abd0c7c19949b06ee8b23ff0cd122a",
+  "server_readback_verified": true,
+  "includes": [
+    "migration-20261203/evidence/late-research",
+    "migration-20261203/code-backup.json",
+    "migration-20261203/model-verification.json",
+    "migration-20261203/environment-verification.json",
+    "migration-20261203/backup-manifest.json",
+    "migration-20261203/run_forest_work_queue_v3.py",
+    "migration-20261203/persistent-huginn-real-work-plan.json",
+    "migration-20261203/validation-prompts-v1.json",
+    "LoopSpec_bench/results/single-card-work-20261203",
+    "LoopSpec_bench/results/migration-smoke-v3-20261203",
+    "LoopSpec_bench/results/single-card-tail-20261203"
+  ],
+  "excluded": [
+    "derived SQLite copies",
+    "empty GPU lease directories",
+    "PID files"
+  ],
+  "completed": 1796313588.788401
+}
