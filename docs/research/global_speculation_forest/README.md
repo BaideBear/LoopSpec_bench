@@ -61,7 +61,9 @@ Huginn 54.89/51.96，均超过完整 AR 的 4 或 32。
 
 第三轮[跨请求置信度驻留剪枝](experiments/20261203-confidence-pruning/README.md)也已完成。
 17 个臂匹配 AR，真实配额转移得到确认，但当前全局 N8/N4 没有一致速度收益，远未超过强基线。
-生成前的分叉/等待门控是下一项待验证假设。
+第四轮[生成前的分叉/等待门控](experiments/20261203-generation-gates/README.md)已完成三模型 32 个开发臂。
+全部匹配 AR，固定单分支改善部分大 batch 结果，但置信度门控没有超过强对照。
+Huginn 的较深读出与 suffix 贡献将单独检查；当前没有候选达到完整 mixed64 的目标。
 
 CPU 验证覆盖因果依赖、暂停恢复、不同长度和 EOS、连续到达、根节点推进、公平预算和 cell 守恒。
 GPU 开发探针 `scripts.probe_forest` 先测 Ouro-1.4B B1/B64，所有臂使用同一个执行器。
