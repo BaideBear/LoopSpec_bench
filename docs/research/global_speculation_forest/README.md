@@ -86,7 +86,10 @@ Huginn [较深读出与 suffix 的独立对照](experiments/20261203-huginn-deep
 Huginn 中等 batch 的深层反馈收益在多样输入中仍出现，但 B64 尚未超过 WFD8。
 Winner-only 虽降低废弃计算，吞吐仍退化。下一项开发假设为[条件中间读出](conditional_feedback.md)。
 随后[条件读出的六臂 B64 对照](experiments/20261204-conditional-feedback/README.md)全部匹配 AR，
-实际省略约 58% 的 R16 读出，但仍未超过同轮 WFD8，累计归档 301 个开发测速臂。
+策略省略约 58% 的 R16 读出请求（当时仍完整执行 coda/head），但仍未超过同轮 WFD8，累计归档 301 个开发测速臂。
+再完成 [真实词表行选择和流水线行预算的七臂对照](experiments/20261204-rowcap-selective/report.html)，
+全部匹配 AR，累计归档 308 个开发测速臂。N3 确实限制峰值行，词表选择确实减少物理投影行，
+但两者仍未超过 WFD8；匹配的全局 N3 也未优于逐请求 N3。
 这些都是开发实验，正式 mixed64 候选验收仍未开始。
 
 新集群只保留一张卡，由真实常驻模型服务执行任务并接收下一份计划。
