@@ -121,6 +121,10 @@ for _depth_label in ('r123', 'r816'):
             _arm, _options, dict(_cfg, cells_per_request=4, prune_nodes=3, allocation=_allocation),
         )
 
+for _label in ('feedback4r8raw', 'feedback4r816raw', 'feedback3r816raw', 'feedback3r816rawlocal'):
+    _arm, _options, _cfg = ARMS[_label]
+    ARMS[_label + '_shared'] = (_arm, _options, dict(_cfg, share_readout_cache=True))
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""

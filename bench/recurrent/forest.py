@@ -31,6 +31,7 @@ class ForestConfig:
     fast_plan: bool = False
     winner_only_feedback: bool = False
     skip_feedback_confidence: float | None = None
+    share_readout_cache: bool = False
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -47,6 +48,8 @@ class ForestConfig:
             raise ValueError("Unknown suffix trigger")
         if type(self.fast_prepare) is not bool or type(self.fast_plan) is not bool:
             raise ValueError("Host fast paths must be explicit booleans")
+        if type(self.share_readout_cache) is not bool:
+            raise ValueError('Shared readout cache must be an explicit boolean')
         if self.readout_depths is not None:
             depths = self.readout_depths
             if (not isinstance(depths, (tuple, list)) or not depths
@@ -86,10 +89,12 @@ class ForestConfig:
 class ForestTree(LoopFill):
     """LoopFill candidates with accounting that includes rejected and tail work."""
 
-    def __init__(self, *args, defer_pruning=False, generation=None, fast_plan=False, **kwargs):
+    def __init__(self, *args, defer_pruning=False, generation=None, fast_plan=False,
+                 share_readout_cache=False, **kwargs):
         self.defer_pruning = defer_pruning
         self.generation = generation
         self.fast_plan = fast_plan
+        self.share_readout_cache = share_readout_cache
         self._queried_candidates = set()
         self._draft_feedback = {}
         self.readout_gates = {}
@@ -323,7 +328,8 @@ class ForestController:
     def make_policy(self, request):
         policy = ForestTree(request, self.depth, self.draft_depths,
                             defer_pruning=self.config.prune_nodes is not None,
-                            generation=self.generation, fast_plan=self.config.fast_plan, **self.loopfill)
+                            generation=self.generation, fast_plan=self.config.fast_plan,
+                            share_readout_cache=self.config.share_readout_cache, **self.loopfill)
         self.trees[request.request_id] = policy
         return policy
 
