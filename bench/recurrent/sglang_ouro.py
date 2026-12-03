@@ -52,6 +52,21 @@ class SGLangArena(OuroExecutor):
     def _phys(self, logical_path):
         return tuple(self._slot_ids[slot] for slot in logical_path)
 
+    def use_tensor_state_bank(self, enabled):
+        if type(enabled) is not bool or self.sequences:
+            raise ValueError('State storage can change only between completed arms')
+        if enabled and getattr(self, '_tensor_states', None) is None:
+            from .sglang_state_bank import TensorStateBank
+            self._tensor_states = TensorStateBank(self.capacity)
+        self.tensor_state_bank_enabled = enabled
+
+    def tensor_state_snapshot(self):
+        bank = getattr(self, '_tensor_states', None)
+        work = dict(bank.work) if bank else dict(hidden_rows_stored=0, hidden_rows_gathered=0,
+                                               injected_rows_stored=0, injected_rows_gathered=0)
+        return dict(enabled=getattr(self, 'tensor_state_bank_enabled', False),
+                    allocated_bytes=bank.allocated_bytes if bank else 0, **work)
+
     def _physical_row(self, lane, route, physical_prefixes, *, timeline=None):
         # Scoped to one advance; retain() can extend the prefix afterwards.
         prefix, suffix = route
@@ -192,18 +207,26 @@ class SGLangOuroExecutor(SGLangArena):
         timer = self.pass_timer
         if timer is not None:
             timer.begin()
-        new = [i for i, state in enumerate(states) if state.hidden is None]
+        bank = self._tensor_states if getattr(self, 'tensor_state_bank_enabled', False) else None
+        slots = self._indices([state.slot for state in states]) if bank is not None else None
+        new = [i for i, state in enumerate(states) if (state.completed == 0 if bank is not None else state.hidden is None)]
         if new:
             embeddings = self.model.pre_executor.embed_tokens(self._indices([batch[i].token for i in new]))
-            for i, embedding in zip(new, embeddings, strict=True):
-                states[i].hidden = embedding
-        hidden = torch.stack([state.hidden for state in states])
+            if bank is not None:
+                bank.write('hidden', self._indices([states[i].slot for i in new]), embeddings)
+            else:
+                for i, embedding in zip(new, embeddings, strict=True):
+                    states[i].hidden = embedding
+        hidden = bank.gather('hidden', slots) if bank is not None else torch.stack([state.hidden for state in states])
         physical_prefixes = {}
         rows = [self._physical_row(lane, route, physical_prefixes)
                 for lane, route in zip(batch, routes, strict=True)]
         result = self.bridge.core_lanes(batch, rows, hidden)
-        for state, row in zip(states, result.hidden, strict=True):
-            state.hidden = row
+        if bank is not None:
+            bank.write('hidden', slots, result.hidden)
+        for state, row in zip(states, [None]*len(states) if bank is not None else result.hidden, strict=True):
+            if bank is None:
+                state.hidden = row
             state.completed += 1
 
         readout_rows = [i for i, lane in enumerate(batch) if lane.readout is not None]

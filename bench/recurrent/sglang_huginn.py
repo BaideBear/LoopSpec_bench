@@ -148,23 +148,34 @@ class SGLangHuginnExecutor(SGLangArena):
         if timer is not None:
             timer.begin()
         physical_prefixes = {}
-        new = [i for i, state in enumerate(states) if state.hidden is None]
+        bank = self._tensor_states if getattr(self, 'tensor_state_bank_enabled', False) else None
+        slots = self._indices([state.slot for state in states]) if bank is not None else None
+        new = [i for i, state in enumerate(states) if (state.completed == 0 if bank is not None else state.hidden is None)]
         if new:
             pre = self.bridge.prelude(rows=[
                 self._physical_row(batch[i], routes[i], physical_prefixes, timeline=self.prelude_timeline)
                 for i in new
             ])
-            for i, hidden, injected in zip(new, pre.hidden, pre.injected, strict=True):
-                states[i].hidden, states[i].injected = hidden, injected
+            if bank is not None:
+                new_slots = self._indices([states[i].slot for i in new])
+                bank.write('hidden', new_slots, pre.hidden)
+                bank.write('injected', new_slots, pre.injected)
+            else:
+                for i, hidden, injected in zip(new, pre.hidden, pre.injected, strict=True):
+                    states[i].hidden, states[i].injected = hidden, injected
         core = self.bridge.core_lanes(
             batch, [self._physical_row(lane, route, physical_prefixes) for lane, route in
                     zip(batch, routes, strict=True)],
-            torch.stack([state.hidden for state in states]),
-            torch.stack([state.injected for state in states]),
+            bank.gather('hidden', slots) if bank is not None else torch.stack([state.hidden for state in states]),
+            bank.gather('injected', slots) if bank is not None else torch.stack([state.injected for state in states]),
         )
+        if bank is not None:
+            bank.write('hidden', slots, core.hidden)
         coda_rows, coda_indices, readout_indices = [], [], []
-        for i, (lane, state, hidden) in enumerate(zip(batch, states, core.hidden, strict=True)):
-            state.hidden = hidden
+        for i, (lane, state, hidden) in enumerate(zip(batch, states,
+                [None]*len(states) if bank is not None else core.hidden, strict=True)):
+            if bank is None:
+                state.hidden = hidden
             state.completed += 1
             timeline = self.request_coda_groups[lane.key[0]].get(state.completed)
             if timeline is not None:

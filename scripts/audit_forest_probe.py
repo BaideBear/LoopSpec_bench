@@ -69,6 +69,23 @@ def audit(path):
                     or physical['vocabulary_rows'] != physical[
                         'requested_rows' if physical['selective_vocabulary_head'] else 'coda_rows']):
                 raise ValueError('Physical coda/head work does not match requested logits')
+        if state := record.get('physical_state'):
+            fields={'enabled','allocated_bytes','hidden_rows_stored','hidden_rows_gathered',
+                    'injected_rows_stored','injected_rows_gathered'}
+            if (set(state) != fields or type(state['enabled']) is not bool
+                    or any(type(state[k]) is not int or state[k] < 0 for k in fields-{'enabled'})):
+                raise ValueError('Malformed physical state-bank evidence')
+            if state['enabled']:
+                if (state['hidden_rows_gathered'] != cells or state['hidden_rows_stored'] <= cells
+                        or not state['allocated_bytes']
+                        or receipt['model']=='huginn-3.5b' and (
+                            state['injected_rows_gathered'] != cells
+                            or state['hidden_rows_stored']-cells != state['injected_rows_stored'])
+                        or receipt['model']!='huginn-3.5b' and (
+                            state['injected_rows_gathered'] or state['injected_rows_stored'])):
+                    raise ValueError('State-bank physical copies differ from executed model rows')
+            elif any(state[k] for k in fields-{'enabled','allocated_bytes'}):
+                raise ValueError('Disabled tensor storage recorded executed copies')
         forest = t.get("forest")
         wasted = None
         if forest:

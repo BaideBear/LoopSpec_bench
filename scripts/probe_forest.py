@@ -132,6 +132,12 @@ for _label in ('feedback3r816raw_shared', 'feedback3r816rawlocal_shared'):
 _arm, _options, _cfg = ARMS['feedback3r816raw_shared']
 ARMS['feedback3r816raw_shared_rootfloor'] = (_arm, _options, dict(_cfg, reserve_root_draft=True))
 
+TENSOR_STATE_ARMS = set()
+for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
+               'feedback3r816raw_shared', 'feedback3r816raw_shared_rootfloor', 'feedback3r816rawlocal_shared'):
+    TENSOR_STATE_ARMS.add(_label + '_bank')
+    ARMS[_label + '_bank'] = ARMS[_label]
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
@@ -200,6 +206,7 @@ def run(args):
                           "bench/recurrent/policies.py", "bench/recurrent/suffix.py",
                           "bench/recurrent/sglang_compat.py", "bench/recurrent/sglang_native_packloop.py",
                           "bench/recurrent/sglang_huginn.py", "bench/recurrent/sglang_ouro.py",
+                          "bench/recurrent/sglang_state_bank.py",
                           "bench/recurrent/sglang_selective_logits.py",
                           "bench/recurrent/sglang_native_packloop_kernel.py")},
                       model_manifest_sha256=read_json(model / "benchmark_manifest.json")["manifest_sha256"],
@@ -216,6 +223,7 @@ def run(args):
         references = None
         for label in args.arms:
             arm, options, forest = ARMS[label]
+            executor.use_tensor_state_bank(label in TENSOR_STATE_ARMS)
             if huginn:
                 executor.selective_logits = label in SELECTIVE_HEAD_ARMS
             packet["stage"] = f"warmup/{label}"
@@ -227,6 +235,7 @@ def run(args):
             packet["stage"] = f"measure/{label}"
             write_json(args.output, packet)
             before_readout = dict(getattr(executor, 'readout_work', {}))
+            before_state = executor.tensor_state_snapshot()
             stats, sequences = measure_fixed_arm(
                 runtime, requests, None, arm, draft, torch.cuda.synchronize,
                 torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
@@ -247,6 +256,10 @@ def run(args):
                 packet['arms'][label]['physical_readout'] = dict(
                     selective_vocabulary_head=executor.selective_logits,
                     **{k: executor.readout_work[k] - v for k, v in before_readout.items()})
+            after_state = executor.tensor_state_snapshot()
+            packet['arms'][label]['physical_state'] = dict(
+                enabled=after_state['enabled'], allocated_bytes=after_state['allocated_bytes'],
+                **{k: after_state[k]-before_state[k] for k in before_state if k.endswith(('_stored','_gathered'))})
             write_json(args.output, packet)
             print(f"{label}: {speed:.3f} token/s, speedup={ratio:.4f}, exact={good}, "
                   f"rows/token={stats['loop_rows_per_decoded_token']:.3f}", flush=True)
