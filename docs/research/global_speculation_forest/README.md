@@ -64,7 +64,10 @@ Huginn 54.89/51.96，均超过完整 AR 的 4 或 32。
 第四轮[生成前的分叉/等待门控](experiments/20261203-generation-gates/README.md)已完成三模型 32 个开发臂。
 全部匹配 AR，固定单分支改善部分大 batch 结果，但置信度门控没有超过强对照。
 Huginn [较深读出与 suffix 的独立对照](experiments/20261203-huginn-deep-control/README.md)也已完成，
-5 个臂匹配 AR；无条件 suffix 增加了明显无效计算，下一步检查由 draft 信号触发的 suffix 扩张。
+5 个臂匹配 AR；无条件 suffix 增加了明显无效计算。
+第五轮 [draft 触发 suffix 扩张](experiments/20261203-suffix-gates/README.md)完成 17 个臂且全部匹配 AR，
+减少查询有效，但全局预算和更宽 N8 仍未赢过逐请求预算，更未超过强对照。
+正在测量[保持选择语义的主机端优化](host_work_reduction.md)。
 当前没有候选达到完整 mixed64 的目标。
 
 CPU 验证覆盖因果依赖、暂停恢复、不同长度和 EOS、连续到达、根节点推进、公平预算和 cell 守恒。
