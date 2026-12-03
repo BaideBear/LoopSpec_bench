@@ -20,6 +20,22 @@ Huginn-3.5B 草稿深度 8 的 B=64 已完成两个面板。历史面板 GPU 5 �
 
 Huginn-3.5B 草稿深度 4 的历史面板 GPU 7 的 9 组及独立面板 GPU 6 的 6 组也全部通过。同样按 B=64 相对共享 AR 计端到端吞吐，历史面板 LoopFill 为 **0.63×**，PackLoop 为 **0.72×**。独立面板分别为 **0.66×** 和 **0.76×**。两档计时收据 SHA-256 分别为 `ace845088ceb23d7858b6a8d5d1378f74cfe7d7cc5bdbc02b52fb6f09e7eb245` 和 `435d0d779764d5caac6020b18b12eedbba7ace2dc148a1bc7ab6a0ef529166d1`。到此，[主矩阵 84 档全部验收](benchmarks/shared_a800_mixed64_20261202/README.md#完整固定批矩阵)。
 
+## LoopFill 固定 N 消融
+
+三种模型、两个面板和 B=1、16、32、64 的 **24 档全部验收**。每档保留主实验冻结计划中的对应执行组，N=8、16、32、64 与共享 SGLang AR 都在同一张卡上运行，各组各计时一次。结果同时记录吞吐、γ 和每个解码 token 的计算行数。[120 个计时分支](benchmarks/shared_a800_mixed64_20261202/loopfill_node_ablation.csv) · [独立审计及原始失败信号](benchmarks/shared_a800_mixed64_20261202/loopfill_node_ablation_audit.json)
+
+B=16 时，N 从 16 增到 64 的吞吐下降方向与论文一致，γ 则有所上升。以下降幅来自 A800 和冻结面板的固定批实测。
+
+| 模型 | 历史面板吞吐下降 | 独立面板吞吐下降 |
+| --- | ---: | ---: |
+| Ouro-1.4B | 59.0% | 52.3% |
+| Ouro-2.6B | 49.3% | 43.7% |
+| Huginn-3.5B | 57.7% | 51.3% |
+
+Ouro-2.6B 历史 B=64 的初次启动被 SGLang KV 池拒绝，最大 N 需要 156,416 个槽位，可用 133,608 个。GPU 4 使用主实验验证过的 0.92 显存比例后，原四个 N 档均与同卡 AR 逐 token 一致。原始拒绝类型和信号与补测结果一同归档。合并审计 SHA-256 为 `3127e2cd11efff48ccc6c202da80c4cd769876fafbb40c0345ed25b8da89b3b5`。
+
+## 论文负载
+
 | 论文负载 | A800 证据 |
 | --- | --- |
 | LoopFill 单请求解码 | Ouro-1.4B、BF16、温度 0、B=1 的 64 次冻结推理覆盖七个数据集，全部逐 token 匹配同卡全深度 SGLang AR。仅解码加速的七数据集算术平均为 **4.68×**，范围为 **3.64–5.89×**，平均 **γ = 5.25**。计时排除了预填和预热，保留了在线历史检索及调度开销。该结果来自 A800 的缩减输入集，供对照论文的 L20X 全量实验设置。原始收据位于 `/gx/LoopSpec_bench_main_965dd23.4uNJyHOX/repo/results/loopfill-decode/ouro-1.4b-t0.json.gz`，SHA-256 为 `4b735f985ca640f374f458e75e68bd73169c4394ae42d5e3e559cc5246597aac`。 |

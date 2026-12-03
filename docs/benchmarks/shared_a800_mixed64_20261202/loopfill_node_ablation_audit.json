@@ -1,0 +1,1617 @@
+{
+  "kind": "loopfill-fixed-n-ablation-audit-v1",
+  "plan_sha256": "5e770b2619ecc9d84d801d019b081280414558cdc26dfff51a8659cc40c5006d",
+  "commit": "01ad1aa4ba5965a9c82ae73ce92cf1b0a15b9dd7",
+  "cells": [
+    {
+      "model": "ouro-1.4b",
+      "workload": "historical",
+      "batch": 1,
+      "status": "ok",
+      "gpu_uuid": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 10.337072589606873,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "3823695c1a45fac8859beff2b26ed00d1a7f81bd57130e5b9c3fac723c03db9e"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 35.682656849285856,
+            "gamma": 3.89272030651341,
+            "rows_per_decode_token": 7.024409448818898
+          },
+          "speedup": 3.4519112195421755,
+          "first_differences": [],
+          "sha256": "d416e2eb3701f1f1755c6070ba8d9ec23379c83592a1c5401f98737a1cd59451"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 39.723164820547325,
+            "gamma": 4.379310344827586,
+            "rows_per_decode_token": 10.411023622047244
+          },
+          "speedup": 3.8427866764219005,
+          "first_differences": [],
+          "sha256": "a2a11dfa7277e4f0b09bea2eee52ab99bfa13e164344eba7879ec66893597d9b"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 38.123089091474476,
+            "gamma": 4.535714285714286,
+            "rows_per_decode_token": 16.370866141732282
+          },
+          "speedup": 3.6879966509864985,
+          "first_differences": [],
+          "sha256": "fd28ec0c69f9de55e648045655eaac0dfb4064e385b4af9f6f18181b88865a14"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 34.94743550307192,
+            "gamma": 4.609800362976406,
+            "rows_per_decode_token": 25.82992125984252
+          },
+          "speedup": 3.3807865041219567,
+          "first_differences": [],
+          "sha256": "b112ceefe1e18a9a1467a22ef98f7463dea8a8016d1503ddc4a38f23263309c0"
+        }
+      },
+      "cell_sha256": "cad2a47ef1cca00dee51d32d6c0e95b991f9496ca4884f219810ae338bf73856"
+    },
+    {
+      "model": "ouro-1.4b",
+      "workload": "historical",
+      "batch": 16,
+      "status": "ok",
+      "gpu_uuid": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 158.17314140673045,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "18927afd9933940dba97d88e4b8aea3936180e7695ad8f4df5ebec9f327f1dc0"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 358.6854571490962,
+            "gamma": 3.931212381771281,
+            "rows_per_decode_token": 6.966754155730533
+          },
+          "speedup": 2.267676129835237,
+          "first_differences": [],
+          "sha256": "ca0c451b3226903235fee0979c38934d46aa4252017bcfabcb3111a4f7c1dc24"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 313.860179928831,
+            "gamma": 4.430232558139535,
+            "rows_per_decode_token": 10.286964129483815
+          },
+          "speedup": 1.9842823954653774,
+          "first_differences": [],
+          "sha256": "74df9d8e4a7784d29eb6f3ce7f0460bb046fc26b31de935373800e54c8b29fd5"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 217.72049500831352,
+            "gamma": 4.572,
+            "rows_per_decode_token": 16.30883639545057
+          },
+          "speedup": 1.376469437680709,
+          "first_differences": [],
+          "sha256": "ac7c31cf783bd164a2a9457325e6b46b6e4d63b5482ae82a17f896d97dbc0816"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 128.5534044398995,
+            "gamma": 4.641624365482233,
+            "rows_per_decode_token": 25.79965004374453
+          },
+          "speedup": 0.8127385174031159,
+          "first_differences": [],
+          "sha256": "90add947231f5e3426cb6624d55d606ec49e54be6acef27a36cde20774b633e3"
+        }
+      },
+      "cell_sha256": "2f9a75376206413077d42f822d5cb80f01f1299c1fef57f9662a43bd06e35574"
+    },
+    {
+      "model": "ouro-1.4b",
+      "workload": "historical",
+      "batch": 32,
+      "status": "ok",
+      "gpu_uuid": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 292.72489347913495,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "acbca879cef9e1f3c3dffe1f065e11e7f14b58b1b8003de9c6eaa5316d4930f0"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 512.4916248246692,
+            "gamma": 3.931212381771281,
+            "rows_per_decode_token": 6.966754155730533
+          },
+          "speedup": 1.750762016627735,
+          "first_differences": [],
+          "sha256": "1d66b1b948f190a299e2738b56b8060b35f80ef969f55ad85588e6d26db2fe5e"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 398.0302833300338,
+            "gamma": 4.430232558139535,
+            "rows_per_decode_token": 10.286964129483815
+          },
+          "speedup": 1.359741833362064,
+          "first_differences": [],
+          "sha256": "5b77a13c7a4760c7e43aa229163dc788e10f64540348367cb561e6ae864121f3"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 243.64695159790054,
+            "gamma": 4.572,
+            "rows_per_decode_token": 16.30883639545057
+          },
+          "speedup": 0.8323410718578582,
+          "first_differences": [],
+          "sha256": "a264f03c33f173798ee164be8ed0bbb67cf06866e5f413a767d144963e1f2f85"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 134.27441702631012,
+            "gamma": 4.641624365482233,
+            "rows_per_decode_token": 25.79965004374453
+          },
+          "speedup": 0.458705152918199,
+          "first_differences": [],
+          "sha256": "c2952139012e2ce9d2b1b08545cbfb902e7a984755a2180e4e69e84f101e99fa"
+        }
+      },
+      "cell_sha256": "dddc3104a682be5754114d6c6722d50b88c65c608d07e02d88947021cde60b86"
+    },
+    {
+      "model": "ouro-1.4b",
+      "workload": "historical",
+      "batch": 64,
+      "status": "ok",
+      "gpu_uuid": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 556.5025652095582,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "127992c780cc447099cee5ebd932be6b13100e0a74fde9ff6c5f7b9a3ea5f0be"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 599.9585166608231,
+            "gamma": 3.931212381771281,
+            "rows_per_decode_token": 6.966754155730533
+          },
+          "speedup": 1.0780876031270423,
+          "first_differences": [],
+          "sha256": "24432db131f8b9e34210ee1a6a1cc8776f39e6427fdd5349719d22aaa6a363c7"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 411.1376084872767,
+            "gamma": 4.430232558139535,
+            "rows_per_decode_token": 10.286964129483815
+          },
+          "speedup": 0.7387883438281323,
+          "first_differences": [],
+          "sha256": "f8a41005daa0da20cb396946de83288eae1108c03b97fd8379fd2cb9b6cc206e"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 252.77530434047634,
+            "gamma": 4.572,
+            "rows_per_decode_token": 16.30883639545057
+          },
+          "speedup": 0.454221274335529,
+          "first_differences": [],
+          "sha256": "13195838cbd2ea15d2d7102f8e2307f16c3e19faf3b0f08ad5c6a5151cdf9bb0"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 134.69840301272708,
+            "gamma": 4.641624365482233,
+            "rows_per_decode_token": 25.79965004374453
+          },
+          "speedup": 0.24204453210742108,
+          "first_differences": [],
+          "sha256": "21bc1dc98d7b8957503e59fb965a334f93ed3091f33836602a8354f370ddac0e"
+        }
+      },
+      "cell_sha256": "bea88a233e5123445f1617bc13ada67855885643ff16711ae9ea183f85173386"
+    },
+    {
+      "model": "ouro-1.4b",
+      "workload": "independent",
+      "batch": 1,
+      "status": "ok",
+      "gpu_uuid": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 10.187851331347186,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "2975a9f76fd1d40bf804c27da748bd1ac2061f27f45a423d812609bd42b39406"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 41.244294829713745,
+            "gamma": 4.487632508833922,
+            "rows_per_decode_token": 6.168503937007874
+          },
+          "speedup": 4.048380123373848,
+          "first_differences": [],
+          "sha256": "6e31fb5dba4835bbf7abd7f94b1f85eaaa4bc9b77da199b7548742188e7c8e65"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 48.302345294872396,
+            "gamma": 5.480043149946063,
+            "rows_per_decode_token": 8.438582677165355
+          },
+          "speedup": 4.741171001018637,
+          "first_differences": [],
+          "sha256": "98530b06009dda978cbb259709de951822269fb111ce558c10f23ba4f9c25a74"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 49.35843606162905,
+            "gamma": 5.839080459770115,
+            "rows_per_decode_token": 13.065354330708661
+          },
+          "speedup": 4.844832777423555,
+          "first_differences": [],
+          "sha256": "87fae9311f3047b96a78a3d57ee151481fa93e563ebd78419dc097ff9751817a"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 44.17151466299818,
+            "gamma": 5.859284890426759,
+            "rows_per_decode_token": 20.81968503937008
+          },
+          "speedup": 4.335704676714906,
+          "first_differences": [],
+          "sha256": "ec6cbf629635e3504c1a1314b3ea328c87ccef8d6df2c5e5ae15c87e53ba2c06"
+        }
+      },
+      "cell_sha256": "56c5862e19882779256fbc1c0477df6123a8e6189127323f4249bec066feeb09"
+    },
+    {
+      "model": "ouro-1.4b",
+      "workload": "independent",
+      "batch": 16,
+      "status": "ok",
+      "gpu_uuid": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 155.63836311211222,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "7119e8d5186e3ffbbb99dba6ed626b369bef731f469afa58a00a87c3f935adf7"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 328.11688378626314,
+            "gamma": 4.312190521103513,
+            "rows_per_decode_token": 6.419400699912511
+          },
+          "speedup": 2.1082005568891016,
+          "first_differences": [],
+          "sha256": "af49018bd29af151a07b52e51ccd4950d145507159ff1dc293bd6d9d1926e7c8"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 306.481668245631,
+            "gamma": 5.154090044388079,
+            "rows_per_decode_token": 8.963363954505686
+          },
+          "speedup": 1.9691910279527973,
+          "first_differences": [],
+          "sha256": "5ce2b6811d883f1c135e87ec87cade1b469ccc0732989f07936e238b0d826aba"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 229.4099417968014,
+            "gamma": 5.428719851576995,
+            "rows_per_decode_token": 13.970417760279965
+          },
+          "speedup": 1.473993539957425,
+          "first_differences": [],
+          "sha256": "15a96be553625ec6421871cc43f0dc5c9e4b46fef7f0265a2c031c12e682a1bf"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 146.0674734487003,
+            "gamma": 5.477909240676951,
+            "rows_per_decode_token": 22.133366141732285
+          },
+          "speedup": 0.9385055877481978,
+          "first_differences": [],
+          "sha256": "1e6189273f4bbac56524a82b1b8a04a94e08ee008323f938eee7d7cdfab76b82"
+        }
+      },
+      "cell_sha256": "9a87452be0c98c2527f6ef951d40e6cc4a9f0a5f00146d20fd7983d20387f1c5"
+    },
+    {
+      "model": "ouro-1.4b",
+      "workload": "independent",
+      "batch": 32,
+      "status": "ok",
+      "gpu_uuid": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 290.9044190849839,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "32ae88dd3136f1bc484228746c412ded1f9e34208b9afadd497abff9c79de8ae"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 460.11511103648445,
+            "gamma": 4.329801716484167,
+            "rows_per_decode_token": 6.403406605424322
+          },
+          "speedup": 1.5816710948693697,
+          "first_differences": [],
+          "sha256": "50111e912873e5a23d81b314ac06d1d86d2b0e8a6465238837f93db280a95178"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 397.1406791009704,
+            "gamma": 5.155361358751189,
+            "rows_per_decode_token": 8.961860236220472
+          },
+          "speedup": 1.365193008583864,
+          "first_differences": [],
+          "sha256": "0874a37f6ede097cf964a7e5f1dcc4b9820fbff6e8db710d526250d838b8b8e4"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 260.94863868258665,
+            "gamma": 5.434365946066414,
+            "rows_per_decode_token": 13.982584208223972
+          },
+          "speedup": 0.8970253511561609,
+          "first_differences": [],
+          "sha256": "fecdde7d682007344df660f74c3d381d65273e824c45d4747248b60fa2e82159"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 149.81107540328262,
+            "gamma": 5.490037149611617,
+            "rows_per_decode_token": 22.165162948381454
+          },
+          "speedup": 0.5149838420279111,
+          "first_differences": [],
+          "sha256": "b143073ae0f602ed39abcc9f5fc70d8bcd0263516ffe9556dd038f0976334121"
+        }
+      },
+      "cell_sha256": "d864aa41fe16f00821aabc34a8779db60b1e878d89e3652f385702df1b0f78c5"
+    },
+    {
+      "model": "ouro-1.4b",
+      "workload": "independent",
+      "batch": 64,
+      "status": "ok",
+      "gpu_uuid": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 543.8510779954619,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "ea4171726e12897c686ec32bce3f6da6c3c902dd228e37a6f657a83bd3d05ec7"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 581.7579907669821,
+            "gamma": 4.31909664563268,
+            "rows_per_decode_token": 6.412278543307087
+          },
+          "speedup": 1.0697009058274525,
+          "first_differences": [],
+          "sha256": "84c295204a8b23fa70d638c08dbf6721238ce73b700e4a06293c503da9a80ee9"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 436.8527149869171,
+            "gamma": 5.131043190067863,
+            "rows_per_decode_token": 8.99684219160105
+          },
+          "speedup": 0.8032579738502649,
+          "first_differences": [],
+          "sha256": "acb07c9f19eaa713479b4fdc0b8645ebbe27e875d1a0ef46e33c41459dfccd8c"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 272.1124406164643,
+            "gamma": 5.402160066463583,
+            "rows_per_decode_token": 14.027210465879264
+          },
+          "speedup": 0.5003436632311593,
+          "first_differences": [],
+          "sha256": "87747350ade9bf121b6e07e6cc0194573cddaff7d957478b7a46d62d1d263833"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 150.85650873504522,
+            "gamma": 5.458544365783362,
+            "rows_per_decode_token": 22.200746391076116
+          },
+          "speedup": 0.27738569405999053,
+          "first_differences": [],
+          "sha256": "9be9388b1c06676ea5676928c042d3185f70d1fe7ee0fdb91aea5e5f364694c4"
+        }
+      },
+      "cell_sha256": "ac4789b40d792c67cd8fc7b4243983eb41f9a36a0d6f12052e5994d3df71f827"
+    },
+    {
+      "model": "ouro-2.6b",
+      "workload": "historical",
+      "batch": 1,
+      "status": "ok",
+      "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 5.145140477330621,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "c6ed922cc98a27e22c10fc00db1176c70d6efb8c33fde2381969a87f63576086"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 22.668517722382482,
+            "gamma": 4.699352451433858,
+            "rows_per_decode_token": 5.949606299212598
+          },
+          "speedup": 4.405811235331569,
+          "first_differences": [],
+          "sha256": "282c439e409e1fda29654e2eb147ac6fd4151cf4afccab7b7dd896e2ac434e7e"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 26.909125926778167,
+            "gamma": 5.727170236753101,
+            "rows_per_decode_token": 8.120472440944882
+          },
+          "speedup": 5.230008013452538,
+          "first_differences": [],
+          "sha256": "57ffcce18b4a6e123bbb8c910aedf565c5d25683b42309fac8ecd65b748737a7"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 28.107256587038446,
+            "gamma": 6.150121065375303,
+            "rows_per_decode_token": 12.500787401574803
+          },
+          "speedup": 5.4628744756102225,
+          "first_differences": [],
+          "sha256": "ff08cb76d679f3ffb75acd46ac540ed618c412b2f5a0b7da3cc767e0d577004e"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 27.274928942114183,
+            "gamma": 6.210268948655257,
+            "rows_per_decode_token": 19.8496062992126
+          },
+          "speedup": 5.301104811868002,
+          "first_differences": [],
+          "sha256": "03008ce58370ccebda936666c968542a8c4090a548d5c6fdddf2a47e1047ad66"
+        }
+      },
+      "cell_sha256": "21f4d6d92ae316a721d5c6340fe85a344f5c833646ee40cea2a5dfb4a8a11187"
+    },
+    {
+      "model": "ouro-2.6b",
+      "workload": "historical",
+      "batch": 16,
+      "status": "ok",
+      "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 81.36843754144944,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "01808d25f6d6c0c8bada2807f70ffca1c2ef42a8256f9436169415db20e5d1d7"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 268.13657251088597,
+            "gamma": 4.723140495867769,
+            "rows_per_decode_token": 5.913385826771654
+          },
+          "speedup": 3.2953388391450433,
+          "first_differences": [],
+          "sha256": "1b61b9c1150aa80c47f619b81c14af17069ec2bad0356c6de70929d06705ca8a"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 274.8801735061712,
+            "gamma": 5.809402795425667,
+            "rows_per_decode_token": 8.016622922134733
+          },
+          "speedup": 3.3782161955137218,
+          "first_differences": [],
+          "sha256": "76ddbb9568511d9df81b4dcac2be16db46cbf81a65d66622ec975b22f1c22d05"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 218.0120756601077,
+            "gamma": 6.28021978021978,
+            "rows_per_decode_token": 12.26596675415573
+          },
+          "speedup": 2.6793199211801433,
+          "first_differences": [],
+          "sha256": "0025861dfc629b8369faf715368ad75813709f0f106d30027f6a106ffc8ea720"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 139.3086222879302,
+            "gamma": 6.35,
+            "rows_per_decode_token": 19.444444444444443
+          },
+          "speedup": 1.7120719838938259,
+          "first_differences": [],
+          "sha256": "8d015eb7d2af06ea34aeb7c9c158e30539520b3c6bb167ac9fe20d360860a77e"
+        }
+      },
+      "cell_sha256": "0cae830970cd8197bbb3a7299138cacba8be9864b9d7bc0316613a1c7876ea12"
+    },
+    {
+      "model": "ouro-2.6b",
+      "workload": "historical",
+      "batch": 32,
+      "status": "ok",
+      "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 160.9260762586481,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "65fa7a2440a8d4c6496ec3b4f42ef2015fc1ed6cf5de315dcb9df6d6bc344bf8"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 406.29483602018985,
+            "gamma": 4.723140495867769,
+            "rows_per_decode_token": 5.913385826771654
+          },
+          "speedup": 2.5247296489549234,
+          "first_differences": [],
+          "sha256": "c20376683aa6c391b13579fabd27b8ae0329e067ff8eccf3ab7c3ec14efe40be"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 364.0162481937045,
+            "gamma": 5.809402795425667,
+            "rows_per_decode_token": 8.016622922134733
+          },
+          "speedup": 2.2620090954597076,
+          "first_differences": [],
+          "sha256": "9ba7176a43b1454168c65686688b9063018123f3623644e700ac99a2313d9abf"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 254.42295362219087,
+            "gamma": 6.28021978021978,
+            "rows_per_decode_token": 12.26596675415573
+          },
+          "speedup": 1.580992711294782,
+          "first_differences": [],
+          "sha256": "c83951a7d1a436d0f7712a2aaaf8e36810ebf9ef10841d45ec7e956bb1e8d285"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 150.4975125311584,
+            "gamma": 6.35,
+            "rows_per_decode_token": 19.444444444444443
+          },
+          "speedup": 0.9351965575129764,
+          "first_differences": [],
+          "sha256": "62d3ccf854b3c8be74c1ec9929e03abb90ef55e2604d020f902ecfc2a9bcd026"
+        }
+      },
+      "cell_sha256": "60b5c1a0b796af1ab8432001e3d2c838bd9f0fcfdfb9fe1430aceaabdf185595"
+    },
+    {
+      "model": "ouro-2.6b",
+      "workload": "historical",
+      "batch": 64,
+      "status": "ok",
+      "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 296.2362652278328,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "cff6f753f9d6a2bebddc1ebcecf2265027732e2369112e68d7b68440541f0d1b"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 505.7189465494682,
+            "gamma": 4.723140495867769,
+            "rows_per_decode_token": 5.913385826771654
+          },
+          "speedup": 1.7071473209416952,
+          "first_differences": [],
+          "sha256": "a92a758e3bb55d3c028990c09238658c2a9b48e4ffd7c42b91f8a172e82253d4"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 407.20963077849495,
+            "gamma": 5.809402795425667,
+            "rows_per_decode_token": 8.016622922134733
+          },
+          "speedup": 1.3746110067425859,
+          "first_differences": [],
+          "sha256": "73359502aa639c18fbddfd6aa89a485ff652d5100ad682adad17e8743ef54804"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 263.67659360564977,
+            "gamma": 6.28021978021978,
+            "rows_per_decode_token": 12.26596675415573
+          },
+          "speedup": 0.890088839740328,
+          "first_differences": [],
+          "sha256": "60c72bc12e8731b5f57526aff8c521055252fd1a6b8200aea6e6fa258acf94e6"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 152.8211746393224,
+            "gamma": 6.35,
+            "rows_per_decode_token": 19.444444444444443
+          },
+          "speedup": 0.5158759833870743,
+          "first_differences": [],
+          "sha256": "4905e31c756e7cd2c81724f25a1057fb3dac8271a13da3faca677eea30639c7d"
+        }
+      },
+      "cell_sha256": "7738b7d5752b4e0f860d11301510e7882cc84428a89bdd66040574ea7ae9ace3",
+      "sglang_memory_fraction": 0.92,
+      "commit": "13e01f1893f7f2584eab8312cf17f7920c3ce69a",
+      "original_runtime_admission": {
+        "status": "failed",
+        "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+        "arms": {
+          "64": {
+            "status": "failed",
+            "stage": "arena",
+            "exit_code": 1,
+            "kind": "kv_capacity_rejected",
+            "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 156416 slots, have 133608 available",
+            "log": "probe-n64.log",
+            "log_offset": 0,
+            "log_sha256": "790a430212119f27d84dc8963cb1e2f24b511d4a5941679f8456b9824ce48e3a"
+          },
+          "32": {
+            "status": "failed",
+            "stage": "arena",
+            "exit_code": 1,
+            "kind": "kv_capacity_rejected",
+            "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 152320 slots, have 133608 available",
+            "log": "probe-n32.log",
+            "log_offset": 0,
+            "log_sha256": "c7d894f94dfe92b2209acb65ff7b979e3c32316614b6e3bd453857a505d17e7c"
+          },
+          "16": {
+            "status": "failed",
+            "stage": "arena",
+            "exit_code": 1,
+            "kind": "kv_capacity_rejected",
+            "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 152320 slots, have 133608 available",
+            "log": "probe-n16.log",
+            "log_offset": 0,
+            "log_sha256": "6dbe3cac601607e48d853e4537fd3575e9b9108196d967d923b75ed96ae46e8c"
+          },
+          "8": {
+            "status": "failed",
+            "stage": "arena",
+            "exit_code": 1,
+            "kind": "kv_capacity_rejected",
+            "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 152320 slots, have 133608 available",
+            "log": "probe-n8.log",
+            "log_offset": 0,
+            "log_sha256": "3445886f4e8547aa93d53adf63e43547bfec2ae4dc85bfd52533d78ac4b4af73"
+          }
+        },
+        "cell_sha256": "dace820ad1fba14449ac1f2e6c34ef05d3a22008753073826786379f594e16f4"
+      }
+    },
+    {
+      "model": "ouro-2.6b",
+      "workload": "independent",
+      "batch": 1,
+      "status": "ok",
+      "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 5.272190354891877,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "5b75f7edd86da66b3fee0f21ae337721d4d83057e84c3d2214a16388981e3811"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 22.213794836774163,
+            "gamma": 4.556053811659193,
+            "rows_per_decode_token": 6.082677165354331
+          },
+          "speedup": 4.213390136067978,
+          "first_differences": [],
+          "sha256": "c1438123dd470b30835a1c5a1ba9d264924206c9afe936771fdb338afa6b7494"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 26.729689554544123,
+            "gamma": 5.462365591397849,
+            "rows_per_decode_token": 8.472440944881889
+          },
+          "speedup": 5.069940149210015,
+          "first_differences": [],
+          "sha256": "b313178596d07c5f765587e849446b1768c8ac3748c48fbc4b3ebbaa3cec5bd8"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 26.927145250561377,
+            "gamma": 5.740112994350283,
+            "rows_per_decode_token": 13.225984251968503
+          },
+          "speedup": 5.107392457022467,
+          "first_differences": [],
+          "sha256": "faf67b2ad4a6be6e503dce9a8e3dfa4b5c9e6693324966f376dc4a5d2ba81823"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 25.659843477366753,
+            "gamma": 5.7727272727272725,
+            "rows_per_decode_token": 20.906299212598427
+          },
+          "speedup": 4.867017643541247,
+          "first_differences": [],
+          "sha256": "1872d53775c81f34cbde44e7d296000b42d5e31f87bcfd6c041426a09d9339a4"
+        }
+      },
+      "cell_sha256": "ef84b34ac955870c9a434cee0585819bf3b54ad55db0c500169700f474681b24"
+    },
+    {
+      "model": "ouro-2.6b",
+      "workload": "independent",
+      "batch": 16,
+      "status": "ok",
+      "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 80.61799323603054,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "bbbb1e8cc1cb81a03b84fe89b82c224cad614bdbc69a4d7878f56f0376f8984a"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 220.5691961990516,
+            "gamma": 4.54868797413257,
+            "rows_per_decode_token": 6.135990813648294
+          },
+          "speedup": 2.7359797403202135,
+          "first_differences": [],
+          "sha256": "9baca7fb77a1e39ffd3bad49b039ba6a2210c7b60b778dce3f3c2bceca3beb27"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 216.58632753674652,
+            "gamma": 5.365410004400763,
+            "rows_per_decode_token": 8.65184820647419
+          },
+          "speedup": 2.6865755254243635,
+          "first_differences": [],
+          "sha256": "e1209d88dfdaca409ab1563e4be8a552af0e9f79f305d579d695c3565b373ff8"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 178.56288713583746,
+            "gamma": 5.6136904305118565,
+            "rows_per_decode_token": 13.605752405949257
+          },
+          "speedup": 2.2149259733251765,
+          "first_differences": [],
+          "sha256": "b637de92a4ac330226fa56cfcee986cad59ee8438a04ab2651c1d697c3e532d0"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 121.96211388059407,
+            "gamma": 5.65666563563254,
+            "rows_per_decode_token": 21.561843832020998
+          },
+          "speedup": 1.5128398634721365,
+          "first_differences": [],
+          "sha256": "9a6a9dc0011e74f832a88b1f85a78033d2cb7efea77cbd6b128b1a4c9c238a7b"
+        }
+      },
+      "cell_sha256": "a5f872803a1a49f55d636d543b743c8907f761943d5bee19fd0f6652aa9dc691"
+    },
+    {
+      "model": "ouro-2.6b",
+      "workload": "independent",
+      "batch": 32,
+      "status": "ok",
+      "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 158.8714621770745,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "ad1f6ccc734f3146066bc3019fc541559e8fef33bb97c4b2f98069b769a21cb7"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 336.4511898714348,
+            "gamma": 4.57457319742355,
+            "rows_per_decode_token": 6.094925634295713
+          },
+          "speedup": 2.1177572438808046,
+          "first_differences": [],
+          "sha256": "6e3839d4189a476ee60e61033d3c017e05814ae017910cadbc5636dceb204954"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 308.52642887090354,
+            "gamma": 5.408450704225352,
+            "rows_per_decode_token": 8.586122047244094
+          },
+          "speedup": 1.9419877216653738,
+          "first_differences": [],
+          "sha256": "25ea8a447ee815ebb2913ce3a067a6bcec584bd0f17488299e664638a03e0b3b"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 222.13694087652155,
+            "gamma": 5.659510270395729,
+            "rows_per_decode_token": 13.482857611548557
+          },
+          "speedup": 1.398218017462021,
+          "first_differences": [],
+          "sha256": "d54884ad67b41bcc8ec15a22f67c87c7e4176053690dc4be329fb2b9d7141d82"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 134.21446771798142,
+            "gamma": 5.70052600818235,
+            "rows_per_decode_token": 21.410515091863516
+          },
+          "speedup": 0.8447990965702137,
+          "first_differences": [],
+          "sha256": "69dd7180f0210a08bb62acb46ca11c762f20b33d2d580ed3e54fc9c40bf197d7"
+        }
+      },
+      "cell_sha256": "012aa9cfeae99d43cbf6013fc58f20c865ce37fabaccba60a1fa15d787b94445"
+    },
+    {
+      "model": "ouro-2.6b",
+      "workload": "independent",
+      "batch": 64,
+      "status": "ok",
+      "gpu_uuid": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 299.64613363196963,
+            "gamma": 1.0,
+            "rows_per_decode_token": 4.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "fab4da8256648863171d62141b5775c91a71ae9cc12a113c27869960af23b6fc"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 467.70278359339346,
+            "gamma": 4.592847220587196,
+            "rows_per_decode_token": 6.074885170603674
+          },
+          "speedup": 1.560850386836073,
+          "first_differences": [],
+          "sha256": "286f8b7336a174f285c80aa48b0839c943de446f97af6b06c11dbc8c6eaa8e6f"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 366.1584133226911,
+            "gamma": 5.439063153492262,
+            "rows_per_decode_token": 8.533054461942257
+          },
+          "speedup": 1.221969424015372,
+          "first_differences": [],
+          "sha256": "39a0b34a0b70b309a69cf5aebce875f2ee757664e438e0e8951c186f26d701cf"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 241.98948988950613,
+            "gamma": 5.69503401161942,
+            "rows_per_decode_token": 13.40801345144357
+          },
+          "speedup": 0.8075842226174746,
+          "first_differences": [],
+          "sha256": "9591e474ca98562bcff540f32b51162a61fa8f3d423f0b5bc45ea38d71e549a8"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 138.59633104681015,
+            "gamma": 5.7392685868957605,
+            "rows_per_decode_token": 21.295685695538058
+          },
+          "speedup": 0.4625333534823328,
+          "first_differences": [],
+          "sha256": "f166fa8bd1e58ed59a1d172928dd970d0a0b2b522f2c0ad7c0a369dad5348214"
+        }
+      },
+      "cell_sha256": "4f6016b1dc69546e5797d0316c3e8e303e32e28cc1fdc98bea7c684221983049"
+    },
+    {
+      "model": "huginn-3.5b",
+      "workload": "historical",
+      "batch": 1,
+      "status": "ok",
+      "gpu_uuid": "GPU-f7fcacba-741b-a1ea-b370-4780cd948f6d",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 4.092389871886514,
+            "gamma": 1.0,
+            "rows_per_decode_token": 32.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "568213cc25982ff0f59649b665d81054c27093b7c5854689b2b520ad4bb16885"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 13.3720774771093,
+            "gamma": 4.146938775510204,
+            "rows_per_decode_token": 56.06614173228346
+          },
+          "speedup": 3.2675473001659605,
+          "first_differences": [],
+          "sha256": "8b4861a2101045d118f2f01613ac8553dca21b803f47aef51e5e4bb8d70f4a3c"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 16.20996437550168,
+            "gamma": 5.178389398572885,
+            "rows_per_decode_token": 78.2992125984252
+          },
+          "speedup": 3.9610019775630994,
+          "first_differences": [],
+          "sha256": "7b035030e773a1df49686584c9685922380d4bc8c77ca1e5a503c4ffed8387e5"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 19.28383265797201,
+            "gamma": 6.418193303853442,
+            "rows_per_decode_token": 119.2503937007874
+          },
+          "speedup": 4.712120120921551,
+          "first_differences": [],
+          "sha256": "a21022108d3ca929686f17302d10b0303c525614717a94d8f33721eea952e555"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 19.314355749897757,
+            "gamma": 7.040887040887041,
+            "rows_per_decode_token": 203.55590551181103
+          },
+          "speedup": 4.719578621426459,
+          "first_differences": [],
+          "sha256": "6caf330f7c8aa267b39adfb35c4ed21644530b453e756503c53b48a028f2b72c"
+        }
+      },
+      "cell_sha256": "47089ee722a2d69fb5264efcc87da33a9498a5e1733644b310053fb8f749a04a"
+    },
+    {
+      "model": "huginn-3.5b",
+      "workload": "historical",
+      "batch": 16,
+      "status": "ok",
+      "gpu_uuid": "GPU-f7fcacba-741b-a1ea-b370-4780cd948f6d",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 65.29587198124582,
+            "gamma": 1.0,
+            "rows_per_decode_token": 32.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "3f25ec775353e102622b031c61907412a57254f90c5b9da2c88a8474e94a9c5d"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 141.24557496303467,
+            "gamma": 4.24907063197026,
+            "rows_per_decode_token": 54.887139107611546
+          },
+          "speedup": 2.1631623972125373,
+          "first_differences": [],
+          "sha256": "63daa34b5e9b560a3d2d700ed1f0052a4318c1c7f6c82edf3426e377bdaefdc2"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 121.5977593652557,
+            "gamma": 5.334889148191365,
+            "rows_per_decode_token": 76.09448818897638
+          },
+          "speedup": 1.8622579908295094,
+          "first_differences": [],
+          "sha256": "00985d48df2c55baba13080e5c3ee3e7f1856bc9f933495f988ef60841d449c2"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 90.86598021715159,
+            "gamma": 6.664723032069971,
+            "rows_per_decode_token": 115.0761154855643
+          },
+          "speedup": 1.3916037485991453,
+          "first_differences": [],
+          "sha256": "82a5fa275f60d46fcbf2fd2332c496b3e7e08b2d6c957e89926f1f9947d21f8b"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 51.40286857396148,
+            "gamma": 7.257142857142857,
+            "rows_per_decode_token": 197.62029746281715
+          },
+          "speedup": 0.7872299888839118,
+          "first_differences": [],
+          "sha256": "7f72af879897f91735b3e15196e853741de81b869520591e331db7d323f450e7"
+        }
+      },
+      "cell_sha256": "6b18a1adeac5dafac98d8e863c78f1d75e2f66e6f149d0cd3d67e5e028e15164"
+    },
+    {
+      "model": "huginn-3.5b",
+      "workload": "historical",
+      "batch": 32,
+      "status": "ok",
+      "gpu_uuid": "GPU-f7fcacba-741b-a1ea-b370-4780cd948f6d",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 132.33996782721294,
+            "gamma": 1.0,
+            "rows_per_decode_token": 32.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "7a0ebd91b708e8c2d6009e2c5596a49d384fa8565b18b50627f64c01989ec030"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 177.6106421814979,
+            "gamma": 4.24907063197026,
+            "rows_per_decode_token": 54.887139107611546
+          },
+          "speedup": 1.3420786259627304,
+          "first_differences": [],
+          "sha256": "12a2ed18bdfc53c578335a4d2069deffd20ab08eea5ad545038b3a747e7053bf"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 144.09233469116654,
+            "gamma": 5.334889148191365,
+            "rows_per_decode_token": 76.09448818897638
+          },
+          "speedup": 1.0888043654302368,
+          "first_differences": [],
+          "sha256": "4344b6e093933325fb4fa6e8b0f95f40cdb0eb0d76f1600cee98019e951b0776"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 95.52268995319963,
+            "gamma": 6.664723032069971,
+            "rows_per_decode_token": 115.0761154855643
+          },
+          "speedup": 0.7217977419936881,
+          "first_differences": [],
+          "sha256": "efdd6ece9ebf5b124f660c8eeba9ea206771005db801bb5ee8a3509568798869"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 51.5551860576466,
+            "gamma": 7.257142857142857,
+            "rows_per_decode_token": 197.62029746281715
+          },
+          "speedup": 0.38956625805560574,
+          "first_differences": [],
+          "sha256": "6c5a8b161e2c03e700d0dfca7cc94285c372273e12cec5147f9c81e4b50e93da"
+        }
+      },
+      "cell_sha256": "88c202de362e28ddf107bc07b5a2bd6978ab09ce8481010e3e0558ff55b6541d"
+    },
+    {
+      "model": "huginn-3.5b",
+      "workload": "historical",
+      "batch": 64,
+      "status": "ok",
+      "gpu_uuid": "GPU-f7fcacba-741b-a1ea-b370-4780cd948f6d",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 236.684678150959,
+            "gamma": 1.0,
+            "rows_per_decode_token": 32.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "1b68a035143461dc38c28facfcaf5ea4a74a72a55850d1c92db1f74d6b5aa0b1"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 200.14613165420425,
+            "gamma": 4.24907063197026,
+            "rows_per_decode_token": 54.887139107611546
+          },
+          "speedup": 0.8456235241664007,
+          "first_differences": [],
+          "sha256": "f5d74d351c6cf9fa951e2b154ca968e9ff5c0e3c27b8b6a06368810c093ca7ac"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 146.89357485509063,
+            "gamma": 5.334889148191365,
+            "rows_per_decode_token": 76.09448818897638
+          },
+          "speedup": 0.6206298439031231,
+          "first_differences": [],
+          "sha256": "95a57412e2fbd9c55c0905e3faf4bedac4847bb0cfcf4b1c71f616e0e70daf26"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 93.94658500021545,
+            "gamma": 6.664723032069971,
+            "rows_per_decode_token": 115.0761154855643
+          },
+          "speedup": 0.3969271933196103,
+          "first_differences": [],
+          "sha256": "1eedcc16acbbeef4738f36ab7c817b9319bad998371edf3088a4f531c087858c"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 51.41008625031838,
+            "gamma": 7.257142857142857,
+            "rows_per_decode_token": 197.62029746281715
+          },
+          "speedup": 0.2172091858752627,
+          "first_differences": [],
+          "sha256": "73ea124308789de58058c091b9ae9d1f44b40b575573489142f9bd13f79db6a7"
+        }
+      },
+      "cell_sha256": "5fe2c68af5561ab9753e4b5bd8a05b4f39507d443d965614bc7eb030ef3e22ba"
+    },
+    {
+      "model": "huginn-3.5b",
+      "workload": "independent",
+      "batch": 1,
+      "status": "ok",
+      "gpu_uuid": "GPU-8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 4.126826264388558,
+            "gamma": 1.0,
+            "rows_per_decode_token": 32.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "d33bc69d93718250a52b19875e5d7b883d5ebd269c1f0be12ff6667e73e02479"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 15.46696426032254,
+            "gamma": 4.754328497894244,
+            "rows_per_decode_token": 49.20944881889764
+          },
+          "speedup": 3.7479077793487314,
+          "first_differences": [],
+          "sha256": "ee96601989ad42e4e672cc01708eb954dced4a43fe0bad5928adfd249091df52"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 19.39187820119942,
+            "gamma": 6.183810103469264,
+            "rows_per_decode_token": 67.01102362204725
+          },
+          "speedup": 4.698980998676129,
+          "first_differences": [],
+          "sha256": "cb691f775cd8490f0bbacef17523f8ee3718241ba40ac8c00752a3bac496538b"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 23.055559364936496,
+            "gamma": 7.662141779788839,
+            "rows_per_decode_token": 98.81574803149606
+          },
+          "speedup": 5.586753085267687,
+          "first_differences": [],
+          "sha256": "3e525f6c04a33cd080664d575031bb394334129eccd7693037fa6298a4fe2594"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 23.77800887231394,
+            "gamma": 8.502092050209205,
+            "rows_per_decode_token": 167.3952755905512
+          },
+          "speedup": 5.761814854553117,
+          "first_differences": [],
+          "sha256": "a5737865f46fed66b1e1f1534b620d450f6a3ff80608b7da984a095d2e5fb489"
+        }
+      },
+      "cell_sha256": "4ac04517aae8652bbb9628b1f0d4a56da919ea00dffd158ffe3505030df0ed60"
+    },
+    {
+      "model": "huginn-3.5b",
+      "workload": "independent",
+      "batch": 16,
+      "status": "ok",
+      "gpu_uuid": "GPU-8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 63.842016194025355,
+            "gamma": 1.0,
+            "rows_per_decode_token": 32.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "02882845343f9278929e05a0899cfac2a198f18688e10b996fdf5af341224b3a"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 117.7015348804365,
+            "gamma": 4.445443772598827,
+            "rows_per_decode_token": 52.38735783027121
+          },
+          "speedup": 1.8436374960766289,
+          "first_differences": [],
+          "sha256": "95210827fd54bd194f13c141dae37591387ed5294ca140089128ad0b5d24e8b6"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 109.06018587290902,
+            "gamma": 5.695421986919962,
+            "rows_per_decode_token": 71.25153105861767
+          },
+          "speedup": 1.7082822939278568,
+          "first_differences": [],
+          "sha256": "6abf63b86a3e51d30dbd6a5aa876fb39d228fb7f65fbd0aa9f1afaec236c34b9"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 84.67661980238232,
+            "gamma": 6.962878355225586,
+            "rows_per_decode_token": 107.85870516185477
+          },
+          "speedup": 1.3263462661492005,
+          "first_differences": [],
+          "sha256": "dcab5512c21492878db85ff1cde4ace81a3280d8c8456b173a7713d65635c472"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 53.10156481103663,
+            "gamma": 7.854404896118537,
+            "rows_per_decode_token": 181.8954505686789
+          },
+          "speedup": 0.8317651599481617,
+          "first_differences": [],
+          "sha256": "004ed02d16a5bd7dabc3dada0acdcba55f59d12a42e6e13ee4f82b6156919a4f"
+        }
+      },
+      "cell_sha256": "86e397b68b0e489f906d8d21150b7191485522791e52564a2a9498ae871da1fc"
+    },
+    {
+      "model": "huginn-3.5b",
+      "workload": "independent",
+      "batch": 32,
+      "status": "ok",
+      "gpu_uuid": "GPU-8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 122.93465548203051,
+            "gamma": 1.0,
+            "rows_per_decode_token": 32.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "d74fabb909bf77eeedfb27cae0f75301fea6870dc7f342617ba34a879fe72126"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 142.75495767636824,
+            "gamma": 4.470573855649942,
+            "rows_per_decode_token": 52.21292650918635
+          },
+          "speedup": 1.1612263207361808,
+          "first_differences": [],
+          "sha256": "2601c5b3d7153d85d0f5c7e4740b6c40ba24fe0f4bbc7738ea60cc910c128a16"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 119.46118002838004,
+            "gamma": 5.735387510290486,
+            "rows_per_decode_token": 70.93700787401575
+          },
+          "speedup": 0.9717453517071255,
+          "first_differences": [],
+          "sha256": "d0647024983138d1f7b479789be7e8c725e4638895b2f8635b342c6f684bd2c3"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 86.6185987970168,
+            "gamma": 7.054534934181976,
+            "rows_per_decode_token": 107.17224409448819
+          },
+          "speedup": 0.7045905685209972,
+          "first_differences": [],
+          "sha256": "375bc2469ff0522f794863e8f29d3ee26290ebea6b50a549f062b56eb1479a9f"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 50.83500554204211,
+            "gamma": 7.969712651504834,
+            "rows_per_decode_token": 179.99300087489064
+          },
+          "speedup": 0.4135124090332097,
+          "first_differences": [],
+          "sha256": "ab416854c504cd9d9416614b3727eb4b4bf6264c268cee499d698cc39b8872ba"
+        }
+      },
+      "cell_sha256": "fddd9b3eebbb759f8d934e787eb44fee4a37ea0179868f7e6eacf0f0374284cc"
+    },
+    {
+      "model": "huginn-3.5b",
+      "workload": "independent",
+      "batch": 64,
+      "status": "ok",
+      "gpu_uuid": "GPU-8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+      "arms": {
+        "ar": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 193.6984445744546,
+            "gamma": 1.0,
+            "rows_per_decode_token": 32.0
+          },
+          "speedup": 1.0,
+          "first_differences": [],
+          "sha256": "b02c68e1792f7e4adec0e208ba8988d7f107be7989531bc19af0dd3b7dd87514"
+        },
+        "8": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 153.55349707242522,
+            "gamma": 4.486992524439333,
+            "rows_per_decode_token": 51.96292650918635
+          },
+          "speedup": 0.7927451219847131,
+          "first_differences": [],
+          "sha256": "b7e12ab0f82e7717ee2b22139a3da2487d960d5c14c8cb9ea32ef446c888e51c"
+        },
+        "16": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 124.29256046559863,
+            "gamma": 5.764453834901967,
+            "rows_per_decode_token": 70.46546916010499
+          },
+          "speedup": 0.6416807359432488,
+          "first_differences": [],
+          "sha256": "8e4363ec312946d92d58a8381a780ab6e88e30041a942fdb90f208a0ae02a9c3"
+        },
+        "32": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 87.34055269955509,
+            "gamma": 7.087213210049229,
+            "rows_per_decode_token": 106.186843832021
+          },
+          "speedup": 0.45090993317699446,
+          "first_differences": [],
+          "sha256": "832f4fea0a2390ef0faa144c038086d4ae632022f6acc3c909fe63a25c57a4e4"
+        },
+        "64": {
+          "status": "ok",
+          "metrics": {
+            "tokens_per_second": 50.51977845858291,
+            "gamma": 8.03112455999506,
+            "rows_per_decode_token": 177.9345472440945
+          },
+          "speedup": 0.26081664501525675,
+          "first_differences": [],
+          "sha256": "933b84985a4a185b37605f68f076fc3ac6795bd54f32f05a97e2590a31b47594"
+        }
+      },
+      "cell_sha256": "d3537fa7b7bf1d6adb459ca0f78f97513521b305a1e49f671d1abe6396e257b1",
+      "sglang_memory_fraction": 0.92
+    }
+  ]
+}
