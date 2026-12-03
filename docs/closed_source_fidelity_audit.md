@@ -12,7 +12,11 @@ Huginn-3.5B 草稿深度 4、独立面板 B=32 的九组推理也全部通过，
 
 Huginn-3.5B 的两个草稿深度、两个面板现均已验收到 B=32。最后封存的草稿深度 4、历史面板 B=32 有九组，全部真实推进 32 个请求，九个方法均逐 token 匹配共享 AR。此档 LoopFill 和 PackLoop 的端到端吞吐分别为 **1.10×** 和 **1.19×**。计时收据位于 `/gx/LoopSpec_bench_huginn_four_e2999f8.GVvPVoo3/repo/results/huginn-depth-four-cli-recovery/historical-d4-b32/single-pass.json.gz`，SHA-256 为 `4afa8188ef188627c8d073eb6a2565d30ac76cf404903d76c1c769d554c050d7`。
 
-Huginn B=64 的四组独立 recurrent KV bank 通过同卡 attention 验证。历史面板 45 个点和独立面板 44 个点均得到正的测量代价，packed 与 split 的 attention 输出逐元素一致。原始验证报告位于 `/gx/LoopSpec_bench_main_d5ed915.Qo92JOSc/repo/results/huginn-b64-mixed64/`。独立面板的 568 个校准点已全部复核。历史面板的完整校准覆盖 954 个点，完成后将对四个正式档位分别使用冻结输入与同卡 AR 配对。
+Huginn B=64 的四组独立 recurrent KV bank 通过同卡 attention 验证。历史面板 45 个点和独立面板 44 个点均得到正的测量代价，packed 与 split 的 attention 输出逐元素一致。原始验证报告位于 `/gx/LoopSpec_bench_main_d5ed915.Qo92JOSc/repo/results/huginn-b64-mixed64/`。
+
+独立面板复用 GPU 6 已测量的 568 个 PackLoop 成本点。历史面板在停止全量校准时保留 461 个实测点，PackLoop 对其余 493 个点使用最近实测形状的成本。GPU 5 和 7 复用 GPU 6 的成本表，各档的计时仍与同一张物理卡上、同一冻结输入的全深度 SGLang AR 配对。18 个留出形状上，overflow 与 wide 的绝对相对误差中位数分别为 **3.96%** 和 **4.17%**，P90 分别为 **6.04%** 和 **5.38%**。这组误差用于衡量源 GPU 上的 attention 成本估计；端到端吞吐来自正式实跑。[留出误差及来源摘要](benchmarks/shared_a800_mixed64_20261202/huginn_b64_packloop_cost_holdout.json)
+
+Huginn-3.5B 草稿深度 8 的 B=64 已完成两个面板。历史面板 GPU 5 的 9 组、独立面板 GPU 6 的 6 组都达到 64 请求前向并发，九个方法均逐 token 匹配共享 AR。历史面板中 LoopFill 为 **0.62×**，PackLoop 为 **1.33×**。独立面板中分别为 **0.65×** 和 **1.16×**。两档计时收据 SHA-256 分别为 `54bb6bbf8728ac347294019641956a5fb9eb802910252ece007f7f05898d9f97` 和 `9c26a053ba5265aaa576c97964e91d2c71b909ce19fa6c7dfa3e393c4b0ea145`。
 
 | 论文负载 | A800 证据 |
 | --- | --- |
