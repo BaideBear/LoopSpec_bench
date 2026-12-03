@@ -1,0 +1,69 @@
+{
+  "status": "verified",
+  "short_validation_arms": 6,
+  "timed_development_arms": 18,
+  "all_outputs_match_shared_ar": true,
+  "scope": "Same-card development, once per arm, not frozen mixed64; current-tree local quota only",
+  "config_differences_verified": true,
+  "borrowing_selection": {
+    "64": {
+      "passes": 46,
+      "budget": 8784,
+      "reserved": 8660,
+      "borrowed": 124,
+      "recipients": 100,
+      "unused": 0
+    },
+    "32": {
+      "passes": 46,
+      "budget": 4392,
+      "reserved": 4330,
+      "borrowed": 62,
+      "recipients": 50,
+      "unused": 0
+    },
+    "16": {
+      "passes": 46,
+      "budget": 2196,
+      "reserved": 2165,
+      "borrowed": 31,
+      "recipients": 25,
+      "unused": 0
+    }
+  },
+  "borrow_vs_local": {
+    "64": {
+      "throughput_change": -0.02874788470374423,
+      "executed_rows_change": 0.01719363027925236,
+      "mean_request_steps_change": -0.009055627425614499,
+      "longest_steps_change": 0,
+      "request_steps_improved": 40,
+      "request_steps_worsened": 0,
+      "request_steps_unchanged": 24
+    },
+    "32": {
+      "throughput_change": -0.004947875841325944,
+      "executed_rows_change": 0.01719363027925236,
+      "mean_request_steps_change": -0.009055627425614499,
+      "longest_steps_change": 0,
+      "request_steps_improved": 20,
+      "request_steps_worsened": 0,
+      "request_steps_unchanged": 12
+    },
+    "16": {
+      "throughput_change": 0.005315547311831592,
+      "executed_rows_change": 0.01719363027925236,
+      "mean_request_steps_change": -0.009055627425614499,
+      "longest_steps_change": 0,
+      "request_steps_improved": 10,
+      "request_steps_worsened": 0,
+      "request_steps_unchanged": 6
+    }
+  },
+  "sources": {
+    "000.json.gz": "b61ecddc53bcc4c8b831ad2ad3e4f4ce87528887257f694696dc7b8035af2c4d",
+    "001.json.gz": "1d905442120996f39c1cb7290ee670f7311da45ce3c3c52a3e4c964746006b19",
+    "002.json.gz": "d6ecfe15497b25d46348900c6274cf4b07cc8054ecd1fb755560dfc390bcd8e3",
+    "003.json.gz": "f441007b603d6fdd19483549fb3addf0ac4105239e626d628c1820c4171a094a"
+  }
+}
