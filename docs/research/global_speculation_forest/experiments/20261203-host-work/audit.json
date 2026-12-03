@@ -1,0 +1,75 @@
+{
+  "status": "verified",
+  "arms": 10,
+  "all_outputs_match_shared_ar": true,
+  "scope": "Once-per-arm development inputs, no mixed64 or causal cross-run speed claim",
+  "code_commit": "048c76c6432ba3f0da152c028903eaecff560f4a",
+  "execution_comparisons": [
+    {
+      "model": "ouro-1.4b",
+      "arm": "ar",
+      "previous_arm": "ar",
+      "executed_work_equal": true
+    },
+    {
+      "model": "ouro-1.4b",
+      "arm": "loopcache1",
+      "previous_arm": "loopcache1",
+      "executed_work_equal": true
+    },
+    {
+      "model": "ouro-1.4b",
+      "arm": "suffix4early07fast",
+      "previous_arm": "suffix4early07",
+      "executed_work_equal": true
+    },
+    {
+      "model": "ouro-1.4b",
+      "arm": "suffix4early07localfast",
+      "previous_arm": "suffix4early07local",
+      "executed_work_equal": true
+    },
+    {
+      "model": "huginn-3.5b",
+      "arm": "ar",
+      "previous_arm": "ar",
+      "executed_work_equal": true
+    },
+    {
+      "model": "huginn-3.5b",
+      "arm": "wavefront",
+      "previous_arm": "wavefront",
+      "executed_work_equal": true
+    },
+    {
+      "model": "huginn-3.5b",
+      "arm": "generate4singlelate_nosuffixfast",
+      "previous_arm": "generate4singlelate_nosuffix",
+      "executed_work_equal": true
+    },
+    {
+      "model": "huginn-3.5b",
+      "arm": "suffix4late09fast",
+      "previous_arm": "suffix4late09",
+      "executed_work_equal": true
+    },
+    {
+      "model": "huginn-3.5b",
+      "arm": "suffix4late07localfast",
+      "previous_arm": "suffix4late07local",
+      "executed_work_equal": true
+    }
+  ],
+  "sources": {
+    "ouro-1.4b.json.gz": "a58044ccd0495c61ad7de43605697cc73d402d6940232319f7bc3f3d99eac27d",
+    "ouro-1.4b.log": "1c822588c84f575783201c877e8cf5f2e161acae3daf1c96699a664b201a0fcb",
+    "huginn-3.5b.json.gz": "4f4d6477fdc7453b047d8a2bea88dba18935d6ef6691bb7e016582de4b46d5a7",
+    "terminal.json": "60bcb8bfa2a54099c6a9956a71ce07086f4a9fa8299bb87b97f86b0af5b43085",
+    "launch-manifest.json": "4b6324f300906d33713a182a092ce19bc1cd756393c30ef2701c47e300f8baf4",
+    "huginn-3.5b.log": "79dc55717cbd3b46483f57b8d053d88ee3b21dd20858fcdeb862cb1075eb4d22"
+  },
+  "previous_receipts": {
+    "ouro-1.4b.json.gz": "72cb27df63b256fb6f8812e54419f17721ae9fd461049587da7cf55709fd8c4d",
+    "huginn-3.5b.json.gz": "35b14b3b737d9c2789b2c2113956db620be8dedb738db991b386d0c2af36dd9d"
+  }
+}
