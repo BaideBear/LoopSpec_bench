@@ -85,6 +85,13 @@ def main():
                 state['terminal'].append(dict(task=number,model=options['model'],batch=options['batch'],
                     receipt=options['output'].name,verified_arms=len(rows),all_outputs_match_shared_ar=True))
                 save()
+                # ModelRunner owns process-global parallel groups. A new
+                # runner in this same CUDA process must not inherit them.
+                from sglang.srt.distributed.parallel_state import (
+                    destroy_model_parallel, destroy_distributed_environment,
+                )
+                destroy_model_parallel()
+                destroy_distributed_environment()
                 gc.collect()
             state['stage']='complete';save()
         except Exception:
