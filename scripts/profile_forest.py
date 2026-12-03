@@ -34,7 +34,9 @@ def main():
         # Acquire the idle GPU *before* Nsight injects CUDA into the child.
         # The ordinary probe's idle test would otherwise see profiler-owned
         # allocations. Keep the same physical GPU flock for the whole child.
-        with lease_idle_gpu(args.gpu) as (gpu, fd):
+        # Utilization counters can remain nonzero briefly after the preceding
+        # real worker exits. Recheck instead of failing the diagnostic queue.
+        with lease_idle_gpu(args.gpu, wait_seconds=60) as (gpu, fd):
             command = ["nsys", "profile", "--trace=cuda,nvtx", "--sample=none", "--cpuctxsw=none",
                        "--capture-range=cudaProfilerApi", "--capture-range-end=stop", "--output",
                        str(args.output.parent / args.profile_arm), sys.executable, "-u", "-m",
