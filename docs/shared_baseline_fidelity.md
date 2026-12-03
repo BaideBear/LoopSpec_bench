@@ -15,19 +15,16 @@ HF comparisons below remain useful for diagnosing backend differences.
 Attribution of a token discrepancy to a kernel requires a replay that
 isolates the numerical change.
 
-The 2026-12-03 fixed-batch audit accepted 80 of 84 cells. It covered all
-56 Ouro cells and 24 Huginn cells through B=32. Across the accepted cells,
-738 timed full-depth AR batch executions served as the shared denominator
-for 6,642 matched method-by-batch comparisons. The nine methods matched
-96,660 request outputs, counting concurrent copies in the historical panel
-as separate executions. The audit verifies the actual forward request count,
-the frozen input order and output fingerprints, and the AR denominator
-within each physical GPU. The four remaining Huginn B=64 cells were initially
-marked as calibration capacity prechecks. The accepted cells and failure
-categories are recorded in
-`/gx/LoopSpec_bench_huginn_recovery_audit_9d97c29.jaEiDObk/repo/results/fixed-matrix-with-depth-four-recovery/20261203_081714_967393/coverage.json`
-with SHA-256
-`36781b4e4aa8aa30a5a333ad25f4e01c139ddbdc437799e1c3456e354478ff12`.
+The 2026-12-03 fixed-batch audit accepted all 84 cells across the three models.
+The 768 full-depth AR batch executions were shared across 6,912 matched
+method-by-batch comparisons. The nine methods matched 113,940 request outputs,
+counting concurrent copies in the historical panel as separate executions.
+The audit verifies actual forward occupancy, frozen input order and output
+fingerprints, and each cell's same-GPU AR denominator. The four final Huginn
+B=64 cells superseded calibration capacity prechecks. PackLoop uses the
+complete measured surface for both independent panels and estimates 493
+missing cost points for the historical panels. [Performance and receipt
+digests](benchmarks/shared_a800_mixed64_20261202/README.md#完整固定批矩阵)
 
 The common runner loads the LoopSpec recurrent-state adapter into SGLang
 `ModelRunner` and uses its Triton attention and KV slot pools. Timed fixed
