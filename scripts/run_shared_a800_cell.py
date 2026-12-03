@@ -438,7 +438,10 @@ def lease_idle_gpu(index, *, wait_seconds=0):
             raise ValueError("GPU identity changed during admission")
         uuid = observed
         reason = "GPU must be idle at admission"
-        if (memory, utilization) == (0, 0):
+        # Some A800 drivers report 1 MiB on an otherwise unused card. Allow
+        # only this tiny reservation; still require zero utilization, the
+        # same sample after locking, and an empty compute-process list.
+        if memory in (0, 1) and utilization == 0:
             lock = GPU_LOCK_ROOT / f".loopspec-cell-{uuid}.lock"
             with lock.open("a") as stream:
                 try:
@@ -449,7 +452,7 @@ def lease_idle_gpu(index, *, wait_seconds=0):
                     observed, memory, utilization = query_gpu(index)
                     if observed != uuid:
                         raise ValueError("GPU identity changed during admission")
-                    if (memory, utilization) == (0, 0):
+                    if memory in (0, 1) and utilization == 0:
                         processes = subprocess.check_output(
                             ["nvidia-smi", "-i", uuid, "--query-compute-apps=pid",
                              "--format=csv,noheader,nounits"], text=True,

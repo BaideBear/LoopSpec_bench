@@ -108,6 +108,22 @@ class GPUAdmissionTests(TestCase):
         self.assertEqual(self.probe.call_count, 2)
         self.processes.assert_not_called()
 
+    def test_one_mib_driver_reservation_requires_empty_processes_and_idle_recheck(self):
+        self.probe.return_value = self.uuid, 1, 0
+        with driver.lease_idle_gpu(4) as (uuid, _):
+            self.assertEqual(uuid, self.uuid)
+        self.assertEqual(self.probe.call_count, 2)
+        self.processes.assert_called_once()
+        self.processes.return_value = "3210\n"
+        with self.assertRaisesRegex(ValueError, "GPU must be idle"):
+            with driver.lease_idle_gpu(4):
+                self.fail("an active process was admitted")
+        for memory, utilization in ((2,0),(1,1),(0,1)):
+            self.probe.return_value = self.uuid, memory, utilization
+            with self.subTest(memory=memory,utilization=utilization), self.assertRaises(ValueError):
+                with driver.lease_idle_gpu(4):
+                    self.fail("a non-idle device was admitted")
+
     def test_uuid_change_is_not_a_retryable_admission_failure(self):
         for first in ((self.uuid, 0, 0), (self.uuid, 1, 0)):
             with self.subTest(first=first):
