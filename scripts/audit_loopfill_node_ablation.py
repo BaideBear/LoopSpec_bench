@@ -10,7 +10,7 @@ from bench.common import digest, project_path, read_json, write_json
 from bench.recurrent import paired64
 from bench.recurrent.matrix import CONFIG, sha256_file
 from scripts.plan_loopfill_node_ablation import NODES, build_plan
-from scripts.run_loopfill_node_ablation import RESULT, arm_summary, failed_stage, validated_arm
+from scripts.run_loopfill_node_ablation import RESULT, arm_summary, failed_stage, memory_fraction_for, validated_arm
 
 
 ARMS = ("ar", *map(str, NODES))
@@ -37,8 +37,10 @@ def verify_cell(directory, args, cell, tokens, records):
     report = read_json(path)
     status = report["status"]
     gpu = report["gpu_uuid"]
+    memory = memory_fraction_for(cell)
     if ((report["kind"], report["plan_sha256"], report["commit"], report["cell"]) !=
-            (RESULT, args.plan_sha256, args.commit, cell) or gpu != f"GPU-{UUID(gpu.removeprefix('GPU-'))}"):
+            (RESULT, args.plan_sha256, args.commit, cell) or gpu != f"GPU-{UUID(gpu.removeprefix('GPU-'))}"
+            or report.get("sglang_memory_fraction") != memory.get("sglang_memory_fraction")):
         raise ValueError(f"Cell receipt belongs to a different plan or run: {path}")
     if status == "running":
         return dict(status=status, gpu_uuid=gpu, arms={})
@@ -85,7 +87,7 @@ def verify_cell(directory, args, cell, tokens, records):
             expected = "ok" if all(row["status"] == "ok" for row in verified.values()) else "partial"
     if status != expected or arms:
         raise ValueError(f"Cell terminal status contradicts its verified arms: {path}")
-    return dict(status=status, gpu_uuid=gpu, arms=verified, cell_sha256=sha256_file(path))
+    return dict(status=status, gpu_uuid=gpu, arms=verified, cell_sha256=sha256_file(path), **memory)
 
 
 def main():

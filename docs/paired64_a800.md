@@ -103,6 +103,15 @@ same mixed64 plan and a same-card width sweep. Historical cells use
 GPU, layout and exact timed groups, and binds the shared prompt when costing
 the active decode batch. The same-card AR check still gates published speedups.
 
+For the shortened Huginn B=64 run, `--approximate-packloop-costs` permits a partial
+historical surface and reuse across identical A800-SXM4-80GB cards with the same
+engine identity. Missing historical points use the nearest measured shape in
+normalized prefix length, active request count, total progress and peak progress.
+The original surface stays partial. The timing receipt and performance export
+record measured and estimated point counts and both GPU UUIDs for PackLoop.
+Measured throughput still comes from the full frozen batch on the same physical
+GPU as its AR baseline. The estimated cost surface has no validated error bound.
+
 Full paper workloads in `scripts.run_specbench_shared` and
 `scripts.run_packloop_gsm8k_pair` also default to single-pass. `--single-pass`
 remains an explicit spelling of the default in all three runners. The

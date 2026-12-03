@@ -21,6 +21,12 @@ from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, query_
 RESULT = "loopfill-fixed-n-ablation-cell-v1"
 
 
+def memory_fraction_for(cell):
+    if (cell["model"], cell["workload"], cell["batch"]) == ("huginn-3.5b", "independent", 64):
+        return {"sglang_memory_fraction": 0.92}
+    return {}
+
+
 def create_executor(args, plan, cell, arena):
     model = args.assets / "models" / MODELS[cell["model"]]
     options = dict(deterministic=True, native_packloop=True)
@@ -34,6 +40,8 @@ def create_executor(args, plan, cell, arena):
         load = load_sglang_huginn
         options.update(coda_depths=cell["draft_depths"], compact_kv=True, share_prompt_kv=cell["share_prompt_kv"],
                        context=plan["context"], seed=plan["seed"])
+        if fraction := memory_fraction_for(cell).get("sglang_memory_fraction"):
+            options["mem_fraction_static"] = fraction
     else:
         from bench.recurrent.sglang_ouro import load_sglang_ouro
 
@@ -68,7 +76,8 @@ def worker(args, plan, cell, arena, slots, records):
     run_arm(runtime, warmup, arm, cell["draft_depths"][0], loopfill=options, target_depth=cell["target_depth"])
     torch.cuda.synchronize()
     header = dict(kind="loopfill-fixed-n-ablation-arm-v1", gpu_uuid=args.gpu_uuid, arena=arena,
-                  setup=dict(arm=group, plan_sha256=args.plan_sha256, slots_sha256=cell["slots_sha256"]))
+                  setup=dict(arm=group, plan_sha256=args.plan_sha256, slots_sha256=cell["slots_sha256"],
+                             **memory_fraction_for(cell)))
     with CellCheckpoint(args.worker_output, header, slots, timing=False, resume=False).open() as receipt:
         for i, keys in enumerate(slots):
             print(f"Ablation stage: slot {i}", flush=True)
@@ -89,7 +98,7 @@ def validated_arm(path, args, cell, arena, slots, records, tokens, gpu_uuid, arm
     report = read_json(path)
     if (report["kind"], report["status"], report["gpu_uuid"], report["arena"], report["setup"]) != (
         "loopfill-fixed-n-ablation-arm-v1", "ok", gpu_uuid, arena,
-        dict(arm=arm, plan_sha256=args.plan_sha256, slots_sha256=cell["slots_sha256"]),
+        dict(arm=arm, plan_sha256=args.plan_sha256, slots_sha256=cell["slots_sha256"], **memory_fraction_for(cell)),
     ):
         raise ValueError("Ablation arm receipt differs from the shared run")
     ar_work = cell["target_depth"] * (tokens - 1)
@@ -150,7 +159,7 @@ def run_parent(args, plan, cell, slots, records, gpu, fd):
     target_dir = args.directory
     result_path = target_dir / "cell.json"
     base = dict(kind=RESULT, plan_sha256=args.plan_sha256, gpu_uuid=gpu, cell=cell,
-                commit=git_revision(ROOT), status="running", arms={})
+                commit=git_revision(ROOT), status="running", arms={}, **memory_fraction_for(cell))
 
     def stage(arm, ceiling):
         log = target_dir / (f"probe-n{ceiling}.log" if arm == "probe" else f"{arm}.log")
