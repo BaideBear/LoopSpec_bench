@@ -51,6 +51,9 @@ Huginn 54.89/51.96，均超过完整 AR 的 4 或 32。
 首轮 A800 开发探针已完成。[结果与下一轮判断](experiments/20261203-execution-budget/README.md)。
 14 个臂全部匹配共享 AR，但简单全局执行预算仍未超过 N8 LoopFill，尚未达到强基线目标。
 
+第二轮已接入精确因果链打包并完成 A800 检查，[结果](experiments/20261203-tree-layout/README.md)
+显示打包控制仍然退化。所有 20 个臂匹配 AR，保留实验开关，不更改基线默认布局。
+
 CPU 验证覆盖因果依赖、暂停恢复、不同长度和 EOS、连续到达、根节点推进、公平预算和 cell 守恒。
 GPU 开发探针 `scripts.probe_forest` 先测 Ouro-1.4B B1/B64，所有臂使用同一个执行器。
 每个探针只执行一批开发输入，逐臂保留计时、输出证据、模型及代码摘要、GPU UUID。

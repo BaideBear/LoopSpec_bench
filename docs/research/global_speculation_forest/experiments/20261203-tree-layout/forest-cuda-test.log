@@ -1,0 +1,21 @@
+test_bridge_restores_hidden_positions_and_injection_to_policy_order (test_recurrent_forest_layout.ForestBridgeTests.test_bridge_restores_hidden_positions_and_injection_to_policy_order) ... ok
+test_no_fallback_to_ordinary_extend_with_unpublished_prefix (test_recurrent_forest_layout.ForestBridgeTests.test_no_fallback_to_ordinary_extend_with_unpublished_prefix) ... ok
+test_branch_partition_preserves_every_physical_causal_path (test_recurrent_forest_layout.ForestLayoutTests.test_branch_partition_preserves_every_physical_causal_path) ... ok
+test_identical_tokens_from_two_requests_remain_distinct (test_recurrent_forest_layout.ForestLayoutTests.test_identical_tokens_from_two_requests_remain_distinct) ... ok
+test_rejects_cross_request_loop_and_branch_dependencies_and_duplicate_writes (test_recurrent_forest_layout.ForestLayoutTests.test_rejects_cross_request_loop_and_branch_dependencies_and_duplicate_writes) ... ok
+test_same_forward_branch_prefixes_match_native_decode_bit_for_bit (test_recurrent_forest_layout.ForestPackingCUDATests.test_same_forward_branch_prefixes_match_native_decode_bit_for_bit) ... /data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/flashinfer/gemm/kernels/grouped_gemm_masked_blackwell.py:2383: DeprecationWarning: tcgen05.OperandMajorMode is deprecated, use cute.nvgpu.OperandMajorMode instead
+  a_major_mode: tcgen05.OperandMajorMode,
+/data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/flashinfer/gemm/kernels/grouped_gemm_masked_blackwell.py:2385: DeprecationWarning: tcgen05.OperandMajorMode is deprecated, use cute.nvgpu.OperandMajorMode instead
+  b_major_mode: tcgen05.OperandMajorMode,
+/data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/flashinfer/gdn_kernels/blackwell/gated_delta_net_chunked.py:99: DeprecationWarning: tcgen05.OperandMajorMode is deprecated, use cute.nvgpu.OperandMajorMode instead
+  from cutlass.cute.nvgpu.tcgen05 import OperandMajorMode
+ok
+test_packed_outputs_equal_native_split_kv_attention (test_recurrent_sglang_native_packloop.NativePackLoopTests.test_packed_outputs_equal_native_split_kv_attention) ... ok
+test_plan_splits_ragged_chains_at_native_partition_boundaries (test_recurrent_sglang_native_packloop.NativePackLoopTests.test_plan_splits_ragged_chains_at_native_partition_boundaries) ... ok
+test_real_ouro_ragged_batch_matches_native_ar_and_independent_hf (test_recurrent_sglang_native_packloop.NativePackLoopTests.test_real_ouro_ragged_batch_matches_native_ar_and_independent_hf) ... skipped 'Ouro integration requires pinned A800 assets and the expanded HF reference'
+test_scoped_dispatch_requires_real_kernel_calls_and_always_clears_state (test_recurrent_sglang_native_packloop.NativePackLoopTests.test_scoped_dispatch_requires_real_kernel_calls_and_always_clears_state) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 5.708s
+
+OK (skipped=1)

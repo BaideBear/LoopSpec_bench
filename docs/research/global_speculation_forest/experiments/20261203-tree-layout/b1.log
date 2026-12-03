@@ -1,0 +1,56 @@
+/data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: load
+/data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Failed to load generation config for /data0/bjh/LoopSpec_bench/models/Ouro-1.4B: /data0/bjh/LoopSpec_bench/models/Ouro-1.4B does not appear to have a file named generation_config.json. Checkout 'https://huggingface.co//data0/bjh/LoopSpec_bench/models/Ouro-1.4B/tree/main' for available files.. Proceeding without generation config.
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/1 [00:00<?, ?it/s]Multi-thread loading shards: 100% Completed | 1/1 [00:01<00:00,  1.72s/it]Multi-thread loading shards: 100% Completed | 1/1 [00:01<00:00,  1.72s/it]
+/data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+max_total_num_tokens=4096
+/data0/bjh/LoopSpec_bench/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 10.323 token/s, speedup=1.0000, exact=True, rows/token=4.000
+Forest stage: warmup copyloop
+Forest stage: measure copyloop
+copyloop: 33.867 token/s, speedup=3.2806, exact=True, rows/token=7.945
+Forest stage: warmup loopfill16
+Forest stage: measure loopfill16
+loopfill16: 38.849 token/s, speedup=3.7632, exact=True, rows/token=10.567
+Forest stage: warmup all16split
+Forest stage: measure all16split
+all16split: 38.859 token/s, speedup=3.7642, exact=True, rows/token=10.567
+Forest stage: warmup tree16
+Forest stage: measure tree16
+tree16: 37.512 token/s, speedup=3.6337, exact=True, rows/token=10.567
+Forest stage: warmup loopfill8
+Forest stage: measure loopfill8
+loopfill8: 36.633 token/s, speedup=3.5486, exact=True, rows/token=7.268
+Forest stage: warmup all8split
+Forest stage: measure all8split
+all8split: 36.074 token/s, speedup=3.4945, exact=True, rows/token=7.268
+Forest stage: warmup tree8
+Forest stage: measure tree8
+tree8: 35.317 token/s, speedup=3.4211, exact=True, rows/token=7.268
+Forest stage: warmup global4tree
+Forest stage: measure global4tree
+global4tree: 30.334 token/s, speedup=2.9384, exact=True, rows/token=4.709
+Forest stage: warmup global8tree
+Forest stage: measure global8tree
+global8tree: 36.548 token/s, speedup=3.5403, exact=True, rows/token=7.276
+[rank0]:[W1203 20:16:42.750427272 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
