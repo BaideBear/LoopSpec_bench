@@ -62,7 +62,9 @@ Ouro-2.6B 历史 B=64 的初次启动被 SGLang KV 池拒绝，最大 N 需要 1
 | PackLoop BF16 GSM8K 持续并发 | Ouro-2.6B、上下文 4096、B=4，64 请求的稳态补位窗口中，PackLoop 为 **43.44 token/s**，共享 AR 为 **16.91 token/s**。对共享 AR 和该档最快的论文对照 `wave_screened` 分别为 **2.57×** 和 **1.14×**。六个分支的逐请求 token 均通过复核。收据位于同一目录的 `b4/pair.json`，SHA-256 为 `ae1b564842cdd28bfd4f16bf647462f234b838d72cfb276dcc144424dcd5c8e7`。 |
 | PackLoop BF16 GSM8K 持续并发 | Ouro-2.6B、上下文 4096、B=8，64 请求的稳态补位窗口中，PackLoop 为 **50.58 token/s**，共享 AR 为 **29.60 token/s**。对共享 AR 和该档最快的论文对照 `wave_screened` 分别为 **1.71×** 和 **0.97×**。六个分支的逐请求 token 均通过复核。收据位于同一目录的 `b8/pair.json`，SHA-256 为 `89eb4f3803ab558a6d7f697976d6e618761d707ce338ecea99d2ecb385f7aedf`。 |
 
-PackLoop 论文的 **1.25×** 汇总了各档对最强既有调度的中位加速。上表列出 A800 网格的部分已验收档位，每档保留共享 AR 和最快论文对照两种分母。
+PackLoop BF16 GSM8K 持续并发网格已有 **36 档通过**，另外 6 档保留为容量预检拦截。用稳定补位窗口的吞吐计算，在通过的档位上，对同卡共享 AR 的中位加速为 **2.95×**，对每档最快已实现论文对照的中位加速为 **1.21×**。论文的 **1.25×** 使用各档最强既有调度作为分母。A800 结果覆盖通过容量预检并完成计时的档位。
+
+最后完成的 Ouro-2.6B B=2 在上下文 256 和 1024 下对共享 AR 分别为 **4.41×** 和 **4.01×**，对该档最快论文对照分别为 **1.35×** 和 **1.30×**。原始运行阶段 KV 拒绝及补测来源均保留在审计中。最终审计 SHA-256 为 `9b76243d4eec959049fc3397f54542f7fc3ae988b307405ca2dab46fe1c33da8`。[42 档结果表](benchmarks/shared_a800_mixed64_20261202/packloop_bf16_status.csv) · [最终审计](benchmarks/shared_a800_mixed64_20261202/packloop_bf16_audit.json) · [原始及补测收据来源](benchmarks/shared_a800_mixed64_20261202/packloop_bf16_sources.json)
 
 Ouro-2.6B 的 B=16 SpecBench 收据记录到 LoopFill 的循环前向调用从 AR 的 60,326 次降到 23,078 次，实际计算行数从 921,320 增到 4,134,268，每个解码 token 分别消耗 4.00 和 17.95 行。该次 A800 配对用更宽的循环前向摊销了循环调用次数。论文在 L20X 上该档报告 **2.81×**，其引擎与 A800 共用底座的计时条件不同。[论文 §5.1](https://arxiv.org/html/2611.19649v1#S5)
 

@@ -1,0 +1,127 @@
+{
+  "original_config_sha256": "52e2f45912fb0fafbf2fcd8f7db830e35aef6371701f5f75e474cda584acd1ce",
+  "bands": [
+    {
+      "path": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-2.6b-ctx256/band.json",
+      "sha256": "58785bcc13b508fee813be18fbf09a8e8756c00ae3579e87362cea5590401170"
+    },
+    {
+      "path": "/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-2.6b-ctx1024/band.json",
+      "sha256": "65410866026515aab11320a356f7496e875c77e39b6567de750e00cee2169b80"
+    },
+    {
+      "path": "/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-2.6b-ctx4096/band.json",
+      "sha256": "ba2e0242aa8c4438fc38074d6a0719c0d45f5360cb310da5332f662a16c34814"
+    },
+    {
+      "path": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-1.4b-ctx256/band.json",
+      "sha256": "5cebe72a219b113518469cf542cbfeff991a03cbefa006e57973654b2519bbc8"
+    },
+    {
+      "path": "/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-1.4b-ctx1024/band.json",
+      "sha256": "07d8677dde36e6a4f7510c01697b180973792e6f0e67d596a7a02e59c28d61bf"
+    },
+    {
+      "path": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-1.4b-ctx4096/band.json",
+      "sha256": "dc0d829c46a7ee8903158cfa866e0587446955620545da425ad02f1f02771363"
+    }
+  ],
+  "previous_calibration_failures": [
+    {
+      "path": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-2.6b-ctx1024",
+      "band_sha256": "11a5235f0f3457c613d0c15510835bca2cc2537ae5a6b6868125c6ac7c9cfec6",
+      "tuning_receipt_sha256": "4c5c17cc22befe1f628628c0b17ca41159cba47796c1724ed9918b2b9196f1aa",
+      "stage": "calibration",
+      "exit_code": 1,
+      "failure": {
+        "kind": "kv_capacity_rejected",
+        "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 148352 slots, have 133608 available",
+        "log": "calibration.log",
+        "log_offset": 0,
+        "log_sha256": "4edfb09e4763e5bc93e80c560a846ae8168733ab5549da2363a0896b7a272355"
+      }
+    },
+    {
+      "path": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-2.6b-ctx4096",
+      "band_sha256": "a5777f2ef3d1f33a5e8556e180b3035d5a8adbcbb5256a818ef3935209c5d50b",
+      "tuning_receipt_sha256": "fc17226b05137ba77f2654b1d8654243619035dda06c0e0af0ba2445ab720739",
+      "stage": "calibration",
+      "exit_code": 1,
+      "failure": {
+        "kind": "kv_capacity_rejected",
+        "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 135392 slots, have 133608 available",
+        "log": "calibration.log",
+        "log_offset": 0,
+        "log_sha256": "4f1eab912f1750ef5b0f6d50a74cb7152849a0a03947c81a2afd4d7301eda5ef"
+      }
+    },
+    {
+      "path": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-1.4b-ctx1024",
+      "band_sha256": "de2159c5fe23030acdd41a5f7a4041e18a1e456e2abd0cbe1f801d7478371d98",
+      "tuning_receipt_sha256": "9d10f0f2a479b567e36d0d9edd9f64faccfb4f845e2ea18e8d6eb991a9447233",
+      "stage": "calibration",
+      "exit_code": 1,
+      "failure": {
+        "kind": "kv_capacity_rejected",
+        "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 296704 slots, have 280017 available",
+        "log": "calibration.log",
+        "log_offset": 0,
+        "log_sha256": "91e1effdce7da7b2aae40aa6eb1875ede1e6bfb40062238c7b65d954953f8f12"
+      }
+    }
+  ],
+  "warmup_retries": [
+    {
+      "original": "/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-1.4b-ctx1024/b1",
+      "retry": "/gx/LoopSpec_bench_packloop_tail_e94af41.ddk1siGj/repo/results/paper-wavefront-tail-retries/ouro-1.4b-ctx1024/b1",
+      "sha256": "636e948080d8d18693427607c74394d7adb395f1fb718d6ac45fd2d5925452f5"
+    },
+    {
+      "original": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-1.4b-ctx256/b1",
+      "retry": "/gx/LoopSpec_bench_packloop_tail_e94af41.ddk1siGj/repo/results/paper-wavefront-tail-retries/ouro-1.4b-ctx256/b1",
+      "sha256": "301d00e4f3797a2c4e9c85fefa49c2b6509e498fd837369e1908b05a0ebce6aa"
+    },
+    {
+      "original": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-1.4b-ctx4096/b1",
+      "retry": "/gx/LoopSpec_bench_packloop_tail_e94af41.ddk1siGj/repo/results/paper-wavefront-tail-retries/ouro-1.4b-ctx4096/b1",
+      "sha256": "6898d93a26ad651cf4fbba0f497291ae69043b04fb2f4c36081d272d45270ab9"
+    },
+    {
+      "original": "/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-2.6b-ctx1024/b1",
+      "retry": "/gx/LoopSpec_bench_packloop_tail_e94af41.ddk1siGj/repo/results/paper-wavefront-tail-retries/ouro-2.6b-ctx1024/b1",
+      "sha256": "9f398a1abecf651fde6792558a56e46f2ae85c68ea98c3498230f69ef6290102"
+    },
+    {
+      "original": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-2.6b-ctx256/b1",
+      "retry": "/gx/LoopSpec_bench_packloop_tail_e94af41.ddk1siGj/repo/results/paper-wavefront-tail-retries/ouro-2.6b-ctx256/b1",
+      "sha256": "480e3de97136d0401f9bdefc5b86f0e4e758f7f12b7919965faa631d2076eb6d"
+    },
+    {
+      "original": "/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-2.6b-ctx4096/b1",
+      "retry": "/gx/LoopSpec_bench_packloop_tail_e94af41.ddk1siGj/repo/results/paper-wavefront-tail-retries/ouro-2.6b-ctx4096/b1",
+      "sha256": "ae5c3ca5654815c9c4bffda760bb730497ff3bf949a457e54864708e2e5246a9"
+    }
+  ],
+  "timed_retries": [
+    {
+      "original": "/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-1.4b-ctx1024/b2",
+      "retry": "/gx/LoopSpec_bench_packloop_timing_a98d30c.jOyUl06o/repo/results/paper-wavefront-timed-retries/ouro-1.4b-ctx1024/b2",
+      "sha256": "ef09709505da0eda8ef3e680983e0954e9cbe2c94b3098852628d3709d421f94"
+    },
+    {
+      "original": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-1.4b-ctx4096/b2",
+      "retry": "/gx/LoopSpec_bench_packloop_timing_a98d30c.jOyUl06o/repo/results/paper-wavefront-timed-retries/ouro-1.4b-ctx4096/b2",
+      "sha256": "746ba5e27039e4e78b5a2effe6f05a2366bfa4fe184ae175e82c90a160d40dd3"
+    },
+    {
+      "original": "/gx/LoopSpec_bench_packloop_capacity_runtime_3b53bd0.CEfbEQRi/repo/results/bf16-capacity-retry/ouro-2.6b-ctx1024/b2",
+      "retry": "/gx/LoopSpec_bench_packloop_timing_a98d30c.jOyUl06o/repo/results/paper-wavefront-timed-retries/ouro-2.6b-ctx1024/b2",
+      "sha256": "8da4f35229673bd5ac50e81c7b13774a530e66fb6309ebf127b512a3bc848383"
+    },
+    {
+      "original": "/gx/LoopSpec_bench_main_fb9ad96.IfrHKwKj/repo/results/bf16-paper-bands/ouro-2.6b-ctx256/b2",
+      "retry": "/gx/LoopSpec_bench_packloop_timing_a98d30c.jOyUl06o/repo/results/paper-wavefront-timed-retries/ouro-2.6b-ctx256/b2",
+      "sha256": "7b0cd893d3c413893ec59965300000190c79ba04e30844178dd90746761a4434"
+    }
+  ]
+}
