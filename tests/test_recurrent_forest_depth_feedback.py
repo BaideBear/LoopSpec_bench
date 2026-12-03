@@ -34,6 +34,46 @@ class DepthOracle(BoundedOracle):
 
 
 class DepthFeedbackTests(TestCase):
+    def test_deeper_winner_replaces_top2_backup_but_never_commits_without_target(self):
+        control = ForestController(4,(1,2),config=ForestConfig(5,prune_nodes=4,branching="single",
+            min_confidence=1e-12,winner_only_feedback=True),loopfill=dict(suffix_budget=0))
+        policy = control.make_policy(Request("a",(1,2),12));policy.start(3)
+        root=policy.nodes[policy.root];root.completed=1
+        policy._shallow(root,Readout(4,((4,.6),(5,.3))))
+        old=policy.nodes[root.children[4]];old.completed=1
+        root.completed=2
+        policy._shallow(root,Readout(5,((5,.6),(4,.3))))
+        removed=control.prepare((policy,))
+        self.assertIn(old.key,removed.discarded)
+        self.assertEqual(set(root.children),{5})
+        self.assertEqual(policy.output,[3])
+        self.assertEqual(policy.discarded_cells,1)
+
+    def test_winner_feedback_is_exact_under_nonmonotonic_drafts_and_global_budget(self):
+        requests=[Request('a',(1,3,1),18),Request('b',(4,5),13,eos_ids=frozenset((7,))),
+                  Request('c',(3,9),20)]
+        for depth,depths in ((4,(1,2,3)),(32,(8,16))):
+            for nodes,allocation,continuous in product((2,4),('global','independent'),(False,True)):
+                cfg=ForestConfig(nodes+1,prune_nodes=nodes,readout_depths=depths,branching='single',
+                    min_confidence=1e-12,allocation=allocation,winner_only_feedback=True)
+                control=ForestController(depth,(1,2),config=cfg,loopfill=dict(suffix_budget=0))
+                executor=DepthOracle(3*(nodes+1))
+                rs=[replace(r,arrival_tick=i*3 if continuous else 0) for i,r in enumerate(requests)]
+                actual=Runtime(executor,3,3*(nodes+1)).run(rs,control.make_policy,batch_policy=control,
+                                                           continuous=continuous)
+                expected=Runtime(OracleExecutor(prediction),3,3).run(requests,lambda r:GreedyPipeline(r,depth))
+                self.assertEqual({k:r.tokens for k,r in actual.requests.items()},
+                                 {k:r.tokens for k,r in expected.requests.items()})
+                for work in control.diagnostics()['work'].values():
+                    self.assertEqual(work['executed'],work['committed']+work['discarded'])
+                    self.assertEqual(work['outstanding'],0)
+
+    def test_winner_feedback_rejects_configs_that_would_keep_zero_weight_paths(self):
+        for change in (dict(min_confidence=0),dict(branching='all'),dict(winner_only_feedback=1)):
+            cfg=dict(cells_per_request=5,prune_nodes=4,branching='single',min_confidence=1e-12,
+                     winner_only_feedback=True)
+            with self.assertRaises(ValueError):ForestConfig(**(cfg|change))
+
     def test_flat_planning_preserves_every_lane_with_feedback_eos_and_arrivals(self):
         requests = [Request("a", (1,3,1), 18), Request("b", (4,5), 13, eos_ids=frozenset((7,))),
                     Request("c", (3,9), 20)]

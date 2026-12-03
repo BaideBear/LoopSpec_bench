@@ -29,6 +29,7 @@ class ForestConfig:
     fast_prepare: bool = False
     readout_depths: tuple[int, ...] | None = None
     fast_plan: bool = False
+    winner_only_feedback: bool = False
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -64,6 +65,9 @@ class ForestConfig:
                 or not 0 <= self.min_confidence <= 1
                 or (self.prune_nodes is None and self.min_confidence)):
             raise ValueError("Confidence thresholds require a bounded pruning policy")
+        if (type(self.winner_only_feedback) is not bool or self.winner_only_feedback
+                and (self.branching != "single" or self.prune_nodes is None or self.min_confidence <= 0)):
+            raise ValueError("Winner-only feedback needs single branches and a positive pruning floor")
         if self.prune_nodes is not None and (
             type(self.prune_nodes) is not int or self.prune_nodes < 0
             or self.cells_per_request != self.prune_nodes + 1 or self.priority != "probability"
@@ -157,7 +161,10 @@ class ForestTree(LoopFill):
                 or any(not isfinite(p) or not 0 <= p <= 1 for _, p in top)
                 or top[0][1] < top[1][1] or sum(p for _, p in top) > 1.000001):
             raise ValueError("Generation gates need ordered full-vocabulary Top-2 probabilities")
-        probabilities = dict(top)
+        # A deeper draft is only feedback, never a correctness certificate.
+        # This opt-in control removes support for an older winner even when
+        # it remains Top-2. Target verification still determines every commit.
+        probabilities = dict(top[:1] if self.generation.winner_only_feedback else top)
         # Update existing edges even when no NEW shallow branch is allowed.
         # A later prediction is feedback, not a target correctness certificate.
         for token, key in node.children.items():

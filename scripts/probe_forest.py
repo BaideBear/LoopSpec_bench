@@ -87,6 +87,16 @@ for _label in ("feedback4r123zero", "feedback4r816raw"):
     _arm, _options, _cfg = ARMS[_label]
     ARMS[_label + "fastplan"] = (_arm, _options, dict(_cfg, fast_plan=True))
 
+for _depth_label, _depths in (("r123", (1, 2, 3)), ("r816", (8, 16))):
+    for _nodes, _allocation in ((4, "global"), (2, "global"), (2, "independent")):
+        _label = f"winner{_nodes}{_depth_label}" + ("local" if _allocation == "independent" else "")
+        ARMS[_label] = (
+            "forest", dict(OPTIONS, suffix_budget=0),
+            asdict(ForestConfig(_nodes+1, prune_nodes=_nodes, branching="single", fast_prepare=True,
+                readout_depths=_depths, min_confidence=1e-12, allocation=_allocation,
+                winner_only_feedback=True)),
+        )
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
