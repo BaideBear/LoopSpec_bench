@@ -23,6 +23,37 @@ class LoopFillNodeAblationTests(TestCase):
             actual = ablation.create_executor(args, {}, cell, dict(logical_slots=32, rows=17))
         self.assertEqual(actual, (Path("assets/models/Ouro-1.4B"), 4, 32, 17, True, True))
 
+    def test_ouro_b64_capacity_recovery_shares_the_larger_pool(self):
+        args = SimpleNamespace(assets=Path("assets"), recover_kv_capacity=True)
+        cell = dict(model="ouro-2.6b", batch=64, target_depth=4)
+        arena = dict(logical_slots=39104, rows=4160)
+        with (patch.object(ablation, "verify_upstream"),
+              patch("bench.recurrent.sglang_ouro.load_sglang_ouro") as load):
+            ablation.create_executor(args, {}, cell, arena)
+            load.assert_called_once_with(Path("assets/models/Ouro-2.6B"), 4, 39104, 4160,
+                                         deterministic=True, native_packloop=True, mem_fraction_static=0.92)
+        with self.assertRaisesRegex(ValueError, "requires Ouro-2.6B B=64"):
+            ablation.memory_fraction_for(args, dict(cell, batch=32))
+
+    def test_admission_retry_keeps_original_signal_and_rejects_an_existing_timing(self):
+        original = dict(status="failed", arms={
+            str(n): dict(stage="arena", kind="kv_capacity_rejected") for n in ablation.NODES
+        })
+        args = SimpleNamespace(retry_commit="recovery")
+        cell = dict(model="ouro-2.6b", batch=64)
+        with TemporaryDirectory(dir=ROOT / "tests") as tmp:
+            directory = Path(tmp)
+            replacement = directory / "retry"
+            with patch.object(audit, "verify_cell", return_value={"status": "ok"}) as verify:
+                report = audit.verify_admission_retry(directory, original, replacement, args, cell, 128, {})
+                self.assertEqual(report["original_runtime_admission"], original)
+                self.assertEqual(report["commit"], "recovery")
+                retry_args = verify.call_args.args[1]
+                self.assertTrue(retry_args.recover_kv_capacity)
+                (directory / "ar.json.gz").touch()
+                with self.assertRaisesRegex(ValueError, "before all timing"):
+                    audit.verify_admission_retry(directory, original, replacement, args, cell, 128, {})
+
     def test_arm_audit_checks_recurrent_work_against_each_request(self):
         slots = [("gsm8k:10", "gsm8k:20")]
         records = {key: ((i,), None) for i, key in enumerate(slots[0], start=1)}
