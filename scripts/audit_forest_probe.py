@@ -10,6 +10,47 @@ from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent.matrix import sha256_file
 
 
+def audit_load_control(forest, batch):
+    cfg = forest['config']
+    floor, threshold = cfg.get('minimum_candidates', 0), cfg.get('suffix_max_active')
+    control = forest.get('load_control')
+    if (type(floor) is not int or floor < 0 or threshold is not None and (
+            type(threshold) is not int or threshold < 1)):
+        raise ValueError('Load control configuration is invalid')
+    if not floor and threshold is None:
+        if control is not None:
+            raise ValueError('Load control evidence exists without its configuration')
+        return
+    if (cfg['prune_nodes'] is None or cfg.get('budget_scope', 'active') != 'active'
+            or cfg.get('reserve_root_draft') or cfg.get('reserve_local_budget')):
+        raise ValueError('Load control configuration is invalid')
+    if (control is None or set(control) != {'logical_prepares','suffix_enabled_prepares','transitions'}
+            or type(control['logical_prepares']) is not int
+            or control['logical_prepares'] != forest['steps']
+            or type(control['suffix_enabled_prepares']) is not int):
+        raise ValueError('Load control counters do not conserve scheduler steps')
+    trace = control['transitions']; steps = forest['steps']; enabled_steps = 0
+    if not trace or trace[0].get('step') != 0:
+        raise ValueError('Load control must cover the initial active batch')
+    for i, event in enumerate(trace):
+        end = trace[i+1]['step'] if i+1 < len(trace) else steps
+        if (set(event) != {'step','active','budget','suffix_enabled'}
+                or any(type(event[k]) is not int for k in ('step','active','budget'))
+                or not 0 <= event['step'] < end <= steps or not 1 <= event['active'] <= batch
+                or event['budget'] != max(cfg['prune_nodes']*event['active'], floor)
+                or type(event['suffix_enabled']) is not bool
+                or event['suffix_enabled'] != (bool(forest['candidate_options'].get('suffix_budget',4))
+                    and (threshold is None or event['active'] <= threshold))):
+            raise ValueError('Load control transition violates its online active-count rule')
+        enabled_steps += (end-event['step'])*event['suffix_enabled']
+    if enabled_steps != control['suffix_enabled_prepares']:
+        raise ValueError('Load control enabled duration disagrees with its transitions')
+    for event in forest['pruning']['trace']:
+        state = next(t for t in reversed(trace) if t['step'] <= event['step'])
+        if state['active'] != len(event['per_request']) or state['budget'] != event['budget']:
+            raise ValueError('Load control transitions disagree with pruning evidence')
+
+
 def audit(path):
     receipt = read_json(path)
     if (receipt["kind"], receipt["status"], receipt["role"], receipt["stage"]) != (
@@ -173,6 +214,7 @@ def audit(path):
         forest = t.get("forest")
         wasted = None
         if forest:
+            audit_load_control(forest, batch)
             if "draft_depths" in forest or "readout_depths" in forest["config"]:
                 depths = forest.get("draft_depths", [])
                 requested = forest["config"].get("readout_depths") or ([4, 8] if depth == 32 else [1, 2])
@@ -326,7 +368,8 @@ def audit(path):
                     raise ValueError('Recycled budget differs from the declared batch or physical row cap')
                 for event in forest["pruning"]["trace"]:
                     counts = list(event["per_request"].values())
-                    budget = forest['cell_capacity']-len(counts) if recycled else len(counts)*n
+                    budget = (forest['cell_capacity']-len(counts) if recycled else
+                              max(len(counts)*n, forest['config'].get('minimum_candidates', 0)))
                     base, extra = divmod(budget, len(counts))
                     limits = [base + ((i-event['step']) % len(counts) < extra) for i in range(len(counts))]
                     if (event["budget"] != budget or event["kept"] != sum(counts)

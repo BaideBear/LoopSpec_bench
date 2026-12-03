@@ -166,6 +166,16 @@ for _nodes in (3, 16):
         ARMS[_label] = (_arm, dict(_options, suffix_budget=_suffix_budget),
                        dict(_cfg, cells_per_request=_nodes+1, prune_nodes=_nodes))
 
+for _label, _floor, _threshold, _q, _allocation in (
+    ('load_floor16', 16, None, 0, 'global'),
+    ('load_copy2', 0, 2, 4, 'global'),
+    ('load_joint16', 16, 2, 4, 'global'),
+    ('load_joint16local', 16, 2, 4, 'independent'),
+):
+    LOW_LOAD_COPY_ARMS.append(_label)
+    ARMS[_label] = (_arm, dict(_options, suffix_budget=_q),
+                   dict(_cfg, minimum_candidates=_floor, suffix_max_active=_threshold, allocation=_allocation))
+
 TENSOR_STATE_ARMS = set()
 for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
                'feedback3r816raw_shared', 'feedback3r816raw_shared_rootfloor', 'feedback3r816rawlocal_shared'):
@@ -238,6 +248,8 @@ def probe_row_capacity(depth, draft, arms):
     request = Request('arena-bound', (0,), 1)
     bounds = [policy_for(ARMS[label][0], draft, depth=depth)(request).max_rows
               for label in arms if ARMS[label][0] in ('loopspec', 'loopspec_dual', 'copyloop')]
+    bounds.extend(max(cfg['cells_per_request'], cfg.get('minimum_candidates', 0)+1)
+                  for label in arms if (cfg := ARMS[label][2]))
     return max(49, *bounds) if bounds else 49
 
 

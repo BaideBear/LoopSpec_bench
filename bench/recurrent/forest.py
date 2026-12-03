@@ -39,8 +39,19 @@ class ForestConfig:
     feedback_decay: float | None = None
     reserve_local_budget: bool = False
     borrow_policy: str = "all"
+    minimum_candidates: int = 0
+    suffix_max_active: int | None = None
 
     def __post_init__(self):
+        if (type(self.minimum_candidates) is not int or self.minimum_candidates < 0
+                or self.suffix_max_active is not None and (
+                    type(self.suffix_max_active) is not int or self.suffix_max_active < 1)):
+            raise ValueError('Load control needs a nonnegative candidate floor and positive active threshold')
+        if (self.minimum_candidates or self.suffix_max_active is not None) and (
+            self.prune_nodes is None or self.budget_scope != 'active'
+            or self.reserve_root_draft or self.reserve_local_budget
+        ):
+            raise ValueError('Load control requires active residency without additional reservation policies')
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
             raise ValueError("Forest must reserve at least one exact cell per request")
         if self.allocation not in ("global", "independent"):
@@ -142,6 +153,7 @@ class ForestTree(LoopFill):
                                     matched_children=0, matched_progress=0)
         self.readout_gates = {}
         super().__init__(*args, **kwargs)
+        self.account_suffix_work = bool(self.suffix_budget)
         self.executed_cells = self.committed_cells = self.discarded_cells = 0
         self.generation_counts = {}
         self.suffix_counts = dict(queries=0, created=0, skipped_root_queries=0, eligible=0,
@@ -363,7 +375,7 @@ class ForestTree(LoopFill):
             # Only actually executed lanes count, including paused/resumed and
             # suffix nodes. Commit and eviction hooks account for their exit.
             self.executed_cells += len(lanes)
-            if self.suffix_budget:
+            if self.account_suffix_work:
                 self.suffix_counts['executed'] += sum(self._suffix_origin(self.nodes[lane.key]) for lane in lanes)
             return super().step(lanes, readouts)
         before = dict(self.nodes)  # Keep references across commit and local pruning.
@@ -386,7 +398,7 @@ class ForestTree(LoopFill):
     def step_quiet(self, lanes, iterations):
         delta = super().step_quiet(lanes, iterations)
         self.executed_cells += len(lanes) * iterations
-        if self.suffix_budget:
+        if self.account_suffix_work:
             self.suffix_counts['executed'] += iterations * sum(
                 self._suffix_origin(self.nodes[lane.key]) for lane in lanes)
         return delta
@@ -440,13 +452,23 @@ class ForestController:
         self.borrowing_gates = dict(considered=0, rejected=0, rejected_nonpositive=0,
                                    rejected_ahead=0, accepted=0, accepted_nonpositive=0, accepted_ahead=0)
 
+        self.load_control = dict(logical_prepares=0, suffix_enabled_prepares=0, transitions=[])
+
     def make_policy(self, request):
+        options = dict(self.loopfill)
+        if self.config.suffix_max_active is not None:
+            # Admission alone does not yet know the full active batch. Defer
+            # the initial lookup to the first common prepare boundary.
+            options['suffix_budget'] = 0
         policy = ForestTree(request, self.depth, self.draft_depths,
                             defer_pruning=self.config.prune_nodes is not None,
                             generation=self.generation, fast_plan=self.config.fast_plan,
                             share_readout_cache=self.config.share_readout_cache,
-                            event_accounting=self.config.event_accounting, **self.loopfill)
+                            event_accounting=self.config.event_accounting, **options)
         self.trees[request.request_id] = policy
+        # Disabling future retrieval must not hide work on retained copied
+        # states when new arrivals raise the active count again.
+        policy.account_suffix_work = bool(self.loopfill.get('suffix_budget', 4))
         return policy
 
     def _borrow_allows_all(self, policies, sizes):
@@ -468,6 +490,33 @@ class ForestController:
         return ('positive' not in mode or all(score > 0 for i in borrowers
                 for node,_,score in policies[i]._walk() if node.key != policies[i].root))
 
+    def _budget(self, active, step=None):
+        if self.cell_capacity is None:
+            budget = max(self.config.prune_nodes * active, self.config.minimum_candidates)
+        else:
+            if active > self.batch_capacity:
+                raise ValueError("Live requests exceed the declared capacity")
+            budget = self.cell_capacity - active
+        base, extra = divmod(budget, active)
+        step = self.steps if step is None else step
+        limits = [base + ((i-step) % active < extra) for i in range(active)]
+        return budget, limits
+
+    def _load_enabled(self, active):
+        threshold = self.config.suffix_max_active
+        return bool(self.loopfill.get('suffix_budget', 4)) and (threshold is None or active <= threshold)
+
+    def _record_load(self, active, budget, extra=1):
+        if not (self.config.minimum_candidates or self.config.suffix_max_active is not None):
+            return
+        enabled = self._load_enabled(active)
+        state = dict(active=active, budget=budget, suffix_enabled=enabled)
+        trace = self.load_control['transitions']
+        if not trace or any(trace[-1][k] != v for k,v in state.items()):
+            trace.append(dict(step=self.steps, **state))
+        self.load_control['logical_prepares'] += extra
+        self.load_control['suffix_enabled_prepares'] += extra * enabled
+
     def prepare(self, policies):
         """Globally prune after draft feedback, before allocating the next KV rows."""
         if self.config.prune_nodes is None:
@@ -478,19 +527,17 @@ class ForestController:
         if any(p.root is None or p.stop is not None for p in policies):
             raise ValueError("Confidence pruning needs a live exact root for every request")
         active = len(policies)
-        if self.cell_capacity is None:
-            budget = self.config.prune_nodes * active
-            limits = [self.config.prune_nodes] * active
-        else:
-            if active > self.batch_capacity:
-                raise ValueError("Live requests exceed the declared capacity")
-            # Completed requests release both their root and speculative rows.
-            # Keep the initial physical row envelope, reserving every live root.
-            budget = self.cell_capacity - active
-            base, extra = divmod(budget, active)
-            # Matched uniform control: same total budget, no confidence-based
-            # transfer between requests. Rotate indivisible remainder fairly.
-            limits = [base + ((i - self.steps) % active < extra) for i in range(active)]
+        budget, limits = self._budget(active)
+        if self.config.suffix_max_active is not None:
+            suffix_budget = self.loopfill.get('suffix_budget', 4) if self._load_enabled(active) else 0
+            for p in policies:
+                before = p.suffix_budget
+                p.suffix_budget = suffix_budget
+                if not before and suffix_budget:
+                    # A live root becomes eligible now. Lookup and proposal
+                    # work remain inside the measured prepare boundary.
+                    p._retrieve(p.nodes[p.root])
+        self._record_load(active, budget)
         if self.config.fast_prepare and self.config.min_confidence == 0:
             # Trees are ancestor-closed by construction/retention. If every
             # live candidate fits, sorting and rebuilding those same trees
@@ -716,8 +763,11 @@ class ForestController:
                 or any(len(g) != len(p.nodes) for p, g in zip(policies, groups))):
             return 1
         sizes = [len(p.nodes)-1 for p in policies]
-        fits = (sum(sizes) <= cfg.prune_nodes*len(policies) if cfg.allocation == 'global'
-                else all(n <= cfg.prune_nodes for n in sizes))
+        budget, _ = self._budget(len(policies))
+        # Indivisible local quotas rotate each step. Reuse is safe only when
+        # every tree also fits its smallest quota throughout the window.
+        fits = (sum(sizes) <= budget if cfg.allocation == 'global'
+                else all(n <= budget//len(policies) for n in sizes))
         return limit if fits and self._borrow_allows_all(policies,sizes) else 1
 
     def account_quiet(self, policies, groups, extra):
@@ -725,6 +775,8 @@ class ForestController:
         begin = perf_counter()
         sizes = [len(p.nodes)-1 for p in policies]
         total = sum(sizes)
+        budget, _ = self._budget(len(policies))
+        self._record_load(len(policies), budget, extra)
         self.selected_cells += sum(map(len, groups)) * extra
         self.eligible_cells += sum(map(len, groups)) * extra
         self.proposed_node_steps += total * extra
@@ -736,7 +788,7 @@ class ForestController:
             cutoff = min((score for p in policies for node, _, score in p._walk()
                           if node.key != p.root), default=None)
             for step in sampled:
-                self.pruning_trace.append(dict(step=step, budget=self.config.prune_nodes*len(policies),
+                self.pruning_trace.append(dict(step=step, budget=budget,
                     kept=total, cutoff=cutoff,
                     per_request={p.request.request_id:n for p,n in zip(policies,sizes)}))
         self.steps += extra
@@ -755,6 +807,8 @@ class ForestController:
                 raise RuntimeError("Suffix cell accounting did not conserve executed work")
             suffix[key] = row
         return dict(config=asdict(self.config), candidate_options=self.loopfill,
+                    **(dict(load_control=self.load_control) if self.config.minimum_candidates
+                       or self.config.suffix_max_active is not None else {}),
                     batch_capacity=self.batch_capacity, cell_capacity=self.cell_capacity,
                     draft_depths=self.draft_depths,
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},
