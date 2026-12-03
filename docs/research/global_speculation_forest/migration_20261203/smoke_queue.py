@@ -1,4 +1,4 @@
-"""Destination-only relocation checks, at most two leased idle GPUs; not mixed64."""
+"""Destination-only relocation checks, capped by cluster policy; not mixed64."""
 import fcntl
 import json
 import os
@@ -22,14 +22,16 @@ def main():
         if (OUT / 'status.json').exists():
             raise ValueError('Existing smoke queue evidence: inspect before starting another controller')
         policy = json.loads(Path('/root/gs/cluster-policy.json').read_text())
-        if policy['max_concurrent_gpus'] != 2 or not policy['require_idle_and_lease']:
-            raise ValueError('Expected explicit two-GPU idle-only policy')
+        limit = policy['max_concurrent_gpus']
+        if type(limit) is not int or not 1 <= limit <= 2 or not policy['require_idle_and_lease']:
+            raise ValueError('Expected explicit idle-only policy capped at two GPUs')
         pending = [('huginn-3.5b', 8, 'feedback4r816raw'),
                    ('ouro-1.4b', 1, 'feedback4r123zero'),
                    ('ouro-2.6b', 1, 'feedback4r123zero')]
         active, terminal = [], []
         env = dict(os.environ, LD_LIBRARY_PATH='/usr/local/cuda-13.0/compat',
-                   XDG_CACHE_HOME=str(ASSETS / 'cache'), PYTHONUNBUFFERED='1')
+                   XDG_CACHE_HOME=str(ASSETS / 'cache'), PYTHONUNBUFFERED='1',
+                   PATH=str(ASSETS / '.venvs/loopspec/bin') + ':' + os.environ['PATH'])
         while pending or active:
             for task in active[:]:
                 rc = task['process'].poll()
@@ -48,7 +50,7 @@ def main():
                 terminal.append(record)
                 active.remove(task)
             for gpu in policy['allowed_gpu_indices']:
-                if not pending or len(active) >= 2:
+                if not pending or len(active) >= limit:
                     break
                 if gpu in [task['gpu'] for task in active]:
                     continue
@@ -68,7 +70,7 @@ def main():
                 process = subprocess.Popen(command, cwd=REPO, env=env, stdout=stream, stderr=subprocess.STDOUT)
                 active.append(dict(model=model, gpu=gpu, receipt=receipt, log=log,
                                    process=process, log_stream=stream))
-            state = dict(role='migration_smoke_only_not_mixed64', max_concurrent_gpus=2,
+            state = dict(role='migration_smoke_only_not_mixed64', max_concurrent_gpus=limit,
                          stage='running' if active else ('waiting_idle_gpu' if pending else 'complete'),
                          pending=[task[0] for task in pending],
                          active=[dict(model=task['model'], gpu=task['gpu'], pid=task['process'].pid) for task in active],

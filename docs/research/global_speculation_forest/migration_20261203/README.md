@@ -14,11 +14,13 @@ n32 未落盘保存大型归档。本目录只保存小型清单、校验结果�
 | Python / SGLang 环境 | 原 CPython 3.11.14，199 个分发包版本与源环境完全一致；[环境记录](environment-verification.json) |
 | 冻结输入 | canonical 和 cohort 摘要保持一致；[环境恢复收据](restore-status.json) |
 | 上游代码 | LoopSpec / CopyLoop 固定 gitlink 与 Huginn 后端摘要均保留 |
-| GPU 执行 | 尚待空闲卡完成三模型 B2、16 token、共享 SGLang AR 的迁移验证；不是正式测速 |
+| GPU 执行 | 三模型 B2、16 token、共享 SGLang AR 的迁移验证全部通过，六臂输出一致；不是正式测速 |
 
 新卡驱动为 550.163.01，源环境为 torch 2.11.0+cu130。仅对本任务设置
 `LD_LIBRARY_PATH=/usr/local/cuda-13.0/compat` 后，CUDA Driver API 初始化返回成功；
-这不等于模型推理已验证。未改变系统驱动或其他任务环境。
+之后三模型真实推理验证也已通过。未改变系统驱动或其他任务环境。
+首次尝试的输出目录在项目根之外，随后一次缺少 venv bin 的 PATH，均在正式测量前失败。
+修复路径并为本任务 PATH 加入 venv bin 后通过；失败记录保留在新实例的 migration 目录及项目 results 中。
 
 ## 新实例的目录与持久性
 
@@ -30,6 +32,7 @@ n32 未落盘保存大型归档。本目录只保存小型清单、校验结果�
 - 新实例自己的持久目录：`/webdav/Storage(default)/MyData/LoopSpec_bench_20261203/backups/`。
   服务地址为 `http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/`。
   旧、新实例的 MyData 属于不同账户，不能仅凭同名路径认为已迁移。
+- 完整代码与已有实验结果另有 `code-8adceac.bundle`，整包回读摘要见 [代码备份收据](code-backup.json)。
 
 环境归档保留 venv、独立 Python、两个上游源码及 gitlink 元数据、Huginn 后端和 canonical 输入。
 三个模型保持原始精度和原文件，未做量化或精度转换。
@@ -62,11 +65,14 @@ runtime 内相应上游目录。不要用 `ln -sf` 覆盖已有真实目录。�
 
 ## GPU 等待与后续工作
 
-用户授权等待**任意空闲卡**，所有本任务实验合计最多两卡。
-[集群策略](cluster-policy.json)记录卡 UUID；[迁移验证队列](smoke_queue.py)单控制进程最多启动两项，
+用户先授权等待任意空闲卡，随后要求固定**一张卡且必须是真实工作进程**。
+当前选中新实例 GPU6，UUID `GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d`，本任务合计最多一卡。
+[集群策略](cluster-policy.json)记录卡 UUID；[迁移验证队列](smoke_queue.py)按策略限制并发，
 每项再由既有租约机制检查空闲、加锁并复查，遇忙卡继续等待。不得停止已有任务。
-迁移检查只有三模型各一个 B2 开发批、AR 与一个 Forest 臂，保留完整输出哈希和失败日志；
+迁移检查只有三模型各一个 B2 开发批、AR 与一个 Forest 臂，收据保存在本目录；
 不把迁移计时并入旧集群曲线，不计入 mixed64，也不作 SOTA 判断。
+完成后 GPU6 接续真实 Huginn 不同 batch 研究实验，没有启动空转占卡程序。
+旧实例仍可用时，GPU4/5 并行运行两套 Ouro 的新 batch 对照，并继续保全新增结果。
 
 研究进度保持为 129 个已归档开发臂，尚无完整 mixed64 候选验收。
 下一步继续 draft 置信度跨 batch 剪枝与深层读出反馈，保持既定冻结输入、单次计时和共同 AR。
