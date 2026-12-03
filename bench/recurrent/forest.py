@@ -34,6 +34,7 @@ class ForestConfig:
     share_readout_cache: bool = False
     budget_scope: str = "active"
     reserve_root_draft: bool = False
+    residency_priority: str = "probability"
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -50,6 +51,11 @@ class ForestConfig:
             raise ValueError("A root draft floor requires at least one global candidate per request")
         if self.priority not in ("probability", "remaining"):
             raise ValueError("Unknown Forest priority")
+        if self.residency_priority not in ("probability", "remaining") or (
+            self.residency_priority != "probability"
+            and (self.prune_nodes is None or self.reserve_root_draft)
+        ):
+            raise ValueError("Remaining-work residency requires bounded pruning without a root draft floor")
         if self.layout not in ("split", "tree"):
             raise ValueError("Unknown Forest physical layout")
         if self.branching not in ("all", "single", "margin") or self.checkpoints not in ("all", "last"):
@@ -402,14 +408,21 @@ class ForestController:
             tie = (index - self.steps) % len(policies)
             for node, path, score in p._walk():
                 if node.key != p.root:
-                    candidates.append((-score, len(path), path, tie, index, node.key, node.parent))
+                    rank = score
+                    if self.config.residency_priority == "remaining":
+                        if not 0 <= node.completed < self.depth or node.completed > p.nodes[node.parent].completed:
+                            raise ValueError("Remaining-work ranking requires unfinished causal candidates")
+                        rank /= self.depth - node.completed
+                    # Retain the raw path score separately: confidence floors
+                    # and reported cutoffs do not use the cost-adjusted rank.
+                    candidates.append((-rank, len(path), path, tie, index, node.key, node.parent, score))
         self.proposed_node_steps += len(candidates)
         candidates.sort()
         first = {}
         for candidate in candidates:
-            negative, _, _, _, index, key, parent = candidate
-            if -negative < self.config.min_confidence:
-                break
+            _, _, _, _, index, key, parent, score = candidate
+            if score < self.config.min_confidence:
+                continue
             if parent == policies[index].root and index not in first:
                 first[index] = candidate
         chosen = 0
@@ -420,22 +433,22 @@ class ForestController:
             # root. Remaining candidates still compete across requests.
             # The floor uses existing proposals, never target/future tokens.
             for index, candidate in first.items():
-                negative, _, _, _, _, key, _ = candidate
+                _, _, _, _, _, key, _, score = candidate
                 keep.add(key)
                 counts[index] = 1
                 chosen += 1
-                cutoff = -negative if cutoff is None else min(cutoff, -negative)
+                cutoff = score if cutoff is None else min(cutoff, score)
                 protected.append(policies[index].request.request_id)
-        for negative, _, _, _, index, key, parent in candidates:
+        for _, _, _, _, index, key, parent, score in candidates:
             if chosen >= budget:
                 break
-            score = -negative
             if score < self.config.min_confidence:
-                break
+                continue
             if self.config.allocation == "independent" and counts[index] >= limits[index]:
                 continue
-            # Path scores cannot exceed their ancestors' scores. The explicit
-            # closure check also protects equal-score and threshold boundaries.
+            # A child has no higher path score or completed depth than its
+            # parent, so either rank preserves ancestor order. Explicit closure
+            # also protects equal-score and threshold boundaries.
             if parent not in keep or key in keep:
                 continue
             keep.add(key)
