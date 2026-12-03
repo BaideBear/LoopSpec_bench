@@ -2,6 +2,9 @@
 
 [全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
 
+最新强对照核对：优化后的 CopyLoop 在 B1 为 29.4 token/s，R24 约 13.8，仍落后约 53%；
+B64 的全局 R24 比本轮四个优化后对照中最强者快约 7.4%。尚未达到完整目标或开始正式候选 mixed64 验收。
+
 用户于 2026-12-03 提交的[原始思路](Loop_Global_Speculation_Forest.md)按字节原样归档。
 SHA-256 为 `7bf3689f45c92edf44a1d9717b79894b516b99c480a2a45fd9880f0e1cab66e2`。
 原文的算法、公式和 Go/No-Go 门槛属于研究假设，尚不是已验证结论。
@@ -164,6 +167,12 @@ R24 逐请求版为 512.6 token/s，比同轮优化后 WFD8 快约 6.25%。随�
 全局 R24 在 B32/B64 分别领先 11.09%/6.81%，B1 距该有限对照约 2.07%，B4 仍落后 1.92%。
 全局与逐请求的稳定优势仍未成立；这些数据不包含全部九个基线、R4 优化后对照或正式 mixed64。
 [冻结候选验收接入核对](mixed64_candidate_integration.md)确认原配额、输入和 single-pass 入口；当前没有启动正式候选验收。
+随后完成[CopyLoop 公共执行复用的 B64/B1 二十臂对照](experiments/20261204-copyloop-cycle/report.html)，
+累计 520 个开发测速臂，全部匹配 AR。CopyLoop metadata 在 B64/B1 分别提升 32.36%/9.19%，
+模型工作量不变；B1 CopyLoop 29.379 token/s，明显高于 R24 的约 13.8，低 batch 仍差约 53%。
+下一项算法方向转向[低并发复制容量及批次尾部预算](low_load_copy_capacity.md)，先做容量/后缀的独立消融。
+本地 LoopFill N8/N16 的公共执行别名已通过 CPU 物理与 emission 检查，GPU 对照未执行；
+[执行覆盖表](execution_coverage.md)明确各基线的已验证范围和剩余工作。
 [执行层边界与后续算法假设](quiet_execution_plan.md)区分已实现路径和未实现算法方向。
 
 新集群只保留一张卡，由真实常驻模型服务执行任务并接收下一份计划。

@@ -7,7 +7,7 @@
 |---|---|---|
 | 共有 AR、WaveFront、Forest | `quiet_horizon / step_quiet` 与 `advance_quiet` | 已有物理轨迹、同卡吞吐和七档开发对照；当前 native bulk 只接 Huginn |
 | LoopSpec 单/双草稿 | `Runtime(atomic_cycles=True)` | 已有所有实际 core/coda/提交等价检查及 GPU 七档对照 |
-| CopyLoop | 同上，但保留 `split_frontier` 各阶段顺序 | CPU 覆盖多链、强制拆分、stride=1、单/双草稿；B64/B1 同卡对照在独立冻结计划中运行 |
+| CopyLoop | 同上，但保留 `split_frontier` 各阶段顺序 | CPU 覆盖多链、强制拆分、stride=1、单/双草稿；[B64/B1 同卡对照已完成](experiments/20261204-copyloop-cycle/report.html)，GPU 测例未触发强制拆分；不等同于独立 CUDA 溢出回放 |
 | 本地 LoopFill 论文复刻入口 | 已有策略 quiet 接口，新加 N8/N16 serial/metadata 开发别名 | CPU 已核对逐次物理 KV、coda、后缀提案、剪枝、emission 和输出；新 GPU 对照尚未执行 |
 | LoopCache M1 | 每一层都可更新 draft 的策略 | `draft_depths=range(R,T)`；成熟流水线有逐 loop 读出，当前没有静默合并策略步骤。不能套用无事件窗口的收益 |
 | LoopCache M2/M3 | `sglang_loopcache` 与 indexed cyclic attention | 使用轮转和每物理层的 prefix/scratch/private 路由，尚未证明可采用统一槽位平移 |

@@ -25,7 +25,7 @@ coda、target、采样或策略事件的连续 core 段。周期最后一次带�
 它通过普通 DECODE 同时处理同层多条链，而非原生 EXTEND。先前把 CopyLoop 与 PackLoop
 一并称为原生打包路径不准确。CopyLoop 的连续执行候选可复用现有 core 路径，但需要
 单独验证 `split_frontier` 的分阶段原子执行、暂停祖先以及每阶段工作量。
-随后已补充 CopyLoop 显式开关和 CPU 物理轨迹验证，GPU 收益尚待本轮实测。
+随后已补充 CopyLoop 显式开关、CPU 物理轨迹验证及[B64/B1 实测](experiments/20261204-copyloop-cycle/report.html)。metadata 各提升 32.36%/9.19%，实际模型工作保持一致。
 
 PackLoop 的 `pack=True` 路径才通过 `core_lanes → pack_causal_lanes → _stage_extend`
 和 `NativePackLoop.prepare/scope` 执行。应复用它的 EXTEND 元数据和 native split plan，
