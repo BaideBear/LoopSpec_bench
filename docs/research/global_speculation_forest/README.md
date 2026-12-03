@@ -68,7 +68,10 @@ Huginn [较深读出与 suffix 的独立对照](experiments/20261203-huginn-deep
 第五轮 [draft 触发 suffix 扩张](experiments/20261203-suffix-gates/README.md)完成 17 个臂且全部匹配 AR，
 减少查询有效，但全局预算和更宽 N8 仍未赢过逐请求预算，更未超过强对照。
 [保持选择语义的主机端优化](experiments/20261203-host-work/README.md)也完成 10 个臂，输出和执行量
-均已核对；仍未超过强对照。接下来检验[较深读出与反馈剪枝](depth_feedback.md)。
+均已核对；仍未超过强对照。
+[较深读出与反馈剪枝](experiments/20261203-depth-feedback/README.md)完成 14 个开发臂，
+最好结果与同轮强对照的差距缩小至 Ouro 约 4.3%、Huginn 约 0.8%，但尚未胜出。
+截至这一轮，8 轮共 129 个开发臂全部输出一致，无测速 OOM；完整 mixed64 候选验收尚未开始。
 当前没有候选达到完整 mixed64 的目标。
 
 CPU 验证覆盖因果依赖、暂停恢复、不同长度和 EOS、连续到达、根节点推进、公平预算和 cell 守恒。
