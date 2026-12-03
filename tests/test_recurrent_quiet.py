@@ -1,6 +1,7 @@
 from dataclasses import replace
 from itertools import product
 from unittest import TestCase
+from unittest.mock import patch
 
 from bench.recurrent.forest import ForestConfig, ForestController
 from bench.recurrent.policies import GreedyPipeline, LoopFill
@@ -67,6 +68,14 @@ class QuietTests(TestCase):
 
     def test_partial_admission_preserves_fairness(self):
         self.compare(lambda r:GreedyPipeline(r,32),rows=2)
+
+    def test_direct_frames_preserve_tree_layout_without_generic_dataclass_copy(self):
+        with patch('bench.recurrent.runtime.replace',side_effect=AssertionError('unexpected lane copy')):
+            self.assertGreater(self.compare(lambda r:WaveFront(r,32,8)),0)
+            for layout in ('split','tree'):
+                self.assertGreater(self.compare(None,controller=lambda:ForestController(32,(8,16),
+                    config=ForestConfig(4,prune_nodes=3,fast_prepare=True,layout=layout),
+                    loopfill=dict(suffix_budget=0))),0)
 
     def test_continuous_and_chunked_modes_reject_quiet_opt_in(self):
         for kwargs in (dict(continuous=True),dict(prefill_chunk_tokens=2)):

@@ -378,16 +378,12 @@ class Runtime:
                         limit = guard(policies, groups, limit) if guard is not None else 1
                     if limit > 1:
                         quiet_span = min(s.policy.quiet_horizon(g, limit) for s, g in selected)
-                    if quiet_span > 1:
-                        selected = [(s, tuple(replace(lane, iterations=quiet_span) for lane in g))
-                                    for s, g in selected]
-                        lanes = [lane for _, g in selected for lane in g]
                 scheduler_steps += 1
                 coalesced_forwards += quiet_span - 1
                 max_quiet_span = max(max_quiet_span, quiet_span)
-                strides = [group[0].iterations for _, group in selected]
-                if any(stride < 1 or any(lane.iterations != stride for lane in group)
-                       for stride, (_, group) in zip(strides, selected)):
+                strides = [quiet_span if quiet_span > 1 else group[0].iterations for _, group in selected]
+                if quiet_span == 1 and any(stride < 1 or any(lane.iterations != stride for lane in group)
+                                          for stride, (_, group) in zip(strides, selected)):
                     raise ValueError("request frontier must have one positive cycle stride")
                 phases = [(lanes, strides)]
                 if partitions:
@@ -406,7 +402,16 @@ class Runtime:
                 for phase_lanes, phase_strides in phases:
                     offsets = max(phase_strides)
                     for offset in range(offsets):
-                        if offsets == 1:
+                        if quiet_span > 1:
+                            # Interior quiet frames carry no readout/sample.
+                            # Avoid a temporary stride clone and dataclass field
+                            # introspection for every row on every core call.
+                            batch = tuple(phase_lanes) if offset == 0 else tuple(
+                                Lane(lane.key, lane.parent, lane.position, lane.token, lane.loop+offset,
+                                     topk=lane.topk, compare_token=lane.compare_token,
+                                     pack=lane.pack, tree_pack=lane.tree_pack)
+                                for lane in phase_lanes)
+                        elif offsets == 1:
                             batch = tuple(phase_lanes)
                         else:
                             batch = tuple(
