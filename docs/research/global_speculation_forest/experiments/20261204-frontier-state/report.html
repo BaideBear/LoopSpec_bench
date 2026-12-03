@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>整批状态复用对照</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}</style>
+<h1>Huginn B64：完整前沿状态复用</h1><p>七个测速臂全部匹配同卡共享 AR，另有四臂短验证。
+WFD、全局 Forest、逐请求 Forest 各自的开/关对照具有相同每请求模型工作量和输出。
+复用方案下 WFD、全局 Forest 分别慢约 4.4%、1.6%，逐请求 Forest 快约 4.4%，均未超过原 WFD8；保持默认关闭。</p>
+<img src="throughput-reuse.png" alt="相同模型工作量的吞吐及完整前沿命中率">
+<table><tr><th>方法</th><th>× AR</th><th>输出 token/s</th><th>完整前沿命中次数</th></tr><tr><td>ar</td><td>1.000</td><td>252.2</td><td>0</td></tr><tr><td>wavefront</td><td>1.432</td><td>361.1</td><td>0</td></tr><tr><td>wavefront_frontier</td><td>1.368</td><td>345.1</td><td>1246</td></tr><tr><td>feedback3r816raw_shared</td><td>1.306</td><td>329.4</td><td>0</td></tr><tr><td>feedback3r816raw_shared_frontier</td><td>1.285</td><td>324.2</td><td>1156</td></tr><tr><td>feedback3r816rawlocal_shared</td><td>1.304</td><td>328.9</td><td>0</td></tr><tr><td>feedback3r816rawlocal_shared_frontier</td><td>1.362</td><td>343.5</td><td>1121</td></tr></table><p>约 87.5% forward 直接复用完整状态，实际执行量一致。单次配对变化不构成稳健提速结论；未分解各项主机开销。</p><p><a href="README.md">实验解释</a> · <a href="metrics.csv">指标</a> · <a href="../20261204-tensor-state-bank/report.html">显式状态槽位实验</a></p>
