@@ -21,10 +21,18 @@ coda、target、采样或策略事件的连续 core 段。周期最后一次带�
 对照要求同一策略原路径／连续 core／metadata 三层保持所有实际物理读写、输出、
 草稿顺序、回滚与工作量相同，然后在同卡一次测量比较。
 
-CopyLoop 的链打包和 PackLoop 的原生 EXTEND 布局须单独处理。不能把它们静默拆为普通
-DECODE 再声称享受相同布局优化；若扩展连续执行，应复用对应 pack 元数据并保留因果布局。
-LoopCache 的轮转状态和提交边界也不能直接假设适用。所有不兼容路径须明确标注，
-而非给未执行该优化的方法贴上 metadata 标签。
+读码更正：当前 `CopyLoop.plan` 没有设置 `Lane.pack`，`policy_for` 也没有替换该布局；
+它通过普通 DECODE 同时处理同层多条链，而非原生 EXTEND。先前把 CopyLoop 与 PackLoop
+一并称为原生打包路径不准确。CopyLoop 的连续执行候选可复用现有 core 路径，但需要
+单独验证 `split_frontier` 的分阶段原子执行、暂停祖先以及每阶段工作量。
+当前开关只放行 LoopSpec，不能称为已经优化 CopyLoop。
+
+PackLoop 的 `pack=True` 路径才通过 `core_lanes → pack_causal_lanes → _stage_extend`
+和 `NativePackLoop.prepare/scope` 执行。应复用它的 EXTEND 元数据和 native split plan，
+不能静默拆为普通 DECODE 再声称布局相同。保持每层实际 native kernel 调用检查，
+每次 core 均移动 prefix/write 物理槽位，长度、分组、split 几何才可保持。
+其 adaptive 控制器有计时/观察边界，不能未经证明跨越。
+LoopCache 的轮转和提交边界也需单独验证；不为未执行优化的方法贴 metadata 标签。
 
 实现增加 `Runtime(atomic_cycles=True)`，只接受明确声明已验证的 LoopSpec 策略。
 每个周期按宽度变化、策略读出、物理 coda 写入切分，内部无事件区间复用原

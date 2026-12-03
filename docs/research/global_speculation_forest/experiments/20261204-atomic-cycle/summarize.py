@@ -69,6 +69,6 @@ serial 复用连续 hidden，metadata 进一步复用 KV 路径元数据。周�
 <img src="atomic-cycle.png" alt="吞吐、实际core次数、元数据构造和执行行数对比">
 <table><tr><th>方法</th><th>token/s</th><th>× metadata AR</th><th>实际 core</th><th>core staging</th><th>行/解码token</th></tr>'''+table+'''</table>
 <p>所有耗时含 prefill；物理 coda/head 行计数只含解码。真实 core 次数不因执行复用减少。
-结果限本轮开发批；CopyLoop/PackLoop 原生链打包的复用尚未实现，不能宣称所有基线同等覆盖或正式 mixed64 达标。</p>
+结果限本轮开发批；CopyLoop 多链分阶段前沿、PackLoop 原生链打包的对应复用尚未实现，不能宣称所有基线同等覆盖或正式 mixed64 达标。</p>
 <p><a href="README.md">结论与限制</a> · <a href="metrics.csv">CSV</a> · <a href="audit.json">审计</a> · <a href="backup.json">直接备份校验</a> · <a href="../index.html">全部报告</a></p></html>''')
 for x in rows:print(x['arm'],round(x['tokens_per_second'],3),x['recurrent_forwards'],x['core_metadata_stages'],round(x['rows_per_decode_token'],3))
