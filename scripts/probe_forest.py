@@ -1,0 +1,139 @@
+"""Development-only, same-card Forest screening. Never exports a SOTA verdict."""
+import argparse
+from dataclasses import asdict
+from pathlib import Path
+
+from bench.common import MODELS, ROOT, digest, git_revision, read_json, write_json
+from bench.recurrent import paired64
+from bench.recurrent.benchmark import measure_fixed_arm, run_arm, first_difference
+from bench.recurrent.forest import ForestConfig
+from bench.recurrent.matrix import CONFIG, sha256_file
+from bench.recurrent.runtime import Request, Runtime
+from scripts.run_loopfill_node_ablation import create_executor
+from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, stage_failure
+
+
+OPTIONS = dict(nodes=16, indexed=True, topk=2, suffix_budget=4, scale=.7, requery=True)
+ARMS = {
+    "ar": ("ar", None, None),
+    "loopfill16": ("loopfill", OPTIONS, None),
+    "loopfill8": ("loopfill", dict(OPTIONS, nodes=8), None),
+    "independent2": ("forest", OPTIONS, asdict(ForestConfig(2, "independent"))),
+    "global2": ("forest", OPTIONS, asdict(ForestConfig(2))),
+    "global4": ("forest", OPTIONS, asdict(ForestConfig(4))),
+    "remaining2": ("forest", OPTIONS, asdict(ForestConfig(2, priority="remaining"))),
+}
+
+
+def run(args):
+    import torch
+    from transformers import AutoTokenizer
+
+    if not args.inputs.is_file() or args.output.exists():
+        raise ValueError("Development prompts must exist and output must be new")
+    prompts = read_json(args.inputs)
+    if prompts["role"] != "development_only" or not prompts["prompts"]:
+        raise ValueError("Use an explicitly separate development cohort")
+    model = args.assets / "models" / MODELS[args.model]
+    tokenizer = AutoTokenizer.from_pretrained(model, trust_remote_code=True)
+    encoded = [tuple(tokenizer.encode(text, add_special_tokens=True)) for text in prompts["prompts"]]
+    config = read_json(CONFIG)
+    evaluation_hashes = set()
+    for path in (args.assets / config["canonical"]["path"], args.cohort):
+        for row in read_json(path)["records"]:
+            evaluation_hashes.add(row["input_sha256_by_model"][args.model])
+    if any(digest(ids) in evaluation_hashes for ids in encoded):
+        raise ValueError("Development prompt overlaps a frozen evaluation input")
+    requests = [Request(f"development/{i}", encoded[i % len(encoded)], args.tokens) for i in range(args.batch)]
+    huginn = args.model == "huginn-3.5b"
+    depth, drafts = (32, (4, 8)) if huginn else (4, (1, 2))
+    rows = args.batch * 49
+    capacity = sum(len(r.prompt) + args.tokens for r in requests) + rows
+    cell = dict(model=args.model, workload="independent", batch=args.batch, target_depth=depth,
+                draft_depths=drafts, share_prompt_kv=False)
+    arena = dict(rows=rows, logical_slots=capacity, kv_bytes=None)
+    args.recover_kv_capacity = False
+    with lease_directory(args.output.parent / (args.output.stem + ".lease")), \
+            lease_idle_gpu(args.gpu, wait_seconds=60) as (gpu, _):
+        import os
+        os.environ["CUDA_VISIBLE_DEVICES"] = gpu
+        if torch.cuda.device_count() != 1 or str(torch.cuda.get_device_properties(0).uuid) != gpu.removeprefix("GPU-"):
+            raise ValueError("Probe requires one leased physical GPU")
+        packet = dict(kind="forest-development-probe-v1", status="running", model=args.model,
+                      batch=args.batch, tokens=args.tokens, role="development_only_not_mixed64",
+                      gpu_uuid=gpu, code_commit=git_revision(ROOT), inputs_sha256=sha256_file(args.inputs),
+                      sources={str(path): sha256_file(ROOT / path) for path in (
+                          "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py")},
+                      model_manifest_sha256=read_json(model / "benchmark_manifest.json")["manifest_sha256"],
+                      input_ids=[list(r.prompt) for r in requests],
+                      order=args.arms, arena=arena, stage="load", arms={})
+        write_json(args.output, packet)
+        print("Forest stage: load", flush=True)
+        executor = create_executor(args, dict(context=2048, seed=paired64.SEED), cell, arena)
+        runtime = Runtime(executor, args.batch, rows)
+        references = None
+        for label in args.arms:
+            arm, options, forest = ARMS[label]
+            packet["stage"] = f"warmup/{label}"
+            write_json(args.output, packet)
+            print(f"Forest stage: warmup {label}", flush=True)
+            warm = [Request(f"warmup/{i}", r.prompt, 4) for i, r in enumerate(requests)]
+            run_arm(runtime, warm, arm, drafts[0], loopfill=options, forest=forest, target_depth=depth)
+            print(f"Forest stage: measure {label}", flush=True)
+            packet["stage"] = f"measure/{label}"
+            write_json(args.output, packet)
+            stats, sequences = measure_fixed_arm(
+                runtime, requests, None, arm, drafts[0], torch.cuda.synchronize,
+                torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
+                loopfill=options, forest=forest, target_depth=depth, require_full_batch=True,
+                formal=True, shared_ar_only=True,
+            )
+            if label == "ar":
+                references = sequences
+            differences = [first_difference(a, b) for a, b in zip(sequences, references, strict=True)]
+            good = all(d is None for d in differences)
+            speed = stats["output_tokens"] / stats["batch_seconds"]
+            ratio = (speed / packet["arms"]["ar"]["tokens_per_second"]) if label != "ar" else 1.0
+            packet["arms"][label] = dict(status="ok" if good else "mismatch", timing=stats,
+                                        tokens_per_second=speed, speedup=ratio if good else None,
+                                        first_differences=differences,
+                                        sequences=sequences if label == "ar" or not good else None)
+            write_json(args.output, packet)
+            print(f"{label}: {speed:.3f} token/s, speedup={ratio:.4f}, exact={good}, "
+                  f"rows/token={stats['loop_rows_per_decoded_token']:.3f}", flush=True)
+        packet["status"], packet["stage"] = "complete", "complete"
+        write_json(args.output, packet)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--cohort", type=Path, required=True)
+    parser.add_argument("--inputs", type=Path, required=True)
+    parser.add_argument("--huginn-backend-root", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--gpu", type=int, choices=(4, 5, 6, 7), required=True)
+    parser.add_argument("--model", choices=tuple(MODELS), default="ouro-1.4b")
+    parser.add_argument("--batch", type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
+    parser.add_argument("--tokens", type=int, default=128)
+    parser.add_argument("--arms", nargs="+", choices=tuple(ARMS), default=list(ARMS))
+    args = parser.parse_args()
+    if args.arms[0] != "ar" or len(set(args.arms)) != len(args.arms) or args.tokens < 2:
+        parser.error("Require unique arms, AR first, and at least two output tokens")
+    existed = args.output.exists()
+    try:
+        run(args)
+    except Exception:
+        import traceback
+
+        if not existed and args.output.exists():
+            failure_log = args.output.with_suffix(".failure.txt")
+            failure_log.write_text(traceback.format_exc())
+            packet = read_json(args.output)
+            packet.update(status="failed", failure=stage_failure(failure_log, 0, 1))
+            write_json(args.output, packet)
+        raise
+
+
+if __name__ == "__main__":
+    main()

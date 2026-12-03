@@ -186,7 +186,7 @@ def cyclic_options(method, model, draft, profile):
 
 
 def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cyclic=None, packloop=None,
-            target_depth=OURO_DEPTH, trace_admissions=True, prefill_chunk_tokens=None):
+            target_depth=OURO_DEPTH, trace_admissions=True, prefill_chunk_tokens=None, forest=None):
     """Dispatch the same model and scheduling path for correctness and timing."""
     audit = getattr(runtime.executor, "audit", None)
     reused_before = getattr(runtime.executor, "reused_prompt_requests", None)
@@ -215,7 +215,18 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     if audit is not None:
         audit.begin()
     audited = {}
-    if arm in CYCLIC_DIAGNOSTICS:
+    forest_controller = None
+    if arm == "forest":
+        from .forest import ForestConfig, ForestController
+
+        if forest is None or history is not None:
+            raise ValueError("Forest experiments require an explicit config and local history")
+        forest_controller = ForestController(
+            target_depth, (4, 8) if target_depth == HUGINN_DEPTH else (1, 2),
+            config=ForestConfig(**forest), loopfill=loopfill,
+        )
+        result = runtime.run(requests, forest_controller.make_policy, batch_policy=forest_controller)
+    elif arm in CYCLIC_DIAGNOSTICS:
         from .sglang_loopcache import run_cyclic_sglang
 
         if cyclic is None or audit is not None or len(requests) > runtime.max_active:
@@ -243,6 +254,8 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if forest_controller is not None:
+        diagnostics["forest"] = forest_controller.diagnostics()
     if reused_before is not None:
         reused = runtime.executor.reused_prompt_requests - reused_before
         expected = len(requests) - len({request.prompt for request in requests})
@@ -269,12 +282,14 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
 
 def measure_fixed_arm(runtime, requests, targets, arm, draft, synchronize, peak_memory, reset_peak,
                       *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
-                      require_full_batch=False, formal=False, prefill_chunk_tokens=None, shared_ar_only=False):
+                      require_full_batch=False, formal=False, prefill_chunk_tokens=None, shared_ar_only=False,
+                      forest=None):
     synchronize()
     reset_peak()
     result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
                                   cyclic=cyclic, packloop=packloop, target_depth=target_depth,
-                                  trace_admissions=not formal, prefill_chunk_tokens=prefill_chunk_tokens)
+                                  trace_admissions=not formal, prefill_chunk_tokens=prefill_chunk_tokens,
+                                  forest=forest)
     synchronize()
     peak = peak_memory()
     decoded = 0
