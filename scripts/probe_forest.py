@@ -56,6 +56,18 @@ ARMS["generate4singlelate_nosuffix"] = (
     "forest", dict(OPTIONS, suffix_budget=0),
     asdict(ForestConfig(5, prune_nodes=4, branching="single", checkpoints="last")),
 )
+for _nodes in (4, 8):
+    for _checkpoint in ("all", "last"):
+        _phase = "early" if _checkpoint == "all" else "late"
+        for _label, _threshold in (("0", 0.0), ("07", .7), ("09", .9)):
+            ARMS[f"suffix{_nodes}{_phase}{_label}"] = (
+                "forest", OPTIONS, asdict(ForestConfig(_nodes+1, prune_nodes=_nodes, branching="single",
+                    checkpoints=_checkpoint, suffix_trigger="draft", suffix_confidence=_threshold)),
+            )
+        ARMS[f"suffix{_nodes}{_phase}07local"] = (
+            "forest", OPTIONS, asdict(ForestConfig(_nodes+1, prune_nodes=_nodes, branching="single", allocation="independent",
+                checkpoints=_checkpoint, suffix_trigger="draft", suffix_confidence=.7)),
+        )
 
 
 def baseline_draft(model, requested):

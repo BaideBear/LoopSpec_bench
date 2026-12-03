@@ -24,6 +24,8 @@ class ForestConfig:
     fork_mass: float = 0.5
     wait_top1: float = 0.0
     checkpoints: str = "all"
+    suffix_trigger: str = "always"
+    suffix_confidence: float = 0.0
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -36,10 +38,15 @@ class ForestConfig:
             raise ValueError("Unknown Forest physical layout")
         if self.branching not in ("all", "single", "margin") or self.checkpoints not in ("all", "last"):
             raise ValueError("Unknown Forest generation control")
+        if self.suffix_trigger not in ("always", "draft"):
+            raise ValueError("Unknown suffix trigger")
         if any(type(v) not in (int, float) or not isfinite(v) or not 0 <= v <= 1
-               for v in (self.fork_margin, self.fork_mass, self.wait_top1)):
+               for v in (self.fork_margin, self.fork_mass, self.wait_top1, self.suffix_confidence)):
             raise ValueError("Generation gates require finite probability thresholds")
-        if self.prune_nodes is None and (self.branching != "all" or self.wait_top1 or self.checkpoints != "all"):
+        if self.suffix_trigger == "always" and self.suffix_confidence:
+            raise ValueError("A suffix confidence threshold requires the draft trigger")
+        if self.prune_nodes is None and (self.branching != "all" or self.wait_top1
+                                        or self.checkpoints != "all" or self.suffix_trigger != "always"):
             raise ValueError("Generation controls require bounded confidence residency")
         if (type(self.min_confidence) not in (int, float) or not isfinite(self.min_confidence)
                 or not 0 <= self.min_confidence <= 1
@@ -58,9 +65,53 @@ class ForestTree(LoopFill):
     def __init__(self, *args, defer_pruning=False, generation=None, **kwargs):
         self.defer_pruning = defer_pruning
         self.generation = generation
+        self._queried_candidates = set()
         super().__init__(*args, **kwargs)
         self.executed_cells = self.committed_cells = self.discarded_cells = 0
         self.generation_counts = {}
+        self.suffix_counts = dict(queries=0, created=0, skipped_root_queries=0, eligible=0,
+                                  below_threshold=0, triggered=0, matched_children=0, matched_progress=0,
+                                  executed=0, committed=0, discarded=0)
+        original_hook = self._commit_hook
+
+        def on_commit(root, token):
+            if original_hook is not None:
+                original_hook(root, token)
+            child = self.nodes.get(root.children.get(token))
+            has_next = len(self.output) + 1 < self.request.max_new_tokens and token not in self.request.eos_ids
+            if has_next and self._suffix_origin(child):
+                self.suffix_counts["matched_children"] += 1
+                self.suffix_counts["matched_progress"] += child.completed
+        self._commit_hook = on_commit
+
+    @staticmethod
+    def _suffix_origin(node):
+        return node is not None and node.origin is not None and node.origin[0] == "suffix"
+
+    def _retain(self, keep):
+        super()._retain(keep)
+        self._queried_candidates.intersection_update(self.nodes)
+
+    def _on_root(self):
+        if self.generation is not None and self.generation.suffix_trigger == "draft":
+            if self.budget and self.suffix_budget and self._candidate_allowed(self.nodes[self.root]):
+                self.suffix_counts["skipped_root_queries"] += 1
+            self._prune()
+        else:
+            super()._on_root()
+
+    def _retrieve(self, node):
+        if not self.budget or not self.suffix_budget or not self._candidate_allowed(node):
+            return
+        before = self._next_node
+        super()._retrieve(node)
+        self.suffix_counts["queries"] += 1
+        self.suffix_counts["created"] += self._next_node - before
+        # Node IDs are monotonically allocated and _retrieve never prunes.
+        # Mark only genuinely new suffix states; an existing shallow state
+        # is not retroactively credited to retrieval.
+        for i in range(before, self._next_node):
+            self.nodes[(self.request.request_id, i)].origin = ("suffix", None, None)
 
     def _shallow(self, node, readout):
         if self.generation is None:
@@ -92,6 +143,7 @@ class ForestTree(LoopFill):
         counts["proposed"] += width
         before = self._next_node
         new_shallow = []
+        proposed_children = []
         for rank, (token, probability) in enumerate(top[:width], 1):
             origin = ("shallow", node.completed, rank) if self.emissions is not None else None
             child = self._new(token, node, probability, origin=origin)
@@ -100,11 +152,26 @@ class ForestTree(LoopFill):
             if not child.shallow_seen:
                 child.shallow_seen = True
                 new_shallow.append(child.key)
+            proposed_children.append((child.key, probability))
         self._prune()
         if self.requery:
-            for key in new_shallow:
-                if key in self.nodes:
-                    self._retrieve(self.nodes[key])
+            if cfg.suffix_trigger == "draft":
+                for key, probability in proposed_children:
+                    child = self.nodes.get(key)
+                    if (child is None or key in self._queried_candidates or not self.suffix_budget
+                            or not self._candidate_allowed(child)):
+                        continue
+                    self.suffix_counts["eligible"] += 1
+                    if probability < cfg.suffix_confidence:
+                        self.suffix_counts["below_threshold"] += 1
+                        continue
+                    self.suffix_counts["triggered"] += 1
+                    self._queried_candidates.add(key)
+                    self._retrieve(child)
+            else:
+                for key in new_shallow:
+                    if key in self.nodes:
+                        self._retrieve(self.nodes[key])
             self._prune()
         counts["created"] += self._next_node - before
 
@@ -117,6 +184,8 @@ class ForestTree(LoopFill):
         # These are actually executed cells, including work on now-evicted
         # candidates. Virtual, never-executed proposals have zero work.
         self.discarded_cells += sum(self.nodes[key].completed for key in removed)
+        self.suffix_counts["discarded"] += sum(self.nodes[key].completed for key in removed
+                                               if self._suffix_origin(self.nodes[key]))
         self._retain(keys)
         return removed
 
@@ -126,6 +195,11 @@ class ForestTree(LoopFill):
         self.executed_cells += len(lanes)
         self.committed_cells += sum(before[key].completed for key in delta.verified)
         self.discarded_cells += sum(before[key].completed for key in delta.discarded)
+        self.suffix_counts["executed"] += sum(self._suffix_origin(before[lane.key]) for lane in lanes)
+        self.suffix_counts["committed"] += sum(before[key].completed for key in delta.verified
+                                               if self._suffix_origin(before[key]))
+        self.suffix_counts["discarded"] += sum(before[key].completed for key in delta.discarded
+                                               if self._suffix_origin(before[key]))
         return delta
 
     def work(self):
@@ -147,7 +221,8 @@ class ForestController:
         self.depth, self.draft_depths = depth, tuple(draft_depths)
         if self.config.checkpoints == "last":
             self.draft_depths = self.draft_depths[-1:]
-        self.generation = (self.config if self.config.branching != "all" or self.config.wait_top1 else None)
+        self.generation = (self.config if self.config.branching != "all" or self.config.wait_top1
+                           or self.config.suffix_trigger != "always" else None)
         self.loopfill = dict(loopfill or {})
         if self.generation is not None and (not self.draft_depths or self.loopfill.get("topk", 2) != 2):
             raise ValueError("Generation gates require draft checkpoints and Top-2 readout")
@@ -289,9 +364,17 @@ class ForestController:
         for row in work.values():
             if row["executed"] != row["committed"] + row["discarded"] + row["outstanding"]:
                 raise RuntimeError("Forest cell accounting did not conserve executed work")
+        suffix = {}
+        for key, tree in self.trees.items():
+            row = dict(tree.suffix_counts,
+                       outstanding=sum(n.completed for n in tree.nodes.values() if tree._suffix_origin(n)))
+            if row["executed"] != row["committed"] + row["discarded"] + row["outstanding"]:
+                raise RuntimeError("Suffix cell accounting did not conserve executed work")
+            suffix[key] = row
         return dict(config=asdict(self.config), candidate_options=self.loopfill,
                     draft_depths=self.draft_depths,
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},
+                    suffix=suffix,
                     scope=("batch_confidence_pruning" if self.config.prune_nodes is not None
                            else "global_execution_budget_local_residency"),
                     steps=self.steps, selected_cells=self.selected_cells, eligible_cells=self.eligible_cells,

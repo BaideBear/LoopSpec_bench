@@ -63,6 +63,22 @@ def audit(path):
         wasted = None
         if forest:
             work = forest["work"]
+            if "suffix" in forest:
+                if set(forest["suffix"]) != set(work):
+                    raise ValueError("Suffix evidence misses requests")
+                fields = {"queries", "created", "skipped_root_queries", "eligible", "below_threshold",
+                          "triggered", "matched_children", "matched_progress", "executed", "committed",
+                          "discarded", "outstanding"}
+                for key, s in forest["suffix"].items():
+                    if (set(s) != fields or any(type(v) is not int or v < 0 for v in s.values())
+                            or s["executed"] != s["committed"]+s["discarded"]+s["outstanding"]
+                            or any(s[k] > work[key][k] for k in ("executed","committed","discarded","outstanding"))
+                            or s["matched_children"] > s["created"]
+                            or s["matched_progress"] > s["matched_children"]*depth
+                            or s["eligible"] != s["triggered"]+s["below_threshold"]
+                            or (forest["config"].get("suffix_trigger") == "draft"
+                                and s["queries"] != s["triggered"])):
+                        raise ValueError("Suffix evidence violates actual work or trigger accounting")
             if "generation" in forest:
                 if set(forest["generation"]) != set(work):
                     raise ValueError("Generation evidence misses requests")
