@@ -1,0 +1,28 @@
+{
+  "max_concurrent_gpus": 2,
+  "allowed_gpu_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "allowed_gpu_uuids": [
+    "GPU-80eb77e9-eaf8-ed01-a77e-8d67f41a971d",
+    "GPU-f70393af-5d70-1f04-8abc-ebe6193086f7",
+    "GPU-131f8ab1-bcbe-ab93-6d4a-dc9a9681ab68",
+    "GPU-af934289-9560-4f85-435b-53d1a37a09c4",
+    "GPU-3828c664-41e6-7eda-ffc8-a721cf031c21",
+    "GPU-40500dea-1e9e-9d4c-b8a3-c0d314f78612",
+    "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+    "GPU-58be08bf-a633-ff91-026d-3b66305e451e"
+  ],
+  "require_idle_and_lease": true,
+  "workdir": "/root/gs",
+  "source_port": 22628,
+  "destination_port": 22384,
+  "selection": "any idle card, user authorized 2026-12-03"
+}

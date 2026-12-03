@@ -199,7 +199,8 @@ def main():
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--huginn-backend-root", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--gpu", type=int, choices=(4, 5, 6, 7), required=True)
+    parser.add_argument("--gpu", type=int, choices=range(8), required=True,
+                        help="Explicitly authorized card; admission still requires idle state and a UUID lease")
     parser.add_argument("--model", choices=tuple(MODELS), default="ouro-1.4b")
     parser.add_argument("--draft", type=int, choices=(1, 2, 4, 8),
                         help="Baseline draft depth; Forest/LoopFill report their own checkpoints")
