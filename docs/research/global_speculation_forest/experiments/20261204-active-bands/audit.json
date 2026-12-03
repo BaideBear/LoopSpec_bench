@@ -1,0 +1,33 @@
+{
+  "status": "verified",
+  "timed_development_arms": 36,
+  "short_validation_arms": 9,
+  "all_outputs_match_shared_ar": true,
+  "same_physical_arena": true,
+  "ranking": {
+    "64": {
+      "best_measured_control": "wavefront_quiet_metadata",
+      "tokens_per_second": 480.87720914255345
+    },
+    "4": {
+      "best_measured_control": "loopfill16_quiet_metadata",
+      "tokens_per_second": 61.825268303919266
+    },
+    "2": {
+      "best_measured_control": "loopfill16_quiet_metadata",
+      "tokens_per_second": 31.185694002620913
+    },
+    "1": {
+      "best_measured_control": "copyloop_cycle_metadata",
+      "tokens_per_second": 29.499719305157342
+    }
+  },
+  "sources": {
+    "000.json.gz": "dc09ce0bdf85921d091fa42b8e2b1ea926c3dad5dad9aaf156e3add863a9c1f4",
+    "001.json.gz": "9d75d2a6e8287cb28ec59d53e81e7185c4899fa02fa2fd55322657ee9425b254",
+    "002.json.gz": "430ae9d7c02220f71d5d728318def1c44bdff6e9781c7545c7229f3a6501c471",
+    "003.json.gz": "f1cab81efc825c89b9a45858992807dd5fd9bcfbd12b159130d20e4b3c93c105",
+    "004.json.gz": "210abd01d8792a88b31a5682b98b53a5bd8993b20ee10d91f48bfbeda16c9d48"
+  },
+  "scope": "Online active-count budget/branching controls; not formal mixed64"
+}

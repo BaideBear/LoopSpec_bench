@@ -186,7 +186,7 @@ B1跨输入聚合在每个输入内匹配arena，跨输入容量变化已单独�
 随后完成[静态N16/Q4的B2/B4容量控制](experiments/20261204-wide-low-batch/report.html)16臂，累计678个开发测速臂，均匹配共享AR。
 扩容仍比LoopFill慢约5%–6%；下一轮固定N16/Q4与coda共享，隔离较早读出和Top-2分支的影响。
 随后完成[深度×分支控制](experiments/20261204-lowdepth/report.html)24臂，累计702个开发测速臂，全部匹配共享AR。
-B2/B4增加分支减少串行core，B1则没有收益；[在线活跃数分档](active_load_bands.md)据此保持读出深度、动态切换候选预算与分支，尚待GPU验证。
+B2/B4增加分支减少串行core，B1则没有收益；[在线活跃数分档](active_load_bands.md)据此保持读出深度、动态切换候选预算与分支。
 [原mixed64输入规划](experiments/20261204-mixed64-plan/README.md)已验证84档/768批及九对手执行配置，
 但PackLoop既有成本绑定和正式cell运行器仍未完成；该计划不等于正式验收已启动。
 [Ouro B64的两份顺序Nsight轨迹](experiments/20261204-ouro-profile/report.html)发现置信度读出成本和额外计算行，
@@ -221,3 +221,7 @@ CUDA OOM 和 KV 拒绝保留原始异常，不降 batch 或用 0× 填补。
 
 每次实验在独立目录保留配置、来源指纹、输入、原始逐臂收据和失败信息，再上传精简结果。
 没有 GPU 实测与完整强基线对照之前，不报告已达到 SOTA。
+
+随后完成[在线活跃数分档](experiments/20261204-active-bands/report.html)36个开发测速臂与9个短验证臂，累计738个开发测速臂。
+全部匹配共享AR，无OOM；B2/B4较旧规则改善但仍落后LoopFill，B64尾部复制未获得净收益。
+[PackLoop既有成本依赖核对](experiments/20261204-cost-dependencies/README.md)确认Ouro-1.4B全部28档依赖齐全，另外两模型共9份成本表尚未定位；不启动新校准。

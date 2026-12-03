@@ -12,3 +12,8 @@
 shasum -a 256 -c SHA256SUMS
 tar -xOf a800-evidence-2026-12-03.tar.gz manifest.json
 ```
+
+
+后续复现依赖检查（2026-12-04）：原84档计时仍完整，但这份精简包未收录10份后续补测成本表。
+[补充清单](../../../research/global_speculation_forest/experiments/20261204-cost-dependencies/README.md)
+已恢复其中1份并保留原摘要，余下9份尚待定位。执行新轮测试时不能把“计时证据齐全”等同于“所有调度成本依赖齐全”。
