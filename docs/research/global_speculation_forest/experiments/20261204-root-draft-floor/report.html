@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>首草稿保护对照</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}</style>
+<h1>Huginn B64：每请求首草稿保护</h1><p>五个测速臂全部匹配同卡共享 AR，另有三臂短验证。
+原全局策略在 3376 个有合格首草稿的请求/选择步骤中，全部剪除的次数为零。
+新增保护没有改变每请求执行行数、loop 步数或最长 forward 数；没有发现该批输入中的首草稿饥饿。</p>
+<img src="throughput-forwards.png" alt="首草稿保护的吞吐与 forward 次数">
+<table><tr><th>方法</th><th>× AR</th><th>输出 token/s</th><th>Forward 数</th></tr><tr><td>AR</td><td>1.000</td><td>249.1</td><td>4064</td></tr><tr><td>WFD8</td><td>1.434</td><td>357.1</td><td>1424</td></tr><tr><td>Global N3</td><td>1.320</td><td>328.8</td><td>1320</td></tr><tr><td>Global + root floor</td><td>1.307</td><td>325.4</td><td>1320</td></tr><tr><td>Local N3</td><td>1.319</td><td>328.6</td><td>1280</td></tr></table><p>仍未超过 WFD8。下一步转向共同执行器的状态管理成本，不继续围绕这一无效保护规则扫描参数。</p><p><a href="README.md">实验解释</a> · <a href="metrics.csv">指标</a> · <a href="../20261204-capacity-recycling/report.html">前一轮预算回收</a></p>
