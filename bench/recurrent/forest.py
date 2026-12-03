@@ -27,6 +27,7 @@ class ForestConfig:
     suffix_trigger: str = "always"
     suffix_confidence: float = 0.0
     fast_prepare: bool = False
+    readout_depths: tuple[int, ...] | None = None
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -43,6 +44,13 @@ class ForestConfig:
             raise ValueError("Unknown suffix trigger")
         if type(self.fast_prepare) is not bool:
             raise ValueError("The preparation fast path must be an explicit boolean")
+        if self.readout_depths is not None:
+            depths = self.readout_depths
+            if (not isinstance(depths, (tuple, list)) or not depths
+                    or any(type(d) is not int or d < 1 for d in depths)
+                    or tuple(sorted(set(depths))) != tuple(depths) or self.prune_nodes is None):
+                raise ValueError("Explicit readout depths require ordered checkpoints and bounded residency")
+            object.__setattr__(self, "readout_depths", tuple(depths))
         if any(type(v) not in (int, float) or not isfinite(v) or not 0 <= v <= 1
                for v in (self.fork_margin, self.fork_mass, self.wait_top1, self.suffix_confidence)):
             raise ValueError("Generation gates require finite probability thresholds")
@@ -221,7 +229,11 @@ class ForestController:
 
     def __init__(self, depth, draft_depths, *, config=None, loopfill=None):
         self.config = config or ForestConfig()
-        self.depth, self.draft_depths = depth, tuple(draft_depths)
+        self.depth = depth
+        self.draft_depths = self.config.readout_depths or tuple(draft_depths)
+        if (not self.draft_depths or tuple(sorted(set(self.draft_depths))) != self.draft_depths
+                or any(type(d) is not int or not 0 < d < depth for d in self.draft_depths)):
+            raise ValueError("Forest readout checkpoints must be strictly inside the target depth")
         if self.config.checkpoints == "last":
             self.draft_depths = self.draft_depths[-1:]
         self.generation = (self.config if self.config.branching != "all" or self.config.wait_top1

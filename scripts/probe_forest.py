@@ -73,6 +73,30 @@ for _label in ("generate4singlelate_nosuffix", "suffix4early07", "suffix4early07
     _arm, _options, _cfg = ARMS[_label]
     ARMS[f"{_label}fast"] = (_arm, _options, dict(_cfg, fast_prepare=True))
 
+# Explicitly separate a new readout from feedback pruning and global sharing.
+for _label, _depths in (("r12", (1, 2)), ("r123", (1, 2, 3)), ("r8", (8,)), ("r816", (8, 16))):
+    for _gate, _threshold, _allocation in (("raw", 0.0, "global"), ("zero", 1e-12, "global"),
+                                          ("05", .05, "global"), ("05local", .05, "independent")):
+        ARMS[f"feedback4{_label}{_gate}"] = (
+            "forest", dict(OPTIONS, suffix_budget=0),
+            asdict(ForestConfig(5, prune_nodes=4, branching="single", fast_prepare=True,
+                readout_depths=_depths, min_confidence=_threshold, allocation=_allocation)),
+        )
+
+
+def probe_depths(model, arms):
+    """Allocate all requested coda timelines before timing any arm."""
+    depth = 32 if model == "huginn-3.5b" else 4
+    depths = {4, 8} if depth == 32 else {1, 2}
+    for label in arms:
+        cfg = ARMS[label][2]
+        if cfg and cfg.get("readout_depths") is not None:
+            requested = cfg["readout_depths"]
+            if any(d >= depth for d in requested):
+                raise ValueError("Probe checkpoint is outside this model's target depth")
+            depths.update(requested)
+    return depth, tuple(sorted(depths))
+
 
 def baseline_draft(model, requested):
     choices = (4, 8) if model == "huginn-3.5b" else (1, 2)
@@ -102,7 +126,7 @@ def run(args):
         raise ValueError("Development prompt overlaps a frozen evaluation input")
     requests = [Request(f"development/{i}", encoded[i % len(encoded)], args.tokens) for i in range(args.batch)]
     huginn = args.model == "huginn-3.5b"
-    depth, drafts = (32, (4, 8)) if huginn else (4, (1, 2))
+    depth, drafts = probe_depths(args.model, args.arms)
     draft = baseline_draft(args.model, args.draft)
     rows = args.batch * 49
     capacity = sum(len(r.prompt) + args.tokens for r in requests) + rows
@@ -119,6 +143,7 @@ def run(args):
         packet = dict(kind="forest-development-probe-v1", status="running", model=args.model,
                       batch=args.batch, tokens=args.tokens, role="development_only_not_mixed64",
                       baseline_draft_depth=draft,
+                      allocated_draft_depths=drafts,
                       gpu_uuid=gpu, code_commit=git_revision(ROOT), inputs_sha256=sha256_file(args.inputs),
                       sources={str(path): sha256_file(ROOT / path) for path in (
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",

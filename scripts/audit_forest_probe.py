@@ -62,6 +62,15 @@ def audit(path):
         forest = t.get("forest")
         wasted = None
         if forest:
+            if "draft_depths" in forest or "readout_depths" in forest["config"]:
+                depths = forest.get("draft_depths", [])
+                requested = forest["config"].get("readout_depths") or ([4, 8] if depth == 32 else [1, 2])
+                if forest["config"].get("checkpoints") == "last":
+                    requested = requested[-1:]
+                if (list(depths) != list(requested) or any(type(d) is not int or not 0 < d < depth for d in depths)
+                        or sorted(set(depths)) != list(depths)
+                        or not set(depths) <= set(receipt.get("allocated_draft_depths", depths))):
+                    raise ValueError("Forest readout depths differ from the declared checkpoints or allocated coda")
             work = forest["work"]
             if "suffix" in forest:
                 if set(forest["suffix"]) != set(work):

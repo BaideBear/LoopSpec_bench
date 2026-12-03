@@ -10,6 +10,17 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_rejects_changed_or_unallocated_deeper_readout(self):
+        for actual, allocated in (([1,2], [1,2,3]), ([1,2,3], [1,2]), ([], [1,2,3])):
+            receipt = deepcopy(read_json(SOURCE))
+            receipt["allocated_draft_depths"] = allocated
+            forest = receipt["arms"]["global2"]["timing"]["forest"]
+            forest["config"]["readout_depths"] = [1,2,3]
+            forest["draft_depths"] = actual
+            with self.subTest(actual=actual, allocated=allocated), patch("scripts.audit_forest_probe.read_json", return_value=receipt):
+                with self.assertRaisesRegex(ValueError, "readout depths"):
+                    audit(SOURCE)
+
     def test_rejects_impossible_generation_counters(self):
         for counters in (dict(wait=1, extend=0, fork=0, proposed=0, created=0),
                          dict(wait=0, extend=1, fork=0, proposed=2, created=1),
