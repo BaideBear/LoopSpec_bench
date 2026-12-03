@@ -10,6 +10,37 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_borrow_gates_require_online_progress_and_supported_candidates(self):
+        path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-local-quota/001.json.gz'
+        receipt=read_json(path);label='feedback3r816raw_shared_events_borrow_quiet_metadata'
+        receipt['order']=['ar',label];receipt['arms']={k:receipt['arms'][k] for k in receipt['order']}
+        f=receipt['arms'][label]['timing']['forest'];f['config']['borrow_policy']='lagging_positive'
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):
+            with self.assertRaisesRegex(ValueError,'Borrow gate'):audit(path)
+        n=f['pruning']['borrowing_selection']['borrowed']
+        f['pruning']['borrowing_gates']=dict(considered=n,rejected=0,rejected_nonpositive=0,
+            rejected_ahead=0,accepted=n,accepted_nonpositive=0,accepted_ahead=0)
+        for e in f['pruning']['trace']:
+            if 'local_quota' in e:
+                e['borrow_gate']=dict(remaining={k:127 for k in e['per_request']},
+                    min_score={k:.2 if b else None for k,b in e['local_quota']['borrowed'].items()})
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):audit(path)
+        for change in (dict(accepted=n+1),dict(accepted_nonpositive=1),dict(accepted_ahead=1),
+                       dict(rejected_nonpositive=1),dict(considered=-1)):
+            bad=deepcopy(receipt);bad['arms'][label]['timing']['forest']['pruning']['borrowing_gates'].update(change)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Borrow gate'):audit(path)
+        for kind in ('missing','nonpositive','ahead','unknown'):
+            bad=deepcopy(receipt);events=bad['arms'][label]['timing']['forest']['pruning']['trace']
+            e=next(e for e in events if 'local_quota' in e and any(e['local_quota']['borrowed'].values()))
+            key=next(k for k,b in e['local_quota']['borrowed'].items() if b)
+            if kind=='missing':e.pop('borrow_gate')
+            elif kind=='nonpositive':e['borrow_gate']['min_score'][key]=0
+            elif kind=='ahead':e['borrow_gate']['remaining'][key]=1
+            else:e['borrow_gate']['remaining']['unknown']=1
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Borrow gate'):audit(path)
+
     def test_local_quota_borrowing_requires_conserved_evidence(self):
         path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-quiet-bands/000.json.gz'
         receipt=read_json(path);label='feedback3r816rawlocal_shared_events_quiet_metadata'

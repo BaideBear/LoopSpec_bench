@@ -38,6 +38,7 @@ class ForestConfig:
     event_accounting: bool = False
     feedback_decay: float | None = None
     reserve_local_budget: bool = False
+    borrow_policy: str = "all"
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -60,6 +61,10 @@ class ForestConfig:
             or self.reserve_root_draft
         ):
             raise ValueError("Local quota borrowing requires an active global probability budget without a root floor")
+        if self.borrow_policy not in ('all', 'positive', 'lagging', 'lagging_positive') or (
+            self.borrow_policy != 'all' and not self.reserve_local_budget
+        ):
+            raise ValueError('Borrow gates require a local quota and a known borrowing policy')
         if self.residency_priority not in ("probability", "remaining") or (
             self.residency_priority != "probability"
             and (self.prune_nodes is None or self.reserve_root_draft)
@@ -432,6 +437,8 @@ class ForestController:
         # Only actual selection passes, excluding keep-all/quiet fast paths.
         self.borrowing_selection = dict(passes=0, budget=0, reserved=0, borrowed=0,
                                         recipients=0, unused=0)
+        self.borrowing_gates = dict(considered=0, rejected=0, rejected_nonpositive=0,
+                                   rejected_ahead=0, accepted=0, accepted_nonpositive=0, accepted_ahead=0)
 
     def make_policy(self, request):
         policy = ForestTree(request, self.depth, self.draft_depths,
@@ -441,6 +448,25 @@ class ForestController:
                             event_accounting=self.config.event_accounting, **self.loopfill)
         self.trees[request.request_id] = policy
         return policy
+
+    def _borrow_allows_all(self, policies, sizes):
+        """Prove keep-all is still legal, including after progress/score changes."""
+        mode=self.config.borrow_policy
+        if mode == 'all':
+            return True
+        borrowers=[i for i,n in enumerate(sizes) if n > self.config.prune_nodes]
+        if not borrowers:
+            return True
+        if 'lagging' in mode:
+            remaining=[p.request.max_new_tokens-len(p.output) for p in policies]
+            longest=max(remaining)
+            if any(remaining[i] != longest for i in borrowers):
+                return False
+        # If a tree exceeds N, any zero-score node sorts outside the local
+        # Top-N (or at least one such node does). Keep-all then violates the
+        # positive-only borrowing rule, even when the global budget is idle.
+        return ('positive' not in mode or all(score > 0 for i in borrowers
+                for node,_,score in policies[i]._walk() if node.key != policies[i].root))
 
     def prepare(self, policies):
         """Globally prune after draft feedback, before allocating the next KV rows."""
@@ -473,7 +499,7 @@ class ForestController:
             total = sum(sizes)
             fits = (total <= budget if self.config.allocation == "global"
                     else all(size <= limit for size, limit in zip(sizes, limits)))
-            if fits:
+            if fits and self._borrow_allows_all(policies, sizes):
                 self.proposed_node_steps += total
                 self.kept_node_steps += total
                 self.max_request_candidates = max(self.max_request_candidates, *sizes)
@@ -539,6 +565,10 @@ class ForestController:
                 chosen += 1
                 cutoff = score if cutoff is None else min(cutoff, score)
             reserved = counts.copy()
+        remaining = ([p.request.max_new_tokens-len(p.output) for p in policies]
+                     if reserved is not None else None)
+        longest_remaining = max(remaining) if remaining is not None else None
+        borrowed_min = [None]*active
         # With a local floor, only the unused part of N * active can move
         # across requests. Reuse the same order and preserve ancestor closure.
         for _, _, _, _, index, key, parent, score in candidates:
@@ -553,6 +583,22 @@ class ForestController:
             # also protects equal-score and threshold boundaries.
             if parent not in keep or key in keep:
                 continue
+            if reserved is not None:
+                gate=self.borrowing_gates
+                ahead=remaining[index] < longest_remaining
+                unsupported=score <= 0
+                reject_progress='lagging' in self.config.borrow_policy and ahead
+                reject_score='positive' in self.config.borrow_policy and unsupported
+                gate['considered'] += 1
+                gate['rejected_nonpositive'] += int(reject_score)
+                gate['rejected_ahead'] += int(reject_progress)
+                if reject_progress or reject_score:
+                    gate['rejected'] += 1
+                    continue
+                gate['accepted'] += 1
+                gate['accepted_nonpositive'] += int(unsupported)
+                gate['accepted_ahead'] += int(ahead)
+                borrowed_min[index] = score if borrowed_min[index] is None else min(borrowed_min[index],score)
             keep.add(key)
             counts[index] += 1
             chosen += 1
@@ -589,6 +635,9 @@ class ForestController:
                 event['root_draft'] = dict(eligible=eligible, lost=lost, protected=protected)
                 if borrowing is not None:
                     event['local_quota'] = borrowing
+                    event['borrow_gate'] = dict(
+                        remaining={p.request.request_id:n for p,n in zip(policies,remaining)},
+                        min_score={p.request.request_id:s for p,s in zip(policies,borrowed_min)})
             self.pruning_trace.append(event)
         self.pruning_seconds += perf_counter() - begin
         return Retention(discarded=tuple(sorted(removed)))
@@ -669,7 +718,7 @@ class ForestController:
         sizes = [len(p.nodes)-1 for p in policies]
         fits = (sum(sizes) <= cfg.prune_nodes*len(policies) if cfg.allocation == 'global'
                 else all(n <= cfg.prune_nodes for n in sizes))
-        return limit if fits else 1
+        return limit if fits and self._borrow_allows_all(policies,sizes) else 1
 
     def account_quiet(self, policies, groups, extra):
         """Conserve logical per-loop work/trace without rerunning the planner."""
@@ -722,5 +771,5 @@ class ForestController:
                                  discarded_computed_nodes=self.pruned_computed_nodes,
                                  max_request_candidates=self.max_request_candidates, trace=self.pruning_trace,
                                  unpruned_prepares=self.unpruned_prepares, root_draft=self.root_draft,
-                                 **(dict(borrowing_selection=self.borrowing_selection)
+                                 **(dict(borrowing_selection=self.borrowing_selection, borrowing_gates=self.borrowing_gates)
                                     if self.config.reserve_local_budget else {})))

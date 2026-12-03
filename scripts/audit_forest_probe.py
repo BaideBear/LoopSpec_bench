@@ -265,6 +265,29 @@ def audit(path):
                         raise ValueError('Local quota borrowing violates its scope or selection accounting')
                 elif borrowing is not None:
                     raise ValueError('Local quota borrowing evidence exists without its config')
+                borrow_mode=forest['config'].get('borrow_policy','all')
+                gates=forest['pruning'].get('borrowing_gates')
+                if borrow_mode not in ('all','positive','lagging','lagging_positive') or (
+                    borrow_mode != 'all' and not local_floor
+                ):
+                    raise ValueError('Borrow gate has an unsupported scope')
+                if local_floor and ('borrow_policy' in forest['config'] or gates is not None):
+                    fields={'considered','rejected','rejected_nonpositive','rejected_ahead',
+                            'accepted','accepted_nonpositive','accepted_ahead'}
+                    if (gates is None or set(gates) != fields
+                            or any(type(v) is not int or v < 0 for v in gates.values())
+                            or gates['accepted'] != borrowing['borrowed']
+                            or gates['accepted']+gates['rejected'] != gates['considered']
+                            or max(gates['rejected_nonpositive'],gates['rejected_ahead']) > gates['rejected']
+                            or gates['rejected'] > gates['rejected_nonpositive']+gates['rejected_ahead']
+                            or max(gates['accepted_nonpositive'],gates['accepted_ahead']) > gates['accepted']
+                            or 'positive' in borrow_mode and gates['accepted_nonpositive']
+                            or 'positive' not in borrow_mode and gates['rejected_nonpositive']
+                            or 'lagging' in borrow_mode and gates['accepted_ahead']
+                            or 'lagging' not in borrow_mode and gates['rejected_ahead']):
+                        raise ValueError('Borrow gate counters violate selection or their declared conditions')
+                elif gates is not None:
+                    raise ValueError('Borrow gate evidence exists without a local quota')
                 if recycled and (forest.get('batch_capacity') != batch
                         or forest.get('cell_capacity') != batch*(n+1)
                         or t['max_width'] > forest['cell_capacity']):
@@ -303,6 +326,22 @@ def audit(path):
                                 raise ValueError('Local quota trace violates reserved or borrowed counts')
                     elif quota is not None:
                         raise ValueError('Local quota trace exists outside a borrowing selection pass')
+                    trace_gate=event.get('borrow_gate')
+                    if local_floor and observed and gates is not None:
+                        if (trace_gate is None or set(trace_gate) != {'remaining','min_score'}
+                                or any(set(trace_gate[k]) != set(event['per_request']) for k in trace_gate)
+                                or any(type(v) is not int or not 1 <= v < tokens for v in trace_gate['remaining'].values())):
+                            raise ValueError('Borrow gate trace is missing current remaining-budget evidence')
+                        tail=max(trace_gate['remaining'].values())
+                        for key,b in quota['borrowed'].items():
+                            score=trace_gate['min_score'][key]
+                            if (not b and score is not None or b and (
+                                    type(score) not in (int,float) or not math.isfinite(score) or not 0 <= score <= 1
+                                    or 'positive' in borrow_mode and score <= 0
+                                    or 'lagging' in borrow_mode and trace_gate['remaining'][key] != tail)):
+                                raise ValueError('Borrow gate trace contradicts retained candidates or online progress')
+                    elif trace_gate is not None:
+                        raise ValueError('Borrow gate trace exists outside an instrumented selection pass')
         rows.append(dict(batch=batch, arm=arm, tokens_per_second=rate, speedup=rate/ar_rate,
                          recurrent_forwards=t["recurrent_forwards"], gamma=t["gamma"],
                          rows_per_decode_token=t["loop_rows_per_decoded_token"],

@@ -16,6 +16,62 @@ class LocalQuotaBorrowingTests(TestCase):
         return ForestController(4,(1,2),config=ForestConfig(4,prune_nodes=3,
             reserve_local_budget=True,**kwargs),loopfill=dict(suffix_budget=0))
 
+    def test_gates_apply_to_extra_candidates_even_below_global_capacity(self):
+        for mode,fast in product(('all','positive','lagging','lagging_positive'),(False,True)):
+            c=self.controller(borrow_policy=mode,fast_prepare=fast)
+            a,b=[c.make_policy(Request(k,(1,),budget)) for k,budget in (('a',20),('b',30))]
+            for p in (a,b):p.start(2)
+            for i,w in enumerate((.9,.8,.7,.6,0)):a._new(i+3,a.nodes[a.root],w)
+            c.prepare((a,b))
+            expected={'all':5,'positive':4,'lagging':3,'lagging_positive':3}[mode]
+            self.assertEqual([len(p.nodes)-1 for p in (a,b)],[expected,0])
+            # Reserved local candidates survive even when their scores are zero.
+            for n in a.nodes.values():n.weight=0
+            c.prepare((a,b))
+            self.assertEqual(len(a.nodes)-1,5 if mode=='all' else 3)
+            if 'positive' in mode:self.assertEqual(c.borrowing_gates['accepted_nonpositive'],0)
+
+    def test_progress_gate_changes_after_observed_outputs_and_all_ties_can_borrow(self):
+        c=self.controller(borrow_policy='lagging',fast_prepare=True)
+        a,b=[c.make_policy(Request(k,(1,),30)) for k in ('a','b')]
+        for p in (a,b):p.start(2)
+        for i in range(5):a._new(i+3,a.nodes[a.root],.9-i*.1)
+        c.prepare((a,b));self.assertEqual(len(a.nodes)-1,5)
+        a._append(5)  # Observed progress now makes a ahead of b.
+        c.prepare((a,b));self.assertEqual(len(a.nodes)-1,3)
+        self.assertEqual(c.borrowing_gates['rejected_ahead'],2)
+        b._append(5)  # Equal remaining budgets: both eligible again.
+        for i in range(2):a._new(i+10,a.nodes[a.root],.7-i*.1)
+        c.prepare((a,b));self.assertEqual(len(a.nodes)-1,5)
+
+    def test_positive_gate_ranks_path_support_and_preserves_zero_score_base(self):
+        c=self.controller(borrow_policy='positive')
+        a,b=[c.make_policy(Request(k,(1,),30)) for k in ('a','b')]
+        for p in (a,b):p.start(2)
+        parent=a._new(3,a.nodes[a.root],0)
+        for i in range(5):a._new(i+4,parent,1.)
+        c.prepare((a,b))
+        self.assertEqual(len(a.nodes)-1,3)
+        self.assertEqual(c.borrowing_gates['accepted'],0)
+        self.assertGreater(c.borrowing_gates['rejected_nonpositive'],0)
+
+    def test_gates_preserve_exact_work_across_fast_and_quiet_execution(self):
+        reqs=[Request('a',(1,3,1,3),27),Request('b',(3,4),13,eos_ids=frozenset((9,))),Request('c',(5,2,1),18)]
+        ref=Runtime(OracleExecutor(prediction),3,3).run(reqs,lambda r:GreedyPipeline(r,32))
+        for mode in ('positive','lagging','lagging_positive'):
+            works=[];fast_traces=[]
+            for fast,window in ((False,1),(True,1),(True,8)):
+                c=ForestController(32,(8,16),config=ForestConfig(4,prune_nodes=3,reserve_local_budget=True,
+                    borrow_policy=mode,fast_prepare=fast,fast_plan=True,event_accounting=True),loopfill=dict(indexed=True))
+                ex=BoundedOracle(12)
+                r=Runtime(ex,3,12,quiet_window=window).run(reqs,c.make_policy,batch_policy=c)
+                self.assertEqual({k:v.tokens for k,v in r.requests.items()},{k:v.tokens for k,v in ref.requests.items()})
+                self.assertFalse(ex.nodes or ex.prompts)
+                works.append((ex.batches,c.diagnostics()['work'],c.pruning_trace))
+                if fast:fast_traces.append((c.borrowing_gates,c.borrowing_selection,c.unpruned_prepares))
+            self.assertEqual(works[0],works[1]);self.assertEqual(works[1],works[2])
+            self.assertEqual(*fast_traces)
+
     def test_available_local_quota_cannot_be_taken_by_stronger_requests(self):
         c=self.controller()
         a,b=[c.make_policy(Request(k,(1,),20)) for k in ('a','b')]
@@ -63,12 +119,13 @@ class LocalQuotaBorrowingTests(TestCase):
 
     def test_single_request_matches_independent_selection(self):
         runs=[]
-        for opts in (dict(allocation='independent'),dict(reserve_local_budget=True)):
+        for opts in (dict(allocation='independent'),*(dict(reserve_local_budget=True,borrow_policy=m)
+                     for m in ('all','positive','lagging','lagging_positive'))):
             c=ForestController(4,(1,2),config=ForestConfig(4,prune_nodes=3,**opts),loopfill=dict(indexed=True))
             executor=BoundedOracle(4)
             result=Runtime(executor,1,4).run([Request('a',(1,3,1,3),31)],c.make_policy,batch_policy=c)
             runs.append((result.requests['a'].tokens,result.forwards,executor.batches,c.diagnostics()['work']))
-        self.assertEqual(*runs)
+        for r in runs[1:]:self.assertEqual(runs[0],r)
 
     def test_target_exactness_and_kv_bounds_with_eos_arrivals_and_quiet_windows(self):
         reqs=[Request('a',(1,3,1,3),27),Request('b',(3,4),13,eos_ids=frozenset((9,))),
@@ -96,17 +153,18 @@ class LocalQuotaBorrowingTests(TestCase):
         from test_recurrent_sglang_huginn import HuginnTimelineTests
         reqs=[Request('a',(2,3),25),Request('b',(1,4),11),Request('c',(5,6),17,arrival_tick=12)]
         outputs=[]
-        for borrowed in (False,True):
+        for opts in (dict(reserve_local_budget=False),*(dict(reserve_local_budget=True,borrow_policy=m)
+                     for m in ('all','positive','lagging','lagging_positive'))):
             bridge=DepthAwareCoda(self)
             executor=HuginnTimelineTests.executor(8,512,(2,4,8),bridge)
-            c=ForestController(8,(2,4),config=ForestConfig(4,prune_nodes=3,reserve_local_budget=borrowed,
+            c=ForestController(8,(2,4),config=ForestConfig(4,prune_nodes=3,**opts,
                 branching='single',share_readout_cache=True),loopfill=dict(suffix_budget=0))
             result=Runtime(executor,2,8).run(reqs,c.make_policy,batch_policy=c,continuous=True)
             outputs.append({k:r.tokens for k,r in result.requests.items()})
             self.assertGreater(bridge.exact_reads,0)
             self.assertFalse(executor.sequences)
             self.assertEqual(sorted(executor.free),list(range(512)))
-        self.assertEqual(*outputs)
+        for output in outputs[1:]:self.assertEqual(output,outputs[0])
 
     def test_probe_changes_only_local_quota_flag_and_rejects_unsupported_modes(self):
         from scripts.probe_forest import ARMS, BULK_QUIET_ARMS
@@ -119,4 +177,7 @@ class LocalQuotaBorrowingTests(TestCase):
         for change in (dict(allocation='independent'),dict(budget_scope='capacity'),dict(reserve_root_draft=True),
                        dict(residency_priority='remaining'),dict(prune_nodes=None),dict(reserve_local_budget=1),
                        dict(prune_nodes=0,cells_per_request=1)):
+            with self.assertRaises(ValueError):ForestConfig(**(base|change))
+        for change in (dict(borrow_policy=True),dict(borrow_policy='unknown'),
+                       dict(borrow_policy='lagging',reserve_local_budget=False)):
             with self.assertRaises(ValueError):ForestConfig(**(base|change))
