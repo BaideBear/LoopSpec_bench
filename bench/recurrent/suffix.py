@@ -24,6 +24,8 @@ def _continuations(tails, path, parent_score):
 
 
 def _candidate_tree(tails, budget):
+    if not any(tails):
+        return ()
     frontier = []
 
     def add_edges(tails, prefix, score):
@@ -37,6 +39,18 @@ def _candidate_tree(tails, budget):
         result.append(edge)
         add_edges(matches, edge.path, edge.score)
     return tuple(result)
+
+
+def _trees_from_matches(matches, first_width, budget):
+    """Skip empty or identical tree inputs without changing tie preference."""
+    previous = None
+    for width, tails in enumerate(matches, first_width):
+        cap = min(budget, width)
+        # Terminal matches MUST remain in a nonempty candidate's denominator.
+        # A bucket containing only terminal matches can never propose an edge.
+        if any(tails) and (previous is None or cap != previous[1] or tails != previous[0]):
+            yield _candidate_tree(tails, cap)
+        previous = (tails, cap)
 
 
 class SuffixIndex:
@@ -84,9 +98,7 @@ class SuffixIndex:
         if not width_limit:
             return
         if self._pairs is None:
-            for width, tails in enumerate(self.matching_tails(query, width_limit, budget), 1):
-                if tails:
-                    yield _candidate_tree(tails, min(budget, width))
+            yield from _trees_from_matches(self.matching_tails(query, width_limit, budget), 1, budget)
             return
         ends, successors = self._pairs
         # The one-token suffix can only produce one edge. Its denominator
@@ -98,9 +110,7 @@ class SuffixIndex:
             yield (SuffixEdge((token,), q, q),)
         if width_limit > 1:
             postings = ends.get((query[-2], query[-1]), ())
-            for width, tails in enumerate(self._matching_tails(postings, query, width_limit, budget, 2), 2):
-                if tails:
-                    yield _candidate_tree(tails, min(budget, width))
+            yield from _trees_from_matches(self._matching_tails(postings, query, width_limit, budget, 2), 2, budget)
 
 
 class LocalSuffixIndex(SuffixIndex):
@@ -137,11 +147,14 @@ def best_suffix_tree(query, local, history, budget: int, max_suffix: int = 64) -
         if isinstance(index, SuffixIndex):
             trees = index._candidate_trees(query, width_limit, budget)
         else:
+            # Keep the scan path independent of indexed deduplication so it
+            # remains a useful oracle. Empty tails never produce a candidate.
             trees = (
-                _candidate_tree([sequence[end:end + budget] for sequence in index
-                                 for end in range(width, len(sequence) + 1)
-                                 if sequence[end - width:end] == query[-width:]], min(budget, width))
+                _candidate_tree(tails, min(budget, width))
                 for width in range(1, width_limit + 1)
+                if any(tails := [sequence[end:end + budget] for sequence in index
+                                 for end in range(width, len(sequence) + 1)
+                                 if sequence[end - width:end] == query[-width:]])
             )
         for tree in trees:
             total = sum(edge.score for edge in tree)

@@ -68,6 +68,10 @@ for _nodes in (4, 8):
             "forest", OPTIONS, asdict(ForestConfig(_nodes+1, prune_nodes=_nodes, branching="single", allocation="independent",
                 checkpoints=_checkpoint, suffix_trigger="draft", suffix_confidence=.7)),
         )
+for _label in ("generate4singlelate_nosuffix", "suffix4early07", "suffix4early07local",
+               "suffix4late09", "suffix4late07local"):
+    _arm, _options, _cfg = ARMS[_label]
+    ARMS[f"{_label}fast"] = (_arm, _options, dict(_cfg, fast_prepare=True))
 
 
 def baseline_draft(model, requested):
@@ -119,6 +123,7 @@ def run(args):
                       sources={str(path): sha256_file(ROOT / path) for path in (
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
+                          "bench/recurrent/policies.py", "bench/recurrent/suffix.py",
                           "bench/recurrent/sglang_compat.py", "bench/recurrent/sglang_native_packloop.py",
                           "bench/recurrent/sglang_native_packloop_kernel.py")},
                       model_manifest_sha256=read_json(model / "benchmark_manifest.json")["manifest_sha256"],

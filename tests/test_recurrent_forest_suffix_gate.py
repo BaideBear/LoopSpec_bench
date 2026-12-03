@@ -94,3 +94,26 @@ class SuffixGateTests(TestCase):
         for kw in (dict(suffix_trigger="invalid"),dict(suffix_trigger="draft"),dict(suffix_confidence=.7),
                    dict(suffix_confidence=float("nan")),dict(suffix_trigger="draft",suffix_confidence=2)):
             with self.subTest(kw=kw),self.assertRaises(ValueError):ForestConfig(**kw)
+
+    def test_under_budget_fast_path_preserves_every_executed_lane_and_allocation(self):
+        requests=[Request("a",(1,2,3,4,1,2),23),Request("b",(3,4,1),19),Request("c",(2,3,4),16)]
+        total_fast=0
+        for allocation,n,threshold in product(("global","independent"),(1,4,16),(0.0,.1)):
+            runs=[]
+            for fast in (False,True):
+                c=ForestController(4,(1,2),config=ForestConfig(n+1,prune_nodes=n,allocation=allocation,
+                    branching="single",suffix_trigger="draft",suffix_confidence=.7,
+                    min_confidence=threshold,fast_prepare=fast),loopfill=dict(indexed=True))
+                executor=OracleExecutor(prediction)
+                result=Runtime(executor,3,3*(n+1)).run(requests,c.make_policy,batch_policy=c)
+                runs.append((executor.batches,{k:v.tokens for k,v in result.requests.items()},c.diagnostics()))
+            a,b=runs
+            self.assertEqual(a[:2],b[:2])
+            for key in ("work","suffix","generation"):
+                self.assertEqual(a[2][key],b[2][key])
+            for key in ("proposed_node_steps","kept_node_steps","discarded_nodes", "discarded_computed_nodes",
+                        "max_request_candidates","trace"):
+                self.assertEqual(a[2]["pruning"][key],b[2]["pruning"][key])
+            total_fast+=b[2]["pruning"]["unpruned_prepares"]
+            if threshold:self.assertEqual(b[2]["pruning"]["unpruned_prepares"],0)
+        self.assertGreater(total_fast,0)

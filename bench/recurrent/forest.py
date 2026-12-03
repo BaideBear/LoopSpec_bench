@@ -26,6 +26,7 @@ class ForestConfig:
     checkpoints: str = "all"
     suffix_trigger: str = "always"
     suffix_confidence: float = 0.0
+    fast_prepare: bool = False
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -40,6 +41,8 @@ class ForestConfig:
             raise ValueError("Unknown Forest generation control")
         if self.suffix_trigger not in ("always", "draft"):
             raise ValueError("Unknown suffix trigger")
+        if type(self.fast_prepare) is not bool:
+            raise ValueError("The preparation fast path must be an explicit boolean")
         if any(type(v) not in (int, float) or not isfinite(v) or not 0 <= v <= 1
                for v in (self.fork_margin, self.fork_mass, self.wait_top1, self.suffix_confidence)):
             raise ValueError("Generation gates require finite probability thresholds")
@@ -236,6 +239,7 @@ class ForestController:
         self.pruned_computed_nodes = 0
         self.pruning_trace = []
         self.max_request_candidates = 0
+        self.unpruned_prepares = 0
 
     def make_policy(self, request):
         policy = ForestTree(request, self.depth, self.draft_depths,
@@ -251,12 +255,33 @@ class ForestController:
         if not policies:
             raise ValueError("Confidence pruning requires active policies")
         begin = perf_counter()
+        if any(p.root is None or p.stop is not None for p in policies):
+            raise ValueError("Confidence pruning needs a live exact root for every request")
+        if self.config.fast_prepare and self.config.min_confidence == 0:
+            # Trees are ancestor-closed by construction/retention. If every
+            # live candidate fits, sorting and rebuilding those same trees
+            # cannot change selection. Preserve the sampled cutoff evidence.
+            sizes = [len(p.nodes)-1 for p in policies]
+            total = sum(sizes)
+            budget = self.config.prune_nodes*len(policies)
+            fits = (total <= budget if self.config.allocation == "global"
+                    else all(size <= self.config.prune_nodes for size in sizes))
+            if fits:
+                self.proposed_node_steps += total
+                self.kept_node_steps += total
+                self.max_request_candidates = max(self.max_request_candidates, *sizes)
+                self.unpruned_prepares += 1
+                if self.steps % 16 == 0:
+                    cutoff = min((score for p in policies for node, _, score in p._walk()
+                                  if node.key != p.root), default=None)
+                    self.pruning_trace.append(dict(step=self.steps, budget=budget, kept=total, cutoff=cutoff,
+                        per_request={p.request.request_id:n for p,n in zip(policies,sizes)}))
+                self.pruning_seconds += perf_counter()-begin
+                return Retention()
         candidates = []
         keep = {p.root for p in policies}
         counts = [0] * len(policies)
         for index, p in enumerate(policies):
-            if p.root is None or p.stop is not None:
-                raise ValueError("Confidence pruning needs a live exact root for every request")
             tie = (index - self.steps) % len(policies)
             for node, path, score in p._walk():
                 if node.key != p.root:
@@ -383,4 +408,5 @@ class ForestController:
                     pruning=dict(seconds=self.pruning_seconds, proposed_node_steps=self.proposed_node_steps,
                                  kept_node_steps=self.kept_node_steps, discarded_nodes=self.pruned_nodes,
                                  discarded_computed_nodes=self.pruned_computed_nodes,
-                                 max_request_candidates=self.max_request_candidates, trace=self.pruning_trace))
+                                 max_request_candidates=self.max_request_candidates, trace=self.pruning_trace,
+                                 unpruned_prepares=self.unpruned_prepares))

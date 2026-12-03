@@ -279,6 +279,21 @@ class RuntimeTests(TestCase):
                 history.append(tuple(query[-3:]))
                 b.append_sequence(history[-1])
 
+    def test_suffix_skips_empty_and_duplicate_builds_without_dropping_terminal_denominators(self):
+        from bench.recurrent import suffix
+
+        sequence=tuple(range(1,97))
+        with patch("bench.recurrent.suffix._candidate_tree", wraps=suffix._candidate_tree) as build:
+            self.assertEqual(best_suffix_tree(sequence,LocalSuffixIndex(sequence),(),4),())
+            self.assertEqual(build.call_count,0)
+        sequence=tuple(range(1,33))+tuple(range(1,29))
+        expected=tuple(SuffixEdge(tuple(range(29,30+i)),.5 if i==0 else 1.,.5) for i in range(4))
+        with patch("bench.recurrent.suffix._candidate_tree", wraps=suffix._candidate_tree) as build:
+            self.assertEqual(best_suffix_tree(sequence,LocalSuffixIndex(sequence),(),4),expected)
+            self.assertEqual(build.call_count,4)
+        index=SuffixIndex();index.append_sequence(sequence)
+        self.assertEqual(best_suffix_tree(sequence,(),index,4),expected)
+
     def test_indexed_loopfill_preserves_full_tree_execution_trace(self):
         def predict(prefix, kind):
             token = (prefix[-1] + 1) % 5
