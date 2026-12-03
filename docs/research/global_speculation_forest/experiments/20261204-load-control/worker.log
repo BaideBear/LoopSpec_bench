@@ -1,0 +1,170 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Forest stage: load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:01<00:05,  1.91s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:03<00:03,  1.92s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:05<00:01,  1.98s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.45s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.63s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 7.757 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_metadata
+Forest stage: measure ar_quiet_metadata
+ar_quiet_metadata: 8.592 token/s, speedup=1.1076, exact=True, rows/token=32.000
+Forest stage: warmup wavefront_quiet_metadata
+Forest stage: measure wavefront_quiet_metadata
+wavefront_quiet_metadata: 19.937 token/s, speedup=2.5701, exact=True, rows/token=38.400
+Forest stage: warmup copyloop_cycle_metadata
+Forest stage: measure copyloop_cycle_metadata
+copyloop_cycle_metadata: 19.531 token/s, speedup=2.5177, exact=True, rows/token=42.133
+Forest stage: warmup loopfill16_quiet_metadata
+Forest stage: measure loopfill16_quiet_metadata
+loopfill16_quiet_metadata: 21.539 token/s, speedup=2.7767, exact=True, rows/token=91.200
+Forest stage: warmup lowload_n3q0_quiet_metadata
+Forest stage: measure lowload_n3q0_quiet_metadata
+lowload_n3q0_quiet_metadata: 20.387 token/s, speedup=2.6282, exact=True, rows/token=34.133
+Forest stage: warmup load_floor16_quiet_metadata
+Forest stage: measure load_floor16_quiet_metadata
+load_floor16_quiet_metadata: 21.658 token/s, speedup=2.7919, exact=True, rows/token=35.200
+Forest stage: warmup load_copy2_quiet_metadata
+Forest stage: measure load_copy2_quiet_metadata
+load_copy2_quiet_metadata: 20.467 token/s, speedup=2.6384, exact=True, rows/token=36.267
+Forest stage: warmup load_joint16_quiet_metadata
+Forest stage: measure load_joint16_quiet_metadata
+load_joint16_quiet_metadata: 21.466 token/s, speedup=2.7672, exact=True, rows/token=47.200
+Forest stage: warmup load_joint16local_quiet_metadata
+Forest stage: measure load_joint16local_quiet_metadata
+load_joint16local_quiet_metadata: 21.773 token/s, speedup=2.8068, exact=True, rows/token=40.800
+Forest stage: load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:02<00:06,  2.11s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:04<00:04,  2.13s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:06<00:02,  2.16s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:07<00:00,  1.58s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:07<00:00,  1.78s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 255.567 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_metadata
+Forest stage: measure ar_quiet_metadata
+ar_quiet_metadata: 284.743 token/s, speedup=1.1142, exact=True, rows/token=32.000
+Forest stage: warmup wavefront_quiet_metadata
+Forest stage: measure wavefront_quiet_metadata
+wavefront_quiet_metadata: 483.483 token/s, speedup=1.8918, exact=True, rows/token=35.472
+Forest stage: warmup copyloop_cycle_metadata
+Forest stage: measure copyloop_cycle_metadata
+copyloop_cycle_metadata: 327.334 token/s, speedup=1.2808, exact=True, rows/token=50.768
+Forest stage: warmup loopfill16_quiet_metadata
+Forest stage: measure loopfill16_quiet_metadata
+loopfill16_quiet_metadata: 225.518 token/s, speedup=0.8824, exact=True, rows/token=66.222
+Forest stage: warmup lowload_n3q0_quiet_metadata
+Forest stage: measure lowload_n3q0_quiet_metadata
+lowload_n3q0_quiet_metadata: 503.414 token/s, speedup=1.9698, exact=True, rows/token=34.591
+Forest stage: warmup load_floor16_quiet_metadata
+Forest stage: measure load_floor16_quiet_metadata
+load_floor16_quiet_metadata: 515.007 token/s, speedup=2.0152, exact=True, rows/token=34.591
+Forest stage: warmup load_copy2_quiet_metadata
+Forest stage: measure load_copy2_quiet_metadata
+load_copy2_quiet_metadata: 501.288 token/s, speedup=1.9615, exact=True, rows/token=34.591
+Forest stage: warmup load_joint16_quiet_metadata
+Forest stage: measure load_joint16_quiet_metadata
+load_joint16_quiet_metadata: 504.008 token/s, speedup=1.9721, exact=True, rows/token=34.591
+Forest stage: warmup load_joint16local_quiet_metadata
+Forest stage: measure load_joint16local_quiet_metadata
+load_joint16local_quiet_metadata: 513.412 token/s, speedup=2.0089, exact=True, rows/token=33.996
+Forest stage: load
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 3.876 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_metadata
+Forest stage: measure ar_quiet_metadata
+ar_quiet_metadata: 4.306 token/s, speedup=1.1110, exact=True, rows/token=32.000
+Forest stage: warmup wavefront_quiet_metadata
+Forest stage: measure wavefront_quiet_metadata
+wavefront_quiet_metadata: 13.129 token/s, speedup=3.3872, exact=True, rows/token=33.890
+Forest stage: warmup copyloop_cycle_metadata
+Forest stage: measure copyloop_cycle_metadata
+copyloop_cycle_metadata: 29.411 token/s, speedup=7.5880, exact=True, rows/token=39.496
+Forest stage: warmup loopfill16_quiet_metadata
+Forest stage: measure loopfill16_quiet_metadata
+loopfill16_quiet_metadata: 21.798 token/s, speedup=5.6240, exact=True, rows/token=59.780
+Forest stage: warmup lowload_n3q0_quiet_metadata
+Forest stage: measure lowload_n3q0_quiet_metadata
+lowload_n3q0_quiet_metadata: 13.779 token/s, speedup=3.5550, exact=True, rows/token=32.882
+Forest stage: warmup load_floor16_quiet_metadata
+Forest stage: measure load_floor16_quiet_metadata
+load_floor16_quiet_metadata: 13.879 token/s, speedup=3.5808, exact=True, rows/token=33.701
+Forest stage: warmup load_copy2_quiet_metadata
+Forest stage: measure load_copy2_quiet_metadata
+load_copy2_quiet_metadata: 13.519 token/s, speedup=3.4880, exact=True, rows/token=33.953
+Forest stage: warmup load_joint16_quiet_metadata
+Forest stage: measure load_joint16_quiet_metadata
+load_joint16_quiet_metadata: 27.215 token/s, speedup=7.0216, exact=True, rows/token=49.323
+Forest stage: warmup load_joint16local_quiet_metadata
+Forest stage: measure load_joint16local_quiet_metadata
+load_joint16local_quiet_metadata: 27.169 token/s, speedup=7.0096, exact=True, rows/token=49.323
+Forest stage: load
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 7.674 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_metadata
+Forest stage: measure ar_quiet_metadata
+ar_quiet_metadata: 8.584 token/s, speedup=1.1185, exact=True, rows/token=32.000
+Forest stage: warmup wavefront_quiet_metadata
+Forest stage: measure wavefront_quiet_metadata
+wavefront_quiet_metadata: 21.215 token/s, speedup=2.7646, exact=True, rows/token=36.157
+Forest stage: warmup copyloop_cycle_metadata
+Forest stage: measure copyloop_cycle_metadata
+copyloop_cycle_metadata: 23.826 token/s, speedup=3.1048, exact=True, rows/token=49.449
+Forest stage: warmup loopfill16_quiet_metadata
+Forest stage: measure loopfill16_quiet_metadata
+loopfill16_quiet_metadata: 31.172 token/s, speedup=4.0621, exact=True, rows/token=72.882
+Forest stage: warmup lowload_n3q0_quiet_metadata
+Forest stage: measure lowload_n3q0_quiet_metadata
+lowload_n3q0_quiet_metadata: 25.157 token/s, speedup=3.2783, exact=True, rows/token=34.173
+Forest stage: warmup load_floor16_quiet_metadata
+Forest stage: measure load_floor16_quiet_metadata
+load_floor16_quiet_metadata: 25.163 token/s, speedup=3.2790, exact=True, rows/token=35.937
+Forest stage: warmup load_copy2_quiet_metadata
+Forest stage: measure load_copy2_quiet_metadata
+load_copy2_quiet_metadata: 22.452 token/s, speedup=2.9258, exact=True, rows/token=36.031
+Forest stage: warmup load_joint16_quiet_metadata
+Forest stage: measure load_joint16_quiet_metadata
+load_joint16_quiet_metadata: 28.608 token/s, speedup=3.7280, exact=True, rows/token=57.575
+Forest stage: warmup load_joint16local_quiet_metadata
+Forest stage: measure load_joint16local_quiet_metadata
+load_joint16local_quiet_metadata: 28.908 token/s, speedup=3.7671, exact=True, rows/token=55.685
+Forest stage: load
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 15.250 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_metadata
+Forest stage: measure ar_quiet_metadata
+ar_quiet_metadata: 16.980 token/s, speedup=1.1134, exact=True, rows/token=32.000
+Forest stage: warmup wavefront_quiet_metadata
+Forest stage: measure wavefront_quiet_metadata
+wavefront_quiet_metadata: 42.316 token/s, speedup=2.7749, exact=True, rows/token=35.213
+Forest stage: warmup copyloop_cycle_metadata
+Forest stage: measure copyloop_cycle_metadata
+copyloop_cycle_metadata: 47.988 token/s, speedup=3.1468, exact=True, rows/token=46.441
+Forest stage: warmup loopfill16_quiet_metadata
+Forest stage: measure loopfill16_quiet_metadata
+loopfill16_quiet_metadata: 61.914 token/s, speedup=4.0600, exact=True, rows/token=63.110
+Forest stage: warmup lowload_n3q0_quiet_metadata
+Forest stage: measure lowload_n3q0_quiet_metadata
+lowload_n3q0_quiet_metadata: 49.717 token/s, speedup=3.2602, exact=True, rows/token=33.906
+Forest stage: warmup load_floor16_quiet_metadata
+Forest stage: measure load_floor16_quiet_metadata
+load_floor16_quiet_metadata: 51.069 token/s, speedup=3.3489, exact=True, rows/token=34.992
+Forest stage: warmup load_copy2_quiet_metadata
+Forest stage: measure load_copy2_quiet_metadata
+load_copy2_quiet_metadata: 49.815 token/s, speedup=3.2666, exact=True, rows/token=33.906
+Forest stage: warmup load_joint16_quiet_metadata
+Forest stage: measure load_joint16_quiet_metadata
+load_joint16_quiet_metadata: 53.841 token/s, speedup=3.5306, exact=True, rows/token=34.992
+Forest stage: warmup load_joint16local_quiet_metadata
+Forest stage: measure load_joint16local_quiet_metadata
+load_joint16local_quiet_metadata: 53.229 token/s, speedup=3.4905, exact=True, rows/token=34.441

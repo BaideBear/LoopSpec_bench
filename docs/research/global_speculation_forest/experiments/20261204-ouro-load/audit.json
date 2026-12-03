@@ -1,0 +1,49 @@
+{
+  "status": "verified",
+  "timed_development_arms": 44,
+  "short_validation_arms": 22,
+  "all_outputs_match_shared_ar": true,
+  "rankings": {
+    "ouro-1.4b/B64": {
+      "best_control": "loopcache1",
+      "control_rate": 910.3375408589633,
+      "global_rate": 861.0948399287358,
+      "global_ratio": 0.9459072061515076,
+      "local_rate": 878.9658368765673,
+      "local_ratio": 0.9655383826610131
+    },
+    "ouro-1.4b/B1": {
+      "best_control": "loopfill16",
+      "control_rate": 36.85161011970337,
+      "global_rate": 33.520910728160956,
+      "global_ratio": 0.9096186196281937,
+      "local_rate": 34.00695829753183,
+      "local_ratio": 0.922807936670029
+    },
+    "ouro-2.6b/B64": {
+      "best_control": "loopcache1",
+      "control_rate": 603.9157463060742,
+      "global_rate": 585.3865175057184,
+      "global_ratio": 0.9693181889796845,
+      "local_rate": 579.5431594609921,
+      "local_ratio": 0.9596424054279756
+    },
+    "ouro-2.6b/B1": {
+      "best_control": "loopfill16",
+      "control_rate": 16.613365536827263,
+      "global_rate": 14.93399474413443,
+      "global_ratio": 0.8989144740738937,
+      "local_rate": 14.989748711102624,
+      "local_ratio": 0.9022704447135936
+    }
+  },
+  "sources": {
+    "ouro-1.4b/000.json.gz": "c29bd5b8c97a6c93446dd97413763fab53c55044eaecbca215d9d7a53c05c0f8",
+    "ouro-1.4b/001.json.gz": "625af77bb54f6aecd55436d5a13b5185549463972aa77e3461f8fdad2d4652da",
+    "ouro-1.4b/002.json.gz": "e242dca397fd1c376257b2d5e4e11bb311f9810b12ca37df97557d11528fb798",
+    "ouro-2.6b/000.json.gz": "dcbb237044e0eb64713ee3a9f7fcc2da2738c32b6eacc260193d126b8a67bff7",
+    "ouro-2.6b/001.json.gz": "a04ecc919b99be2895b6737e8bae4ab25ae45e4a8be1b3a1f7849d4a38c9b5e3",
+    "ouro-2.6b/002.json.gz": "6ff94fdcc5af24e23286cceb9e28dcf43e208f46747dac8b366b1509eeb57ae8"
+  },
+  "scope": "Two model B64/B1 development endpoints only; no all-baseline mixed64 claim"
+}
