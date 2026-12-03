@@ -133,6 +133,22 @@ class GreedyPipeline:
                               readout, self.topk if readout == "draft" else 1, sample=draw))
         return tuple(lanes)
 
+    def quiet_horizon(self, lanes, limit):
+        from .quiet import quiet_horizon
+
+        return quiet_horizon(lanes, (*self.draft_depths, self.depth), limit)
+
+    def step_quiet(self, lanes, iterations):
+        from .quiet import validate_quiet
+
+        validate_quiet(lanes, (*self.draft_depths, self.depth), iterations)
+        for lane in lanes:
+            node = self.nodes[lane.key]
+            if node.completed != lane.loop:
+                raise ValueError("Quiet advancement starts at the wrong node depth")
+            node.completed += iterations
+        return Retention()
+
     def step(self, lanes, readouts) -> Retention:
         known = set(self.nodes)
         for lane in lanes:
@@ -188,6 +204,12 @@ class LoopFill(GreedyPipeline):
         if self.emissions is not None:
             self._audit_step += 1
         return super().step(lanes, readouts)
+
+    def step_quiet(self, lanes, iterations):
+        delta = super().step_quiet(lanes, iterations)
+        if self.emissions is not None:
+            self._audit_step += iterations
+        return delta
 
     def _record_emission(self, root, token):
         match = self.nodes.get(root.children.get(token))

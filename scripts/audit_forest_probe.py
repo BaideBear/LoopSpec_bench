@@ -47,6 +47,17 @@ def audit(path):
             raise ValueError("Derived work metrics differ from executed work")
         if arm == "ar" and (steps, cells) != (depth * decoded, depth * decoded):
             raise ValueError("Reference did not execute full-depth AR work")
+        if arm.endswith('_quiet') and not t.get('quiet_scheduling'):
+            raise ValueError('Quiet scheduling evidence is missing')
+        if quiet := t.get('quiet_scheduling'):
+            fields = {'window', 'scheduler_steps', 'coalesced_forwards', 'max_span'}
+            if (set(quiet) != fields or any(type(quiet[k]) is not int for k in fields)
+                    or not 1 <= quiet['max_span'] <= quiet['window']
+                    or quiet['window'] < 2 or quiet['scheduler_steps'] < 1
+                    or quiet['coalesced_forwards'] < 0
+                    or quiet['scheduler_steps'] + quiet['coalesced_forwards'] != t['recurrent_forwards']
+                    or quiet['coalesced_forwards'] > quiet['scheduler_steps']*(quiet['max_span']-1)):
+                raise ValueError('Quiet scheduling does not conserve actual recurrent forwards')
         for index, (r, ids, output_hash) in enumerate(zip(t["requests"], receipt["input_ids"], expected, strict=True)):
             if (r["request_id"], r["input_sha256"], r["output_sha256"], r["output_tokens"]) != (
                 f"development/{index}", digest(ids), output_hash, tokens,

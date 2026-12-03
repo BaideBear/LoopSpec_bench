@@ -147,6 +147,9 @@ class RunResult:
     prefill_steps: int = 0
     interleaved_prefill_steps: int = 0
     max_prefill_tokens: int = 0
+    scheduler_steps: int = 0
+    coalesced_forwards: int = 0
+    max_quiet_span: int = 1
 
 
 @dataclass
@@ -159,7 +162,7 @@ class _Active:
 
 
 class Runtime:
-    def __init__(self, executor: Executor, max_active: int, max_rows: int, *, clock=None):
+    def __init__(self, executor: Executor, max_active: int, max_rows: int, *, clock=None, quiet_window=1):
         from time import perf_counter
 
         if max_active < 1 or max_rows < 1:
@@ -167,6 +170,9 @@ class Runtime:
         self.executor = executor
         self.max_active = max_active
         self.max_rows = max_rows
+        if type(quiet_window) is not int or quiet_window < 1:
+            raise ValueError("Quiet window must be a positive integer")
+        self.quiet_window = quiet_window
         self.clock = clock if clock is not None else perf_counter
 
     def run(
@@ -181,6 +187,8 @@ class Runtime:
             raise ValueError("duplicate request ID")
         if on_followup is not None and not continuous:
             raise ValueError("Completion-dependent turns require continuous scheduling")
+        if self.quiet_window > 1 and (continuous or prefill_chunk_tokens is not None):
+            raise ValueError("Quiet windows currently require fixed-batch, unchunked admission")
         if not continuous and (len(requests) > self.max_active or any(r.arrival_tick for r in requests)):
             raise ValueError("a fixed batch must fit max_active and arrive at tick zero")
         chunk_prefill = None
@@ -199,6 +207,8 @@ class Runtime:
         started = self.clock()
         tick = forwards = mixed = max_width = max_forward_requests = 0
         prefill_steps = interleaved = max_prefill = 0
+        scheduler_steps = coalesced_forwards = 0
+        max_quiet_span = 1
 
         def finish(r, reason, tokens=(), steps=0, rows=0, first_at=None):
             now = self.clock()
@@ -356,6 +366,25 @@ class Runtime:
 
                 if len({lane.key for lane in lanes}) != len(lanes):
                     raise ValueError("duplicate lane in recurrent batch")
+                quiet_span = 1
+                # Every live request must participate: no change to fairness,
+                # arrival semantics or causal partitions is permitted here.
+                if (self.quiet_window > 1 and not active and not partitions
+                        and all(lane.iterations == 1 for lane in lanes)
+                        and all(hasattr(s.policy, "quiet_horizon") for s, _ in selected)):
+                    limit = self.quiet_window
+                    if batch_policy is not None:
+                        guard = getattr(batch_policy, "quiet_horizon", None)
+                        limit = guard(policies, groups, limit) if guard is not None else 1
+                    if limit > 1:
+                        quiet_span = min(s.policy.quiet_horizon(g, limit) for s, g in selected)
+                    if quiet_span > 1:
+                        selected = [(s, tuple(replace(lane, iterations=quiet_span) for lane in g))
+                                    for s, g in selected]
+                        lanes = [lane for _, g in selected for lane in g]
+                scheduler_steps += 1
+                coalesced_forwards += quiet_span - 1
+                max_quiet_span = max(max_quiet_span, quiet_span)
                 strides = [group[0].iterations for _, group in selected]
                 if any(stride < 1 or any(lane.iterations != stride for lane in group)
                        for stride, (_, group) in zip(strides, selected)):
@@ -401,7 +430,7 @@ class Runtime:
                 for slot, (stride, (state, group)) in enumerate(zip(strides, selected)):
                     p = state.policy
                     local = {lane.key: readouts[lane.key] for lane in group if lane.readout is not None}
-                    delta = p.step(group, local)
+                    delta = p.step_quiet(group, quiet_span) if quiet_span > 1 else p.step(group, local)
                     if any(key[0] != p.request.request_id for key in (*delta.verified, *delta.discarded)):
                         raise ValueError("request retention contains a foreign node")
                     verified.extend(delta.verified)
@@ -414,6 +443,8 @@ class Runtime:
                         completed.append(state)
                 self.executor.retain(Retention(tuple(verified), tuple(discarded)))
                 if batch_policy is not None:
+                    if quiet_span > 1:
+                        batch_policy.account_quiet(policies, groups, quiet_span - 1)
                     batch_policy.observe(policies, groups, self.clock() - pass_started)
                 for state in completed:
                     p = state.policy
@@ -423,4 +454,5 @@ class Runtime:
             for request_id in sorted(opened):
                 self.executor.close(request_id)
         return RunResult(results, self.clock() - started, forwards, mixed, max_width, max_forward_requests,
-                         prefill_steps, interleaved, max_prefill)
+                         prefill_steps, interleaved, max_prefill, scheduler_steps,
+                         coalesced_forwards, max_quiet_span)

@@ -371,6 +371,14 @@ class ForestTree(LoopFill):
                     discarded=self.discarded_cells,
                     outstanding=sum(node.completed for node in self.nodes.values()))
 
+    def step_quiet(self, lanes, iterations):
+        delta = super().step_quiet(lanes, iterations)
+        self.executed_cells += len(lanes) * iterations
+        if self.suffix_budget:
+            self.suffix_counts['executed'] += iterations * sum(
+                self._suffix_origin(self.nodes[lane.key]) for lane in lanes)
+        return delta
+
 
 class ForestController:
     """B2/B3 controls: exact roots first, then dependency-ready speculative cells.
@@ -609,6 +617,41 @@ class ForestController:
     def observe(self, policies, groups, elapsed):
         # No timing-based tuning on the evaluation inputs in this first control.
         pass
+
+    def quiet_horizon(self, policies, groups, limit):
+        cfg = self.config
+        # Repeated fast prepares would keep exactly these same nodes. Exclude
+        # rotating capacity quotas, positive thresholds and paused frontiers.
+        if (cfg.prune_nodes is None or not cfg.fast_prepare or cfg.min_confidence
+                or cfg.budget_scope != 'active' or cfg.residency_priority != 'probability'
+                or any(len(g) != len(p.nodes) for p, g in zip(policies, groups))):
+            return 1
+        sizes = [len(p.nodes)-1 for p in policies]
+        fits = (sum(sizes) <= cfg.prune_nodes*len(policies) if cfg.allocation == 'global'
+                else all(n <= cfg.prune_nodes for n in sizes))
+        return limit if fits else 1
+
+    def account_quiet(self, policies, groups, extra):
+        """Conserve logical per-loop work/trace without rerunning the planner."""
+        begin = perf_counter()
+        sizes = [len(p.nodes)-1 for p in policies]
+        total = sum(sizes)
+        self.selected_cells += sum(map(len, groups)) * extra
+        self.eligible_cells += sum(map(len, groups)) * extra
+        self.proposed_node_steps += total * extra
+        self.kept_node_steps += total * extra
+        self.unpruned_prepares += extra
+        self.max_request_candidates = max(self.max_request_candidates, *sizes)
+        sampled = [step for step in range(self.steps, self.steps+extra) if step % 16 == 0]
+        if sampled:
+            cutoff = min((score for p in policies for node, _, score in p._walk()
+                          if node.key != p.root), default=None)
+            for step in sampled:
+                self.pruning_trace.append(dict(step=step, budget=self.config.prune_nodes*len(policies),
+                    kept=total, cutoff=cutoff,
+                    per_request={p.request.request_id:n for p,n in zip(policies,sizes)}))
+        self.steps += extra
+        self.planning_seconds += perf_counter()-begin
 
     def diagnostics(self):
         work = {key: tree.work() for key, tree in self.trees.items()}

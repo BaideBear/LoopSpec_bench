@@ -153,6 +153,11 @@ for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
     FRONTIER_STATE_ARMS.add(_label + '_frontier')
     ARMS[_label + '_frontier'] = ARMS[_label]
 
+QUIET_ARMS = set()
+for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events'):
+    QUIET_ARMS.add(_label + '_quiet')
+    ARMS[_label + '_quiet'] = ARMS[_label]
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
@@ -218,6 +223,7 @@ def run(args):
                       sources={str(path): sha256_file(ROOT / path) for path in (
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
+                          "bench/recurrent/quiet.py", "bench/recurrent/wavefront.py",
                           "bench/recurrent/policies.py", "bench/recurrent/suffix.py",
                           "bench/recurrent/sglang_compat.py", "bench/recurrent/sglang_native_packloop.py",
                           "bench/recurrent/sglang_huginn.py", "bench/recurrent/sglang_ouro.py",
@@ -235,9 +241,9 @@ def run(args):
             if not huginn:
                 raise ValueError('Selective coda logits are a Huginn development control')
             executor.bridge.install_selective_logits()
-        runtime = Runtime(executor, args.batch, rows)
         references = None
         for label in args.arms:
+            runtime = Runtime(executor, args.batch, rows, quiet_window=8 if label in QUIET_ARMS else 1)
             arm, options, forest = ARMS[label]
             executor.use_frontier_state_cache(False)
             executor.use_tensor_state_bank(label in TENSOR_STATE_ARMS)

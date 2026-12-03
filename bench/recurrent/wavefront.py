@@ -89,3 +89,18 @@ class WaveFront:
         if self.stop is None and not rejected and draft is not None:
             self.frontier.append(self._birth(readouts[draft.key].token, draft))
         return Retention(verified, tuple(sorted(old.difference(verified, (r.key for r in self.frontier)))))
+
+    def quiet_horizon(self, lanes, limit):
+        from .quiet import quiet_horizon
+
+        return quiet_horizon(lanes, (*self.draft_depths, self.depth), limit)
+
+    def step_quiet(self, lanes, iterations):
+        from .quiet import validate_quiet
+
+        validate_quiet(lanes, (*self.draft_depths, self.depth), iterations)
+        for node, lane in zip(self.frontier, lanes, strict=True):
+            if node.key != lane.key or node.completed != lane.loop:
+                raise ValueError("Quiet advancement changed the WaveFront frontier")
+            node.completed += iterations
+        return Retention()

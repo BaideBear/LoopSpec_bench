@@ -10,6 +10,17 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_quiet_scheduler_cannot_hide_actual_core_calls(self):
+        receipt=deepcopy(read_json(SOURCE))
+        t=receipt['arms']['ar']['timing'];n=t['recurrent_forwards']
+        t['quiet_scheduling']=dict(window=8,scheduler_steps=n,coalesced_forwards=0,max_span=1)
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):audit(SOURCE)
+        for change in (dict(scheduler_steps=n-1),dict(coalesced_forwards=1),dict(max_span=9),
+                       dict(window=True),dict(coalesced_forwards=-1),dict(scheduler_steps=0)):
+            bad=deepcopy(receipt);bad['arms']['ar']['timing']['quiet_scheduling'].update(change)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Quiet scheduling'):audit(SOURCE)
+
     def test_feedback_memory_requires_counters_and_actual_generation_calls(self):
         path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-event-accounting/001.json.gz'
         receipt=read_json(path);label='feedback3r816raw_shared_events'
