@@ -1,0 +1,91 @@
+{
+  "role": "development_only_not_mixed64",
+  "plan_sha256": "738ed9376093bc83a00f3c74c362989f73efe1f6ea73c4e99ca6d70906808eaa",
+  "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+  "max_concurrent_gpus": 1,
+  "same_inference_process": true,
+  "pid": 3010835,
+  "stage": "ready_for_actual_work",
+  "terminal": [
+    {
+      "task": 0,
+      "model": "huginn-3.5b",
+      "batch": 2,
+      "receipt": "000.json.gz",
+      "verified_arms": 8,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 1,
+      "model": "huginn-3.5b",
+      "batch": 1,
+      "receipt": "001.json.gz",
+      "verified_arms": 8,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 2,
+      "model": "huginn-3.5b",
+      "batch": 1,
+      "receipt": "002.json.gz",
+      "verified_arms": 8,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 3,
+      "model": "huginn-3.5b",
+      "batch": 1,
+      "receipt": "003.json.gz",
+      "verified_arms": 8,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 4,
+      "model": "huginn-3.5b",
+      "batch": 1,
+      "receipt": "004.json.gz",
+      "verified_arms": 8,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 5,
+      "model": "huginn-3.5b",
+      "batch": 2,
+      "receipt": "005.json.gz",
+      "verified_arms": 8,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 6,
+      "model": "huginn-3.5b",
+      "batch": 4,
+      "receipt": "006.json.gz",
+      "verified_arms": 8,
+      "all_outputs_match_shared_ar": true
+    }
+  ],
+  "updated": 1796339488.3973882,
+  "gpu_index": 7,
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "task": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-b1-diversity-8e3e8b8/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "huginn-3.5b",
+    "draft": 8,
+    "tokens": 128,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "ar_quiet_metadata",
+      "wavefront_quiet_metadata",
+      "copyloop_cycle_metadata",
+      "loopfill16_quiet_metadata",
+      "lowload_n16q4_quiet_metadata",
+      "load_joint16_quiet_metadata",
+      "load_joint16local_quiet_metadata"
+    ],
+    "batch": 4
+  },
+  "model_resident": true
+}
