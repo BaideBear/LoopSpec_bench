@@ -110,6 +110,17 @@ for _label in ('feedback4r816raw', 'conditional4r81608', 'conditional4r81608loca
     SELECTIVE_HEAD_ARMS.add(_label + '_selective')
     ARMS[_label + '_selective'] = ARMS[_label]
 
+# Match the four-cell pipeline implied by T/R = 32/8 (Huginn) or 4/1
+# (Ouro), counting the exact root. This is an analytical row-cap control,
+# not a calibrated GPU cost model or a claimed optimal width.
+for _depth_label in ('r123', 'r816'):
+    _arm, _options, _cfg = ARMS[f'feedback4{_depth_label}raw']
+    for _allocation in ('global', 'independent'):
+        _suffix = 'local' if _allocation == 'independent' else ''
+        ARMS[f'feedback3{_depth_label}raw{_suffix}'] = (
+            _arm, _options, dict(_cfg, cells_per_request=4, prune_nodes=3, allocation=_allocation),
+        )
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""

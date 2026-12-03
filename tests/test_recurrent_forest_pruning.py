@@ -82,7 +82,7 @@ class ConfidencePruningTests(TestCase):
     def test_pruning_reclaims_kv_before_advance_and_preserves_ar_under_eos_and_arrivals(self):
         requests = [Request("a", (1, 3, 1, 3), 21), Request("b", (3, 4), 17, eos_ids=frozenset((9,))),
                     Request("c", (5, 2, 1), 19)]
-        for n, allocation, threshold, continuous in product((0, 1, 4, 8), ("independent", "global"),
+        for n, allocation, threshold, continuous in product((0, 1, 3, 4, 8), ("independent", "global"),
                                                            (0.0, .25), (False, True)):
             with self.subTest(n=n, allocation=allocation, threshold=threshold, continuous=continuous):
                 reqs = [replace(r, arrival_tick=i*3 if continuous else 0) for i, r in enumerate(requests)]
