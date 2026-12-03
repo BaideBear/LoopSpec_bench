@@ -1,5 +1,6 @@
 """Batched recurrent decode bridge for LoopSpec's SGLang ModelRunner."""
 from contextlib import nullcontext
+from copy import copy
 from dataclasses import dataclass
 from itertools import accumulate, chain, groupby
 
@@ -126,6 +127,49 @@ class SGLangRecurrentDecode:
 
     def _core(self, batch, hidden, injected):
         return self._forward("recurrent", batch, hidden, injected)
+
+    @torch.inference_mode()
+    def core_quiet(self, rows, hidden, injected, iterations, slot_stride, *, reuse_metadata):
+        """Advance a caller-proven quiet frontier on a contiguous physical lease.
+
+        All valid paths shift by the same positive stride each core iteration.
+        There are no callbacks or coda calls inside this method. Row ownership,
+        hidden lifetimes and checkpoint boundaries remain the caller's job.
+        """
+        if (type(iterations) is not int or iterations < 2 or type(slot_stride) is not int
+                or slot_stride < 1 or type(reuse_metadata) is not bool or not rows
+                or any(not row.kv_path for row in rows)
+                or max(max(row.kv_path) for row in rows)+(iterations-1)*slot_stride > self.kv_capacity):
+            raise ValueError('Quiet core window exceeds its physical KV bounds')
+        if (hidden.ndim != 2 or len(hidden) != len(rows) or hidden.device != self.mapping.device
+                or injected is not None and (injected.shape != hidden.shape or injected.device != hidden.device)):
+            raise ValueError('Quiet hidden/injected rows do not match the leased decode rows')
+        if not reuse_metadata:
+            # Matched tensor-lifetime control: ordinary staging on every call.
+            for offset in range(iterations):
+                current = rows if offset == 0 else tuple(DecodeRow(row.request_id, row.token, row.position,
+                    tuple(slot+offset*slot_stride for slot in row.kv_path)) for row in rows)
+                result = self.core(current, hidden, injected)
+                hidden = result.hidden.contiguous()
+            return result
+        base = self._stage(rows)  # Includes the complete causal/ownership checks.
+        width = max(row.position+1 for row in rows)
+        live = self.row_ids[:len(rows)]
+        # Advanced indexing owns this tensor; future mapping writes cannot
+        # change the base paths. Preserve zero padding exactly across shifts.
+        paths = self.mapping[live, :width]
+        increments = paths.ne(0).to(paths.dtype) * slot_stride
+        for offset in range(iterations):
+            if offset:
+                paths.add_(increments)
+                self.mapping[live, :width] = paths
+            # ModelRunner may attach derived metadata. Do not carry that state
+            # across calls; only the immutable input metadata is reused.
+            batch = copy(base)
+            batch.out_cache_loc = base.out_cache_loc + offset*slot_stride if offset else base.out_cache_loc
+            result = self._core(batch, hidden, injected)
+            hidden = result.hidden.contiguous()
+        return result
 
     def _forward(self, role, batch, hidden=None, injected=None):
         # The LoopSpec eager state bridge preserves these role-specific fields.

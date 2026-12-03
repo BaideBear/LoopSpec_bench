@@ -401,6 +401,18 @@ class Runtime:
                 readouts = {}
                 for phase_lanes, phase_strides in phases:
                     offsets = max(phase_strides)
+                    bulk = (getattr(self.executor, 'advance_quiet', None)
+                            if getattr(self.executor, 'quiet_execution_mode', None) else None)
+                    if quiet_span > 1 and bulk is not None:
+                        result = bulk(tuple(phase_lanes), quiet_span)
+                        if result.keys():
+                            raise ValueError('Quiet executor returned unexpected readouts')
+                        forwards += quiet_span
+                        forward_requests = len(phase_strides)
+                        mixed += quiet_span * (forward_requests > 1)
+                        max_forward_requests = max(max_forward_requests, forward_requests)
+                        max_width = max(max_width, len(phase_lanes))
+                        continue
                     for offset in range(offsets):
                         if quiet_span > 1:
                             # Interior quiet frames carry no readout/sample.

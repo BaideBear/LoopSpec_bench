@@ -158,6 +158,14 @@ for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r8
     QUIET_ARMS.add(_label + '_quiet')
     ARMS[_label + '_quiet'] = ARMS[_label]
 
+BULK_QUIET_ARMS = {}
+for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events'):
+    for _mode in ('serial', 'metadata'):
+        _name = _label + '_quiet_' + _mode
+        BULK_QUIET_ARMS[_name] = _mode
+        QUIET_ARMS.add(_name)
+        ARMS[_name] = ARMS[_label]
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
@@ -237,6 +245,8 @@ def run(args):
         write_json(args.output, packet)
         print("Forest stage: load", flush=True)
         executor = create_executor(args, dict(context=2048, seed=paired64.SEED), cell, arena)
+        if not huginn and set(args.arms) & BULK_QUIET_ARMS.keys():
+            raise ValueError('Bulk quiet execution is currently a Huginn-only development control')
         if set(args.arms) & SELECTIVE_HEAD_ARMS:
             if not huginn:
                 raise ValueError('Selective coda logits are a Huginn development control')
@@ -245,11 +255,14 @@ def run(args):
         for label in args.arms:
             runtime = Runtime(executor, args.batch, rows, quiet_window=8 if label in QUIET_ARMS else 1)
             arm, options, forest = ARMS[label]
+            if huginn:
+                executor.use_quiet_execution(None)
             executor.use_frontier_state_cache(False)
             executor.use_tensor_state_bank(label in TENSOR_STATE_ARMS)
             executor.use_frontier_state_cache(label in FRONTIER_STATE_ARMS)
             if huginn:
                 executor.selective_logits = label in SELECTIVE_HEAD_ARMS
+                executor.use_quiet_execution(BULK_QUIET_ARMS.get(label))
             packet["stage"] = f"warmup/{label}"
             write_json(args.output, packet)
             print(f"Forest stage: warmup {label}", flush=True)
@@ -261,6 +274,7 @@ def run(args):
             before_readout = dict(getattr(executor, 'readout_work', {}))
             before_state = executor.tensor_state_snapshot()
             before_frontier = executor.frontier_state_snapshot()
+            before_quiet = executor.quiet_execution_snapshot() if huginn else None
             stats, sequences = measure_fixed_arm(
                 runtime, requests, None, arm, draft, torch.cuda.synchronize,
                 torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
@@ -288,6 +302,10 @@ def run(args):
             after_frontier = executor.frontier_state_snapshot()
             packet['arms'][label]['frontier_state'] = dict(enabled=after_frontier['enabled'],
                 **{k:after_frontier[k]-before_frontier[k] for k in before_frontier if k != 'enabled'})
+            if before_quiet is not None:
+                after_quiet = executor.quiet_execution_snapshot()
+                packet['arms'][label]['quiet_execution'] = dict(mode=after_quiet['mode'],
+                    **{k:after_quiet[k]-before_quiet[k] for k in before_quiet if k != 'mode'})
             write_json(args.output, packet)
             print(f"{label}: {speed:.3f} token/s, speedup={ratio:.4f}, exact={good}, "
                   f"rows/token={stats['loop_rows_per_decoded_token']:.3f}", flush=True)

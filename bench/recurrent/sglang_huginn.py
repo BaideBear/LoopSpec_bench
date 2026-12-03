@@ -37,6 +37,72 @@ class _PromptLease:
 class SGLangHuginnExecutor(SGLangArena):
     prelude_timeline = 0
 
+    def use_quiet_execution(self, mode):
+        if mode not in (None, 'serial', 'metadata') or self.sequences:
+            raise ValueError('Quiet execution can change only between completed arms')
+        if mode is not None and (
+                self.audit is not None or self.pass_timer is not None
+                or getattr(self, 'tensor_state_bank_enabled', False)
+                or getattr(self, 'frontier_state_cache_enabled', False)
+                or not hasattr(self.bridge, 'core_quiet')
+                or len(self._slot_ids) != self.depth*self.capacity
+                or any(slot != i+1 for i, slot in enumerate(self._slot_ids))):
+            raise ValueError('Quiet execution requires a contiguous lease and ordinary unaudited tensor storage')
+        self.quiet_execution_mode = mode
+        if not hasattr(self, 'quiet_execution_work'):
+            self.quiet_execution_work = dict(windows=0, core_forwards=0, core_rows=0,
+                                            metadata_stages=0, mapping_shifts=0)
+
+    def quiet_execution_snapshot(self):
+        return dict(mode=getattr(self, 'quiet_execution_mode', None),
+                    **getattr(self, 'quiet_execution_work', dict(windows=0, core_forwards=0,
+                        core_rows=0, metadata_stages=0, mapping_shifts=0)))
+
+    @torch.inference_mode()
+    def advance_quiet(self, batch, iterations):
+        mode = getattr(self, 'quiet_execution_mode', None)
+        if (mode not in ('serial', 'metadata') or type(iterations) is not int or iterations < 2
+                or not batch or self.audit is not None or self.pass_timer is not None
+                or getattr(self, 'tensor_state_bank_enabled', False)
+                or getattr(self, 'frontier_state_cache_enabled', False)
+                or any(lane.readout is not None or lane.sample is not None or lane.iterations != 1
+                       or lane.pack or lane.tree_pack or lane.loop < 0 or lane.loop+iterations >= self.depth
+                       or any(lane.loop < d <= lane.loop+iterations for d in self.request_coda_groups[lane.key[0]])
+                       for lane in batch)):
+            raise ValueError('Quiet executor must stop before every physical coda checkpoint')
+        states, routes = self._decode_routes(batch)
+        planned = {lane.key for lane in batch}
+        for lane, state in zip(batch, states, strict=True):
+            sequence = self.sequences[lane.key[0]]
+            parent = state.parent
+            while parent != sequence.last_verified:
+                ancestor = sequence.nodes[parent]
+                if parent not in planned and ancestor.completed < lane.loop+iterations:
+                    raise ValueError('Quiet window would overtake a paused causal ancestor')
+                parent = ancestor.parent
+        physical_prefixes = {}
+        new = [i for i, state in enumerate(states) if state.hidden is None]
+        if new:
+            pre = self.bridge.prelude(rows=[self._physical_row(batch[i], routes[i], physical_prefixes,
+                                            timeline=self.prelude_timeline) for i in new])
+            for i, hidden, injected in zip(new, pre.hidden, pre.injected, strict=True):
+                states[i].hidden, states[i].injected = hidden, injected
+        hidden = torch.stack([state.hidden for state in states])
+        injected = torch.stack([state.injected for state in states])
+        rows = [self._physical_row(lane, route, physical_prefixes) for lane, route in zip(batch, routes, strict=True)]
+        result = self.bridge.core_quiet(rows, hidden, injected, iterations, self.capacity,
+                                       reuse_metadata=mode == 'metadata')
+        for state, hidden in zip(states, result.hidden, strict=True):
+            state.hidden = hidden
+            state.completed += iterations
+        work = self.quiet_execution_work
+        work['windows'] += 1
+        work['core_forwards'] += iterations
+        work['core_rows'] += len(batch)*iterations
+        work['metadata_stages'] += 1 if mode == 'metadata' else iterations
+        work['mapping_shifts'] += iterations-1 if mode == 'metadata' else 0
+        return {}
+
     def __init__(self, runner, depth, capacity, max_rows, make_state, coda_depths, context, seed, *,
                  share_prompt_kv=False):
         model = runner.model

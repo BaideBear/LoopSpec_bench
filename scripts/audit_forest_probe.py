@@ -58,6 +58,30 @@ def audit(path):
                     or quiet['scheduler_steps'] + quiet['coalesced_forwards'] != t['recurrent_forwards']
                     or quiet['coalesced_forwards'] > quiet['scheduler_steps']*(quiet['max_span']-1)):
                 raise ValueError('Quiet scheduling does not conserve actual recurrent forwards')
+        if arm.endswith(('_quiet_serial', '_quiet_metadata')) and not record.get('quiet_execution'):
+            raise ValueError('Bulk quiet execution evidence is missing')
+        if bulk := record.get('quiet_execution'):
+            fields = {'windows', 'core_forwards', 'core_rows', 'metadata_stages', 'mapping_shifts'}
+            if (set(bulk) != fields | {'mode'} or bulk['mode'] not in (None, 'serial', 'metadata')
+                    or any(type(bulk[k]) is not int or bulk[k] < 0 for k in fields)):
+                raise ValueError('Bulk quiet execution has invalid counters')
+            if (arm.endswith('_quiet_serial') and bulk['mode'] != 'serial'
+                    or arm.endswith('_quiet_metadata') and bulk['mode'] != 'metadata'):
+                raise ValueError('Bulk quiet execution mode differs from the declared arm')
+            if bulk['mode'] is None:
+                if any(bulk[k] for k in fields):
+                    raise ValueError('Disabled bulk quiet execution recorded work')
+            else:
+                quiet = t.get('quiet_scheduling')
+                if (receipt['model'] != 'huginn-3.5b' or not quiet
+                        or not bulk['windows'] <= quiet['scheduler_steps']
+                        or bulk['core_forwards'] != quiet['coalesced_forwards'] + bulk['windows']
+                        or not 2*bulk['windows'] <= bulk['core_forwards'] <= t['recurrent_forwards']
+                        or bulk['core_forwards'] > bulk['windows']*quiet['max_span']
+                        or not bulk['core_forwards'] <= bulk['core_rows'] <= cells
+                        or bulk['metadata_stages'] != (bulk['windows'] if bulk['mode']=='metadata' else bulk['core_forwards'])
+                        or bulk['mapping_shifts'] != (quiet['coalesced_forwards'] if bulk['mode']=='metadata' else 0)):
+                    raise ValueError('Bulk quiet execution does not conserve actual core/staging work')
         for index, (r, ids, output_hash) in enumerate(zip(t["requests"], receipt["input_ids"], expected, strict=True)):
             if (r["request_id"], r["input_sha256"], r["output_sha256"], r["output_tokens"]) != (
                 f"development/{index}", digest(ids), output_hash, tokens,

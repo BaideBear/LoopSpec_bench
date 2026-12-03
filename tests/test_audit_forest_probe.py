@@ -10,6 +10,22 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_bulk_quiet_requires_actual_core_and_metadata_work(self):
+        path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-quiet-direct/001.json.gz'
+        receipt=deepcopy(read_json(path));arm=receipt['arms']['ar_quiet']
+        label='ar_quiet_metadata'
+        receipt['order']=['ar',label];receipt['arms']={'ar':receipt['arms']['ar'],label:arm}
+        q=arm['timing']['quiet_scheduling'];windows=4*(receipt['tokens']-1)
+        core=q['coalesced_forwards']+windows
+        arm['quiet_execution']=dict(mode='metadata',windows=windows,core_forwards=core,
+            core_rows=core*receipt['batch'],metadata_stages=windows,mapping_shifts=q['coalesced_forwards'])
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):audit(path)
+        for change in (dict(mode=None),dict(mode='serial'),dict(core_forwards=core-1),dict(core_rows=1),
+                       dict(metadata_stages=core),dict(mapping_shifts=0),dict(windows=1)):
+            bad=deepcopy(receipt);bad['arms'][label]['quiet_execution'].update(change)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'[Bb]ulk quiet'):audit(path)
+
     def test_quiet_scheduler_cannot_hide_actual_core_calls(self):
         receipt=deepcopy(read_json(SOURCE))
         t=receipt['arms']['ar']['timing'];n=t['recurrent_forwards']

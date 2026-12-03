@@ -24,6 +24,8 @@ def main():
     parser.add_argument("--profile-child", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--guard", nargs=4, help=argparse.SUPPRESS)
     args, rest = parser.parse_known_args()
+    if args.profile_arm in probe_forest.BULK_QUIET_ARMS:
+        parser.error('Bulk quiet profiling needs a per-core capture hook; advance-only tracing is insufficient')
     if args.capture_start < 0 or args.capture_steps < 1 or "--arms" in rest:
         parser.error("Use a nonempty capture window and exactly one --profile-arm")
     if args.output.exists():
