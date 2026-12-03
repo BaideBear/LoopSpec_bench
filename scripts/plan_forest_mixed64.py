@@ -62,7 +62,8 @@ def cell_geometry(model, draft, batch, slots, records, tokens, share, specs):
     probe = Request('geometry',(1,),tokens)
     copy_bound = policy_for('copyloop',draft,depth=depth)(probe).max_rows
     config = ForestConfig(**specs['forest']['config'])
-    extra = max(copy_bound,config.cells_per_request,config.minimum_candidates+1)
+    extra = max(copy_bound,config.cells_per_request,config.minimum_candidates+1,
+                *(b[1]+1 for b in config.active_bands))
     old_reserve = batch*max(49,*(policy_for(m,draft,depth=depth)(probe).max_rows
                                 for m in ('loopspec','loopspec_dual')))
     reserve = max(old_reserve,batch*extra)

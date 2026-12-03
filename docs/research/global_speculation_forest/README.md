@@ -185,6 +185,12 @@ LoopFill N8/N16 的公共执行 GPU 对照也已完成。下一步验证在线�
 B1跨输入聚合在每个输入内匹配arena，跨输入容量变化已单独披露；它不等于正式统一arena验收。
 随后完成[静态N16/Q4的B2/B4容量控制](experiments/20261204-wide-low-batch/report.html)16臂，累计678个开发测速臂，均匹配共享AR。
 扩容仍比LoopFill慢约5%–6%；下一轮固定N16/Q4与coda共享，隔离较早读出和Top-2分支的影响。
+随后完成[深度×分支控制](experiments/20261204-lowdepth/report.html)24臂，累计702个开发测速臂，全部匹配共享AR。
+B2/B4增加分支减少串行core，B1则没有收益；[在线活跃数分档](active_load_bands.md)据此保持读出深度、动态切换候选预算与分支，尚待GPU验证。
+[原mixed64输入规划](experiments/20261204-mixed64-plan/README.md)已验证84档/768批及九对手执行配置，
+但PackLoop既有成本绑定和正式cell运行器仍未完成；该计划不等于正式验收已启动。
+[Ouro B64的两份顺序Nsight轨迹](experiments/20261204-ouro-profile/report.html)发现置信度读出成本和额外计算行，
+原始trace已服务器直传并回读校验；诊断不计测速臂或加速结果。新的活跃数分档实现及相关检查49项通过。
 [执行层边界与后续算法假设](quiet_execution_plan.md)区分已实现路径和未实现算法方向。
 
 新集群只保留一张卡，由真实常驻模型服务执行任务并接收下一份计划。

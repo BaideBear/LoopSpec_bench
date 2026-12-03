@@ -41,13 +41,28 @@ class ForestConfig:
     borrow_policy: str = "all"
     minimum_candidates: int = 0
     suffix_max_active: int | None = None
+    # Ordered (maximum active requests, candidates per request, branching).
+    # Fall back to prune_nodes/branching above the final active-count band.
+    active_bands: tuple[tuple[int, int, str], ...] = ()
 
     def __post_init__(self):
+        bands = self.active_bands
+        if (not isinstance(bands,(tuple,list)) or any(
+                not isinstance(b,(tuple,list)) or len(b)!=3
+                or type(b[0]) is not int or b[0]<1 or type(b[1]) is not int or b[1]<0
+                or b[2] not in ('single','all') for b in bands)
+                or [b[0] for b in bands]!=sorted({b[0] for b in bands})):
+            raise ValueError('Active bands require ordered positive limits and explicit node/branch budgets')
+        object.__setattr__(self,'active_bands',tuple(tuple(b) for b in bands))
+        if bands and (self.branching!='single' or self.wait_top1 or self.feedback_decay is not None
+                      or self.winner_only_feedback or self.skip_feedback_confidence is not None
+                      or self.suffix_trigger!='always' or self.residency_priority!='probability'):
+            raise ValueError('Active bands require an otherwise ungated single-branch base')
         if (type(self.minimum_candidates) is not int or self.minimum_candidates < 0
                 or self.suffix_max_active is not None and (
                     type(self.suffix_max_active) is not int or self.suffix_max_active < 1)):
             raise ValueError('Load control needs a nonnegative candidate floor and positive active threshold')
-        if (self.minimum_candidates or self.suffix_max_active is not None) and (
+        if (self.minimum_candidates or self.suffix_max_active is not None or bands) and (
             self.prune_nodes is None or self.budget_scope != 'active'
             or self.reserve_root_draft or self.reserve_local_budget
         ):
@@ -453,6 +468,8 @@ class ForestController:
                                    rejected_ahead=0, accepted=0, accepted_nonpositive=0, accepted_ahead=0)
 
         self.load_control = dict(logical_prepares=0, suffix_enabled_prepares=0, transitions=[])
+        self._band_generations = {branch: replace(self.config,branching=branch,active_bands=())
+                                  for branch in {b[2] for b in self.config.active_bands}}
 
     def make_policy(self, request):
         options = dict(self.loopfill)
@@ -490,9 +507,16 @@ class ForestController:
         return ('positive' not in mode or all(score > 0 for i in borrowers
                 for node,_,score in policies[i]._walk() if node.key != policies[i].root))
 
+    def _active_rule(self, active):
+        for limit, nodes, branching in self.config.active_bands:
+            if active <= limit:
+                return nodes, branching
+        return self.config.prune_nodes, self.config.branching
+
     def _budget(self, active, step=None):
         if self.cell_capacity is None:
-            budget = max(self.config.prune_nodes * active, self.config.minimum_candidates)
+            nodes, _ = self._active_rule(active)
+            budget = max(nodes * active, self.config.minimum_candidates)
         else:
             if active > self.batch_capacity:
                 raise ValueError("Live requests exceed the declared capacity")
@@ -507,10 +531,12 @@ class ForestController:
         return bool(self.loopfill.get('suffix_budget', 4)) and (threshold is None or active <= threshold)
 
     def _record_load(self, active, budget, extra=1):
-        if not (self.config.minimum_candidates or self.config.suffix_max_active is not None):
+        if not (self.config.minimum_candidates or self.config.suffix_max_active is not None or self.config.active_bands):
             return
         enabled = self._load_enabled(active)
         state = dict(active=active, budget=budget, suffix_enabled=enabled)
+        if self.config.active_bands:
+            state['branching'] = self._active_rule(active)[1]
         trace = self.load_control['transitions']
         if not trace or any(trace[-1][k] != v for k,v in state.items()):
             trace.append(dict(step=self.steps, **state))
@@ -528,6 +554,11 @@ class ForestController:
             raise ValueError("Confidence pruning needs a live exact root for every request")
         active = len(policies)
         budget, limits = self._budget(active)
+        if self.config.active_bands:
+            branching = self._active_rule(active)[1]
+            generation = self._band_generations.get(branching,self.generation)
+            for p in policies:
+                p.generation = generation
         if self.config.suffix_max_active is not None:
             suffix_budget = self.loopfill.get('suffix_budget', 4) if self._load_enabled(active) else 0
             for p in policies:
@@ -808,7 +839,7 @@ class ForestController:
             suffix[key] = row
         return dict(config=asdict(self.config), candidate_options=self.loopfill,
                     **(dict(load_control=self.load_control) if self.config.minimum_candidates
-                       or self.config.suffix_max_active is not None else {}),
+                       or self.config.suffix_max_active is not None or self.config.active_bands else {}),
                     batch_capacity=self.batch_capacity, cell_capacity=self.cell_capacity,
                     draft_depths=self.draft_depths,
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},

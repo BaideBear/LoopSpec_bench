@@ -1,0 +1,101 @@
+{
+  "role": "diagnostic_only_not_timing",
+  "arms": {
+    "loopcache1": {
+      "window_ms": 11632.794137,
+      "kernel_union_ms": 2399.657109,
+      "kernel_active_fraction": 0.2062838111582753,
+      "nvtx_inclusive_ms": {
+        "recurrent_model": 10066.327606,
+        "prelude_model": 0.0,
+        "routes": 32.899115,
+        "readout_select": 152.634037,
+        "decode_metadata": 536.111174,
+        "coda_model": 0.0,
+        "policy_plan": 0.0,
+        "forest_plan": 0.0,
+        "core_pass": 11493.589712
+      },
+      "gpu_kernel_ms_by_launch_scope": {
+        "core_pass": 50.195504,
+        "decode_metadata": 1.651278,
+        "recurrent_model": 2339.369062,
+        "readout_select": 8.441265
+      },
+      "top_gpu_kernels_ms": {
+        "matmul_kernel_persistent": 1479.29044,
+        "_fwd_kernel_stage1": 611.801946,
+        "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, (unsigned long)2>, (int)4, TrivialOffsetCalculator<(int)1, unsigned int>, TrivialOffsetCalculator<(int)1, unsigned int>, at::native::memory::LoadWithCast<(int)1>, at::native::memory::StoreWithCast<(int)1>>(int, T1, T2, T4, T5, T6, T7)": 47.84154,
+        "_rms_norm_kernel": 44.889478,
+        "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float>>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)": 27.497156,
+        "_fwd_kernel_stage2": 25.471258,
+        "void at::native::vectorized_elementwise_kernel<(int)4, at::native::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, (unsigned long)2>>(int, T2, T3)": 21.221581,
+        "void at::native::elementwise_kernel<(int)128, (int)2, void at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float>>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)": 17.498183
+      },
+      "top_cuda_api_ms": {
+        "cudaLaunchKernel_v7000": 462.623087,
+        "cuLaunchKernelEx": 436.562653,
+        "cudaMalloc_v3020": 432.249157,
+        "cuKernelGetName": 166.771892,
+        "cudaLaunchKernelExC_v11060": 151.860873,
+        "cudaMemcpyAsync_v3020": 22.116692,
+        "cudaStreamSynchronize_v3020": 16.89849,
+        "cudaStreamIsCapturing_v10000": 5.03307,
+        "cudaDeviceSynchronize_v3020": 0.037363,
+        "cuProfilerStart": 0.023078
+      },
+      "kernels": 77039,
+      "capture_forwards": 128,
+      "captured_rows": 26400,
+      "receipt_sha256": "678e8dddbc4f98482b8f8dbb3882c140bf5788dd496104bcd37d804912d2a395"
+    },
+    "load_joint16_ouro": {
+      "window_ms": 12496.986882,
+      "kernel_union_ms": 2518.754263,
+      "kernel_active_fraction": 0.201548924295334,
+      "nvtx_inclusive_ms": {
+        "recurrent_model": 10048.238665,
+        "prelude_model": 0.0,
+        "routes": 38.919625,
+        "readout_select": 390.042292,
+        "decode_metadata": 623.781286,
+        "coda_model": 0.0,
+        "policy_plan": 123.806145,
+        "forest_plan": 190.007378,
+        "core_pass": 11951.755261
+      },
+      "gpu_kernel_ms_by_launch_scope": {
+        "core_pass": 49.933425,
+        "decode_metadata": 1.654314,
+        "recurrent_model": 2396.095387,
+        "readout_select": 71.071137
+      },
+      "top_gpu_kernels_ms": {
+        "matmul_kernel_persistent": 1474.77709,
+        "_fwd_kernel_stage1": 665.550112,
+        "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, (unsigned long)2>, (int)4, TrivialOffsetCalculator<(int)1, unsigned int>, TrivialOffsetCalculator<(int)1, unsigned int>, at::native::memory::LoadWithCast<(int)1>, at::native::memory::StoreWithCast<(int)1>>(int, T1, T2, T4, T5, T6, T7)": 49.346556,
+        "_rms_norm_kernel": 45.521683,
+        "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float>>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)": 27.904185,
+        "_fwd_kernel_stage2": 26.930267,
+        "void at::native::mbtopk::computeBlockDigitCounts<float, unsigned int, unsigned int, (int)2>(at::cuda::detail::TensorInfo<const T1, T2>, unsigned int, unsigned int *, unsigned int, T2, int, int, unsigned int, T3, T3 *, short *)": 24.899691,
+        "void at::native::vectorized_elementwise_kernel<(int)4, at::native::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, (unsigned long)2>>(int, T2, T3)": 21.715895
+      },
+      "top_cuda_api_ms": {
+        "cudaLaunchKernel_v7000": 526.204602,
+        "cuLaunchKernelEx": 470.956836,
+        "cuKernelGetName": 184.100183,
+        "cudaLaunchKernelExC_v11060": 162.484162,
+        "cudaMemcpyAsync_v3020": 24.339548,
+        "cudaStreamSynchronize_v3020": 18.140633,
+        "cudaStreamIsCapturing_v10000": 5.376559,
+        "cudaMemsetAsync_v3020": 4.556623,
+        "cudaDeviceSynchronize_v3020": 0.034033,
+        "cuProfilerStart": 0.024029
+      },
+      "kernels": 79854,
+      "capture_forwards": 128,
+      "captured_rows": 29064,
+      "receipt_sha256": "2564535ceddccdbd5e1fd8c958214a3f5ce3e100a8dd73cb04a3a7ded59c9767"
+    }
+  }
+}

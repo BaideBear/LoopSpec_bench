@@ -1,0 +1,40 @@
+{
+  "role": "diagnostic_trace_not_timing",
+  "pid": 3024469,
+  "gpu": 6,
+  "stage": "complete",
+  "completed": [
+    "loopcache1",
+    "load_joint16_ouro"
+  ],
+  "command": [
+    "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+    "-u",
+    "-m",
+    "scripts.profile_forest",
+    "--profile-arm",
+    "load_joint16_ouro",
+    "--capture-start",
+    "32",
+    "--capture-steps",
+    "128",
+    "--output",
+    "/root/gs/forest-lowdepth-21bfc91.retry1/repo/results/ouro-profile-20261204/load_joint16_ouro/profile.json.gz",
+    "--gpu",
+    "6",
+    "--assets",
+    "/root/gs/LoopSpec_runtime",
+    "--cohort",
+    "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "--inputs",
+    "/root/gs/forest-lowdepth-21bfc91.retry1/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "--model",
+    "ouro-1.4b",
+    "--draft",
+    "1",
+    "--batch",
+    "64",
+    "--tokens",
+    "128"
+  ]
+}

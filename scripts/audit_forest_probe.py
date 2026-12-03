@@ -10,6 +10,13 @@ from bench.common import ROOT, digest, read_json, write_json
 from bench.recurrent.matrix import sha256_file
 
 
+def active_rule(config, active):
+    for maximum, nodes, branching in config.get('active_bands', ()):
+        if active <= maximum:
+            return nodes, branching
+    return config['prune_nodes'], config['branching']
+
+
 def audit_load_control(forest, batch):
     cfg = forest['config']
     floor, threshold = cfg.get('minimum_candidates', 0), cfg.get('suffix_max_active')
@@ -17,7 +24,13 @@ def audit_load_control(forest, batch):
     if (type(floor) is not int or floor < 0 or threshold is not None and (
             type(threshold) is not int or threshold < 1)):
         raise ValueError('Load control configuration is invalid')
-    if not floor and threshold is None:
+    bands = cfg.get('active_bands', ())
+    if (not isinstance(bands,(list,tuple)) or any(
+            not isinstance(b,(list,tuple)) or len(b)!=3 or type(b[0]) is not int or b[0]<1
+            or type(b[1]) is not int or b[1]<0 or b[2] not in ('single','all') for b in bands)
+            or [b[0] for b in bands]!=sorted({b[0] for b in bands})):
+        raise ValueError('Load control active bands are invalid')
+    if not floor and threshold is None and not bands:
         if control is not None:
             raise ValueError('Load control evidence exists without its configuration')
         return
@@ -34,10 +47,11 @@ def audit_load_control(forest, batch):
         raise ValueError('Load control must cover the initial active batch')
     for i, event in enumerate(trace):
         end = trace[i+1]['step'] if i+1 < len(trace) else steps
-        if (set(event) != {'step','active','budget','suffix_enabled'}
+        if (set(event) != {'step','active','budget','suffix_enabled'} | ({'branching'} if bands else set())
                 or any(type(event[k]) is not int for k in ('step','active','budget'))
                 or not 0 <= event['step'] < end <= steps or not 1 <= event['active'] <= batch
-                or event['budget'] != max(cfg['prune_nodes']*event['active'], floor)
+                or event['budget'] != max(active_rule(cfg,event['active'])[0]*event['active'], floor)
+                or bands and event['branching'] != active_rule(cfg,event['active'])[1]
                 or type(event['suffix_enabled']) is not bool
                 or event['suffix_enabled'] != (bool(forest['candidate_options'].get('suffix_budget',4))
                     and (threshold is None or event['active'] <= threshold))):
@@ -250,7 +264,9 @@ def audit(path):
                                 or set(counters) != {"wait", "extend", "fork", "proposed", "created"}
                                 or any(type(v) is not int or v < 0 for v in counters.values())
                                 or counters["proposed"] != counters["extend"] + 2*counters["fork"]
-                                or (forest["config"]["branching"] == "single" and counters["fork"])
+                                or (forest["config"]["branching"] == "single" and counters["fork"]
+                                    and not any(e.get('branching')=='all' for e in
+                                                forest.get('load_control',{}).get('transitions',())))
                                 or (int(depth_key) == max(forest["draft_depths"]) and counters["wait"])):
                             raise ValueError("Generation actions violate their checkpoint or branching controls")
             if 'feedback_memory' in forest or forest['config'].get('feedback_decay') is not None:
@@ -369,7 +385,8 @@ def audit(path):
                 for event in forest["pruning"]["trace"]:
                     counts = list(event["per_request"].values())
                     budget = (forest['cell_capacity']-len(counts) if recycled else
-                              max(len(counts)*n, forest['config'].get('minimum_candidates', 0)))
+                              max(len(counts)*active_rule(forest['config'],len(counts))[0],
+                                  forest['config'].get('minimum_candidates', 0)))
                     base, extra = divmod(budget, len(counts))
                     limits = [base + ((i-event['step']) % len(counts) < extra) for i in range(len(counts))]
                     if (event["budget"] != budget or event["kept"] != sum(counts)
