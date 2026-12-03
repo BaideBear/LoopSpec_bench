@@ -1,0 +1,67 @@
+{
+  "role": "development_only_not_mixed64",
+  "plan_sha256": "cb5a732e0755de2decae055d1403b6e3b7d8d21a5e782876e2a9cfbe03568605",
+  "worker_sha256": "fd2de31a38cbb5f5c2610ed511be74566ada89fd5856c8dc33dd64c41301fb3a",
+  "max_concurrent_gpus": 1,
+  "same_inference_process": true,
+  "pid": 2864113,
+  "stage": "complete",
+  "terminal": [
+    {
+      "task": 0,
+      "model": "huginn-3.5b",
+      "batch": 2,
+      "receipt": "000.json.gz",
+      "verified_arms": 6,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 1,
+      "model": "huginn-3.5b",
+      "batch": 4,
+      "receipt": "001.json.gz",
+      "verified_arms": 6,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 2,
+      "model": "huginn-3.5b",
+      "batch": 8,
+      "receipt": "002.json.gz",
+      "verified_arms": 5,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 3,
+      "model": "huginn-3.5b",
+      "batch": 16,
+      "receipt": "003.json.gz",
+      "verified_arms": 5,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 4,
+      "model": "huginn-3.5b",
+      "batch": 64,
+      "receipt": "004.json.gz",
+      "verified_arms": 5,
+      "all_outputs_match_shared_ar": true
+    }
+  ],
+  "updated": 1796314114.810847,
+  "gpu_index": 6,
+  "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+  "task": {
+    "model": "huginn-3.5b",
+    "draft": 8,
+    "batch": 64,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "wavefront",
+      "loopfill16",
+      "feedback4r8raw",
+      "feedback4r816raw"
+    ]
+  }
+}

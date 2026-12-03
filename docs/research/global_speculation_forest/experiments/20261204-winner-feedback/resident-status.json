@@ -1,0 +1,63 @@
+{
+  "role": "development_only_not_mixed64",
+  "plan_sha256": "7c1d63ec596c765d7ad1877b839c7472c5a844f1d5bbf636952e7ff36b547498",
+  "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+  "max_concurrent_gpus": 1,
+  "same_inference_process": true,
+  "pid": 2887811,
+  "stage": "ready_for_actual_work",
+  "terminal": [
+    {
+      "task": 0,
+      "model": "huginn-3.5b",
+      "batch": 4,
+      "receipt": "000.json.gz",
+      "verified_arms": 3,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 1,
+      "model": "huginn-3.5b",
+      "batch": 2,
+      "receipt": "001.json.gz",
+      "verified_arms": 3,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 2,
+      "model": "huginn-3.5b",
+      "batch": 64,
+      "receipt": "002.json.gz",
+      "verified_arms": 7,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 3,
+      "model": "huginn-3.5b",
+      "batch": 64,
+      "receipt": "003.json.gz",
+      "verified_arms": 4,
+      "all_outputs_match_shared_ar": true
+    }
+  ],
+  "updated": 1796315877.8787878,
+  "gpu_index": 7,
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "task": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-winner-d5af055/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "huginn-3.5b",
+    "draft": 4,
+    "tokens": 128,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "wavefront",
+      "copyloop",
+      "loopcache1"
+    ],
+    "batch": 64
+  },
+  "model_resident": true
+}

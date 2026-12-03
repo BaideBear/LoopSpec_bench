@@ -80,6 +80,18 @@ Huginn [较深读出与 suffix 的独立对照](experiments/20261203-huginn-deep
 但低 batch 和大 batch 仍未全面达到强对照，Lane 优化也没有端到端收益。
 [新集群迁移证据](migration_20261203/README.md)另含三模型共六个短验证臂，不计入开发测速数量。
 
+12 月 4 日新增归档 [100 个已完成开发臂及图表](experiments/report_20261204.html)，
+累计 295 个开发测速臂均匹配共享 AR；另有六臂短验证确认同进程实际模型与 KV 复用。
+补齐了 Huginn 七档 batch、Ouro B2/B4、多样输入以及 winner-only 深层改判对照。
+Huginn 中等 batch 的深层反馈收益在多样输入中仍出现，但 B64 尚未超过 WFD8。
+Winner-only 虽降低废弃计算，吞吐仍退化。下一项开发假设为[条件中间读出](conditional_feedback.md)。
+这些都是开发实验，正式 mixed64 候选验收仍未开始。
+
+新集群只保留一张卡，由真实常驻模型服务执行任务并接收下一份计划。
+旧集群约 00:30 开始拒绝连接，到期后未取回的 winner 任务不计为已完成结果。
+到期前的主证据、三模型和运行环境已备份；[到期后增量备份](migration_20261203/post-midnight-backup.json)
+另保存新集群已完成收据与运行代码，约 759 KiB，服务器整包回读 SHA-256 已核对。
+
 CPU 验证覆盖因果依赖、暂停恢复、不同长度和 EOS、连续到达、根节点推进、公平预算和 cell 守恒。
 GPU 开发探针 `scripts.probe_forest` 先测 Ouro-1.4B B1/B64，所有臂使用同一个执行器。
 每个探针只执行一批开发输入，逐臂保留计时、输出证据、模型及代码摘要、GPU UUID。
