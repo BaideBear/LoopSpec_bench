@@ -300,11 +300,24 @@ class SGLangRecurrentDecode:
         return self._forward("pre", self._stage(rows) if batch is None else batch)
 
     @torch.inference_mode()
-    def coda(self, hidden, *, rows=None, batch=None):
+    def coda(self, hidden, *, rows=None, batch=None, logit_indices=None):
         if (rows is None) == (batch is None):
             raise ValueError("Specify one coda input")
-        result = self._forward("post", self._stage(rows) if batch is None else batch, hidden)
+        if logit_indices is not None and (rows is None or not getattr(self, 'selective_logits_installed', False)):
+            raise ValueError('Selective logits require an installed decode-only adapter')
+        staged = self._stage(rows) if batch is None else batch
+        if logit_indices is not None:
+            staged.recurrent_logit_indices = tuple(logit_indices)
+        result = self._forward("post", staged, hidden)
         return result.next_token_logits
+
+    def install_selective_logits(self):
+        from .sglang_selective_logits import SelectiveDecodeLogits
+
+        if not getattr(self, 'selective_logits_installed', False):
+            post = self.runner.model.post_executor
+            post.logits_processor = SelectiveDecodeLogits(post.logits_processor)
+            self.selective_logits_installed = True
 
     @torch.inference_mode()
     def readout(self, state, batch):

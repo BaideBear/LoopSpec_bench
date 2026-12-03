@@ -52,6 +52,8 @@ class SGLangHuginnExecutor(SGLangArena):
         super().__init__(runner, depth, capacity, max_rows, make_state, timelines=depth)
         self.coda_group = layout.coda_group
         self.request_coda_groups = {}
+        self.selective_logits = False
+        self.readout_work = dict(coda_rows=0, vocabulary_rows=0, requested_rows=0)
         self._prompt_leases = {} if share_prompt_kv else None
         self.reused_prompt_requests = 0 if share_prompt_kv else None
         parameter = next(model.parameters())
@@ -181,12 +183,21 @@ class SGLangHuginnExecutor(SGLangArena):
                 timer.end()
             return {}
         hidden = core.hidden if len(coda_indices) == len(batch) else core.hidden.index_select(0, self._indices(coda_indices))
-        logits = self.bridge.coda(hidden, rows=coda_rows)
+        selective = getattr(self, 'selective_logits', False)
+        if selective:
+            logits = self.bridge.coda(hidden, rows=coda_rows, logit_indices=readout_indices)
+        else:
+            logits = self.bridge.coda(hidden, rows=coda_rows)
+        work = getattr(self, 'readout_work', None)
+        if work is not None:
+            work['coda_rows'] += len(coda_indices)
+            work['vocabulary_rows'] += len(readout_indices) if selective else len(coda_indices)
+            work['requested_rows'] += len(readout_indices)
         if timer is not None:
             timer.end()
         if not readout_indices:
             return {}
-        if len(readout_indices) != len(coda_indices):
+        if not selective and len(readout_indices) != len(coda_indices):
             logits = logits.index_select(0, self._indices(readout_indices))
         selected = [coda_indices[i] for i in readout_indices]
         return self._readout_selected(logits, [batch[i] for i in selected], routes, selected)

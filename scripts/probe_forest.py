@@ -105,6 +105,11 @@ for _depth_label, _depths in (("r123", (1, 2, 3)), ("r816", (8, 16))):
                 winner_only_feedback=True)),
         )
 
+SELECTIVE_HEAD_ARMS = set()
+for _label in ('feedback4r816raw', 'conditional4r81608', 'conditional4r81608local'):
+    SELECTIVE_HEAD_ARMS.add(_label + '_selective')
+    ARMS[_label + '_selective'] = ARMS[_label]
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
@@ -172,6 +177,8 @@ def run(args):
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
                           "bench/recurrent/policies.py", "bench/recurrent/suffix.py",
                           "bench/recurrent/sglang_compat.py", "bench/recurrent/sglang_native_packloop.py",
+                          "bench/recurrent/sglang_huginn.py", "bench/recurrent/sglang_ouro.py",
+                          "bench/recurrent/sglang_selective_logits.py",
                           "bench/recurrent/sglang_native_packloop_kernel.py")},
                       model_manifest_sha256=read_json(model / "benchmark_manifest.json")["manifest_sha256"],
                       input_ids=[list(r.prompt) for r in requests],
@@ -179,10 +186,16 @@ def run(args):
         write_json(args.output, packet)
         print("Forest stage: load", flush=True)
         executor = create_executor(args, dict(context=2048, seed=paired64.SEED), cell, arena)
+        if set(args.arms) & SELECTIVE_HEAD_ARMS:
+            if not huginn:
+                raise ValueError('Selective coda logits are a Huginn development control')
+            executor.bridge.install_selective_logits()
         runtime = Runtime(executor, args.batch, rows)
         references = None
         for label in args.arms:
             arm, options, forest = ARMS[label]
+            if huginn:
+                executor.selective_logits = label in SELECTIVE_HEAD_ARMS
             packet["stage"] = f"warmup/{label}"
             write_json(args.output, packet)
             print(f"Forest stage: warmup {label}", flush=True)
@@ -191,6 +204,7 @@ def run(args):
             print(f"Forest stage: measure {label}", flush=True)
             packet["stage"] = f"measure/{label}"
             write_json(args.output, packet)
+            before_readout = dict(getattr(executor, 'readout_work', {}))
             stats, sequences = measure_fixed_arm(
                 runtime, requests, None, arm, draft, torch.cuda.synchronize,
                 torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
@@ -207,6 +221,10 @@ def run(args):
                                         tokens_per_second=speed, speedup=ratio if good else None,
                                         first_differences=differences,
                                         sequences=sequences if label == "ar" or not good else None)
+            if before_readout:
+                packet['arms'][label]['physical_readout'] = dict(
+                    selective_vocabulary_head=executor.selective_logits,
+                    **{k: executor.readout_work[k] - v for k, v in before_readout.items()})
             write_json(args.output, packet)
             print(f"{label}: {speed:.3f} token/s, speedup={ratio:.4f}, exact={good}, "
                   f"rows/token={stats['loop_rows_per_decoded_token']:.3f}", flush=True)

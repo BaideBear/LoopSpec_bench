@@ -59,6 +59,16 @@ def audit(path):
         ar_rate = batch * tokens / receipt["arms"]["ar"]["timing"]["batch_seconds"]
         if not math.isclose(record["tokens_per_second"], rate) or not math.isclose(record["speedup"], rate / ar_rate):
             raise ValueError("Reported speed differs from measured time")
+        if physical := record.get('physical_readout'):
+            if (receipt['model'] != 'huginn-3.5b'
+                    or set(physical) != {'selective_vocabulary_head', 'coda_rows', 'vocabulary_rows', 'requested_rows'}
+                    or type(physical['selective_vocabulary_head']) is not bool
+                    or any(type(physical[k]) is not int or physical[k] < 0
+                           for k in ('coda_rows', 'vocabulary_rows', 'requested_rows'))
+                    or not decoded <= physical['requested_rows'] <= physical['vocabulary_rows'] <= physical['coda_rows']
+                    or physical['vocabulary_rows'] != physical[
+                        'requested_rows' if physical['selective_vocabulary_head'] else 'coda_rows']):
+                raise ValueError('Physical coda/head work does not match requested logits')
         forest = t.get("forest")
         wasted = None
         if forest:
