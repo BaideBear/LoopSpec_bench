@@ -31,6 +31,13 @@ ARMS = {
     "all8split": ("forest", dict(OPTIONS, nodes=8), asdict(ForestConfig(9))),
     "global4tree": ("forest", OPTIONS, asdict(ForestConfig(4, layout="tree"))),
     "global8tree": ("forest", OPTIONS, asdict(ForestConfig(8, layout="tree"))),
+    "prune8local": ("forest", OPTIONS, asdict(ForestConfig(9, allocation="independent", prune_nodes=8))),
+    "prune8global": ("forest", OPTIONS, asdict(ForestConfig(9, prune_nodes=8))),
+    "prune4local": ("forest", OPTIONS, asdict(ForestConfig(5, allocation="independent", prune_nodes=4))),
+    "prune4global": ("forest", OPTIONS, asdict(ForestConfig(5, prune_nodes=4))),
+    "prune8global05": ("forest", OPTIONS, asdict(ForestConfig(9, prune_nodes=8, min_confidence=.05))),
+    "prune16local": ("forest", OPTIONS, asdict(ForestConfig(17, allocation="independent", prune_nodes=16))),
+    "prune16global": ("forest", OPTIONS, asdict(ForestConfig(17, prune_nodes=16))),
 }
 
 

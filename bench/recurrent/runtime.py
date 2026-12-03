@@ -115,6 +115,10 @@ class Policy(Protocol):
 class BatchPolicy(Protocol):
     """A scheduler that admits work against one snapshot of the active batch."""
 
+    # An optional prepare(policies) -> Retention may discard speculative KV.
+    # Runtime applies it before plan/advance allocates the next frontier. Exact
+    # commits remain exclusively in the per-request policy's verification step.
+
     def plan(self, policies: tuple[Policy, ...]) -> tuple[tuple[Lane, ...], ...]: ...
 
     def observe(
@@ -317,6 +321,17 @@ class Runtime:
                 else:
                     pass_started = self.clock()
                     policies = tuple(state.policy for state in active)
+                    prepare = getattr(batch_policy, "prepare", None)
+                    if prepare is not None:
+                        retention = prepare(policies)
+                        ids = {p.request.request_id for p in policies}
+                        if (not isinstance(retention, Retention) or retention.verified
+                                or len(set(retention.discarded)) != len(retention.discarded)
+                                or any(key[0] not in ids for key in retention.discarded)
+                                or any(getattr(p, "root", None) in retention.discarded for p in policies)):
+                            raise ValueError("Batch preparation may only discard speculative nodes of active requests")
+                        if retention.discarded:
+                            self.executor.retain(retention)
                     groups = batch_policy.plan(policies)
                     if len(groups) != len(policies) or not any(groups):
                         raise ValueError("batch policy must plan one frontier per request and make progress")

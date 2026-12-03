@@ -78,6 +78,17 @@ def audit(path):
                     0 < layout["chains"] <= cells
                 ):
                     raise ValueError("Forest native packing did not execute every planned cell")
+            if (n := forest["config"].get("prune_nodes")) is not None:
+                if forest["scope"] != "batch_confidence_pruning" or forest["paused_node_steps"]:
+                    raise ValueError("Confidence pruning must advance every surviving candidate")
+                for event in forest["pruning"]["trace"]:
+                    counts = list(event["per_request"].values())
+                    if (event["budget"] != len(counts)*n or event["kept"] != sum(counts)
+                            or not 0 <= sum(counts) <= event["budget"]
+                            or any(type(count) is not int or count < 0 for count in counts)
+                            or (forest["config"]["allocation"] == "independent" and any(count > n for count in counts))
+                            or (event["cutoff"] is not None and event["cutoff"] < forest["config"]["min_confidence"])):
+                        raise ValueError("Confidence allocation violates its frozen budget or threshold")
         rows.append(dict(batch=batch, arm=arm, tokens_per_second=rate, speedup=rate/ar_rate,
                          recurrent_forwards=t["recurrent_forwards"], gamma=t["gamma"],
                          rows_per_decode_token=t["loop_rows_per_decoded_token"],
