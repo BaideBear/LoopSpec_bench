@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>历史置信度衰减</title>
+<style>body{font:16px system-ui;max-width:1200px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}</style>
+<h1>Huginn B64：历史置信度衰减</h1><p>六个测速臂全部匹配同卡共享 AR；另有三臂短验证。
+两组配对只改变历史反馈分数，均采用事件记账、N3、R8/16、共享 coda 和精确提交。
+每臂一次；这是开发实验，未进入正式 mixed64。</p>
+<img src="throughput-forwards.png" alt="吞吐与实际 forward 次数">
+<table><tr><th>方法</th><th>× AR</th><th>输出 token/s</th><th>Forward 数</th><th>每 token 计算行</th><th>已计算边提高分数次数</th><th>曾受支持子节点的实际匹配</th></tr><tr><td>AR</td><td>1.000</td><td>255.5</td><td>4064</td><td>32.000</td><td>0</td><td>0</td></tr><tr><td>WFD8</td><td>1.474</td><td>376.7</td><td>1424</td><td>35.472</td><td>0</td><td>0</td></tr><tr><td>Global latest</td><td>1.388</td><td>354.6</td><td>1320</td><td>34.673</td><td>0</td><td>0</td></tr><tr><td>Global memory</td><td>1.329</td><td>339.6</td><td>1384</td><td>34.862</td><td>260</td><td>48</td></tr><tr><td>Local latest</td><td>1.386</td><td>354.0</td><td>1280</td><td>34.118</td><td>0</td><td>0</td></tr><tr><td>Local memory</td><td>1.402</td><td>358.2</td><td>1296</td><td>34.130</td><td>244</td><td>44</td></tr></table><p>提高分数按反馈事件计数，匹配按子节点计数，二者不能直接相除当作接受率。
+观察到匹配也不证明该子节点在原策略中一定会被淘汰。</p>
+<img src="request-tail.png" alt="请求串行执行量与尾部">
+<p><a href="README.md">实验结论与限制</a> · <a href="metrics.csv">指标</a> ·
+<a href="../20261204-event-accounting/report.html">事件记账对照</a></p>

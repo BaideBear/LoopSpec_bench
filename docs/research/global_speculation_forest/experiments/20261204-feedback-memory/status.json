@@ -1,0 +1,48 @@
+{
+  "role": "development_only_not_mixed64",
+  "plan_sha256": "71dc6ae1694f8cfbebc55bd92fedf121c7eaf319800f223ca096f82587c6ad72",
+  "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+  "max_concurrent_gpus": 1,
+  "same_inference_process": true,
+  "pid": 2955503,
+  "stage": "complete",
+  "terminal": [
+    {
+      "task": 0,
+      "model": "huginn-3.5b",
+      "batch": 2,
+      "receipt": "000.json.gz",
+      "verified_arms": 3,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 1,
+      "model": "huginn-3.5b",
+      "batch": 64,
+      "receipt": "001.json.gz",
+      "verified_arms": 6,
+      "all_outputs_match_shared_ar": true
+    }
+  ],
+  "updated": 1796324068.9187608,
+  "gpu_index": 6,
+  "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+  "task": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-memory-34079f7/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "huginn-3.5b",
+    "draft": 8,
+    "tokens": 128,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "wavefront",
+      "feedback3r816raw_shared_events",
+      "feedback3r816raw_shared_events_memory",
+      "feedback3r816rawlocal_shared_events",
+      "feedback3r816rawlocal_shared_events_memory"
+    ],
+    "batch": 64
+  }
+}
