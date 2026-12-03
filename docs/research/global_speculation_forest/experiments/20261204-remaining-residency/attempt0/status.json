@@ -1,0 +1,31 @@
+{
+  "role": "development_only_not_mixed64",
+  "plan_sha256": "0e2f80fda0d0347d725ac1d88876cba0a8eab2f81ee3c5b2ec32d804bb676dae",
+  "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+  "max_concurrent_gpus": 1,
+  "same_inference_process": true,
+  "pid": 2947057,
+  "stage": "failed",
+  "terminal": [],
+  "updated": 1796322151.297803,
+  "gpu_index": 6,
+  "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+  "task": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-remaining-0c2af2a/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "huginn-3.5b",
+    "draft": 8,
+    "tokens": 16,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "feedback3r816raw_shared_remaining",
+      "feedback3r816rawlocal_shared_remaining"
+    ],
+    "batch": 2
+  },
+  "failure": {
+    "kind": "stage_error"
+  }
+}

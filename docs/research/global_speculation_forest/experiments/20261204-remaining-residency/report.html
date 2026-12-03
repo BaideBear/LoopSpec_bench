@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>剩余循环数与置信度剪枝</title>
+<style>body{font:16px system-ui;max-width:1200px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}</style>
+<h1>Huginn B64：置信度 ÷ 剩余循环数</h1><p>六个测速臂全部匹配同卡共享 AR；另有三臂短验证。
+两组配对只改变驻留排序，保留相同模型、单分支、N3、R8/16、共享 coda 和精确提交。
+只计时一次；这是开发实验，未进入正式 mixed64。</p>
+<img src="throughput-forwards.png" alt="吞吐与实际 forward 次数">
+<table><tr><th>方法</th><th>× AR</th><th>输出 token/s</th><th>Forward 数</th><th>每 token 计算行</th></tr><tr><td>AR</td><td>1.000</td><td>252.0</td><td>4064</td><td>32.000</td></tr><tr><td>WFD8</td><td>1.408</td><td>354.7</td><td>1424</td><td>35.472</td></tr><tr><td>Global score</td><td>1.310</td><td>329.9</td><td>1320</td><td>34.673</td></tr><tr><td>Global remaining</td><td>1.280</td><td>322.5</td><td>1320</td><td>34.689</td></tr><tr><td>Local score</td><td>1.347</td><td>339.4</td><td>1280</td><td>34.118</td></tr><tr><td>Local remaining</td><td>1.329</td><td>334.8</td><td>1280</td><td>34.122</td></tr></table><img src="request-tail.png" alt="请求串行执行量与尾部">
+<p><a href="README.md">实验结论与限制</a> · <a href="metrics.csv">指标</a> ·
+<a href="../20261204-frontier-state/report.html">前沿状态复用对照</a></p>

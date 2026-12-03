@@ -1,0 +1,21 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Forest stage: load
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/gs/forest-remaining-0c2af2a/repo/scripts/run_forest_work_queue.py", line 172, in <module>
+    main()
+  File "/root/gs/forest-remaining-0c2af2a/repo/scripts/run_forest_work_queue.py", line 150, in main
+    probe_forest.run(SimpleNamespace(**options))
+  File "/root/gs/forest-remaining-0c2af2a/repo/scripts/probe_forest.py", line 228, in run
+    executor = create_executor(args, dict(context=2048, seed=paired64.SEED), cell, arena)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/gs/forest-remaining-0c2af2a/repo/scripts/run_forest_work_queue.py", line 52, in __call__
+    self.executor = self.factory(args,plan,cell,arena)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/gs/forest-remaining-0c2af2a/repo/scripts/run_loopfill_node_ablation.py", line 43, in create_executor
+    pins = verify_upstream(True)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/root/gs/forest-remaining-0c2af2a/repo/scripts/run_shared_a800_cell.py", line 486, in verify_upstream
+    raise ValueError(f"Use the clean, pinned checkout of {name} ({pin})")
+ValueError: Use the clean, pinned checkout of loopspec (41aa710ed7c9ce908cffa03597be5d1df19d7b56)
