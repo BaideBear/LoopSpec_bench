@@ -85,6 +85,8 @@ Huginn [较深读出与 suffix 的独立对照](experiments/20261203-huginn-deep
 补齐了 Huginn 七档 batch、Ouro B2/B4、多样输入以及 winner-only 深层改判对照。
 Huginn 中等 batch 的深层反馈收益在多样输入中仍出现，但 B64 尚未超过 WFD8。
 Winner-only 虽降低废弃计算，吞吐仍退化。下一项开发假设为[条件中间读出](conditional_feedback.md)。
+随后[条件读出的六臂 B64 对照](experiments/20261204-conditional-feedback/README.md)全部匹配 AR，
+实际省略约 58% 的 R16 读出，但仍未超过同轮 WFD8，累计归档 301 个开发测速臂。
 这些都是开发实验，正式 mixed64 候选验收仍未开始。
 
 新集群只保留一张卡，由真实常驻模型服务执行任务并接收下一份计划。
