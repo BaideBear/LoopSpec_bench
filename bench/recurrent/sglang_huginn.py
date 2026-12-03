@@ -149,8 +149,11 @@ class SGLangHuginnExecutor(SGLangArena):
             timer.begin()
         physical_prefixes = {}
         bank = self._tensor_states if getattr(self, 'tensor_state_bank_enabled', False) else None
+        cache = self._frontier_states if getattr(self, 'frontier_state_cache_enabled', False) else None
+        reused = cache.take(states) if cache is not None else None
         slots = self._indices([state.slot for state in states]) if bank is not None else None
-        new = [i for i, state in enumerate(states) if (state.completed == 0 if bank is not None else state.hidden is None)]
+        new = [] if reused is not None else [i for i, state in enumerate(states)
+            if (state.completed == 0 if bank is not None else state.hidden is None)]
         if new:
             pre = self.bridge.prelude(rows=[
                 self._physical_row(batch[i], routes[i], physical_prefixes, timeline=self.prelude_timeline)
@@ -163,18 +166,25 @@ class SGLangHuginnExecutor(SGLangArena):
             else:
                 for i, hidden, injected in zip(new, pre.hidden, pre.injected, strict=True):
                     states[i].hidden, states[i].injected = hidden, injected
+        if reused is not None:
+            hidden, injected = reused
+        elif bank is not None:
+            hidden, injected = bank.gather('hidden', slots), bank.gather('injected', slots)
+        else:
+            hidden, injected = torch.stack([state.hidden for state in states]), torch.stack([state.injected for state in states])
         core = self.bridge.core_lanes(
             batch, [self._physical_row(lane, route, physical_prefixes) for lane, route in
                     zip(batch, routes, strict=True)],
-            bank.gather('hidden', slots) if bank is not None else torch.stack([state.hidden for state in states]),
-            bank.gather('injected', slots) if bank is not None else torch.stack([state.injected for state in states]),
+            hidden, injected,
         )
         if bank is not None:
             bank.write('hidden', slots, core.hidden)
+        if cache is not None:
+            cache.store(states, core.hidden, injected)
         coda_rows, coda_indices, readout_indices = [], [], []
         for i, (lane, state, hidden) in enumerate(zip(batch, states,
-                [None]*len(states) if bank is not None else core.hidden, strict=True)):
-            if bank is None:
+                [None]*len(states) if bank is not None or cache is not None else core.hidden, strict=True)):
+            if bank is None and cache is None:
                 state.hidden = hidden
             state.completed += 1
             timeline = self.request_coda_groups[lane.key[0]].get(state.completed)

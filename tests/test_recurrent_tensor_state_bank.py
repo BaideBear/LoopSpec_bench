@@ -67,7 +67,7 @@ class TensorStateBankTests(TestCase):
     def test_ouro_uses_same_embeddings_core_inputs_and_results(self):
         reqs=[Request('a',(1,2),18),Request('b',(4,5),11)]
         runs=[]
-        for enabled in (False,True):
+        for mode in ('off','bank','frontier'):
             e=object.__new__(SGLangOuroExecutor);e.device=torch.device('cpu');e.depth=4;e.capacity=128
             e.sequences={};e._partial_prefills={};e.free=list(range(127,-1,-1));e._slot_ids=list(range(512))
             e.audit=e.pass_timer=None;e.make_state=SimpleNamespace
@@ -81,15 +81,23 @@ class TensorStateBankTests(TestCase):
             def prefill(batch):
                 e._open_prompts(batch)
                 return {p.request.request_id:Readout((p.request.prompt[-1]+1)%10) for p in batch}
-            e.prefill=prefill;e.use_tensor_state_bank(enabled)
+            e.prefill=prefill;e.use_tensor_state_bank(mode=='bank');e.use_frontier_state_cache(mode=='frontier')
             result=Runtime(e,2,8).run(reqs,lambda r:GreedyPipeline(r,4,(1,2)))
             self.assertFalse(e.sequences);self.assertEqual(sorted(e.free),list(range(128)))
+            if mode=='frontier':
+                work=e.frontier_state_snapshot()
+                # R1/R2 can change this short-depth frontier on every pass.
+                self.assertEqual(work['lookups'],result.forwards)
+                self.assertEqual(work['hit_injected_rows'],0)
+                self.assertEqual(work['hit_hidden_rows']+work['materialized_hidden_rows'],
+                                 sum(len(row[0]) for row in inputs))
             runs.append((inputs,result,e.tensor_state_snapshot()))
-        self.assertEqual(len(runs[0][0]),len(runs[1][0]))
-        for a,b in zip(runs[0][0],runs[1][0],strict=True):
-            self.assertEqual(a[0],b[0]);self.assertTrue(torch.equal(a[1],b[1]))
-        self.assertEqual({k:r.tokens for k,r in runs[0][1].requests.items()},
-                         {k:r.tokens for k,r in runs[1][1].requests.items()})
+        for actual in runs[1:]:
+            self.assertEqual(len(runs[0][0]),len(actual[0]))
+            for a,b in zip(runs[0][0],actual[0],strict=True):
+                self.assertEqual(a[0],b[0]);self.assertTrue(torch.equal(a[1],b[1]))
+            self.assertEqual({k:r.tokens for k,r in runs[0][1].requests.items()},
+                             {k:r.tokens for k,r in actual[1].requests.items()})
         self.assertEqual(runs[1][2]['injected_rows_gathered'],0)
 
     def test_storage_cannot_change_while_requests_are_open(self):

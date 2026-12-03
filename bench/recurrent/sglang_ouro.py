@@ -55,10 +55,31 @@ class SGLangArena(OuroExecutor):
     def use_tensor_state_bank(self, enabled):
         if type(enabled) is not bool or self.sequences:
             raise ValueError('State storage can change only between completed arms')
+        if enabled and getattr(self, 'frontier_state_cache_enabled', False):
+            raise ValueError('Compare state storage mechanisms separately')
         if enabled and getattr(self, '_tensor_states', None) is None:
             from .sglang_state_bank import TensorStateBank
             self._tensor_states = TensorStateBank(self.capacity)
         self.tensor_state_bank_enabled = enabled
+
+    def use_frontier_state_cache(self, enabled):
+        if type(enabled) is not bool or self.sequences:
+            raise ValueError('Frontier state reuse can change only between completed arms')
+        if enabled and getattr(self, 'tensor_state_bank_enabled', False):
+            raise ValueError('Compare state storage mechanisms separately')
+        cache = getattr(self, '_frontier_states', None)
+        if cache is not None:
+            cache.clear()
+        elif enabled:
+            from .sglang_frontier_state import FrontierStateCache
+            self._frontier_states = FrontierStateCache()
+        self.frontier_state_cache_enabled = enabled
+
+    def frontier_state_snapshot(self):
+        from .sglang_frontier_state import FrontierStateCache
+        cache = getattr(self, '_frontier_states', None)
+        return dict(enabled=getattr(self, 'frontier_state_cache_enabled', False),
+                    **(cache.work if cache else FrontierStateCache().work))
 
     def tensor_state_snapshot(self):
         bank = getattr(self, '_tensor_states', None)
@@ -163,6 +184,9 @@ class SGLangArena(OuroExecutor):
         return output
 
     def close(self, request_id):
+        cache = getattr(self, '_frontier_states', None)
+        if cache is not None:
+            cache.clear()
         partial = getattr(self, "_partial_prefills", None)
         if partial is not None:
             partial.pop(request_id, None)
@@ -208,8 +232,11 @@ class SGLangOuroExecutor(SGLangArena):
         if timer is not None:
             timer.begin()
         bank = self._tensor_states if getattr(self, 'tensor_state_bank_enabled', False) else None
+        cache = self._frontier_states if getattr(self, 'frontier_state_cache_enabled', False) else None
+        reused = cache.take(states) if cache is not None else None
         slots = self._indices([state.slot for state in states]) if bank is not None else None
-        new = [i for i, state in enumerate(states) if (state.completed == 0 if bank is not None else state.hidden is None)]
+        new = [] if reused is not None else [i for i, state in enumerate(states)
+            if (state.completed == 0 if bank is not None else state.hidden is None)]
         if new:
             embeddings = self.model.pre_executor.embed_tokens(self._indices([batch[i].token for i in new]))
             if bank is not None:
@@ -217,15 +244,18 @@ class SGLangOuroExecutor(SGLangArena):
             else:
                 for i, embedding in zip(new, embeddings, strict=True):
                     states[i].hidden = embedding
-        hidden = bank.gather('hidden', slots) if bank is not None else torch.stack([state.hidden for state in states])
+        hidden = (reused[0] if reused is not None else bank.gather('hidden', slots)
+                  if bank is not None else torch.stack([state.hidden for state in states]))
         physical_prefixes = {}
         rows = [self._physical_row(lane, route, physical_prefixes)
                 for lane, route in zip(batch, routes, strict=True)]
         result = self.bridge.core_lanes(batch, rows, hidden)
         if bank is not None:
             bank.write('hidden', slots, result.hidden)
-        for state, row in zip(states, [None]*len(states) if bank is not None else result.hidden, strict=True):
-            if bank is None:
+        if cache is not None:
+            cache.store(states, result.hidden)
+        for state, row in zip(states, [None]*len(states) if bank is not None or cache is not None else result.hidden, strict=True):
+            if bank is None and cache is None:
                 state.hidden = row
             state.completed += 1
 

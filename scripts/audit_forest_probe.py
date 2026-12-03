@@ -86,6 +86,23 @@ def audit(path):
                     raise ValueError('State-bank physical copies differ from executed model rows')
             elif any(state[k] for k in fields-{'enabled','allocated_bytes'}):
                 raise ValueError('Disabled tensor storage recorded executed copies')
+        if frontier := record.get('frontier_state'):
+            fields={'enabled','lookups','input_rows','hits','hit_hidden_rows','hit_injected_rows',
+                    'stores','stored_rows','flushes','materialized_hidden_rows'}
+            if (set(frontier) != fields or type(frontier['enabled']) is not bool
+                    or any(type(frontier[k]) is not int or frontier[k] < 0 for k in fields-{'enabled'})):
+                raise ValueError('Malformed frontier state reuse evidence')
+            if frontier['enabled']:
+                if (frontier['lookups'] != t['recurrent_forwards'] or frontier['stores'] != frontier['lookups']
+                        or frontier['input_rows'] != cells or frontier['stored_rows'] != cells
+                        or frontier['hits'] > frontier['lookups']
+                        or frontier['flushes'] + frontier['hits'] != frontier['lookups']
+                        or frontier['materialized_hidden_rows'] + frontier['hit_hidden_rows'] != cells
+                        or frontier['hit_injected_rows'] != (frontier['hit_hidden_rows']
+                            if receipt['model']=='huginn-3.5b' else 0)):
+                    raise ValueError('Frontier state reuse does not conserve executed rows and forwards')
+            elif any(frontier[k] for k in fields-{'enabled'}):
+                raise ValueError('Disabled frontier cache recorded state reuse work')
         forest = t.get("forest")
         wasted = None
         if forest:

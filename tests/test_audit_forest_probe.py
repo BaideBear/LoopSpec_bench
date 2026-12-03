@@ -10,6 +10,21 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_frontier_reuse_requires_conserved_rows_and_terminal_flush(self):
+        path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-tensor-state-bank/001.json.gz'
+        receipt=read_json(path);label='wavefront'
+        receipt['order']=['ar',label];receipt['arms']={k:receipt['arms'][k] for k in receipt['order']}
+        t=receipt['arms'][label]['timing'];n=t['recurrent_forwards'];rows=t['loop_rows']
+        state=dict(enabled=True,lookups=n,input_rows=rows,hits=0,hit_hidden_rows=0,hit_injected_rows=0,
+                   stores=n,stored_rows=rows,flushes=n,materialized_hidden_rows=rows)
+        receipt['arms'][label]['frontier_state']=state
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):self.assertEqual(len(audit(path)),2)
+        for change in (dict(hits=n+1),dict(input_rows=rows-1),dict(materialized_hidden_rows=rows-1),
+                       dict(hit_injected_rows=1),dict(flushes=n-1),dict(enabled=False)):
+            bad=deepcopy(receipt);bad['arms'][label]['frontier_state'].update(change)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaises(ValueError):audit(path)
+
     def test_root_floor_requires_evidence_and_rejects_lost_protected_requests(self):
         path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-shared-coda/001.json.gz'
         receipt=read_json(path);label='feedback3r816raw_shared'
