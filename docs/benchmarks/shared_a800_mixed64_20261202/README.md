@@ -19,3 +19,11 @@ B=1 时，LoopFill 端到端为 3.83×，PackLoop 为 3.75×。B=64 时，LoopCa
 [PDF](ouro14_d1_independent_batch_speedup.pdf) · [63 个加速点和收据摘要](ouro14_d1_independent_batch_speedup.csv) · [64 次执行的请求 ID、顺序和 token 摘要](ouro14_d1_independent_inputs.csv)
 
 PackLoop 在独立面板的七档端到端吞吐均领先，B=1 时为 4.92×，B=64 时为 2.00×。LoopFill 在 B=1 时为 4.74×、B=32 时为 1.34×、B=64 时为 0.83×。
+
+## 完整固定批矩阵
+
+三种模型、各两个草稿深度、两个面板共 **84 档**。每个模型、深度和面板在七档 batch 上合计执行 64 组冻结批推理。全矩阵共 768 组，所有 **756 个方法档位**均逐 token 匹配各组同卡共享的全深度 SGLang AR。最后补测的四档 Huginn B=64 全部完成。
+
+[完整加速比和吞吐率](fixed_batch_performance.csv) · [84 档验收状态和收据指纹](fixed_batch_status.csv) · [冻结执行计划](frozen-plan.json.gz)
+
+性能表同时给出端到端吞吐和仅解码加速比。Huginn B=64 历史面板的两行 PackLoop 成绩附有成本估计来源和测量覆盖。两档独立面板复用 GPU 6 的完整成本表。主矩阵汇总 SHA-256 为 `38ac43739b2986e3e04d04a0e0d52e1ad976e261053b0bb42f40b396bcf0c5a7`。

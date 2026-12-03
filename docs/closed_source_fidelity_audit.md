@@ -18,6 +18,8 @@ Huginn B=64 的四组独立 recurrent KV bank 通过同卡 attention 验证。�
 
 Huginn-3.5B 草稿深度 8 的 B=64 已完成两个面板。历史面板 GPU 5 的 9 组、独立面板 GPU 6 的 6 组都达到 64 请求前向并发，九个方法均逐 token 匹配共享 AR。历史面板中 LoopFill 为 **0.62×**，PackLoop 为 **1.33×**。独立面板中分别为 **0.65×** 和 **1.16×**。两档计时收据 SHA-256 分别为 `54bb6bbf8728ac347294019641956a5fb9eb802910252ece007f7f05898d9f97` 和 `9c26a053ba5265aaa576c97964e91d2c71b909ce19fa6c7dfa3e393c4b0ea145`。
 
+Huginn-3.5B 草稿深度 4 的历史面板 GPU 7 的 9 组及独立面板 GPU 6 的 6 组也全部通过。同样按 B=64 相对共享 AR 计端到端吞吐，历史面板 LoopFill 为 **0.63×**，PackLoop 为 **0.72×**。独立面板分别为 **0.66×** 和 **0.76×**。两档计时收据 SHA-256 分别为 `ace845088ceb23d7858b6a8d5d1378f74cfe7d7cc5bdbc02b52fb6f09e7eb245` 和 `435d0d779764d5caac6020b18b12eedbba7ace2dc148a1bc7ab6a0ef529166d1`。到此，[主矩阵 84 档全部验收](benchmarks/shared_a800_mixed64_20261202/README.md#完整固定批矩阵)。
+
 | 论文负载 | A800 证据 |
 | --- | --- |
 | LoopFill 单请求解码 | Ouro-1.4B、BF16、温度 0、B=1 的 64 次冻结推理覆盖七个数据集，全部逐 token 匹配同卡全深度 SGLang AR。仅解码加速的七数据集算术平均为 **4.68×**，范围为 **3.64–5.89×**，平均 **γ = 5.25**。计时排除了预填和预热，保留了在线历史检索及调度开销。该结果来自 A800 的缩减输入集，供对照论文的 L20X 全量实验设置。原始收据位于 `/gx/LoopSpec_bench_main_965dd23.4uNJyHOX/repo/results/loopfill-decode/ouro-1.4b-t0.json.gz`，SHA-256 为 `4b735f985ca640f374f458e75e68bd73169c4394ae42d5e3e559cc5246597aac`。 |
