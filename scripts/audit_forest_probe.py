@@ -143,6 +143,21 @@ def audit(path):
             if (n := forest["config"].get("prune_nodes")) is not None:
                 if forest["scope"] != "batch_confidence_pruning" or forest["paused_node_steps"]:
                     raise ValueError("Confidence pruning must advance every surviving candidate")
+                root_floor = forest['config'].get('reserve_root_draft', False)
+                if root_floor and (forest['config']['allocation'] != 'global' or n < 1):
+                    raise ValueError('Root draft protection needs a feasible global budget')
+                protection = forest['pruning'].get('root_draft')
+                if protection is not None:
+                    fields={'selection_passes','eligible_request_steps','lost_request_steps','protected_request_steps'}
+                    if (set(protection) != fields or any(type(v) is not int or v < 0 for v in protection.values())
+                            or protection['lost_request_steps'] > protection['eligible_request_steps']
+                            or protection['protected_request_steps'] > protection['eligible_request_steps']
+                            or root_floor and (protection['lost_request_steps']
+                                or protection['protected_request_steps'] != protection['eligible_request_steps'])
+                            or not root_floor and protection['protected_request_steps']):
+                        raise ValueError('Root draft protection counters violate the declared floor')
+                elif root_floor:
+                    raise ValueError('Root draft protection is missing its selection evidence')
                 recycled = forest['config'].get('budget_scope', 'active') == 'capacity'
                 if recycled and (forest.get('batch_capacity') != batch
                         or forest.get('cell_capacity') != batch*(n+1)
@@ -160,6 +175,16 @@ def audit(path):
                                 and any(count > limit for count,limit in zip(counts,limits)))
                             or (event["cutoff"] is not None and event["cutoff"] < forest["config"]["min_confidence"])):
                         raise ValueError("Confidence allocation violates its frozen budget or threshold")
+                    if observed := event.get('root_draft'):
+                        eligible,lost,protected=(set(observed[k]) for k in ('eligible','lost','protected'))
+                        counts_by_id=event['per_request']
+                        if (not eligible <= counts_by_id.keys() or not lost <= eligible or not protected <= eligible
+                                or any(counts_by_id[k] for k in lost)
+                                or any(counts_by_id[k]<1 for k in protected)
+                                or lost != {k for k in eligible if not counts_by_id[k]}
+                                or root_floor and (lost or protected != eligible)
+                                or not root_floor and protected):
+                            raise ValueError('Root draft trace differs from actual retained requests')
         rows.append(dict(batch=batch, arm=arm, tokens_per_second=rate, speedup=rate/ar_rate,
                          recurrent_forwards=t["recurrent_forwards"], gamma=t["gamma"],
                          rows_per_decode_token=t["loop_rows_per_decoded_token"],

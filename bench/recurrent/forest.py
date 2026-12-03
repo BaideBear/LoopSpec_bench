@@ -33,6 +33,7 @@ class ForestConfig:
     skip_feedback_confidence: float | None = None
     share_readout_cache: bool = False
     budget_scope: str = "active"
+    reserve_root_draft: bool = False
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -43,6 +44,10 @@ class ForestConfig:
             self.budget_scope == "capacity" and self.prune_nodes is None
         ):
             raise ValueError("Capacity recycling requires bounded confidence residency")
+        if type(self.reserve_root_draft) is not bool or self.reserve_root_draft and (
+            type(self.prune_nodes) is not int or self.prune_nodes < 1 or self.allocation != "global"
+        ):
+            raise ValueError("A root draft floor requires at least one global candidate per request")
         if self.priority not in ("probability", "remaining"):
             raise ValueError("Unknown Forest priority")
         if self.layout not in ("split", "tree"):
@@ -336,6 +341,8 @@ class ForestController:
         self.pruning_trace = []
         self.max_request_candidates = 0
         self.unpruned_prepares = 0
+        self.root_draft = dict(selection_passes=0, eligible_request_steps=0,
+                               lost_request_steps=0, protected_request_steps=0)
 
     def make_policy(self, request):
         policy = ForestTree(request, self.depth, self.draft_depths,
@@ -397,9 +404,29 @@ class ForestController:
                 if node.key != p.root:
                     candidates.append((-score, len(path), path, tie, index, node.key, node.parent))
         self.proposed_node_steps += len(candidates)
+        candidates.sort()
+        first = {}
+        for candidate in candidates:
+            negative, _, _, _, index, key, parent = candidate
+            if -negative < self.config.min_confidence:
+                break
+            if parent == policies[index].root and index not in first:
+                first[index] = candidate
         chosen = 0
         cutoff = None
-        for negative, _, _, _, index, key, parent in sorted(candidates):
+        protected = []
+        if self.config.reserve_root_draft:
+            # Protect the best available direct continuation of each exact
+            # root. Remaining candidates still compete across requests.
+            # The floor uses existing proposals, never target/future tokens.
+            for index, candidate in first.items():
+                negative, _, _, _, _, key, _ = candidate
+                keep.add(key)
+                counts[index] = 1
+                chosen += 1
+                cutoff = -negative if cutoff is None else min(cutoff, -negative)
+                protected.append(policies[index].request.request_id)
+        for negative, _, _, _, index, key, parent in candidates:
             if chosen >= budget:
                 break
             score = -negative
@@ -409,12 +436,18 @@ class ForestController:
                 continue
             # Path scores cannot exceed their ancestors' scores. The explicit
             # closure check also protects equal-score and threshold boundaries.
-            if parent not in keep:
+            if parent not in keep or key in keep:
                 continue
             keep.add(key)
             counts[index] += 1
             chosen += 1
-            cutoff = score
+            cutoff = score if cutoff is None else min(cutoff, score)
+        eligible = [policies[i].request.request_id for i in first]
+        lost = [policies[i].request.request_id for i in first if not counts[i]]
+        self.root_draft['selection_passes'] += 1
+        self.root_draft['eligible_request_steps'] += len(eligible)
+        self.root_draft['lost_request_steps'] += len(lost)
+        self.root_draft['protected_request_steps'] += len(protected)
         removed = set()
         for p in policies:
             self.pruned_computed_nodes += sum(n.completed > 0 for k, n in p.nodes.items() if k not in keep)
@@ -424,7 +457,8 @@ class ForestController:
         self.max_request_candidates = max(self.max_request_candidates, *counts)
         if self.steps % 16 == 0:
             self.pruning_trace.append(dict(step=self.steps, budget=budget, kept=chosen, cutoff=cutoff,
-                                          per_request={p.request.request_id: n for p, n in zip(policies, counts)}))
+                                          per_request={p.request.request_id: n for p, n in zip(policies, counts)},
+                                          root_draft=dict(eligible=eligible, lost=lost, protected=protected)))
         self.pruning_seconds += perf_counter() - begin
         return Retention(discarded=tuple(sorted(removed)))
 
@@ -520,4 +554,4 @@ class ForestController:
                                  kept_node_steps=self.kept_node_steps, discarded_nodes=self.pruned_nodes,
                                  discarded_computed_nodes=self.pruned_computed_nodes,
                                  max_request_candidates=self.max_request_candidates, trace=self.pruning_trace,
-                                 unpruned_prepares=self.unpruned_prepares))
+                                 unpruned_prepares=self.unpruned_prepares, root_draft=self.root_draft))

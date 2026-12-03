@@ -10,6 +10,28 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_root_floor_requires_evidence_and_rejects_lost_protected_requests(self):
+        path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-shared-coda/001.json.gz'
+        receipt=read_json(path);label='feedback3r816raw_shared'
+        receipt['order']=['ar',label];receipt['arms']={k:receipt['arms'][k] for k in receipt['order']}
+        forest=receipt['arms'][label]['timing']['forest']
+        forest['config']['reserve_root_draft']=True
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):
+            with self.assertRaisesRegex(ValueError,'missing'):audit(path)
+        forest['pruning']['root_draft']=dict(selection_passes=1,eligible_request_steps=2,
+                                            lost_request_steps=0,protected_request_steps=2)
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):
+            self.assertEqual(len(audit(path)),2)
+        for mutate in (
+            lambda f:f['pruning']['root_draft'].update(lost_request_steps=1),
+            lambda f:f['pruning']['root_draft'].update(protected_request_steps=1),
+            lambda f:f['pruning']['trace'][0].update(root_draft=dict(
+                eligible=['development/0'],lost=[],protected=['development/0'])),
+        ):
+            bad=deepcopy(receipt);mutate(bad['arms'][label]['timing']['forest'])
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaises(ValueError):audit(path)
+
     def test_recycled_receipts_require_the_physical_cap_and_new_tail_budget(self):
         path = ROOT / 'docs/research/global_speculation_forest/experiments/20261204-rowcap-selective/001.json.gz'
         receipt = read_json(path)
