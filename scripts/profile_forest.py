@@ -1,12 +1,17 @@
 """Capture one short, explicitly non-timing Forest/strong-control GPU trace."""
 import argparse
+from contextlib import contextmanager
+from fcntl import flock, LOCK_EX, LOCK_NB
 from functools import wraps
+import os
 from pathlib import Path
+import subprocess
 import sys
 
 from bench.common import read_json, write_json
 from bench.recurrent.matrix import sha256_file
 from scripts import probe_forest
+from scripts.run_shared_a800_cell import GPU_LOCK_ROOT, lease_idle_gpu
 
 
 def main():
@@ -15,11 +20,50 @@ def main():
     parser.add_argument("--capture-start", type=int, default=16)
     parser.add_argument("--capture-steps", type=int, default=32)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--gpu", type=int, choices=(4, 5, 6, 7), required=True)
+    parser.add_argument("--profile-child", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--guard", nargs=4, help=argparse.SUPPRESS)
     args, rest = parser.parse_known_args()
     if args.capture_start < 0 or args.capture_steps < 1 or "--arms" in rest:
         parser.error("Use a nonempty capture window and exactly one --profile-arm")
     if args.output.exists():
         parser.error("Choose a new profile output path")
+    if not args.profile_child:
+        if args.guard:
+            parser.error("The GPU guard is only supplied by the profiling parent")
+        # Acquire the idle GPU *before* Nsight injects CUDA into the child.
+        # The ordinary probe's idle test would otherwise see profiler-owned
+        # allocations. Keep the same physical GPU flock for the whole child.
+        with lease_idle_gpu(args.gpu) as (gpu, fd):
+            command = ["nsys", "profile", "--trace=cuda,nvtx", "--sample=none", "--cpuctxsw=none",
+                       "--capture-range=cudaProfilerApi", "--capture-range-end=stop", "--output",
+                       str(args.output.parent / args.profile_arm), sys.executable, "-u", "-m",
+                       "scripts.profile_forest", *sys.argv[1:], "--profile-child", "--guard",
+                       str(os.getpid()), str(fd), str(os.fstat(fd).st_ino), gpu]
+            rc = subprocess.run(command, env=os.environ | {"CUDA_VISIBLE_DEVICES": gpu, "DISPLAY": ""}).returncode
+        raise SystemExit(rc)
+    if not args.guard:
+        parser.error("A profiling child requires its live parent's GPU lease")
+    parent, fd, inode, gpu = args.guard
+    lock = GPU_LOCK_ROOT / f".loopspec-cell-{gpu}.lock"
+
+    @contextmanager
+    def inherited_lease(index, **kwargs):
+        guard = Path(f"/proc/{int(parent)}/fd/{int(fd)}")
+        if (index != args.gpu or os.environ.get("CUDA_VISIBLE_DEVICES") != gpu
+                or not guard.exists() or guard.resolve() != lock.resolve()
+                or guard.stat().st_ino != int(inode)):
+            raise ValueError("Profiling parent lost the exact GPU lease")
+        with lock.open("a") as stream:
+            try:
+                flock(stream, LOCK_EX | LOCK_NB)
+            except BlockingIOError:
+                yield gpu, None
+            else:
+                raise ValueError("Profiling parent's GPU lock is not held")
+
+    original_lease = probe_forest.lease_idle_gpu
+    probe_forest.lease_idle_gpu = inherited_lease
     import torch
 
     measure = probe_forest.measure_fixed_arm
@@ -98,11 +142,12 @@ def main():
     probe_forest.measure_fixed_arm = instrumented
     argv = sys.argv
     arms = ["ar"] if args.profile_arm == "ar" else ["ar", args.profile_arm]
-    sys.argv = [argv[0], *rest, "--output", str(args.output), "--arms", *arms]
+    sys.argv = [argv[0], *rest, "--gpu", str(args.gpu), "--output", str(args.output), "--arms", *arms]
     try:
         probe_forest.main()
     finally:
         sys.argv = argv
+        probe_forest.lease_idle_gpu = original_lease
         probe_forest.measure_fixed_arm = measure
         if args.output.exists():
             receipt = read_json(args.output)
