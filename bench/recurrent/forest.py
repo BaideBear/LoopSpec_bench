@@ -19,6 +19,11 @@ class ForestConfig:
     layout: str = "split"
     prune_nodes: int | None = None
     min_confidence: float = 0.0
+    branching: str = "all"
+    fork_margin: float = 0.15
+    fork_mass: float = 0.5
+    wait_top1: float = 0.0
+    checkpoints: str = "all"
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -29,6 +34,13 @@ class ForestConfig:
             raise ValueError("Unknown Forest priority")
         if self.layout not in ("split", "tree"):
             raise ValueError("Unknown Forest physical layout")
+        if self.branching not in ("all", "single", "margin") or self.checkpoints not in ("all", "last"):
+            raise ValueError("Unknown Forest generation control")
+        if any(type(v) not in (int, float) or not isfinite(v) or not 0 <= v <= 1
+               for v in (self.fork_margin, self.fork_mass, self.wait_top1)):
+            raise ValueError("Generation gates require finite probability thresholds")
+        if self.prune_nodes is None and (self.branching != "all" or self.wait_top1 or self.checkpoints != "all"):
+            raise ValueError("Generation controls require bounded confidence residency")
         if (type(self.min_confidence) not in (int, float) or not isfinite(self.min_confidence)
                 or not 0 <= self.min_confidence <= 1
                 or (self.prune_nodes is None and self.min_confidence)):
@@ -43,10 +55,58 @@ class ForestConfig:
 class ForestTree(LoopFill):
     """LoopFill candidates with accounting that includes rejected and tail work."""
 
-    def __init__(self, *args, defer_pruning=False, **kwargs):
+    def __init__(self, *args, defer_pruning=False, generation=None, **kwargs):
         self.defer_pruning = defer_pruning
+        self.generation = generation
         super().__init__(*args, **kwargs)
         self.executed_cells = self.committed_cells = self.discarded_cells = 0
+        self.generation_counts = {}
+
+    def _shallow(self, node, readout):
+        if self.generation is None:
+            return super()._shallow(node, readout)
+        if not self.budget or not self._candidate_allowed(node):
+            return
+        top = readout.top
+        if (len(top) != 2 or len(dict(top)) != 2
+                or any(not isfinite(p) or not 0 <= p <= 1 for _, p in top)
+                or top[0][1] < top[1][1] or sum(p for _, p in top) > 1.000001):
+            raise ValueError("Generation gates need ordered full-vocabulary Top-2 probabilities")
+        probabilities = dict(top)
+        # Update existing edges even when no NEW shallow branch is allowed.
+        # A later prediction is feedback, not a target correctness certificate.
+        for token, key in node.children.items():
+            self.nodes[key].weight = probabilities.get(token, 0.0)
+        cfg = self.generation
+        width = 2
+        if top[0][1] < cfg.wait_top1 and node.completed < self.draft_depths[-1]:
+            width = 0
+        elif cfg.branching == "single":
+            width = 1
+        elif cfg.branching == "margin":
+            width = 2 if (top[0][1] - top[1][1] <= cfg.fork_margin
+                          and top[0][1] + top[1][1] >= cfg.fork_mass) else 1
+        counts = self.generation_counts.setdefault(node.completed, dict(wait=0, extend=0, fork=0,
+                                                                       proposed=0, created=0))
+        counts[("wait", "extend", "fork")[width]] += 1
+        counts["proposed"] += width
+        before = self._next_node
+        new_shallow = []
+        for rank, (token, probability) in enumerate(top[:width], 1):
+            origin = ("shallow", node.completed, rank) if self.emissions is not None else None
+            child = self._new(token, node, probability, origin=origin)
+            if origin is not None:
+                self._record_proposal(child)
+            if not child.shallow_seen:
+                child.shallow_seen = True
+                new_shallow.append(child.key)
+        self._prune()
+        if self.requery:
+            for key in new_shallow:
+                if key in self.nodes:
+                    self._retrieve(self.nodes[key])
+            self._prune()
+        counts["created"] += self._next_node - before
 
     def _prune(self):
         if not self.defer_pruning:
@@ -83,9 +143,14 @@ class ForestController:
     """
 
     def __init__(self, depth, draft_depths, *, config=None, loopfill=None):
-        self.depth, self.draft_depths = depth, tuple(draft_depths)
         self.config = config or ForestConfig()
+        self.depth, self.draft_depths = depth, tuple(draft_depths)
+        if self.config.checkpoints == "last":
+            self.draft_depths = self.draft_depths[-1:]
+        self.generation = (self.config if self.config.branching != "all" or self.config.wait_top1 else None)
         self.loopfill = dict(loopfill or {})
+        if self.generation is not None and (not self.draft_depths or self.loopfill.get("topk", 2) != 2):
+            raise ValueError("Generation gates require draft checkpoints and Top-2 readout")
         self.trees = {}
         self.steps = self.selected_cells = self.eligible_cells = 0
         self.paused_node_steps = self.resumed_nodes = 0
@@ -99,7 +164,8 @@ class ForestController:
 
     def make_policy(self, request):
         policy = ForestTree(request, self.depth, self.draft_depths,
-                            defer_pruning=self.config.prune_nodes is not None, **self.loopfill)
+                            defer_pruning=self.config.prune_nodes is not None,
+                            generation=self.generation, **self.loopfill)
         self.trees[request.request_id] = policy
         return policy
 
@@ -224,6 +290,8 @@ class ForestController:
             if row["executed"] != row["committed"] + row["discarded"] + row["outstanding"]:
                 raise RuntimeError("Forest cell accounting did not conserve executed work")
         return dict(config=asdict(self.config), candidate_options=self.loopfill,
+                    draft_depths=self.draft_depths,
+                    generation={key: tree.generation_counts for key, tree in self.trees.items()},
                     scope=("batch_confidence_pruning" if self.config.prune_nodes is not None
                            else "global_execution_budget_local_residency"),
                     steps=self.steps, selected_cells=self.selected_cells, eligible_cells=self.eligible_cells,

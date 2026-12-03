@@ -39,6 +39,19 @@ ARMS = {
     "prune16local": ("forest", OPTIONS, asdict(ForestConfig(17, allocation="independent", prune_nodes=16))),
     "prune16global": ("forest", OPTIONS, asdict(ForestConfig(17, prune_nodes=16))),
 }
+for _nodes in (4, 16):
+    for _name, _config in {
+        "single": dict(branching="single"),
+        "margin": dict(branching="margin"),
+        "marginlocal": dict(branching="margin", allocation="independent"),
+        "wait": dict(wait_top1=.2),
+        "joint": dict(branching="margin", wait_top1=.2),
+        "late": dict(checkpoints="last"),
+        "singlelate": dict(branching="single", checkpoints="last"),
+    }.items():
+        ARMS[f"generate{_nodes}{_name}"] = (
+            "forest", OPTIONS, asdict(ForestConfig(_nodes+1, prune_nodes=_nodes, **_config)),
+        )
 
 
 def run(args):

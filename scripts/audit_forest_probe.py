@@ -63,6 +63,18 @@ def audit(path):
         wasted = None
         if forest:
             work = forest["work"]
+            if "generation" in forest:
+                if set(forest["generation"]) != set(work):
+                    raise ValueError("Generation evidence misses requests")
+                for by_depth in forest["generation"].values():
+                    for depth_key, counters in by_depth.items():
+                        if (int(depth_key) not in forest["draft_depths"]
+                                or set(counters) != {"wait", "extend", "fork", "proposed", "created"}
+                                or any(type(v) is not int or v < 0 for v in counters.values())
+                                or counters["proposed"] != counters["extend"] + 2*counters["fork"]
+                                or (forest["config"]["branching"] == "single" and counters["fork"])
+                                or (int(depth_key) == max(forest["draft_depths"]) and counters["wait"])):
+                            raise ValueError("Generation actions violate their checkpoint or branching controls")
             if set(work) != {r["request_id"] for r in t["requests"]}:
                 raise ValueError("Forest work misses requests")
             if sum(w["executed"] for w in work.values()) != t["loop_rows"] or forest["selected_cells"] != t["loop_rows"]:

@@ -10,6 +10,20 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_rejects_impossible_generation_counters(self):
+        for counters in (dict(wait=1, extend=0, fork=0, proposed=0, created=0),
+                         dict(wait=0, extend=1, fork=0, proposed=2, created=1),
+                         dict(wait=0, extend=0, fork=1, proposed=2, created=2)):
+            receipt = deepcopy(read_json(SOURCE))
+            forest = receipt["arms"]["global2"]["timing"]["forest"]
+            forest["config"]["branching"] = "single"
+            forest["draft_depths"] = [1, 2]
+            forest["generation"] = {key: {} for key in forest["work"]}
+            forest["generation"][next(iter(forest["work"]))]["2"] = counters
+            with self.subTest(counters=counters), patch("scripts.audit_forest_probe.read_json", return_value=receipt):
+                with self.assertRaisesRegex(ValueError, "Generation actions"):
+                    audit(SOURCE)
+
     def test_accepts_archived_same_card_evidence(self):
         rows = audit(SOURCE)
         self.assertEqual(len(rows), 7)
