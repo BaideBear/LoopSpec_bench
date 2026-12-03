@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>固定总行预算回收</title>
+<style>body{font:16px system-ui;max-width:1200px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}</style>
+<h1>Huginn B64：固定总行预算回收</h1><p>六个测速臂全部匹配同卡共享 AR；另有四臂短验证。
+均分回收版 321.8 token/s，与本轮 WFD8 的 322.1 接近，但没有超过。置信度全局回收为 301.4，仍退化。
+未达到正式 mixed64 的目标。</p><p>回收前后 recurrent forward 数分别保持 1320（全局）和 1280（均分）。
+尾部额度增加但候选不足，没有缩短批次最长串行路径。单次耗时变化不能归因于有效等待减少。</p>
+<img src="throughput-forwards.png" alt="吞吐与实际 forward 次数">
+<table><tr><th>方法</th><th>× AR</th><th>输出 token/s</th><th>Forward 数</th><th>每 token 计算行</th></tr><tr><td>AR</td><td>1.000</td><td>251.0</td><td>4064</td><td>32.000</td></tr><tr><td>WFD8</td><td>1.283</td><td>322.1</td><td>1424</td><td>35.472</td></tr><tr><td>Global N3</td><td>1.259</td><td>316.1</td><td>1320</td><td>34.673</td></tr><tr><td>Global recycled</td><td>1.201</td><td>301.4</td><td>1320</td><td>34.685</td></tr><tr><td>Local N3</td><td>1.226</td><td>307.8</td><td>1280</td><td>34.118</td></tr><tr><td>Uniform recycled</td><td>1.282</td><td>321.8</td><td>1280</td><td>34.149</td></tr></table><img src="tail-budget.png" alt="尾部候选预算及实际保留量">
+<p>本轮 WFD8 比上一轮低约 10.8%，记录运行时快照但无法据此归因。结果按各自同轮 AR 单独报告，
+不跨轮挑选分母或补重复计时。</p><p><a href="README.md">实验解释</a> · <a href="metrics.csv">指标</a> ·
+<a href="../20261204-shared-coda/report.html">共享 coda 对照</a></p>

@@ -1,0 +1,7 @@
+{
+  "timestamp": 1796319080.980138,
+  "loadavg": "9.07 8.62 8.01 7/1306 2923963",
+  "cpu_count": "64",
+  "gpu": "6, GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d, 45365 MiB, 48 %, 258.04 W, 1410 MHz, 1593 MHz, 46\n7, GPU-58be08bf-a633-ff91-026d-3b66305e451e, 45367 MiB, 0 %, 60.26 W, 1140 MHz, 1593 MHz, 37\n",
+  "processes": "    PID %CPU %MEM     ELAPSED COMMAND\n2892205  9.0  0.2       53:23 /root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python -u -m scripts.run_forest_work_queue --plan /root/gs/forest-conditional-8d9b657/plan.json --output /root/gs/forest-conditional-8d9b657/repo/results/conditional-20261204 --inbox /root/gs/forest-conditional-8d9b657/repo/results/inbox --gpus 7\n2922280  104  0.2       02:59 /root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python -u -m scripts.run_forest_work_queue --plan /root/gs/forest-recycle-fe3f7e7/plan.json --output /root/gs/forest-recycle-fe3f7e7/repo/results/recycle-20261204 --gpus 6\n"
+}
