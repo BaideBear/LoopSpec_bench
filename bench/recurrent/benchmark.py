@@ -190,6 +190,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     """Dispatch the same model and scheduling path for correctness and timing."""
     audit = getattr(runtime.executor, "audit", None)
     reused_before = getattr(runtime.executor, "reused_prompt_requests", None)
+    layout_before = dict(getattr(getattr(runtime.executor, "bridge", None), "forest_layout_counts", {}))
     if prefill_chunk_tokens is not None and arm not in ("ar", "loopfill"):
         raise ValueError("Chunked prefill is currently a shared AR / LoopFill diagnostic")
     trace = []
@@ -256,6 +257,10 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     diagnostics = {}
     if forest_controller is not None:
         diagnostics["forest"] = forest_controller.diagnostics()
+        layout_after = getattr(getattr(runtime.executor, "bridge", None), "forest_layout_counts", {})
+        diagnostics["forest"]["physical_layout"] = {
+            key: value - layout_before.get(key, 0) for key, value in layout_after.items()
+        }
     if reused_before is not None:
         reused = runtime.executor.reused_prompt_requests - reused_before
         expected = len(requests) - len({request.prompt for request in requests})

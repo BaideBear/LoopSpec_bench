@@ -72,6 +72,7 @@ class Lane:
     compare_token: int | None = None
     pack: bool = False
     sample: SampleDraw | None = None
+    tree_pack: bool = False
 
 
 @dataclass(frozen=True)

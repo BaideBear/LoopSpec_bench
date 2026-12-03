@@ -3,7 +3,7 @@ from itertools import product
 from unittest import TestCase
 
 from bench.recurrent.forest import ForestConfig, ForestController
-from bench.recurrent.policies import GreedyPipeline
+from bench.recurrent.policies import GreedyPipeline, LoopFill
 from bench.recurrent.runtime import Readout, Request, Runtime
 from test_recurrent_runtime import OracleExecutor
 
@@ -108,3 +108,16 @@ class ForestTests(TestCase):
         self.assertEqual(actual["loop_rows"], actual["forest"]["selected_cells"])
         self.assertEqual(actual["max_forward_requests"], 2)
         self.assertNotIn("forest", ar)
+
+    def test_layout_controls_preserve_loopfill_frontiers_before_physical_packing(self):
+        requests = [Request("a", (1, 3, 1, 3), 20), Request("b", (4, 1, 2), 16)]
+        for nodes in (8, 16):
+            reference = OracleExecutor(prediction)
+            Runtime(reference, 2, 34).run(requests, lambda r: LoopFill(r, 4, (1, 2), nodes=nodes, indexed=True))
+            for layout in ("split", "tree"):
+                executor = OracleExecutor(prediction)
+                control = ForestController(4, (1, 2), config=ForestConfig(nodes+1, layout=layout),
+                                           loopfill=dict(nodes=nodes, indexed=True))
+                Runtime(executor, 2, 34).run(requests, control.make_policy, batch_policy=control)
+                normalized = [tuple(replace(lane, tree_pack=False) for lane in batch) for batch in executor.batches]
+                self.assertEqual(normalized, reference.batches)

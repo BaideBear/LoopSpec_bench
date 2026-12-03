@@ -72,6 +72,12 @@ def audit(path):
                 if w["outstanding"] or w["executed"] != w["committed"] + w["discarded"] or w["executed"] != r["loop_rows"]:
                     raise ValueError("Forest committed/discarded work is not conserved")
             wasted = sum(w["discarded"] for w in work.values()) / t["decoded_tokens"]
+            if forest["config"].get("layout") == "tree":
+                layout = forest["physical_layout"]
+                if (layout["forwards"], layout["cells"]) != (t["recurrent_forwards"], cells) or not (
+                    0 < layout["chains"] <= cells
+                ):
+                    raise ValueError("Forest native packing did not execute every planned cell")
         rows.append(dict(batch=batch, arm=arm, tokens_per_second=rate, speedup=rate/ar_rate,
                          recurrent_forwards=t["recurrent_forwards"], gamma=t["gamma"],
                          rows_per_decode_token=t["loop_rows_per_decoded_token"],

@@ -2,9 +2,9 @@
 
 This first control retains LoopFill's candidate source and local residency cap.
 It does not implement a global residency budget, calibrated survival estimates,
-or row packing. Pausing never changes a node's exact KV lineage or hidden state.
+or calibrated row costs. Optional native packing preserves exact KV lineage.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from time import perf_counter
 
 from .policies import LoopFill
@@ -15,6 +15,7 @@ class ForestConfig:
     cells_per_request: int = 2
     allocation: str = "global"
     priority: str = "probability"
+    layout: str = "split"
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -23,6 +24,8 @@ class ForestConfig:
             raise ValueError("Unknown Forest allocation")
         if self.priority not in ("probability", "remaining"):
             raise ValueError("Unknown Forest priority")
+        if self.layout not in ("split", "tree"):
+            raise ValueError("Unknown Forest physical layout")
 
 
 class ForestTree(LoopFill):
@@ -107,6 +110,8 @@ class ForestController:
             chosen.add(key)
             counts[index] += 1
         groups = tuple(tuple(lane for lane in lanes if lane.key in chosen) for lanes in frontiers)
+        if self.config.layout == "tree":
+            groups = tuple(tuple(replace(lane, tree_pack=True) for lane in group) for group in groups)
         live = {lane.key for lanes in frontiers for lane in lanes}
         self.resumed_nodes += len(chosen & self._paused)
         self._paused = live - chosen

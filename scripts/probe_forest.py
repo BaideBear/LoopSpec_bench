@@ -22,6 +22,15 @@ ARMS = {
     "global2": ("forest", OPTIONS, asdict(ForestConfig(2))),
     "global4": ("forest", OPTIONS, asdict(ForestConfig(4))),
     "remaining2": ("forest", OPTIONS, asdict(ForestConfig(2, priority="remaining"))),
+    "copyloop": ("copyloop", None, None),
+    "wavefront": ("wavefront", None, None),
+    "loopcache1": ("loopcache1", None, None),
+    "tree16": ("forest", OPTIONS, asdict(ForestConfig(17, layout="tree"))),
+    "tree8": ("forest", dict(OPTIONS, nodes=8), asdict(ForestConfig(9, layout="tree"))),
+    "all16split": ("forest", OPTIONS, asdict(ForestConfig(17))),
+    "all8split": ("forest", dict(OPTIONS, nodes=8), asdict(ForestConfig(9))),
+    "global4tree": ("forest", OPTIONS, asdict(ForestConfig(4, layout="tree"))),
+    "global8tree": ("forest", OPTIONS, asdict(ForestConfig(8, layout="tree"))),
 }
 
 
@@ -63,7 +72,10 @@ def run(args):
                       batch=args.batch, tokens=args.tokens, role="development_only_not_mixed64",
                       gpu_uuid=gpu, code_commit=git_revision(ROOT), inputs_sha256=sha256_file(args.inputs),
                       sources={str(path): sha256_file(ROOT / path) for path in (
-                          "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py")},
+                          "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
+                          "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
+                          "bench/recurrent/sglang_compat.py", "bench/recurrent/sglang_native_packloop.py",
+                          "bench/recurrent/sglang_native_packloop_kernel.py")},
                       model_manifest_sha256=read_json(model / "benchmark_manifest.json")["manifest_sha256"],
                       input_ids=[list(r.prompt) for r in requests],
                       order=args.arms, arena=arena, stage="load", arms={})

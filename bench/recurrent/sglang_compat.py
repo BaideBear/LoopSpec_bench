@@ -187,7 +187,9 @@ class SGLangRecurrentDecode:
         return self._stage_extend([PackedRow(tokens, (), path)
                                    for tokens, path in zip(prompts, write_paths, strict=True)])
 
-    def _stage_extend(self, rows):
+    def _stage_extend(self, rows, *, forest_prefix_writes=False):
+        if forest_prefix_writes and not hasattr(getattr(self.runner, "attn_backend", None), "native_packloop"):
+            raise ValueError("Forest prefix writes require the native publish-before-attention adapter")
         if not 0 < len(rows) <= self.row_ids.numel():
             raise ValueError("EXTEND rows exceed the mapping lease")
         lengths, prefixes = [len(row.tokens) for row in rows], [len(row.prefix) for row in rows]
@@ -204,7 +206,8 @@ class SGLangRecurrentDecode:
         if prefix_width:
             targets = set(writes)
             for row in rows:
-                if any(slot in targets or not 1 <= slot <= self.kv_capacity for slot in row.prefix):
+                if any((slot in targets and not forest_prefix_writes) or not 1 <= slot <= self.kv_capacity
+                       for slot in row.prefix):
                     raise ValueError("EXTEND prefix must read only initialized, non-destination slots")
             padded = [row.prefix + (0,) * (prefix_width - len(row.prefix)) for row in rows]
             self.mapping[live, :prefix_width] = torch.tensor(
@@ -235,6 +238,8 @@ class SGLangRecurrentDecode:
 
     @torch.inference_mode()
     def core_lanes(self, lanes, rows, hidden, injected=None):
+        if any(lane.tree_pack for lane in lanes):
+            return self.core_forest(lanes, rows, hidden, injected)
         if not any(lane.pack for lane in lanes):
             return self.core(rows, hidden, injected)
         if not all(lane.pack for lane in lanes):
@@ -247,6 +252,36 @@ class SGLangRecurrentDecode:
         plan = adapter.prepare(chains, self.mapping.device)
         with adapter.scope(plan, expected_calls=len(self.runner.model.attention_layers["recurrent"])):
             return self.core_prefill(batch, hidden, injected)
+
+    def core_forest(self, lanes, rows, hidden, injected):
+        from .forest_layout import plan_forest_layout
+
+        adapter = getattr(getattr(self.runner, "attn_backend", None), "native_packloop", None)
+        if adapter is None or not all(lane.tree_pack for lane in lanes):
+            raise ValueError("Forest packing requires all lanes and the native attention adapter")
+        layout = plan_forest_layout(lanes, rows)
+        batch = self._stage_extend(layout.rows, forest_prefix_writes=True)
+        permuted = layout.order != tuple(range(len(lanes)))
+        if permuted:
+            indices = torch.tensor((layout.order, layout.inverse), dtype=torch.long, device=hidden.device)
+            hidden = hidden.index_select(0, indices[0])
+            injected = injected.index_select(0, indices[0]) if injected is not None else None
+        plan = adapter.prepare(layout.rows, self.mapping.device)
+        with adapter.scope(plan, expected_calls=len(self.runner.model.attention_layers["recurrent"])):
+            result = self.core_prefill(batch, hidden, injected)
+        if permuted:
+            result.hidden = result.hidden.index_select(0, indices[1])
+            result.positions = result.positions.index_select(0, indices[1])
+            if result.injected is not None:
+                result.injected = result.injected.index_select(0, indices[1])
+        counts = getattr(self, "forest_layout_counts", None)
+        if counts is None:
+            counts = self.forest_layout_counts = dict(forwards=0, cells=0, chains=0, same_forward_ancestor_reads=0)
+        counts["forwards"] += 1
+        counts["cells"] += len(lanes)
+        counts["chains"] += len(layout.rows)
+        counts["same_forward_ancestor_reads"] += layout.shared_prefix_reads
+        return result
 
     @torch.inference_mode()
     def core_prefill(self, batch, hidden, injected=None):
