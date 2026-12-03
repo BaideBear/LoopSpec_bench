@@ -11,7 +11,7 @@ from bench.common import MODELS, decode_json_bytes, digest, project_path, read_j
 from bench.recurrent import paired64
 from bench.recurrent.benchmark import timing_implementations
 from bench.recurrent.matrix import CONFIG, HUGINN_DEPTH, HUGINN_INITIAL_STATE, OURO_DEPTH, planned_cells, sha256_file
-from bench.recurrent.packloop_ragged import RAGGED_AUDIT, load_ragged_costs
+from bench.recurrent.packloop_ragged import RAGGED_AUDIT, load_ragged_costs, ragged_cost_provenance
 from scripts.audit_shared_a800 import (
     A800, _execution_source, _kv_regime, _model_environment, _profile, _verify_packloop_bindings,
     _verify_pipeline_identity,
@@ -27,7 +27,8 @@ STAGES = ("calibration", "width", STAGE)
 CELL = ("model", "draft", "workload", "batch")
 REPORT_KIND = "shared-a800-single-pass-coverage-v2"
 CSV_FIELDS = (*CELL, "method", "timed_cases", "matched_cases", "gpu_uuid", "commit",
-              "batch_speedup", "decode_speedup", "ar_tokens_per_second", "method_tokens_per_second", "timing_sha256")
+              "batch_speedup", "decode_speedup", "ar_tokens_per_second", "method_tokens_per_second", "timing_sha256",
+              "packloop_cost_approximation")
 STATUS_FIELDS = (*CELL, "status", "stage", "failure_kind", "signal", "exit_code", "gpu_uuid", "receipt_sha256")
 
 
@@ -299,6 +300,8 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, workl
     _verify_packloop_bindings(manifest, hashes, setup, STAGE)
     arena = _kv_regime(setup)
     packloop = setup.get("packloop_adaptive", {})
+    approximation = packloop.get("cost_approximation")
+    allow_approximation = "--approximate-packloop-costs" in options
     if packloop.get("calibration_schema") == RAGGED_AUDIT or packloop.get("attention_costs") == "per_layout_ragged":
         identity = packloop["calibration_identity"]
         if (plan is None or profile != "native-packloop" or target != HUGINN_DEPTH
@@ -310,9 +313,14 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, workl
         raw = calibration.read_bytes()
         if sha256(raw).hexdigest() != packloop["calibration_sha256"]:
             raise ValueError("Ragged calibration changed after timing")
-        load_ragged_costs(decode_json_bytes(calibration, raw), identity=identity, draft=draft, workload=workload,
+        artifact = decode_json_bytes(calibration, raw)
+        load_ragged_costs(artifact, identity=identity, draft=draft, workload=workload,
                           slots=slots, records=records, tokens=config["tokens"], plan_sha=plan[1],
-                          shared_prompt_kv=arena["shared_prompt_kv"])
+                          shared_prompt_kv=arena["shared_prompt_kv"], allow_approximation=allow_approximation)
+        if approximation != ragged_cost_provenance(artifact, identity):
+            raise ValueError("Ragged calibration provenance differs from the sealed timing")
+    elif approximation is not None or allow_approximation:
+        raise ValueError("Approximate PackLoop timing requires the ragged Huginn cost table")
     execution_source = _execution_source(setup)
     witness_schema = setup.get("mismatch_witness_schema")
     if witness_schema not in (None, paired64.WITNESS_SCHEMA):
@@ -347,6 +355,7 @@ def verify_cell(config, assets, cohort, directory, *, matrix_sha, profile, workl
         accepted_methods=accepted, timing_sha256=hashes[STAGE], receipt_sha256=receipt_sha, path=str(directory),
         gpu_uuid=manifest["gpu_uuid"], commit=setup["git_commit"], execution_source=execution_source,
         execution_environment=curve_environment, runtime=setup["runtime"], arena=arena, summary=summary,
+        **({"packloop_cost_approximation": approximation} if approximation is not None else {}),
     )
 
 
@@ -466,6 +475,9 @@ def performance_csv(report):
                 batch_speedup=speedup["tokens_per_second"], decode_speedup=speedup["decode_tokens_per_second"],
                 ar_tokens_per_second=summary["shared_ar"]["tokens_per_second"],
                 method_tokens_per_second=row["timing"]["tokens_per_second"],
+                packloop_cost_approximation=(
+                    cell.get("packloop_cost_approximation") if method.startswith("packloop") else None
+                ),
             ))
     return stream.getvalue()
 

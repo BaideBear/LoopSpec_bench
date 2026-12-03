@@ -3,7 +3,9 @@ from unittest import TestCase
 
 from bench.common import digest
 from bench.recurrent.packloop_calibration import LAYOUTS
-from bench.recurrent.packloop_ragged import CostSurface, DRAFTS, RAGGED_AUDIT, WIDTHS, load_ragged_costs
+from bench.recurrent.packloop_ragged import (
+    APPROXIMATE_COSTS, CostSurface, DRAFTS, RAGGED_AUDIT, WIDTHS, load_ragged_costs, ragged_cost_provenance,
+)
 from bench.recurrent.runtime import Request
 
 
@@ -65,3 +67,25 @@ class RaggedPackloopCostsTests(TestCase):
         changed["points"][0]["cost_deltas"][0]["wide_seconds"] = 9
         with self.assertRaisesRegex(ValueError, "share the measured block"):
             load_ragged_costs(changed, **args)
+
+    def test_opt_in_fills_historical_gaps_and_keeps_source_gpu(self):
+        artifact, args = self.binding("historical")
+        gpu = "NVIDIA A800-SXM4-80GB"
+        artifact["identity"] = artifact["identity"] | {"gpu": gpu}
+        args["identity"] = artifact["identity"] | {"gpu_uuid": "target"}
+        missing = len(artifact["points"]) - 1
+        artifact.update(status="partial", missing_indices=[missing], verified_points=missing,
+                        points=artifact["points"][:-1])
+        before = digest(artifact)
+        costs = load_ragged_costs(artifact, **args, allow_approximation=True)
+        requests = [Request(str(i), (2,) * 13, 5) for i in range(64)]
+        for cost in costs.values():
+            self.assertEqual(cost.for_requests(requests)((17,) * 64, 3)[1], 2.)
+        self.assertEqual(digest(artifact), before)
+        self.assertEqual(ragged_cost_provenance(artifact, args["identity"]), {
+            "estimation": APPROXIMATE_COSTS, "measured_points": missing, "estimated_points": 1,
+            "source_gpu_uuid": "card", "runtime_gpu_uuid": "target",
+        })
+        args["identity"]["native_packloop_sha256"] = "other-kernel"
+        with self.assertRaisesRegex(ValueError, "hardware"):
+            load_ragged_costs(artifact, **args, allow_approximation=True)

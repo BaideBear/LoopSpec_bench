@@ -172,18 +172,19 @@ def verify_packloop_inputs(args, config, gpu_uuid, bounds, *, frozen=None):
         hashes[str(path)] = sha256(raw).hexdigest()
         return decode_json_bytes(path, raw)
 
-    def check_device(identity):
-        if (identity["gpu_uuid"] != gpu_uuid.removeprefix("GPU-")
+    def check_device(identity, *, borrowed=False):
+        if ((not borrowed and identity["gpu_uuid"] != gpu_uuid.removeprefix("GPU-"))
                 or identity.get("gpu") != A800
                 or bool(identity.get("native_packloop_sha256")) != (args.profile == "native-packloop")
                 or bool(identity.get("unified_decode_sha256")) != (args.profile == "unified-decode")):
             raise ValueError("PackLoop input belongs to a different GPU or attention profile")
 
     identity = None
+    approximate = getattr(args, "approximate_packloop_costs", False)
     if args.calibration is not None:
         calibration = load(args.calibration)
         ragged = calibration.get("kind") == RAGGED_AUDIT
-        if not ragged and (calibration.get("input") != "synthetic_kv_and_queries"
+        if not ragged and (approximate or calibration.get("input") != "synthetic_kv_and_queries"
                            or calibration.get("diagnostic_only", False) is not False):
             raise ValueError("Formal A800 cells require a measured calibration table from packloop_calibrate; "
                              "diagnostic bank-control measurements are not eligible")
@@ -191,7 +192,7 @@ def verify_packloop_inputs(args, config, gpu_uuid, bounds, *, frozen=None):
         spec = config["models"][args.model]
         depth = HUGINN_DEPTH if args.model == "huginn-3.5b" else OURO_DEPTH
         manifest = read_json(args.assets / "models" / MODELS[args.model] / "benchmark_manifest.json")
-        check_device(identity)
+        check_device(identity, borrowed=approximate)
         expected = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
                         dtype=f"torch.{spec['dtype']}", deterministic=spec["deterministic"] or args.profile != "default")
         layout = "huginn_role_compact" if args.huginn_compact_kv else "rectangular"
@@ -202,9 +203,10 @@ def verify_packloop_inputs(args, config, gpu_uuid, bounds, *, frozen=None):
             if frozen is None or args.width_sweep is None:
                 raise ValueError("Ragged calibration requires mixed64 inputs and an existing same-card width sweep")
             slots, records = frozen
-            load_ragged_costs(calibration, identity=identity, draft=args.draft, workload=args.workload,
+            runtime_identity = identity | {"gpu_uuid": gpu_uuid.removeprefix("GPU-")}
+            load_ragged_costs(calibration, identity=runtime_identity, draft=args.draft, workload=args.workload,
                               slots=slots, records=records, tokens=config["tokens"], plan_sha=args.mixed64_plan[1],
-                              shared_prompt_kv=args.huginn_share_prompt_kv)
+                              shared_prompt_kv=args.huginn_share_prompt_kv, allow_approximation=approximate)
         else:
             costs = layout_costs(calibration, identity=identity, depth=depth, draft_depth=args.draft,
                                  block=8, require_measured_layouts=True)
@@ -216,7 +218,7 @@ def verify_packloop_inputs(args, config, gpu_uuid, bounds, *, frozen=None):
                 table.require_coverage(batch, lo, hi, (3, 8))
     if args.width_sweep is not None:
         width = load(args.width_sweep)
-        check_device(width["identity"])
+        check_device(width["identity"], borrowed=approximate)
         required_batch = args.batch if args.drift_collection else max(config["batch_sizes"])
         verify_width_artifact(width, identity or width["identity"], required_batch, config)
     return hashes
@@ -312,6 +314,7 @@ def build_steps(args, config):
     cohort = getattr(args, "paired64_cohort", None)
     plan = getattr(args, "mixed64_plan", None)
     cap = getattr(args, "calibration_context_cap", None)
+    approximate = getattr(args, "approximate_packloop_costs", False)
     if (args.batch not in config["batch_sizes"] or args.draft not in spec["draft_depths"]
             or (args.workload == "independent") != ((cohort if fast else args.reference) is not None)
             or (fast and (args.reference is not None or collecting or args.preflight_only or preflight_proof))
@@ -327,6 +330,10 @@ def build_steps(args, config):
                             or not CALIBRATION_CONTEXTS[0] < cap <= CALIBRATION_CONTEXTS[-1]):
         raise ValueError("Calibration context cap requires a new calibration and an existing width sweep "
                          f"and must be in ({CALIBRATION_CONTEXTS[0]}, {CALIBRATION_CONTEXTS[-1]}]")
+    if approximate and not (fast and huginn and args.batch == 64 and plan is not None
+                            and args.calibration is not None and args.width_sweep is not None
+                            and args.huginn_compact_kv and args.profile == "native-packloop"):
+        raise ValueError("Approximate PackLoop costs require native compact Huginn B=64 and frozen timing inputs")
     can_measure_width = model == "ouro-1.4b" and args.draft == 1
     if not (args.preflight_only or can_measure_width or args.width_sweep is not None):
         raise ValueError("Supply a same-GPU Ouro-1.4B depth-1 --width-sweep for this cell")
@@ -366,6 +373,8 @@ def build_steps(args, config):
         steps.append(("width", WIDTH, ["--assets", assets, "--calibration", calibration,
                                       "--max-batch", str(max(config["batch_sizes"])), *attention]))
     qualified = [*common, "--packloop-calibration", calibration, "--packloop-width-sweep", width]
+    if approximate:
+        qualified.append("--approximate-packloop-costs")
     if fast:
         return [*steps, ("single-pass", BENCHMARK, qualified)]
     if collecting:
@@ -564,6 +573,8 @@ def main():
     parser.add_argument("--paired64-cohort", type=Path, help="Frozen expanded input panel for --single-pass")
     parser.add_argument("--mixed64-plan", nargs=2, metavar=("PATH", "SHA256"), help="Frozen 64 runs across batch tiers")
     parser.add_argument("--calibration", type=Path)
+    parser.add_argument("--approximate-packloop-costs", action="store_true",
+                        help="Allow a partial historical or same-model A800 borrowed Huginn B=64 cost table")
     parser.add_argument("--width-sweep", type=Path)
     parser.add_argument("--calibration-context-cap", type=int,
                         help="Override the frozen context bound for new calibration with a saved width sweep")

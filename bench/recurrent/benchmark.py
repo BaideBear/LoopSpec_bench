@@ -497,6 +497,8 @@ def main():
     parser.add_argument("--loopcache-cyclic-profile", choices=("matrix", "upstream-tuned"),
                         default="matrix", help="LoopCache M2/M3 diagnostic settings")
     parser.add_argument("--packloop-calibration", type=Path, help="Device-matched EOQ attention calibration")
+    parser.add_argument("--approximate-packloop-costs", action="store_true",
+                        help="Allow measured estimates and same-model A800 reuse for frozen Huginn B=64")
     width_source = parser.add_mutually_exclusive_group()
     width_source.add_argument("--packloop-narrow-at", type=int, help="Manual diagnostic threshold for width 3")
     width_source.add_argument("--packloop-width-sweep", type=Path, help="Held-out, GPU-matched width-sweep artifact")
@@ -782,20 +784,26 @@ def main():
 
         from .packloop_calibrate import engine_identity
         from .packloop_calibration import LAYOUT_SCHEMA, layout_costs
-        from .packloop_ragged import RAGGED_AUDIT, load_ragged_costs
+        from .packloop_ragged import RAGGED_AUDIT, load_ragged_costs, ragged_cost_provenance
 
         calibration = args.packloop_calibration
         calibration_bytes = calibration.read_bytes()
         artifact = decode_json_bytes(calibration, calibration_bytes)
         identity = engine_identity(executor, args.model, manifest["manifest_sha256"], backend_manifest)
+        approximation, width_identity = None, identity
         if artifact.get("kind") == RAGGED_AUDIT:
             if not fast or args.mixed64_plan is None or args.packloop_width_sweep is None:
                 raise ValueError("Ragged calibration requires mixed64 inputs and an existing same-card width sweep")
             costs = load_ragged_costs(artifact, identity=identity, draft=args.draft, workload=args.workload,
                                       slots=timing_slots, records=records, tokens=args.tokens,
-                                      plan_sha=args.mixed64_plan[1], shared_prompt_kv=args.huginn_share_prompt_kv)
+                                      plan_sha=args.mixed64_plan[1], shared_prompt_kv=args.huginn_share_prompt_kv,
+                                      allow_approximation=args.approximate_packloop_costs)
+            approximation = ragged_cost_provenance(artifact, identity)
+            width_identity = artifact["identity"]
             calibration_schema, attention_model = RAGGED_AUDIT, "per_layout_ragged"
         else:
+            if args.approximate_packloop_costs:
+                raise ValueError("Approximate PackLoop costs require a ragged Huginn B=64 table")
             costs = layout_costs(artifact, identity=identity, depth=target_depth, draft_depth=args.draft,
                                  block=8, require_measured_layouts=matrix is not None)
             lengths = [len(records[key][0]) for case in cases for key in case]
@@ -810,7 +818,7 @@ def main():
             sweep_bytes = args.packloop_width_sweep.read_bytes()
             width_config = matrix if matrix is not None else read_json(CONFIG)
             required_batch = max(width_config["batch_sizes"]) if formal else args.batch
-            narrow_at = verify_width_artifact(json.loads(sweep_bytes), identity, required_batch, width_config)
+            narrow_at = verify_width_artifact(json.loads(sweep_bytes), width_identity, required_batch, width_config)
             sweep_sha = sha256(sweep_bytes).hexdigest()
         packloop = dict(costs=costs, narrow_at=narrow_at)
         packloop_setup = dict(calibration_sha256=sha256(calibration_bytes).hexdigest(),
@@ -819,6 +827,8 @@ def main():
                               narrow_at=narrow_at, width_sweep_sha256=sweep_sha, narrow_width=3, wide_width=8, block=8,
                               admission_clock="per_layout_cuda_pass",
                               comparison="layouts_select_their_own_schedules")
+        if approximation is not None:
+            packloop_setup["cost_approximation"] = approximation
     device = torch.cuda.get_device_properties(0)
     setup = dict(model=args.model, model_manifest_sha256=manifest["manifest_sha256"],
                  backend=backend, dtype=dtype, workload=args.workload,

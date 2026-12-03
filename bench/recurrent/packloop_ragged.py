@@ -16,6 +16,7 @@ RAGGED_BATCH = 64
 DRAFTS = (4, 8)
 WIDTHS = (3, 8)
 WIDTH = max(WIDTHS)
+APPROXIMATE_COSTS = "nearest_measured_shape_v1"
 
 
 def ragged_slots(shared_prompt, contexts, width):
@@ -193,17 +194,58 @@ class RaggedAttentionCosts:
         return lookup
 
 
-def load_ragged_costs(artifact, *, identity, draft, workload, slots, records, tokens, plan_sha, shared_prompt_kv):
-    """Bind verified measured costs to exact mixed64 inputs and the live attention engine."""
+def ragged_cost_provenance(artifact, identity):
+    source_gpu, runtime_gpu = artifact["identity"]["gpu_uuid"], identity["gpu_uuid"]
+    estimated = len(artifact["missing_indices"])
+    if estimated or source_gpu != runtime_gpu:
+        return dict(estimation=APPROXIMATE_COSTS if estimated else None,
+                    measured_points=artifact["verified_points"], estimated_points=estimated,
+                    source_gpu_uuid=source_gpu, runtime_gpu_uuid=runtime_gpu)
+    return None
+
+
+def _nearest_measured(domain, present, absent):
+    """Choose a measured point in normalized prefix, occupancy and decode coordinates."""
+    prefix_span = max(1, domain.prefixes[-1] - domain.prefixes[0])
+
+    def features(key):
+        prefix, active, total, peak = key
+        envelope = domain.envelopes[active]
+        return ((prefix - domain.prefixes[0]) / prefix_span, active / domain.batch,
+                (total - envelope.low_total) / max(1, envelope.high_total - envelope.low_total),
+                (peak - envelope.low_peak) / max(1, envelope.high_peak - envelope.low_peak))
+
+    measured = [(key, features(key)) for key in present]
+    substitutes = {}
+    for key in absent:
+        p, n, t, m = features(key)
+        substitutes[key] = min(measured, key=lambda row: (
+            abs(p - row[1][0]) + abs(n - row[1][1]) + abs(t - row[1][2]) + abs(m - row[1][3])
+        ))[0]
+    return substitutes
+
+
+def load_ragged_costs(artifact, *, identity, draft, workload, slots, records, tokens, plan_sha, shared_prompt_kv,
+                      allow_approximation=False):
+    """Bind measured costs and, when requested, estimate gaps without changing the source audit."""
     sharing = workload == "historical"
     if (identity.get("model") != "huginn-3.5b" or identity.get("kv_layout") != "huginn_role_compact"
             or not identity.get("native_packloop_sha256") or draft not in DRAFTS or not plan_sha
             or workload not in ("historical", "independent") or shared_prompt_kv is not sharing
             or not slots or any(len(batch) != RAGGED_BATCH for batch in slots)):
         raise ValueError("Ragged calibration requires compact native Huginn B=64 and the frozen mixed64 workload")
-    if ((artifact.get("kind"), artifact.get("status"), artifact.get("missing_indices"), artifact.get("identity"),
-         artifact.get("panel"), artifact.get("mixed64_plan_sha256"), artifact.get("slots_sha256")) !=
-            (RAGGED_AUDIT, "complete", [], identity, workload, plan_sha, digest(slots))
+    missing = artifact.get("missing_indices")
+    source = artifact.get("identity", {})
+    if ((artifact.get("kind"), artifact.get("panel"), artifact.get("mixed64_plan_sha256"),
+         artifact.get("slots_sha256")) != (RAGGED_AUDIT, workload, plan_sha, digest(slots))
+            or not isinstance(missing, list) or any(type(i) is not int for i in missing)
+            or artifact.get("status") != ("partial" if missing else "complete")
+            or (missing and (not allow_approximation or not sharing))
+            or (source != identity and (
+                not allow_approximation or not source.get("gpu_uuid") or not identity.get("gpu_uuid")
+                or source.get("gpu") != "NVIDIA A800-SXM4-80GB"
+                or (source | {"gpu_uuid": identity["gpu_uuid"]}) != identity
+            ))
             or not artifact.get("holdout_errors")):
         raise ValueError("Ragged calibration is incomplete or belongs to different inputs or hardware")
     if sharing and any(any(records[k][0] != records[batch[0]][0] for k in batch[1:]) for batch in slots):
@@ -212,11 +254,16 @@ def load_ragged_costs(artifact, *, identity, draft, workload, slots, records, to
     domain = CostSurface(workload, prompts, tokens - 1)
     points = [key for key, _ in domain.points()]
     rows = artifact["points"]
-    if (artifact.get("expected_points"), artifact.get("verified_points"), len(rows)) != (len(points),) * 3:
-        raise ValueError("Ragged calibration does not cover every live batch shape")
+    if (missing != sorted(set(missing)) or any(not 0 <= i < len(points) for i in missing)
+            or not rows or (artifact.get("expected_points"), artifact.get("verified_points"), len(rows))
+            != (len(points), len(points) - len(missing), len(points) - len(missing))):
+        raise ValueError("Ragged calibration does not account for every live batch shape")
+    missing_set = set(missing)
+    measured = [key for i, key in enumerate(points) if i not in missing_set]
+    substitutions = _nearest_measured(domain, measured, [points[i] for i in missing]) if missing else {}
     configs = {(layout, d, width) for layout in LAYOUTS for d in DRAFTS for width in WIDTHS}
     costs = {layout: {width: {} for width in WIDTHS} for layout in LAYOUTS}
-    for key, point in zip(points, rows, strict=True):
+    for key, point in zip(measured, rows, strict=True):
         coords = point["key"]
         if tuple(coords) != key or any(type(n) is not int for n in coords):
             raise ValueError("Ragged calibration changed the frozen shape coordinates")
@@ -232,4 +279,7 @@ def load_ragged_costs(artifact, *, identity, draft, workload, slots, records, to
         for layout, widths in costs.items():
             for width, table in widths.items():
                 table[key] = values[layout, draft, width]
+    for widths in costs.values():
+        for table in widths.values():
+            table.update((key, table[measured_key]) for key, measured_key in substitutions.items())
     return {layout: RaggedAttentionCosts(domain, widths, sharing=sharing) for layout, widths in costs.items()}
