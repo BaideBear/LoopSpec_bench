@@ -1,0 +1,28 @@
+{
+  "status": "verified",
+  "short_validation_arms": 7,
+  "timed_development_arms": 7,
+  "all_outputs_match_shared_ar": true,
+  "only_readout_depths_changed_within_pair": true,
+  "scope": "B64 development only, same arena and once per arm; not mixed64 or all-baseline SOTA",
+  "sources": {
+    "000.json.gz": "f99804e63df26126b2efa5a2c0bd26ea9b2131fb31c97a2101bc3a36e41dee8b",
+    "001.json.gz": "e36fec5e5187de34f57cf31d44eabb1dd1a4b46398304f1637b1cbf0b036d103"
+  },
+  "comparisons": {
+    "Global": {
+      "throughput_change": 0.04964346255791474,
+      "core_change": -80,
+      "executed_row_change": -0.0023844669013285413,
+      "coda_row_change": 0.3172413793103448,
+      "vocabulary_row_change": 0.3172413793103448
+    },
+    "Local": {
+      "throughput_change": 0.03210523972744084,
+      "core_change": -32,
+      "executed_row_change": -0.0035771982460188756,
+      "coda_row_change": 0.32580991862429,
+      "vocabulary_row_change": 0.32580991862429
+    }
+  }
+}
