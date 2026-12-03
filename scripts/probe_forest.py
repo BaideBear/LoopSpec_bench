@@ -176,6 +176,14 @@ for _label, _floor, _threshold, _q, _allocation in (
     ARMS[_label] = (_arm, dict(_options, suffix_budget=_q),
                    dict(_cfg, minimum_candidates=_floor, suffix_max_active=_threshold, allocation=_allocation))
 
+# Ouro has four target loops and no Huginn coda timeline to share. Preserve
+# the allocation policy while using its model-specific checkpoints; do not
+# attach Huginn-only bulk-execution labels to these controls.
+for _label in LOW_LOAD_COPY_ARMS:
+    _arm, _options, _cfg = ARMS[_label]
+    ARMS[_label + '_ouro'] = (_arm, _options,
+        dict(_cfg, readout_depths=(1,2,3), share_readout_cache=False))
+
 TENSOR_STATE_ARMS = set()
 for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
                'feedback3r816raw_shared', 'feedback3r816raw_shared_rootfloor', 'feedback3r816rawlocal_shared'):
@@ -227,6 +235,8 @@ def probe_depths(model, arms):
     if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
         depths.add(16)
     for label in arms:
+        if label.endswith('_ouro') and depth != 4:
+            raise ValueError('Ouro load-control aliases require a four-loop target')
         cfg = ARMS[label][2]
         if cfg and cfg.get("readout_depths") is not None:
             requested = cfg["readout_depths"]
