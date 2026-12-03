@@ -27,4 +27,6 @@ Forest 只在有界、无正置信度阈值、按活跃请求预算、probabilit
 完整剪枝轨迹与 emission 证据，并使用深度敏感的假 Huginn coda 检查物理槽复用。
 [首轮六臂结果](experiments/20261204-quiet-windows/report.html)已完成，模型工作和逻辑轨迹一致，
 调度轮确实减少，但吞吐没有提升。独立 CPU 诊断发现新增通用 lane 复制开销，
-下一项控制仅改为直接构造 quiet lane。不改变正式 mixed64 输入或历史基线结果。
+[直接构造 quiet lane 的后续对照](experiments/20261204-quiet-direct/report.html)已完成：
+Forest 单次吞吐提升 3.32%，仍比同轮最强 WFD8 低 1.78%。所有配对的模型工作与
+逻辑轨迹相同。开关仍默认关闭，不改变正式 mixed64 输入或历史基线结果。
