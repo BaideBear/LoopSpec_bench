@@ -1,9 +1,10 @@
 # 下一项算法实验：低并发复制容量与批次尾部预算
 
-状态：固定的 2×2 开发消融已接入，CPU 检查通过；GPU 收益待测。
-尚未实现动态策略或证明收益。四个别名为 `lowload_n{3,16}q{0,4}_quiet_metadata`。
+状态：固定的 2×2 开发消融与 GPU 对照已完成，见[结果](experiments/20261204-lowload-copy/report.html)。
+B1 的 N16/Q4 有明显收益，B64 则退化；尚未实现或测量动态策略。四个别名为 `lowload_n{3,16}q{0,4}_quiet_metadata`。
 物理 oracle 核对每次 core/coda、复制提案计数、计算守恒、剪枝预算和精确提交，
-普通执行与 metadata 复用一致。检查集共 35 项，33 通过、2 个 CUDA 专用项在本地跳过。
+普通执行与 metadata 复用一致。检查集共 35 项，33 通过；2 个依赖未初始化的
+原生 WaveFront/LoopCache 子模块的附带检查跳过，不计作已验证。
 
 在共同执行复用后，B1 的 CopyLoop 约 29.4 token/s，R24 Forest 约 13.8。
 此前相对双草稿 LoopSpec 只差约 2% 的说法不能代表相对所有强对手的差距。
@@ -25,7 +26,7 @@ CopyLoop B64 则仍慢于小预算 R24。原始结果见
 
 共有 AR、优化后的 CopyLoop、LoopSpec 双草稿，以及保持论文复刻参数的 LoopFill N8/N16
 作为对照。LoopFill 的固定批 quiet serial/metadata 已通过 CPU 物理与 emission 检查，
-GPU 对照尚待执行。所有方法同卡、同输入、同物理 arena，每臂一次；无成本校准或 HF AR。
+B64/B1 GPU 对照已完成。所有方法同卡、同输入、同物理 arena，每臂一次；无成本校准或 HF AR。
 不把 N16 的宽度收益自动归因于跨请求分配。
 
 若固定低负载对照成立，再实现显式的在线控制，而非按样本 ID 或已知答案路由：

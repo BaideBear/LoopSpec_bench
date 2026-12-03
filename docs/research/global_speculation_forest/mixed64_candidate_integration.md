@@ -32,8 +32,9 @@
 
 仍需新增显式候选 manifest 和入口。manifest 固定代码、每模型候选配置、执行模式、
 共有 AR、九个对手及其原生布局/优化覆盖；不得根据某一冻结输入的已知答案路由方法。
-LoopSpec 的原子执行已经验证；CopyLoop 多链阶段、PackLoop native EXTEND、
-LoopCache 轮转边界的复用仍要分别处理，不能一律给出 metadata 标签。
+LoopSpec 的原子执行已经验证；CopyLoop 的多链阶段已有物理 oracle 和 B64/B1 GPU 对照，
+但强制拆分的独立 CUDA 回放仍未完成。LoopFill 固定批执行有独立等价验证。
+PackLoop native EXTEND、LoopCache 轮转边界仍要分别处理，不能一律给出 metadata 标签。
 旧卡旧代码的成绩仅作历史目标，不与新候选拼成同轮配对；新卡同卡测量须有独立收据。
 
 先冻结配置再观察正式结果。若根据正式输出继续调参，应明确标为探索并安排独立确认。
