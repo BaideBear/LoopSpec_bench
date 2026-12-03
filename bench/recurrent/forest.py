@@ -456,9 +456,13 @@ class ForestController:
         self.pruned_nodes += len(removed)
         self.max_request_candidates = max(self.max_request_candidates, *counts)
         if self.steps % 16 == 0:
-            self.pruning_trace.append(dict(step=self.steps, budget=budget, kept=chosen, cutoff=cutoff,
-                                          per_request={p.request.request_id: n for p, n in zip(policies, counts)},
-                                          root_draft=dict(eligible=eligible, lost=lost, protected=protected)))
+            event = dict(step=self.steps, budget=budget, kept=chosen, cutoff=cutoff,
+                         per_request={p.request.request_id: n for p, n in zip(policies, counts)})
+            # If nothing is evicted this must match the under-budget fast path,
+            # which keeps every candidate without executing a selection pass.
+            if removed:
+                event['root_draft'] = dict(eligible=eligible, lost=lost, protected=protected)
+            self.pruning_trace.append(event)
         self.pruning_seconds += perf_counter() - begin
         return Retention(discarded=tuple(sorted(removed)))
 
