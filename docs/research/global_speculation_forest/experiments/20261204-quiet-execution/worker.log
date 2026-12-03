@@ -1,0 +1,74 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Forest stage: load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:02<00:06,  2.03s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:04<00:04,  2.03s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:06<00:02,  2.06s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.51s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.71s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 7.873 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_serial
+Forest stage: measure ar_quiet_serial
+ar_quiet_serial: 7.730 token/s, speedup=0.9818, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_metadata
+Forest stage: measure ar_quiet_metadata
+ar_quiet_metadata: 8.509 token/s, speedup=1.0807, exact=True, rows/token=32.000
+Forest stage: warmup wavefront_quiet_serial
+Forest stage: measure wavefront_quiet_serial
+wavefront_quiet_serial: 18.423 token/s, speedup=2.3399, exact=True, rows/token=38.400
+Forest stage: warmup wavefront_quiet_metadata
+Forest stage: measure wavefront_quiet_metadata
+wavefront_quiet_metadata: 19.420 token/s, speedup=2.4665, exact=True, rows/token=38.400
+Forest stage: warmup feedback3r816raw_shared_events_quiet_serial
+Forest stage: measure feedback3r816raw_shared_events_quiet_serial
+feedback3r816raw_shared_events_quiet_serial: 20.018 token/s, speedup=2.5425, exact=True, rows/token=33.867
+Forest stage: warmup feedback3r816raw_shared_events_quiet_metadata
+Forest stage: measure feedback3r816raw_shared_events_quiet_metadata
+feedback3r816raw_shared_events_quiet_metadata: 21.275 token/s, speedup=2.7021, exact=True, rows/token=33.867
+Forest stage: load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:01<00:05,  1.91s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:04<00:04,  2.05s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:06<00:02,  2.12s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.56s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.74s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 255.082 token/s, speedup=1.0000, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet
+Forest stage: measure ar_quiet
+ar_quiet: 252.961 token/s, speedup=0.9917, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_serial
+Forest stage: measure ar_quiet_serial
+ar_quiet_serial: 253.434 token/s, speedup=0.9935, exact=True, rows/token=32.000
+Forest stage: warmup ar_quiet_metadata
+Forest stage: measure ar_quiet_metadata
+ar_quiet_metadata: 287.088 token/s, speedup=1.1255, exact=True, rows/token=32.000
+Forest stage: warmup wavefront
+Forest stage: measure wavefront
+wavefront: 362.025 token/s, speedup=1.4192, exact=True, rows/token=35.472
+Forest stage: warmup wavefront_quiet
+Forest stage: measure wavefront_quiet
+wavefront_quiet: 360.467 token/s, speedup=1.4131, exact=True, rows/token=35.472
+Forest stage: warmup wavefront_quiet_serial
+Forest stage: measure wavefront_quiet_serial
+wavefront_quiet_serial: 409.951 token/s, speedup=1.6071, exact=True, rows/token=35.472
+Forest stage: warmup wavefront_quiet_metadata
+Forest stage: measure wavefront_quiet_metadata
+wavefront_quiet_metadata: 484.676 token/s, speedup=1.9001, exact=True, rows/token=35.472
+Forest stage: warmup feedback3r816raw_shared_events
+Forest stage: measure feedback3r816raw_shared_events
+feedback3r816raw_shared_events: 350.997 token/s, speedup=1.3760, exact=True, rows/token=34.673
+Forest stage: warmup feedback3r816raw_shared_events_quiet
+Forest stage: measure feedback3r816raw_shared_events_quiet
+feedback3r816raw_shared_events_quiet: 359.526 token/s, speedup=1.4095, exact=True, rows/token=34.673
+Forest stage: warmup feedback3r816raw_shared_events_quiet_serial
+Forest stage: measure feedback3r816raw_shared_events_quiet_serial
+feedback3r816raw_shared_events_quiet_serial: 413.762 token/s, speedup=1.6221, exact=True, rows/token=34.673
+Forest stage: warmup feedback3r816raw_shared_events_quiet_metadata
+Forest stage: measure feedback3r816raw_shared_events_quiet_metadata
+feedback3r816raw_shared_events_quiet_metadata: 488.281 token/s, speedup=1.9142, exact=True, rows/token=34.673

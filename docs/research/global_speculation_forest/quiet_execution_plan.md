@@ -1,6 +1,8 @@
 # 下一层执行优化：复用 quiet 窗口的 KV 路径元数据
 
-状态：已实现默认关闭的开发路径，正在验证；尚无 GPU 测速结论。
+状态：已实现默认关闭的开发路径，[B64 十二臂同卡对照](experiments/20261204-quiet-execution/report.html)已完成。
+配对计算与逻辑轨迹不变；优化后的 Forest/WFD8 分别为 488.3/484.7 token/s。
+单次 0.74% 的差距不足以确认稳定算法优势，正在扩展 B32/B16 并补相同底座的逐请求对照。
 它不属于此前已完成的调度合并结果。
 
 调度合并仍逐次调用 `executor.advance`。每次 `SGLangRecurrentDecode._stage` 都重新

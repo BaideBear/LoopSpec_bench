@@ -1,5 +1,7 @@
 # Global Speculation Forest 研究记录
 
+[全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
+
 用户于 2026-12-03 提交的[原始思路](Loop_Global_Speculation_Forest.md)按字节原样归档。
 SHA-256 为 `7bf3689f45c92edf44a1d9717b79894b516b99c480a2a45fd9880f0e1cab66e2`。
 原文的算法、公式和 Go/No-Go 门槛属于研究假设，尚不是已验证结论。
@@ -132,7 +134,11 @@ Winner-only 虽降低废弃计算，吞吐仍退化。下一项开发假设为[�
 随后完成[直接构造 quiet lane 的六臂对照](experiments/20261204-quiet-direct/report.html)，
 累计 376 个开发测速臂。Forest 351.3→363.0 token/s（+3.32%），计算与逻辑轨迹完全相同，
 仍低于同轮最强 WFD8 的 369.5 token/s 约 1.78%；未达到 SOTA，开关仍默认关闭。
-下一项[执行层路径复用与独立尾部调度假设](quiet_execution_plan.md)尚未实现。
+随后实现并完成[连续 core / KV 路径元数据复用的十二臂对照](experiments/20261204-quiet-execution/report.html)，
+累计 388 个开发测速臂。AR/WFD8/Forest 相对原路径分别提升 12.55%/33.88%/39.11%，
+各自的配对模型工作与逻辑轨迹不变。优化后的 Forest 为 488.3 token/s，WFD8 为 484.7，
+单次差距仅 0.74%，尚不能认定稳定领先或 SOTA。正检查 B32/B16，并加入匹配的逐请求 N3。
+[执行层边界与独立尾部调度假设](quiet_execution_plan.md)区分已实现路径和未实现算法方向。
 
 新集群只保留一张卡，由真实常驻模型服务执行任务并接收下一份计划。
 按最新授权，其他卡空闲时可以临时使用第二张，总数不超过两张，临时任务结束后释放。
