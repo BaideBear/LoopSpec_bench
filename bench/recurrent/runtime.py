@@ -324,11 +324,14 @@ class Runtime:
                     prepare = getattr(batch_policy, "prepare", None)
                     if prepare is not None:
                         retention = prepare(policies)
+                        if not isinstance(retention, Retention):
+                            raise ValueError("Batch preparation must return a Retention")
+                        discarded_set = set(retention.discarded)
                         ids = {p.request.request_id for p in policies}
-                        if (not isinstance(retention, Retention) or retention.verified
-                                or len(set(retention.discarded)) != len(retention.discarded)
+                        if (retention.verified
+                                or len(discarded_set) != len(retention.discarded)
                                 or any(key[0] not in ids for key in retention.discarded)
-                                or any(getattr(p, "root", None) in retention.discarded for p in policies)):
+                                or any(getattr(p, "root", None) in discarded_set for p in policies)):
                             raise ValueError("Batch preparation may only discard speculative nodes of active requests")
                         if retention.discarded:
                             self.executor.retain(retention)
