@@ -10,6 +10,29 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_recycled_receipts_require_the_physical_cap_and_new_tail_budget(self):
+        path = ROOT / 'docs/research/global_speculation_forest/experiments/20261204-rowcap-selective/001.json.gz'
+        receipt = read_json(path)
+        label = 'feedback3r816raw'
+        receipt['order'] = ['ar', label]
+        receipt['arms'] = {name:receipt['arms'][name] for name in receipt['order']}
+        forest = receipt['arms'][label]['timing']['forest']
+        forest['config']['budget_scope'] = 'capacity'
+        forest['batch_capacity'],forest['cell_capacity'] = 64,256
+        for event in forest['pruning']['trace']:
+            event['budget'] = 256-len(event['per_request'])
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):
+            self.assertEqual(len(audit(path)),2)
+        for mutate in (
+            lambda f,t: f.update(batch_capacity=32),
+            lambda f,t: f.update(cell_capacity=320),
+            lambda f,t: t.update(max_width=257),
+            lambda f,t: f['pruning']['trace'][-1].update(budget=3*len(f['pruning']['trace'][-1]['per_request'])),
+        ):
+            bad=deepcopy(receipt);t=bad['arms'][label]['timing'];mutate(t['forest'],t)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaises(ValueError):audit(path)
+
     def test_rejects_changed_or_unallocated_deeper_readout(self):
         for actual, allocated in (([1,2], [1,2,3]), ([1,2,3], [1,2]), ([], [1,2,3])):
             receipt = deepcopy(read_json(SOURCE))

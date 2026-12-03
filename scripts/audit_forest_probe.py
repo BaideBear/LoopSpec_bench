@@ -143,12 +143,21 @@ def audit(path):
             if (n := forest["config"].get("prune_nodes")) is not None:
                 if forest["scope"] != "batch_confidence_pruning" or forest["paused_node_steps"]:
                     raise ValueError("Confidence pruning must advance every surviving candidate")
+                recycled = forest['config'].get('budget_scope', 'active') == 'capacity'
+                if recycled and (forest.get('batch_capacity') != batch
+                        or forest.get('cell_capacity') != batch*(n+1)
+                        or t['max_width'] > forest['cell_capacity']):
+                    raise ValueError('Recycled budget differs from the declared batch or physical row cap')
                 for event in forest["pruning"]["trace"]:
                     counts = list(event["per_request"].values())
-                    if (event["budget"] != len(counts)*n or event["kept"] != sum(counts)
+                    budget = forest['cell_capacity']-len(counts) if recycled else len(counts)*n
+                    base, extra = divmod(budget, len(counts))
+                    limits = [base + ((i-event['step']) % len(counts) < extra) for i in range(len(counts))]
+                    if (event["budget"] != budget or event["kept"] != sum(counts)
                             or not 0 <= sum(counts) <= event["budget"]
                             or any(type(count) is not int or count < 0 for count in counts)
-                            or (forest["config"]["allocation"] == "independent" and any(count > n for count in counts))
+                            or (forest["config"]["allocation"] == "independent"
+                                and any(count > limit for count,limit in zip(counts,limits)))
                             or (event["cutoff"] is not None and event["cutoff"] < forest["config"]["min_confidence"])):
                         raise ValueError("Confidence allocation violates its frozen budget or threshold")
         rows.append(dict(batch=batch, arm=arm, tokens_per_second=rate, speedup=rate/ar_rate,

@@ -125,6 +125,10 @@ for _label in ('feedback4r8raw', 'feedback4r816raw', 'feedback3r816raw', 'feedba
     _arm, _options, _cfg = ARMS[_label]
     ARMS[_label + '_shared'] = (_arm, _options, dict(_cfg, share_readout_cache=True))
 
+for _label in ('feedback3r816raw_shared', 'feedback3r816rawlocal_shared'):
+    _arm, _options, _cfg = ARMS[_label]
+    ARMS[_label + '_recycle'] = (_arm, _options, dict(_cfg, budget_scope='capacity'))
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""

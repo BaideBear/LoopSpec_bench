@@ -95,3 +95,22 @@ class SharedCodaTests(TestCase):
         rows = [DecodeRow('a', 1, 0, (1,)), DecodeRow('a', 2, 1, (1, 2))]
         with self.assertRaises(AssertionError):
             bridge.coda(torch.tensor([[21], [82]]), rows=rows)
+
+    def test_recycled_tail_and_new_arrivals_keep_all_target_coda_ancestors_exact(self):
+        requests=[Request('a',(2,3),8),Request('b',(1,4),29),Request('c',(5,6),17,arrival_tick=12)]
+        reference_bridge=DepthAwareCoda(self)
+        reference=Runtime(huginn_tests.HuginnTimelineTests.executor(8,512,(2,4,8),reference_bridge),
+                          2,2).run(requests,lambda r:GreedyPipeline(r,8),continuous=True)
+        for allocation in ('global','independent'):
+            bridge=DepthAwareCoda(self)
+            executor=huginn_tests.HuginnTimelineTests.executor(8,512,(2,4,8),bridge)
+            c=ForestController(8,(2,4),config=ForestConfig(4,prune_nodes=3,branching='single',
+                allocation=allocation,budget_scope='capacity',share_readout_cache=True),
+                batch_capacity=2,loopfill=dict(suffix_budget=0))
+            actual=Runtime(executor,2,8).run(requests,c.make_policy,batch_policy=c,continuous=True)
+            self.assertEqual({k:r.tokens for k,r in actual.requests.items()},
+                             {k:r.tokens for k,r in reference.requests.items()})
+            self.assertGreater(bridge.wrong_drafts,0)
+            self.assertGreater(bridge.exact_reads,0)
+            self.assertFalse(executor.sequences)
+            self.assertEqual(sorted(executor.free),list(range(512)))

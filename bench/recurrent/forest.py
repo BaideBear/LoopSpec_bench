@@ -32,12 +32,17 @@ class ForestConfig:
     winner_only_feedback: bool = False
     skip_feedback_confidence: float | None = None
     share_readout_cache: bool = False
+    budget_scope: str = "active"
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
             raise ValueError("Forest must reserve at least one exact cell per request")
         if self.allocation not in ("global", "independent"):
             raise ValueError("Unknown Forest allocation")
+        if self.budget_scope not in ("active", "capacity") or (
+            self.budget_scope == "capacity" and self.prune_nodes is None
+        ):
+            raise ValueError("Capacity recycling requires bounded confidence residency")
         if self.priority not in ("probability", "remaining"):
             raise ValueError("Unknown Forest priority")
         if self.layout not in ("split", "tree"):
@@ -299,8 +304,15 @@ class ForestController:
     or that shallow softmax scores are calibrated target-acceptance probabilities.
     """
 
-    def __init__(self, depth, draft_depths, *, config=None, loopfill=None):
+    def __init__(self, depth, draft_depths, *, config=None, loopfill=None, batch_capacity=None):
         self.config = config or ForestConfig()
+        if self.config.budget_scope == "capacity" and (
+            type(batch_capacity) is not int or batch_capacity < 1
+        ):
+            raise ValueError("Capacity recycling needs the declared maximum active batch")
+        self.batch_capacity = batch_capacity if self.config.budget_scope == "capacity" else None
+        self.cell_capacity = (self.batch_capacity * self.config.cells_per_request
+                              if self.batch_capacity is not None else None)
         self.depth = depth
         self.draft_depths = self.config.readout_depths or tuple(draft_depths)
         if (not self.draft_depths or tuple(sorted(set(self.draft_depths))) != self.draft_depths
@@ -342,15 +354,28 @@ class ForestController:
         begin = perf_counter()
         if any(p.root is None or p.stop is not None for p in policies):
             raise ValueError("Confidence pruning needs a live exact root for every request")
+        active = len(policies)
+        if self.cell_capacity is None:
+            budget = self.config.prune_nodes * active
+            limits = [self.config.prune_nodes] * active
+        else:
+            if active > self.batch_capacity:
+                raise ValueError("Live requests exceed the declared capacity")
+            # Completed requests release both their root and speculative rows.
+            # Keep the initial physical row envelope, reserving every live root.
+            budget = self.cell_capacity - active
+            base, extra = divmod(budget, active)
+            # Matched uniform control: same total budget, no confidence-based
+            # transfer between requests. Rotate indivisible remainder fairly.
+            limits = [base + ((i - self.steps) % active < extra) for i in range(active)]
         if self.config.fast_prepare and self.config.min_confidence == 0:
             # Trees are ancestor-closed by construction/retention. If every
             # live candidate fits, sorting and rebuilding those same trees
             # cannot change selection. Preserve the sampled cutoff evidence.
             sizes = [len(p.nodes)-1 for p in policies]
             total = sum(sizes)
-            budget = self.config.prune_nodes*len(policies)
             fits = (total <= budget if self.config.allocation == "global"
-                    else all(size <= self.config.prune_nodes for size in sizes))
+                    else all(size <= limit for size, limit in zip(sizes, limits)))
             if fits:
                 self.proposed_node_steps += total
                 self.kept_node_steps += total
@@ -372,7 +397,6 @@ class ForestController:
                 if node.key != p.root:
                     candidates.append((-score, len(path), path, tie, index, node.key, node.parent))
         self.proposed_node_steps += len(candidates)
-        budget = self.config.prune_nodes * len(policies)
         chosen = 0
         cutoff = None
         for negative, _, _, _, index, key, parent in sorted(candidates):
@@ -381,7 +405,7 @@ class ForestController:
             score = -negative
             if score < self.config.min_confidence:
                 break
-            if self.config.allocation == "independent" and counts[index] >= self.config.prune_nodes:
+            if self.config.allocation == "independent" and counts[index] >= limits[index]:
                 continue
             # Path scores cannot exceed their ancestors' scores. The explicit
             # closure check also protects equal-score and threshold boundaries.
@@ -482,6 +506,7 @@ class ForestController:
                 raise RuntimeError("Suffix cell accounting did not conserve executed work")
             suffix[key] = row
         return dict(config=asdict(self.config), candidate_options=self.loopfill,
+                    batch_capacity=self.batch_capacity, cell_capacity=self.cell_capacity,
                     draft_depths=self.draft_depths,
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},
                     readout_gates={key: tree.readout_gates for key, tree in self.trees.items()},

@@ -225,6 +225,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
         forest_controller = ForestController(
             target_depth, (4, 8) if target_depth == HUGINN_DEPTH else (1, 2),
             config=ForestConfig(**forest), loopfill=loopfill,
+            batch_capacity=runtime.max_active,
         )
         result = runtime.run(requests, forest_controller.make_policy, batch_policy=forest_controller)
     elif arm in CYCLIC_DIAGNOSTICS:
