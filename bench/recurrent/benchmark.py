@@ -258,6 +258,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     diagnostics = {}
     if getattr(runtime, 'atomic_cycles', False):
         diagnostics['atomic_cycles'] = dict(scheduler_steps=result.scheduler_steps,
+            phases=result.atomic_phases,
             extra_forwards=result.atomic_extra_forwards, bulk_windows=result.atomic_bulk_windows,
             bulk_forwards=result.atomic_bulk_forwards, max_span=result.max_atomic_span)
     if getattr(runtime, 'quiet_window', 1) > 1:

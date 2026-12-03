@@ -2,10 +2,10 @@
 
 状态：已实现并完成[同卡 B64 十一臂对照](experiments/20261204-atomic-cycle/report.html)。单／双草稿 metadata 分别提速 32.65%／19.31%，实际模型工作量不变。
 
-当前 metadata 优化由 `Runtime` 的 `quiet_span > 1` 分支调用 `advance_quiet`。
+第一轮 metadata 优化由 `Runtime` 的 `quiet_span > 1` 分支调用 `advance_quiet`。
 该分支只接受原始 `Lane.iterations == 1` 的前沿。AR、WFD、Forest 已有此路径。
 LoopSpec 则将一个原子周期表示为 `Lane.iterations = stride`；Runtime 在其内部逐次
-`replace(lane, ...)` 后调用普通 `executor.advance`，因此尚未复用连续 hidden 与 KV 路径 staging。
+`replace(lane, ...)` 后调用普通 `executor.advance`，当时尚未复用连续 hidden 与 KV 路径 staging。
 这是执行优化覆盖差异，并不表示原 LoopSpec 没有组批或没有使用同一个 SGLang ModelRunner。
 
 在正式 mixed64 晋升之前，应先对可兼容的原子周期应用公共优化，并重新配对强基线。
@@ -25,7 +25,7 @@ coda、target、采样或策略事件的连续 core 段。周期最后一次带�
 它通过普通 DECODE 同时处理同层多条链，而非原生 EXTEND。先前把 CopyLoop 与 PackLoop
 一并称为原生打包路径不准确。CopyLoop 的连续执行候选可复用现有 core 路径，但需要
 单独验证 `split_frontier` 的分阶段原子执行、暂停祖先以及每阶段工作量。
-当前开关只放行 LoopSpec，不能称为已经优化 CopyLoop。
+随后已补充 CopyLoop 显式开关和 CPU 物理轨迹验证，GPU 收益尚待本轮实测。
 
 PackLoop 的 `pack=True` 路径才通过 `core_lanes → pack_causal_lanes → _stage_extend`
 和 `NativePackLoop.prepare/scope` 执行。应复用它的 EXTEND 元数据和 native split plan，
@@ -34,13 +34,23 @@ PackLoop 的 `pack=True` 路径才通过 `core_lanes → pack_causal_lanes → _
 其 adaptive 控制器有计时/观察边界，不能未经证明跨越。
 LoopCache 的轮转和提交边界也需单独验证；不为未执行优化的方法贴 metadata 标签。
 
-实现增加 `Runtime(atomic_cycles=True)`，只接受明确声明已验证的 LoopSpec 策略。
+实现增加 `Runtime(atomic_cycles=True)`，只接受明确声明已验证的 LoopSpec/CopyLoop 策略。
 每个周期按宽度变化、策略读出、物理 coda 写入切分，内部无事件区间复用原
 `advance_quiet`。普通、serial、metadata 三种执行均保留所有实际 core 调用。
 原子周期的 `scheduler_steps + extra_forwards == recurrent_forwards` 单独审计，
 bulk 次数、真实 core 次数和 staging 移位另外核对，不借用 quiet 调度计数。
 
-开发别名为 `loopspec_cycle_serial/metadata` 和 `loopspec_dual_cycle_serial/metadata`。
+开发别名为 `loopspec_cycle_serial/metadata`、`loopspec_dual_cycle_serial/metadata`、
+`copyloop_cycle_serial/metadata`。
 默认执行不变；当前仅支持 Huginn，不开启 CUDA Graph，不处理 native pack。
 物理测试覆盖 stride=4/8 及混合 stride、单/双草稿、异长请求、EOS、回滚、
 逐次 KV 读写和 coda 顺序、每次 policy.step 与输出、失败后的租约释放。
+
+CopyLoop 的 `split_frontier` 原顺序保留，每阶段执行完全部 stride 后才进入下一阶段，
+所有阶段结束之后才调用原 policy.step。新增 `phases` 计数；`extra_forwards`
+同时包含阶段切换和阶段内额外 core，不能把多阶段当作一个 forward。
+审计另约束 bulk 内省掉的 staging 次数不超过真实阶段内 core 余量。
+旧 LoopSpec 收据没有 phases 时仍按原计数定义读取。
+CopyLoop 物理验证覆盖单/双草稿、复制链、故意缩小 width cap 的强制拆分、
+stride=1 无 bulk 的退化边界、EOS、不同长度、错误草稿、回滚与逐次提交。
+开发探针为含 CopyLoop 的所有配对臂共同保留其最坏阶段行上限，避免只给候选较小 arena。

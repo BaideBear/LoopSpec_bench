@@ -154,6 +154,7 @@ class RunResult:
     atomic_bulk_windows: int = 0
     atomic_bulk_forwards: int = 0
     max_atomic_span: int = 1
+    atomic_phases: int = 0
 
 
 @dataclass
@@ -218,6 +219,7 @@ class Runtime:
         scheduler_steps = coalesced_forwards = 0
         max_quiet_span = 1
         atomic_extra_forwards = atomic_bulk_windows = atomic_bulk_forwards = 0
+        atomic_phases = 0
         max_atomic_span = 1
 
         def finish(r, reason, tokens=(), steps=0, rows=0, first_at=None):
@@ -411,8 +413,11 @@ class Runtime:
                                 phase_strides.append(stride)
                         phases.append((phase_lanes, phase_strides))
                 readouts = {}
-                if self.atomic_cycles and partitions:
-                    raise ValueError('Atomic core reuse requires unpartitioned frontiers')
+                if self.atomic_cycles:
+                    # Keep each causal phase in its original order. A phase
+                    # boundary costs a real forward even when stride is one.
+                    atomic_phases += len(phases)
+                    atomic_extra_forwards += len(phases) - 1
                 for phase_lanes, phase_strides in phases:
                     offsets = max(phase_strides)
                     bulk = (getattr(self.executor, 'advance_quiet', None)
@@ -508,4 +513,4 @@ class Runtime:
         return RunResult(results, self.clock() - started, forwards, mixed, max_width, max_forward_requests,
                          prefill_steps, interleaved, max_prefill, scheduler_steps,
                          coalesced_forwards, max_quiet_span, atomic_extra_forwards,
-                         atomic_bulk_windows, atomic_bulk_forwards, max_atomic_span)
+                         atomic_bulk_windows, atomic_bulk_forwards, max_atomic_span, atomic_phases)

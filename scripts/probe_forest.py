@@ -192,7 +192,7 @@ for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r8
 
 
 ATOMIC_CYCLE_ARMS = {}
-for _label in ('loopspec', 'loopspec_dual'):
+for _label in ('loopspec', 'loopspec_dual', 'copyloop'):
     for _mode in ('serial', 'metadata'):
         _name = _label + '_cycle_' + _mode
         ATOMIC_CYCLE_ARMS[_name] = _mode
@@ -226,7 +226,7 @@ def probe_row_capacity(depth, draft, arms):
     # Dual LoopSpec at T/R=8 has a 54-row bound, above the prior Forest arena.
     request = Request('arena-bound', (0,), 1)
     bounds = [policy_for(ARMS[label][0], draft, depth=depth)(request).max_rows
-              for label in arms if ARMS[label][0] in ('loopspec', 'loopspec_dual')]
+              for label in arms if ARMS[label][0] in ('loopspec', 'loopspec_dual', 'copyloop')]
     return max(49, *bounds) if bounds else 49
 
 
@@ -274,6 +274,7 @@ def run(args):
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
                           "bench/recurrent/quiet.py", "bench/recurrent/wavefront.py", "bench/recurrent/loopspec.py",
+                          "bench/recurrent/copyloop.py",
                           "bench/recurrent/policies.py", "bench/recurrent/suffix.py",
                           "bench/recurrent/sglang_compat.py", "bench/recurrent/sglang_native_packloop.py",
                           "bench/recurrent/sglang_huginn.py", "bench/recurrent/sglang_ouro.py",

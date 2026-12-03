@@ -35,6 +35,8 @@ class _Chain:
 
 
 class CopyLoop:
+    supports_atomic_core_reuse = True
+
     def __init__(self, request: Request, depth: int, stride: int, second_step: int | None = None,
                  *, chain_k: int = 6, width_cap: int = 80, shallow_truncate: bool = True):
         if not 1 <= stride <= depth or depth % stride:
@@ -53,6 +55,12 @@ class CopyLoop:
         self._next_row = self._next_group = 0
         self.truncations = self.overflow_events = 0
         self.serialized_frontiers = 0
+
+    @property
+    def max_rows(self):
+        # Unsplit frontiers are bounded by width_cap; a serialized phase is
+        # one intact chain, whose length can exceed a deliberately small cap.
+        return max(self.width_cap, self.chain_k + 1)
 
     def _append(self, token):
         self.output.append(token)

@@ -21,6 +21,16 @@ class ForestProbeAuditTests(TestCase):
         arm['quiet_execution']=dict(mode='metadata',windows=cycles,core_forwards=bulk,
             core_rows=bulk*receipt['batch'],metadata_stages=cycles,mapping_shifts=6*cycles)
         with patch('scripts.audit_forest_probe.read_json',return_value=receipt):audit(path)
+        # New receipts count causal phases separately; old receipts remain valid.
+        t['atomic_cycles']['phases']=cycles
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):audit(path)
+        for phases in (0,True,t['recurrent_forwards']+1,cycles+2*cycles):
+            bad=deepcopy(receipt);bad['arms'][label]['timing']['atomic_cycles']['phases']=phases
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Atomic cycle'):audit(path)
+        # Multiple phases per policy callback preserve total physical work.
+        t['atomic_cycles'].update(scheduler_steps=cycles//2,extra_forwards=t['recurrent_forwards']-cycles//2)
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):audit(path)
         for change in (dict(extra_forwards=0),dict(bulk_windows=cycles-1),dict(bulk_forwards=bulk-1),
                        dict(scheduler_steps=True),dict(max_span=1)):
             bad=deepcopy(receipt);bad['arms'][label]['timing']['atomic_cycles'].update(change)

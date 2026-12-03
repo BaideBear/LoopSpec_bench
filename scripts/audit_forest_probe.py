@@ -63,6 +63,8 @@ def audit(path):
             raise ValueError('Atomic cycle evidence is missing')
         if atomic:
             fields = {'scheduler_steps', 'extra_forwards', 'bulk_windows', 'bulk_forwards', 'max_span'}
+            if 'phases' in atomic:
+                fields.add('phases')
             if (set(atomic) != fields or any(type(atomic[k]) is not int or atomic[k] < 0 for k in fields)
                     or t.get('quiet_scheduling') or atomic['scheduler_steps'] < 1
                     or not 1 <= atomic['max_span'] <= depth
@@ -71,6 +73,10 @@ def audit(path):
                     or atomic['bulk_forwards'] > atomic['bulk_windows']*atomic['max_span']
                     or atomic['bulk_forwards']-atomic['bulk_windows'] > atomic['extra_forwards']):
                 raise ValueError('Atomic cycle counters do not conserve actual core work')
+            if 'phases' in atomic and (
+                    not atomic['scheduler_steps'] <= atomic['phases'] <= t['recurrent_forwards']
+                    or atomic['bulk_forwards']-atomic['bulk_windows'] > t['recurrent_forwards']-atomic['phases']):
+                raise ValueError('Atomic cycle phases hide or invent interior core work')
         if arm.endswith(('_quiet_serial', '_quiet_metadata', '_cycle_serial', '_cycle_metadata')) and not record.get('quiet_execution'):
             raise ValueError('Bulk quiet execution evidence is missing')
         if bulk := record.get('quiet_execution'):
