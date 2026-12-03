@@ -17,6 +17,8 @@ class _Replica:
 
 
 class LoopSpec:
+    supports_atomic_core_reuse = True
+
     def __init__(self, request: Request, depth: int, stride: int, second_step: int | None = None):
         if not 1 <= stride < depth or depth % stride:
             raise ValueError("LoopSpec stride must be a positive divisor smaller than depth")

@@ -10,6 +10,27 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_atomic_cycle_accounting_is_separate_from_scheduler_quiet_coalescing(self):
+        path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-quiet-direct/001.json.gz'
+        receipt=deepcopy(read_json(path));arm=receipt['arms']['ar_quiet'];label='loopspec_cycle_metadata'
+        receipt['order']=['ar',label];receipt['arms']={'ar':receipt['arms']['ar'],label:arm}
+        t=arm['timing'];t.pop('quiet_scheduling')
+        cycles=t['recurrent_forwards']//8;bulk=7*cycles
+        t['atomic_cycles']=dict(scheduler_steps=cycles,extra_forwards=7*cycles,
+                               bulk_windows=cycles,bulk_forwards=bulk,max_span=7)
+        arm['quiet_execution']=dict(mode='metadata',windows=cycles,core_forwards=bulk,
+            core_rows=bulk*receipt['batch'],metadata_stages=cycles,mapping_shifts=6*cycles)
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):audit(path)
+        for change in (dict(extra_forwards=0),dict(bulk_windows=cycles-1),dict(bulk_forwards=bulk-1),
+                       dict(scheduler_steps=True),dict(max_span=1)):
+            bad=deepcopy(receipt);bad['arms'][label]['timing']['atomic_cycles'].update(change)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Atomic cycle'):audit(path)
+        for change in (dict(mapping_shifts=7*cycles),dict(mode='serial'),dict(core_forwards=bulk-1)):
+            bad=deepcopy(receipt);bad['arms'][label]['quiet_execution'].update(change)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Atomic cycle|[Bb]ulk quiet'):audit(path)
+
     def test_borrow_gates_require_online_progress_and_supported_candidates(self):
         path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-local-quota/001.json.gz'
         receipt=read_json(path);label='feedback3r816raw_shared_events_borrow_quiet_metadata'

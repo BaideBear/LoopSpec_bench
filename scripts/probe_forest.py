@@ -5,7 +5,7 @@ from pathlib import Path
 
 from bench.common import MODELS, ROOT, digest, git_revision, read_json, write_json
 from bench.recurrent import paired64
-from bench.recurrent.benchmark import measure_fixed_arm, run_arm, first_difference
+from bench.recurrent.benchmark import measure_fixed_arm, run_arm, first_difference, policy_for
 from bench.recurrent.forest import ForestConfig
 from bench.recurrent.matrix import CONFIG, sha256_file
 from bench.recurrent.runtime import Request, Runtime
@@ -16,6 +16,8 @@ from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, stage_
 OPTIONS = dict(nodes=16, indexed=True, topk=2, suffix_budget=4, scale=.7, requery=True)
 ARMS = {
     "ar": ("ar", None, None),
+    "loopspec": ("loopspec", None, None),
+    "loopspec_dual": ("loopspec_dual", None, None),
     "loopfill16": ("loopfill", OPTIONS, None),
     "loopfill8": ("loopfill", dict(OPTIONS, nodes=8), None),
     "independent2": ("forest", OPTIONS, asdict(ForestConfig(2, "independent"))),
@@ -189,10 +191,20 @@ for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r8
         ARMS[_name] = ARMS[_label]
 
 
+ATOMIC_CYCLE_ARMS = {}
+for _label in ('loopspec', 'loopspec_dual'):
+    for _mode in ('serial', 'metadata'):
+        _name = _label + '_cycle_' + _mode
+        ATOMIC_CYCLE_ARMS[_name] = _mode
+        ARMS[_name] = ARMS[_label]
+
+
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
     depth = 32 if model == "huginn-3.5b" else 4
     depths = {4, 8} if depth == 32 else {1, 2}
+    if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
+        depths.add(16)
     for label in arms:
         cfg = ARMS[label][2]
         if cfg and cfg.get("readout_depths") is not None:
@@ -208,6 +220,14 @@ def baseline_draft(model, requested):
     if requested is not None and requested not in choices:
         raise ValueError("The baseline draft must be a frozen model-specific depth")
     return choices[0] if requested is None else requested
+
+
+def probe_row_capacity(depth, draft, arms):
+    # Dual LoopSpec at T/R=8 has a 54-row bound, above the prior Forest arena.
+    request = Request('arena-bound', (0,), 1)
+    bounds = [policy_for(ARMS[label][0], draft, depth=depth)(request).max_rows
+              for label in arms if ARMS[label][0] in ('loopspec', 'loopspec_dual')]
+    return max(49, *bounds) if bounds else 49
 
 
 def run(args):
@@ -233,7 +253,7 @@ def run(args):
     huginn = args.model == "huginn-3.5b"
     depth, drafts = probe_depths(args.model, args.arms)
     draft = baseline_draft(args.model, args.draft)
-    rows = args.batch * 49
+    rows = args.batch * probe_row_capacity(depth, draft, args.arms)
     capacity = sum(len(r.prompt) + args.tokens for r in requests) + rows
     cell = dict(model=args.model, workload="independent", batch=args.batch, target_depth=depth,
                 draft_depths=drafts, share_prompt_kv=False)
@@ -253,7 +273,7 @@ def run(args):
                       sources={str(path): sha256_file(ROOT / path) for path in (
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
-                          "bench/recurrent/quiet.py", "bench/recurrent/wavefront.py",
+                          "bench/recurrent/quiet.py", "bench/recurrent/wavefront.py", "bench/recurrent/loopspec.py",
                           "bench/recurrent/policies.py", "bench/recurrent/suffix.py",
                           "bench/recurrent/sglang_compat.py", "bench/recurrent/sglang_native_packloop.py",
                           "bench/recurrent/sglang_huginn.py", "bench/recurrent/sglang_ouro.py",
@@ -267,7 +287,7 @@ def run(args):
         write_json(args.output, packet)
         print("Forest stage: load", flush=True)
         executor = create_executor(args, dict(context=2048, seed=paired64.SEED), cell, arena)
-        if not huginn and set(args.arms) & BULK_QUIET_ARMS.keys():
+        if not huginn and set(args.arms) & (BULK_QUIET_ARMS.keys() | ATOMIC_CYCLE_ARMS.keys()):
             raise ValueError('Bulk quiet execution is currently a Huginn-only development control')
         if set(args.arms) & SELECTIVE_HEAD_ARMS:
             if not huginn:
@@ -275,7 +295,8 @@ def run(args):
             executor.bridge.install_selective_logits()
         references = None
         for label in args.arms:
-            runtime = Runtime(executor, args.batch, rows, quiet_window=8 if label in QUIET_ARMS else 1)
+            runtime = Runtime(executor, args.batch, rows, quiet_window=8 if label in QUIET_ARMS else 1,
+                              atomic_cycles=label in ATOMIC_CYCLE_ARMS)
             arm, options, forest = ARMS[label]
             if huginn:
                 executor.use_quiet_execution(None)
@@ -284,7 +305,7 @@ def run(args):
             executor.use_frontier_state_cache(label in FRONTIER_STATE_ARMS)
             if huginn:
                 executor.selective_logits = label in SELECTIVE_HEAD_ARMS
-                executor.use_quiet_execution(BULK_QUIET_ARMS.get(label))
+                executor.use_quiet_execution(BULK_QUIET_ARMS.get(label, ATOMIC_CYCLE_ARMS.get(label)))
             packet["stage"] = f"warmup/{label}"
             write_json(args.output, packet)
             print(f"Forest stage: warmup {label}", flush=True)

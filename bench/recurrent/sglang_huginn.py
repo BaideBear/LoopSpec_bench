@@ -58,6 +58,17 @@ class SGLangHuginnExecutor(SGLangArena):
                     **getattr(self, 'quiet_execution_work', dict(windows=0, core_forwards=0,
                         core_rows=0, metadata_stages=0, mapping_shifts=0)))
 
+    def atomic_quiet_horizon(self, batch, limit):
+        """Interior atomic cores may reuse state, but never skip a coda write."""
+        if not batch or any(lane.readout is not None or lane.sample is not None
+                            or lane.iterations != 1 or lane.pack or lane.tree_pack for lane in batch):
+            return 1
+        for lane in batch:
+            checkpoint = min(d for d in (*self.request_coda_groups[lane.key[0]], self.depth)
+                             if d > lane.loop)
+            limit = min(limit, checkpoint - lane.loop - 1)
+        return max(1, limit)
+
     @torch.inference_mode()
     def advance_quiet(self, batch, iterations):
         mode = getattr(self, 'quiet_execution_mode', None)

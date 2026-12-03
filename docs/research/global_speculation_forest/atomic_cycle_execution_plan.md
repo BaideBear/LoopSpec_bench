@@ -1,6 +1,6 @@
 # 将相同的执行复用扩展到原子多步周期
 
-状态：只读检查后的待实现计划，不是已经获得的性能提升。
+状态：已实现显式开发开关并通过 CPU 物理轨迹检查；尚无本轮 GPU 性能结论。
 
 当前 metadata 优化由 `Runtime` 的 `quiet_span > 1` 分支调用 `advance_quiet`。
 该分支只接受原始 `Lane.iterations == 1` 的前沿。AR、WFD、Forest 已有此路径。
@@ -25,3 +25,14 @@ CopyLoop 的链打包和 PackLoop 的原生 EXTEND 布局须单独处理。不�
 DECODE 再声称享受相同布局优化；若扩展连续执行，应复用对应 pack 元数据并保留因果布局。
 LoopCache 的轮转状态和提交边界也不能直接假设适用。所有不兼容路径须明确标注，
 而非给未执行该优化的方法贴上 metadata 标签。
+
+实现增加 `Runtime(atomic_cycles=True)`，只接受明确声明已验证的 LoopSpec 策略。
+每个周期按宽度变化、策略读出、物理 coda 写入切分，内部无事件区间复用原
+`advance_quiet`。普通、serial、metadata 三种执行均保留所有实际 core 调用。
+原子周期的 `scheduler_steps + extra_forwards == recurrent_forwards` 单独审计，
+bulk 次数、真实 core 次数和 staging 移位另外核对，不借用 quiet 调度计数。
+
+开发别名为 `loopspec_cycle_serial/metadata` 和 `loopspec_dual_cycle_serial/metadata`。
+默认执行不变；当前仅支持 Huginn，不开启 CUDA Graph，不处理 native pack。
+物理测试覆盖 stride=4/8 及混合 stride、单/双草稿、异长请求、EOS、回滚、
+逐次 KV 读写和 coda 顺序、每次 policy.step 与输出、失败后的租约释放。

@@ -256,6 +256,10 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if getattr(runtime, 'atomic_cycles', False):
+        diagnostics['atomic_cycles'] = dict(scheduler_steps=result.scheduler_steps,
+            extra_forwards=result.atomic_extra_forwards, bulk_windows=result.atomic_bulk_windows,
+            bulk_forwards=result.atomic_bulk_forwards, max_span=result.max_atomic_span)
     if getattr(runtime, 'quiet_window', 1) > 1:
         diagnostics['quiet_scheduling'] = dict(window=runtime.quiet_window,
             scheduler_steps=result.scheduler_steps, coalesced_forwards=result.coalesced_forwards,

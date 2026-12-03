@@ -150,6 +150,10 @@ class RunResult:
     scheduler_steps: int = 0
     coalesced_forwards: int = 0
     max_quiet_span: int = 1
+    atomic_extra_forwards: int = 0
+    atomic_bulk_windows: int = 0
+    atomic_bulk_forwards: int = 0
+    max_atomic_span: int = 1
 
 
 @dataclass
@@ -162,7 +166,8 @@ class _Active:
 
 
 class Runtime:
-    def __init__(self, executor: Executor, max_active: int, max_rows: int, *, clock=None, quiet_window=1):
+    def __init__(self, executor: Executor, max_active: int, max_rows: int, *, clock=None, quiet_window=1,
+                 atomic_cycles=False):
         from time import perf_counter
 
         if max_active < 1 or max_rows < 1:
@@ -173,6 +178,9 @@ class Runtime:
         if type(quiet_window) is not int or quiet_window < 1:
             raise ValueError("Quiet window must be a positive integer")
         self.quiet_window = quiet_window
+        if type(atomic_cycles) is not bool or (atomic_cycles and quiet_window != 1):
+            raise ValueError('Atomic cycle reuse is separate from quiet scheduling')
+        self.atomic_cycles = atomic_cycles
         self.clock = clock if clock is not None else perf_counter
 
     def run(
@@ -209,6 +217,8 @@ class Runtime:
         prefill_steps = interleaved = max_prefill = 0
         scheduler_steps = coalesced_forwards = 0
         max_quiet_span = 1
+        atomic_extra_forwards = atomic_bulk_windows = atomic_bulk_forwards = 0
+        max_atomic_span = 1
 
         def finish(r, reason, tokens=(), steps=0, rows=0, first_at=None):
             now = self.clock()
@@ -253,6 +263,8 @@ class Runtime:
                         finish(r, "length")
                         continue
                     policy = make_policy(r)
+                    if self.atomic_cycles and not getattr(policy, 'supports_atomic_core_reuse', False):
+                        raise ValueError('Policy has not qualified atomic core reuse')
                     if policy.request != r:
                         raise ValueError("policy belongs to a different request")
                     if r.sampling is not None and (
@@ -399,6 +411,8 @@ class Runtime:
                                 phase_strides.append(stride)
                         phases.append((phase_lanes, phase_strides))
                 readouts = {}
+                if self.atomic_cycles and partitions:
+                    raise ValueError('Atomic core reuse requires unpartitioned frontiers')
                 for phase_lanes, phase_strides in phases:
                     offsets = max(phase_strides)
                     bulk = (getattr(self.executor, 'advance_quiet', None)
@@ -413,7 +427,10 @@ class Runtime:
                         max_forward_requests = max(max_forward_requests, forward_requests)
                         max_width = max(max_width, len(phase_lanes))
                         continue
-                    for offset in range(offsets):
+                    if self.atomic_cycles:
+                        atomic_extra_forwards += offsets - 1
+                    offset = 0
+                    while offset < offsets:
                         if quiet_span > 1:
                             # Interior quiet frames carry no readout/sample.
                             # Avoid a temporary stride clone and dataclass field
@@ -432,15 +449,33 @@ class Runtime:
                                         sample=lane.sample if offset + 1 == lane.iterations else None)
                                 for lane in phase_lanes if offset < lane.iterations
                             )
-                        result = self.executor.advance(batch)
+                        span = 1
+                        if self.atomic_cycles and bulk is not None:
+                            # Stop before a width change or any policy readout;
+                            # the executor also stops at physical coda writes.
+                            limit = min(lane.iterations-offset-(lane.readout is not None or lane.sample is not None)
+                                        for lane in phase_lanes if offset < lane.iterations)
+                            horizon = getattr(self.executor, 'atomic_quiet_horizon', None)
+                            if limit > 1 and horizon is not None:
+                                span = horizon(batch, limit)
+                                if type(span) is not int or not 1 <= span <= limit:
+                                    raise ValueError('Invalid atomic core reuse horizon')
+                        if span > 1:
+                            result = bulk(batch, span)
+                            atomic_bulk_windows += 1
+                            atomic_bulk_forwards += span
+                            max_atomic_span = max(max_atomic_span, span)
+                        else:
+                            result = self.executor.advance(batch)
                         if result.keys() != {lane.key for lane in batch if lane.readout is not None}:
                             raise ValueError("executor returned the wrong decode results")
                         readouts.update(result)
-                        forwards += 1
+                        forwards += span
                         forward_requests = sum(offset < stride for stride in phase_strides)
-                        mixed += forward_requests > 1
+                        mixed += span * (forward_requests > 1)
                         max_forward_requests = max(max_forward_requests, forward_requests)
                         max_width = max(max_width, len(batch))
+                        offset += span
                 verified = []
                 discarded = []
                 completed = []
@@ -472,4 +507,5 @@ class Runtime:
                 self.executor.close(request_id)
         return RunResult(results, self.clock() - started, forwards, mixed, max_width, max_forward_requests,
                          prefill_steps, interleaved, max_prefill, scheduler_steps,
-                         coalesced_forwards, max_quiet_span)
+                         coalesced_forwards, max_quiet_span, atomic_extra_forwards,
+                         atomic_bulk_windows, atomic_bulk_forwards, max_atomic_span)
