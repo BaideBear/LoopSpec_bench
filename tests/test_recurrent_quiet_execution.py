@@ -59,6 +59,35 @@ class QuietExecutionTests(TestCase):
     requests=[Request('a',(2,3,1),18), Request('b',(2,3),14,eos_ids=frozenset((5,))),
               Request('c',(5,6),13)]
 
+    def test_r24_feedback_executes_without_crossing_coda_or_changing_target_semantics(self):
+        from scripts.probe_forest import ARMS,probe_depths
+        references=[]
+        for suffix in ('','local'):
+            label=f'feedback3r81624raw{suffix}_shared_events_quiet_metadata'
+            cfg=ARMS[label][2]
+            old=ARMS[f'feedback3r816raw{suffix}_shared_events_quiet_metadata'][2]
+            self.assertEqual({k for k in cfg if cfg[k]!=old[k]},{'readout_depths'})
+            self.assertEqual(probe_depths('huginn-3.5b',['ar',label]),(32,(4,8,16,24)))
+            with self.assertRaises(ValueError):probe_depths('ouro-1.4b',[label])
+            runs=[]
+            for mode in (None,'serial','metadata'):
+                bridge=PhysicalBridge(self)
+                e=huginn_tests.HuginnTimelineTests.executor(32,1024,(4,8,16,24,32),bridge)
+                e.use_quiet_execution(mode)
+                c=ForestController(32,(4,8),config=ForestConfig(**cfg),loopfill=ARMS[label][1])
+                result=Runtime(e,3,12,quiet_window=8).run(self.requests,c.make_policy,batch_policy=c)
+                runs.append((work(result),bridge.core_trace,bridge.coda_decode,c.diagnostics()['work']))
+                self.assertTrue(all(24 in p.generation_counts for p in c.trees.values()))
+                self.assertGreater(bridge.exact_reads,0)
+                self.assertFalse(e.sequences or e.request_coda_groups)
+                self.assertEqual(sorted(e.free),list(range(1024)))
+                references.append({k:r.tokens for k,r in result.requests.items()})
+            self.assertEqual(runs[0],runs[1]);self.assertEqual(runs[1],runs[2])
+        bridge=PhysicalBridge(self)
+        e=huginn_tests.HuginnTimelineTests.executor(32,1024,(4,8,16,24,32),bridge)
+        ar=Runtime(e,3,3).run(self.requests,lambda r:GreedyPipeline(r,32))
+        for output in references:self.assertEqual(output,{k:r.tokens for k,r in ar.requests.items()})
+
     def test_all_physical_calls_target_prefixes_and_rollback_match(self):
         for method in ('ar','wavefront','forest'):
             for suffix in ((0,2) if method=='forest' else (0,)):
