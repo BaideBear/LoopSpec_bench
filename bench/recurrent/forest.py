@@ -36,6 +36,7 @@ class ForestConfig:
     reserve_root_draft: bool = False
     residency_priority: str = "probability"
     event_accounting: bool = False
+    feedback_decay: float | None = None
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -69,6 +70,11 @@ class ForestConfig:
             raise ValueError('Shared readout cache must be an explicit boolean')
         if type(self.event_accounting) is not bool:
             raise ValueError('Event accounting must be an explicit boolean')
+        if self.feedback_decay is not None and (
+            type(self.feedback_decay) not in (int, float) or not isfinite(self.feedback_decay)
+            or not 0 < self.feedback_decay < 1 or self.prune_nodes is None or self.winner_only_feedback
+        ):
+            raise ValueError('Feedback memory requires bounded residency, decay in (0, 1), and no winner-only gate')
         if self.readout_depths is not None:
             depths = self.readout_depths
             if (not isinstance(depths, (tuple, list)) or not depths
@@ -118,6 +124,10 @@ class ForestTree(LoopFill):
         self._accounted_commit = None
         self._queried_candidates = set()
         self._draft_feedback = {}
+        self._memory_supported = set()
+        self.feedback_memory = dict(updates=0, eligible_edges=0, raised_edges=0,
+                                    raised_zero_edges=0, raised_computed_edges=0,
+                                    matched_children=0, matched_progress=0)
         self.readout_gates = {}
         super().__init__(*args, **kwargs)
         self.executed_cells = self.committed_cells = self.discarded_cells = 0
@@ -144,6 +154,11 @@ class ForestTree(LoopFill):
             if has_next and self._suffix_origin(child):
                 self.suffix_counts["matched_children"] += 1
                 self.suffix_counts["matched_progress"] += child.completed
+            if has_next and child is not None and child.key in self._memory_supported:
+                # This is an observed match of a previously supported child,
+                # not proof that it would have been evicted without memory.
+                self.feedback_memory['matched_children'] += 1
+                self.feedback_memory['matched_progress'] += child.completed
         self._commit_hook = on_commit
 
     def plan(self):
@@ -200,6 +215,8 @@ class ForestTree(LoopFill):
                 self._accounted_commit = None
         super()._retain(keep)
         self._queried_candidates.intersection_update(self.nodes)
+        if self._memory_supported:
+            self._memory_supported.intersection_update(self.nodes)
         if self._draft_feedback:
             self._draft_feedback = {k: v for k, v in self._draft_feedback.items() if k in self.nodes}
 
@@ -238,11 +255,27 @@ class ForestTree(LoopFill):
         # This opt-in control removes support for an older winner even when
         # it remains Top-2. Target verification still determines every commit.
         probabilities = dict(top[:1] if self.generation.winner_only_feedback else top)
+        cfg = self.generation
+        decay = cfg.feedback_decay
+        if decay is not None:
+            self.feedback_memory['updates'] += 1
         # Update existing edges even when no NEW shallow branch is allowed.
         # A later prediction is feedback, not a target correctness certificate.
         for token, key in node.children.items():
-            self.nodes[key].weight = probabilities.get(token, 0.0)
-        cfg = self.generation
+            child = self.nodes[key]
+            score = probabilities.get(token, 0.0)
+            if decay is not None and child.shallow_seen:
+                # Only earlier draft-supported edges carry memory. A suffix
+                # frequency alone is not a historical draft probability.
+                self.feedback_memory['eligible_edges'] += 1
+                decayed = decay * child.weight
+                if decayed > score:
+                    self.feedback_memory['raised_edges'] += 1
+                    self.feedback_memory['raised_zero_edges'] += score == 0
+                    self.feedback_memory['raised_computed_edges'] += child.completed > 0
+                    self._memory_supported.add(key)
+                    score = decayed
+            child.weight = score
         if cfg.skip_feedback_confidence is not None:
             self._draft_feedback[node.key] = (top[0][0], top[0][1], node.completed)
         width = 2
@@ -364,7 +397,7 @@ class ForestController:
         if self.config.checkpoints == "last":
             self.draft_depths = self.draft_depths[-1:]
         self.generation = (self.config if self.config.branching != "all" or self.config.wait_top1
-                           or self.config.suffix_trigger != "always" else None)
+                           or self.config.suffix_trigger != "always" or self.config.feedback_decay is not None else None)
         self.loopfill = dict(loopfill or {})
         if self.generation is not None and (not self.draft_depths or self.loopfill.get("topk", 2) != 2):
             raise ValueError("Generation gates require draft checkpoints and Top-2 readout")
@@ -593,6 +626,7 @@ class ForestController:
                     batch_capacity=self.batch_capacity, cell_capacity=self.cell_capacity,
                     draft_depths=self.draft_depths,
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},
+                    feedback_memory={key: tree.feedback_memory for key, tree in self.trees.items()},
                     readout_gates={key: tree.readout_gates for key, tree in self.trees.items()},
                     suffix=suffix,
                     scope=("batch_confidence_pruning" if self.config.prune_nodes is not None

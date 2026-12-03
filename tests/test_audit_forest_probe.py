@@ -10,6 +10,24 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_feedback_memory_requires_counters_and_actual_generation_calls(self):
+        path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-event-accounting/001.json.gz'
+        receipt=read_json(path);label='feedback3r816raw_shared_events'
+        receipt['order']=['ar',label];receipt['arms']={k:receipt['arms'][k] for k in receipt['order']}
+        forest=receipt['arms'][label]['timing']['forest'];forest['config']['feedback_decay']=.5
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):
+            with self.assertRaisesRegex(ValueError,'Feedback memory'):audit(path)
+        forest['feedback_memory']={key:dict(updates=sum(c[a] for c in forest['generation'][key].values()
+            for a in ('wait','extend','fork')),eligible_edges=0,raised_edges=0,raised_zero_edges=0,
+            raised_computed_edges=0,matched_children=0,matched_progress=0) for key in forest['work']}
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):self.assertEqual(len(audit(path)),2)
+        for change in (dict(updates=0),dict(raised_edges=1),dict(matched_children=1),
+                       dict(matched_progress=1),dict(raised_computed_edges=1),dict(raised_zero_edges=1)):
+            bad=deepcopy(receipt)
+            bad['arms'][label]['timing']['forest']['feedback_memory']['development/0'].update(change)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Feedback memory'):audit(path)
+
     def test_frontier_reuse_requires_conserved_rows_and_terminal_flush(self):
         path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-tensor-state-bank/001.json.gz'
         receipt=read_json(path);label='wavefront'

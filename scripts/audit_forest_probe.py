@@ -144,6 +144,26 @@ def audit(path):
                                 or (forest["config"]["branching"] == "single" and counters["fork"])
                                 or (int(depth_key) == max(forest["draft_depths"]) and counters["wait"])):
                             raise ValueError("Generation actions violate their checkpoint or branching controls")
+            if 'feedback_memory' in forest or forest['config'].get('feedback_decay') is not None:
+                memory = forest.get('feedback_memory', {})
+                decay = forest['config'].get('feedback_decay')
+                if (set(memory) != set(work) or decay is not None and (
+                    type(decay) not in (int, float) or not math.isfinite(decay) or not 0 < decay < 1
+                    or forest['config'].get('prune_nodes') is None or forest['config'].get('winner_only_feedback'))):
+                    raise ValueError('Feedback memory is missing requests or has an invalid scope')
+                fields={'updates','eligible_edges','raised_edges','raised_zero_edges','raised_computed_edges',
+                        'matched_children','matched_progress'}
+                for key, counters in memory.items():
+                    calls=sum(c.get(a,0) for c in forest.get('generation',{}).get(key,{}).values()
+                              for a in ('wait','extend','fork'))
+                    if (set(counters) != fields or any(type(v) is not int or v < 0 for v in counters.values())
+                            or decay is None and any(counters.values())
+                            or decay is not None and counters['updates'] != calls
+                            or not counters['raised_zero_edges'] <= counters['raised_edges'] <= counters['eligible_edges']
+                            or counters['raised_computed_edges'] > counters['raised_edges']
+                            or counters['matched_children'] > counters['raised_edges']
+                            or counters['matched_progress'] > counters['matched_children']*depth):
+                        raise ValueError('Feedback memory counters violate observed draft or commit events')
             if forest['config'].get('skip_feedback_confidence') is not None:
                 gates = forest.get('readout_gates', {})
                 if set(gates) != set(work):
