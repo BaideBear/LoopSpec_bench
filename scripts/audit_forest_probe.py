@@ -1,0 +1,107 @@
+"""Reopen development receipts and verify shared-AR evidence and work accounting."""
+import argparse
+import csv
+from hashlib import sha256
+import math
+from pathlib import Path
+import subprocess
+
+from bench.common import ROOT, digest, read_json, write_json
+from bench.recurrent.matrix import sha256_file
+
+
+def audit(path):
+    receipt = read_json(path)
+    if (receipt["kind"], receipt["status"], receipt["role"], receipt["stage"]) != (
+        "forest-development-probe-v1", "complete", "development_only_not_mixed64", "complete",
+    ):
+        raise ValueError("Probe is not a completed development receipt")
+    revision = receipt["code_commit"]
+    for name, checksum in receipt["sources"].items():
+        source = subprocess.check_output(["git", "-C", str(ROOT), "show", f"{revision}:{name}"])
+        if sha256(source).hexdigest() != checksum:
+            raise ValueError("Producer source differs from pinned commit")
+    reference = receipt["arms"]["ar"]["sequences"]
+    batch, tokens = receipt["batch"], receipt["tokens"]
+    if len(reference) != batch or len(receipt["input_ids"]) != batch:
+        raise ValueError("Missing AR request token evidence")
+    if set(receipt["order"]) != set(receipt["arms"]) or len(set(receipt["order"])) != len(receipt["order"]):
+        raise ValueError("Incomplete or repeated timed arms")
+    expected = [digest(ids) for ids in reference]
+    rows = []
+    for arm in receipt["order"]:
+        record = receipt["arms"][arm]
+        t = record["timing"]
+        if record["status"] != "ok" or record["first_differences"] != [None] * batch:
+            raise ValueError("Probe has a token disagreement")
+        if (t["output_tokens"], t["max_forward_requests"]) != (batch * tokens, batch):
+            raise ValueError("Probe did not execute the full batch")
+        decoded = batch * (tokens - 1)
+        depth = 32 if receipt["model"] == "huginn-3.5b" else 4
+        steps, cells = (sum(r[field] for r in t["requests"]) for field in ("loop_steps", "loop_rows"))
+        if (decoded, steps, cells) != (t["decoded_tokens"], t["loop_steps"], t["loop_rows"]) or not 0 < steps <= cells:
+            raise ValueError("Invalid or inconsistent recurrent work counters")
+        if not math.isclose(t["gamma"], depth * decoded / steps) or not math.isclose(
+            t["loop_rows_per_decoded_token"], cells / decoded
+        ):
+            raise ValueError("Derived work metrics differ from executed work")
+        if arm == "ar" and (steps, cells) != (depth * decoded, depth * decoded):
+            raise ValueError("Reference did not execute full-depth AR work")
+        for index, (r, ids, output_hash) in enumerate(zip(t["requests"], receipt["input_ids"], expected, strict=True)):
+            if (r["request_id"], r["input_sha256"], r["output_sha256"], r["output_tokens"]) != (
+                f"development/{index}", digest(ids), output_hash, tokens,
+            ) or len(reference[index]) != tokens:
+                raise ValueError("Request, input or output differs from same-GPU AR")
+        elapsed = t["batch_seconds"]
+        if not math.isfinite(elapsed) or elapsed <= 0:
+            raise ValueError("Invalid elapsed time")
+        rate = batch * tokens / elapsed
+        ar_rate = batch * tokens / receipt["arms"]["ar"]["timing"]["batch_seconds"]
+        if not math.isclose(record["tokens_per_second"], rate) or not math.isclose(record["speedup"], rate / ar_rate):
+            raise ValueError("Reported speed differs from measured time")
+        forest = t.get("forest")
+        wasted = None
+        if forest:
+            work = forest["work"]
+            if set(work) != {r["request_id"] for r in t["requests"]}:
+                raise ValueError("Forest work misses requests")
+            if sum(w["executed"] for w in work.values()) != t["loop_rows"] or forest["selected_cells"] != t["loop_rows"]:
+                raise ValueError("Forest rows differ from actual runtime work")
+            for r in t["requests"]:
+                w = work[r["request_id"]]
+                if w["outstanding"] or w["executed"] != w["committed"] + w["discarded"] or w["executed"] != r["loop_rows"]:
+                    raise ValueError("Forest committed/discarded work is not conserved")
+            wasted = sum(w["discarded"] for w in work.values()) / t["decoded_tokens"]
+        rows.append(dict(batch=batch, arm=arm, tokens_per_second=rate, speedup=rate/ar_rate,
+                         recurrent_forwards=t["recurrent_forwards"], gamma=t["gamma"],
+                         rows_per_decode_token=t["loop_rows_per_decoded_token"],
+                         discarded_cells_per_decode_token=wasted,
+                         planner_fraction=forest["planning_seconds"]/elapsed if forest else None,
+                         gpu_uuid=receipt["gpu_uuid"], receipt_sha256=sha256_file(path)))
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    records = []
+    for batch in (1, 64):
+        records.extend(audit(args.directory / f"b{batch}.json.gz"))
+    terminal = read_json(args.directory / "terminal.json")
+    if {r["batch"] for r in terminal} != {1, 64} or any(r["exit_code"] or r["failure"] for r in terminal):
+        raise ValueError("Probe supervisor did not exit cleanly")
+    with (args.directory / "metrics.csv").open("w") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(records[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(records)
+    write_json(args.directory / "audit.json", dict(
+        status="verified", scope="development probes only; no frozen mixed64 SOTA claim",
+        arms=len(records), all_outputs_match_shared_ar=True,
+        sources={p.name: sha256_file(p) for p in sorted(args.directory.iterdir())
+                 if p.name in ("b1.json.gz", "b64.json.gz", "b1.log", "b64.log", "terminal.json")},
+    ))
+
+
+if __name__ == "__main__":
+    main()
