@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/gs/forest-profile-lease-69e08d2/repo/scripts/profile_forest.py", line 166, in <module>
+    main()
+  File "/root/gs/forest-profile-lease-69e08d2/repo/scripts/profile_forest.py", line 37, in main
+    with lease_idle_gpu(args.gpu) as (gpu, fd):
+  File "/data0/bjh/LoopSpec_bench/.local/share/uv/python/cpython-3.11.14-linux-x86_64-gnu/lib/python3.11/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/root/gs/forest-profile-lease-69e08d2/repo/scripts/run_shared_a800_cell.py", line 462, in lease_idle_gpu
+    raise ValueError(reason)
+ValueError: GPU must be idle at admission

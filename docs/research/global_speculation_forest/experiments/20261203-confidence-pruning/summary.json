@@ -1,0 +1,158 @@
+{
+  "scope": "One development batch per B, once per arm; not mixed64 or a robust SOTA claim",
+  "rows": [
+    {
+      "batch": 1,
+      "arm": "ar",
+      "speedup": 1.0,
+      "rows_per_decode_token": 4.0,
+      "forwards": 508,
+      "pruning_fraction": null,
+      "max_request_candidates": null
+    },
+    {
+      "batch": 1,
+      "arm": "loopfill16",
+      "speedup": 3.7636186187257614,
+      "rows_per_decode_token": 10.566929133858268,
+      "forwards": 117,
+      "pruning_fraction": null,
+      "max_request_candidates": null
+    },
+    {
+      "batch": 1,
+      "arm": "prune16local",
+      "speedup": 3.6669268343443786,
+      "rows_per_decode_token": 14.354330708661417,
+      "forwards": 116,
+      "pruning_fraction": 0.0018356689278467017,
+      "max_request_candidates": 16
+    },
+    {
+      "batch": 1,
+      "arm": "prune16global",
+      "speedup": 3.6719487355444618,
+      "rows_per_decode_token": 14.354330708661417,
+      "forwards": 116,
+      "pruning_fraction": 0.0018115939348152554,
+      "max_request_candidates": 16
+    },
+    {
+      "batch": 1,
+      "arm": "prune8local",
+      "speedup": 3.6637389632515216,
+      "rows_per_decode_token": 8.141732283464567,
+      "forwards": 122,
+      "pruning_fraction": 0.0013475476122033574,
+      "max_request_candidates": 8
+    },
+    {
+      "batch": 1,
+      "arm": "prune8global",
+      "speedup": 3.652619122929701,
+      "rows_per_decode_token": 8.141732283464567,
+      "forwards": 122,
+      "pruning_fraction": 0.001342700148693567,
+      "max_request_candidates": 8
+    },
+    {
+      "batch": 1,
+      "arm": "prune4local",
+      "speedup": 3.249963822727373,
+      "rows_per_decode_token": 5.330708661417323,
+      "forwards": 142,
+      "pruning_fraction": 0.0010212318787296247,
+      "max_request_candidates": 4
+    },
+    {
+      "batch": 1,
+      "arm": "prune4global",
+      "speedup": 3.1411831642846306,
+      "rows_per_decode_token": 5.330708661417323,
+      "forwards": 142,
+      "pruning_fraction": 0.0010079080287726727,
+      "max_request_candidates": 4
+    },
+    {
+      "batch": 1,
+      "arm": "prune8global05",
+      "speedup": 3.572230575443335,
+      "rows_per_decode_token": 6.322834645669292,
+      "forwards": 127,
+      "pruning_fraction": 0.001133170335103549,
+      "max_request_candidates": 8
+    },
+    {
+      "batch": 64,
+      "arm": "ar",
+      "speedup": 1.0,
+      "rows_per_decode_token": 4.0,
+      "forwards": 508,
+      "pruning_fraction": null,
+      "max_request_candidates": null
+    },
+    {
+      "batch": 64,
+      "arm": "loopcache1",
+      "speedup": 2.5075568100182464,
+      "rows_per_decode_token": 4.192913385826771,
+      "forwards": 157,
+      "pruning_fraction": null,
+      "max_request_candidates": null
+    },
+    {
+      "batch": 64,
+      "arm": "loopfill8",
+      "speedup": 1.2396207603047498,
+      "rows_per_decode_token": 6.452755905511811,
+      "forwards": 129,
+      "pruning_fraction": null,
+      "max_request_candidates": null
+    },
+    {
+      "batch": 64,
+      "arm": "prune8local",
+      "speedup": 0.917357931235166,
+      "rows_per_decode_token": 7.3700787401574805,
+      "forwards": 122,
+      "pruning_fraction": 0.01407337176453219,
+      "max_request_candidates": 8
+    },
+    {
+      "batch": 64,
+      "arm": "prune8global",
+      "speedup": 0.9364040626377624,
+      "rows_per_decode_token": 7.3484251968503935,
+      "forwards": 117,
+      "pruning_fraction": 0.013194056232610678,
+      "max_request_candidates": 20
+    },
+    {
+      "batch": 64,
+      "arm": "prune4local",
+      "speedup": 1.199271668278214,
+      "rows_per_decode_token": 5.053149606299213,
+      "forwards": 142,
+      "pruning_fraction": 0.01360580111909991,
+      "max_request_candidates": 4
+    },
+    {
+      "batch": 64,
+      "arm": "prune4global",
+      "speedup": 1.175869421278793,
+      "rows_per_decode_token": 5.051181102362205,
+      "forwards": 142,
+      "pruning_fraction": 0.011939106124784346,
+      "max_request_candidates": 11
+    },
+    {
+      "batch": 64,
+      "arm": "prune8global05",
+      "speedup": 1.0458258506794984,
+      "rows_per_decode_token": 6.125984251968504,
+      "forwards": 124,
+      "pruning_fraction": 0.012793689912755405,
+      "max_request_candidates": 20
+    }
+  ]
+}
