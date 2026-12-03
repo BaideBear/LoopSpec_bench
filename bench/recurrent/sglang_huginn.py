@@ -186,6 +186,9 @@ class SGLangHuginnExecutor(SGLangArena):
         selective = getattr(self, 'selective_logits', False)
         if selective:
             logits = self.bridge.coda(hidden, rows=coda_rows, logit_indices=readout_indices)
+            if ((not readout_indices and logits is not None)
+                    or (readout_indices and (logits is None or len(logits) != len(readout_indices)))):
+                raise RuntimeError('Native selected logits do not match requested decode rows')
         else:
             logits = self.bridge.coda(hidden, rows=coda_rows)
         work = getattr(self, 'readout_work', None)

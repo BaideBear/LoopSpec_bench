@@ -1,4 +1,6 @@
 """Select decode rows only after native Huginn coda has written every KV row."""
+from contextlib import contextmanager
+
 import torch
 
 
@@ -6,9 +8,26 @@ class SelectiveDecodeLogits(torch.nn.Module):
     def __init__(self, native):
         super().__init__()
         self.native = native
+        self.indices = None
+        self.active = False
+
+    @contextmanager
+    def select_rows(self, indices):
+        # EagerRunner reconstructs ForwardBatch and drops undeclared fields.
+        # The bridge serializes role calls, so scope this selector to the
+        # actual native post invocation, never to mutable batch attributes.
+        if self.active:
+            raise ValueError('Selective logits scopes cannot be nested')
+        self.active = True
+        self.indices = None if indices is None else tuple(indices)
+        try:
+            yield
+        finally:
+            self.indices = None
+            self.active = False
 
     def forward(self, input_ids, hidden, head, batch, *args, **kwargs):
-        indices = getattr(batch, 'recurrent_logit_indices', None)
+        indices = self.indices
         if indices is None:
             return self.native(input_ids, hidden, head, batch, *args, **kwargs)
         from sglang.srt.layers.logits_processor import LogitsMetadata, LogitsProcessorOutput

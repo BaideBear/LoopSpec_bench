@@ -1,4 +1,5 @@
 """Batched recurrent decode bridge for LoopSpec's SGLang ModelRunner."""
+from contextlib import nullcontext
 from dataclasses import dataclass
 from itertools import accumulate, chain, groupby
 
@@ -306,9 +307,9 @@ class SGLangRecurrentDecode:
         if logit_indices is not None and (rows is None or not getattr(self, 'selective_logits_installed', False)):
             raise ValueError('Selective logits require an installed decode-only adapter')
         staged = self._stage(rows) if batch is None else batch
-        if logit_indices is not None:
-            staged.recurrent_logit_indices = tuple(logit_indices)
-        result = self._forward("post", staged, hidden)
+        processor = self.runner.model.post_executor.logits_processor if logit_indices is not None else None
+        with processor.select_rows(logit_indices) if processor is not None else nullcontext():
+            result = self._forward("post", staged, hidden)
         return result.next_token_logits
 
     def install_selective_logits(self):

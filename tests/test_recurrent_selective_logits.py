@@ -32,10 +32,11 @@ class SelectiveLogitsTests(TestCase):
                      CaptureHiddenMode=SimpleNamespace(NULL='null'))}
         with patch.dict('sys.modules', stubs):
             for selected in ((2, 0), (0, 1, 2, 3), (), None):
-                batch = SimpleNamespace(recurrent_logit_indices=selected, forward_mode=mode,
+                batch = SimpleNamespace(forward_mode=mode,
                     capture_hidden_mode='null', return_logprob=False,
                     next_token_logits_buffer=None, global_num_tokens_gpu=None)
-                result = adapter(ids, hidden, head, batch).next_token_logits
+                with adapter.select_rows(selected):
+                    result = adapter(ids, hidden, head, batch).next_token_logits
                 if selected == ():
                     self.assertIsNone(result)
                 else:
@@ -43,6 +44,11 @@ class SelectiveLogitsTests(TestCase):
                     if selected is not None: reference = reference[list(selected)]
                     self.assertTrue(torch.equal(result, reference))
         self.assertEqual(native.rows, [2, 4, 4])
+        self.assertIsNone(adapter.indices)
+        with self.assertRaisesRegex(ValueError, 'nested'):
+            with adapter.select_rows((0,)):
+                with adapter.select_rows((1,)): pass
+        self.assertIsNone(adapter.indices)
 
     def test_invalid_indices_and_nonlocal_metadata_are_rejected(self):
         stubs = {'sglang.srt.layers.logits_processor': SimpleNamespace(
@@ -58,8 +64,10 @@ class SelectiveLogitsTests(TestCase):
                            dict(recurrent_logit_indices=(2,)), dict(recurrent_logit_indices=(True,)),
                            dict(return_logprob=True), dict(capture_hidden_mode='all'),
                            dict(global_num_tokens_gpu=torch.tensor([2])), dict(next_token_logits_buffer=torch.zeros(2, 3))):
-                with self.assertRaises(ValueError):
-                    adapter(torch.arange(2), torch.ones(2, 3), torch.ones(3, 4), SimpleNamespace(**(base | change)))
+                options = base | change
+                indices = options.pop('recurrent_logit_indices')
+                with self.assertRaises(ValueError), adapter.select_rows(indices):
+                    adapter(torch.arange(2), torch.ones(2, 3), torch.ones(3, 4), SimpleNamespace(**options))
         self.assertEqual(native.rows, [])
 
     def test_skipped_logits_keep_every_ancestor_coda_kv_write_and_target_output(self):
