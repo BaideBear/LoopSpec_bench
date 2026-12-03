@@ -248,6 +248,23 @@ def audit(path):
                 elif root_floor:
                     raise ValueError('Root draft protection is missing its selection evidence')
                 recycled = forest['config'].get('budget_scope', 'active') == 'capacity'
+                local_floor = forest['config'].get('reserve_local_budget', False)
+                borrowing = forest['pruning'].get('borrowing_selection')
+                if local_floor:
+                    fields={'passes','budget','reserved','borrowed','recipients','unused'}
+                    if (forest['config']['allocation'] != 'global' or n < 1 or recycled or root_floor
+                            or forest['config'].get('residency_priority','probability') != 'probability'
+                            or borrowing is None or set(borrowing) != fields
+                            or any(type(v) is not int or v < 0 for v in borrowing.values())
+                            or protection is None or protection['lost_request_steps']
+                            or borrowing['passes'] != protection['selection_passes']
+                            or not borrowing['passes']*n <= borrowing['budget'] <= borrowing['passes']*batch*n
+                            or borrowing['reserved']+borrowing['borrowed']+borrowing['unused'] != borrowing['budget']
+                            or borrowing['recipients'] > borrowing['borrowed']
+                            or borrowing['recipients']*n > borrowing['reserved']):
+                        raise ValueError('Local quota borrowing violates its scope or selection accounting')
+                elif borrowing is not None:
+                    raise ValueError('Local quota borrowing evidence exists without its config')
                 if recycled and (forest.get('batch_capacity') != batch
                         or forest.get('cell_capacity') != batch*(n+1)
                         or t['max_width'] > forest['cell_capacity']):
@@ -274,6 +291,18 @@ def audit(path):
                                 or root_floor and (lost or protected != eligible)
                                 or not root_floor and protected):
                             raise ValueError('Root draft trace differs from actual retained requests')
+                    quota=event.get('local_quota')
+                    if local_floor and observed:
+                        if (quota is None or set(quota) != {'reserved','borrowed'}
+                                or any(set(quota[k]) != set(event['per_request']) for k in quota)):
+                            raise ValueError('Local quota trace is missing its retained-request evidence')
+                        for key,count in event['per_request'].items():
+                            r,b=quota['reserved'][key],quota['borrowed'][key]
+                            if (type(r) is not int or type(b) is not int or not 0 <= r <= n or b < 0
+                                    or r+b != count or b and r != n):
+                                raise ValueError('Local quota trace violates reserved or borrowed counts')
+                    elif quota is not None:
+                        raise ValueError('Local quota trace exists outside a borrowing selection pass')
         rows.append(dict(batch=batch, arm=arm, tokens_per_second=rate, speedup=rate/ar_rate,
                          recurrent_forwards=t["recurrent_forwards"], gamma=t["gamma"],
                          rows_per_decode_token=t["loop_rows_per_decoded_token"],

@@ -10,6 +10,30 @@ SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261203-ex
 
 
 class ForestProbeAuditTests(TestCase):
+    def test_local_quota_borrowing_requires_conserved_evidence(self):
+        path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-quiet-bands/000.json.gz'
+        receipt=read_json(path);label='feedback3r816rawlocal_shared_events_quiet_metadata'
+        receipt['order']=['ar',label];receipt['arms']={k:receipt['arms'][k] for k in receipt['order']}
+        f=receipt['arms'][label]['timing']['forest'];f['config'].update(allocation='global',reserve_local_budget=True)
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):
+            with self.assertRaisesRegex(ValueError,'Local quota'):audit(path)
+        passes=f['pruning']['root_draft']['selection_passes'];budget=passes*receipt['batch']*3
+        f['pruning']['borrowing_selection']=dict(passes=passes,budget=budget,reserved=budget,borrowed=0,recipients=0,unused=0)
+        for e in f['pruning']['trace']:
+            if 'root_draft' in e:e['local_quota']=dict(reserved=e['per_request'].copy(),borrowed={k:0 for k in e['per_request']})
+        with patch('scripts.audit_forest_probe.read_json',return_value=receipt):audit(path)
+        for change in (dict(reserved=budget-1),dict(passes=passes+1),dict(recipients=1),dict(unused=-1)):
+            bad=deepcopy(receipt);bad['arms'][label]['timing']['forest']['pruning']['borrowing_selection'].update(change)
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Local quota'):audit(path)
+        for mutation in ('missing','changed'):
+            bad=deepcopy(receipt);events=bad['arms'][label]['timing']['forest']['pruning']['trace']
+            e=next(e for e in events if 'local_quota' in e)
+            if mutation=='missing':e.pop('local_quota')
+            else:e['local_quota']['borrowed'][next(iter(e['per_request']))]=1
+            with patch('scripts.audit_forest_probe.read_json',return_value=bad):
+                with self.assertRaisesRegex(ValueError,'Local quota'):audit(path)
+
     def test_bulk_quiet_requires_actual_core_and_metadata_work(self):
         path=ROOT/'docs/research/global_speculation_forest/experiments/20261204-quiet-direct/001.json.gz'
         receipt=deepcopy(read_json(path));arm=receipt['arms']['ar_quiet']

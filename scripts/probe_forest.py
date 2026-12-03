@@ -141,6 +141,9 @@ for _label in ('feedback3r816raw_shared', 'feedback3r816rawlocal_shared'):
 _arm, _options, _cfg = ARMS['feedback3r816raw_shared_events_memory']
 ARMS['feedback3r816raw_shared_events_memory_rootfloor'] = (_arm, _options, dict(_cfg, reserve_root_draft=True))
 
+_arm, _options, _cfg = ARMS['feedback3r816raw_shared_events']
+ARMS['feedback3r816raw_shared_events_borrow'] = (_arm, _options, dict(_cfg, reserve_local_budget=True))
+
 TENSOR_STATE_ARMS = set()
 for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
                'feedback3r816raw_shared', 'feedback3r816raw_shared_rootfloor', 'feedback3r816rawlocal_shared'):
@@ -154,12 +157,14 @@ for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
     ARMS[_label + '_frontier'] = ARMS[_label]
 
 QUIET_ARMS = set()
-for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events'):
+for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events',
+               'feedback3r816raw_shared_events_borrow'):
     QUIET_ARMS.add(_label + '_quiet')
     ARMS[_label + '_quiet'] = ARMS[_label]
 
 BULK_QUIET_ARMS = {}
-for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events'):
+for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events',
+               'feedback3r816raw_shared_events_borrow'):
     for _mode in ('serial', 'metadata'):
         _name = _label + '_quiet_' + _mode
         BULK_QUIET_ARMS[_name] = _mode

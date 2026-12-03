@@ -37,6 +37,7 @@ class ForestConfig:
     residency_priority: str = "probability"
     event_accounting: bool = False
     feedback_decay: float | None = None
+    reserve_local_budget: bool = False
 
     def __post_init__(self):
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
@@ -53,6 +54,12 @@ class ForestConfig:
             raise ValueError("A root draft floor requires at least one global candidate per request")
         if self.priority not in ("probability", "remaining"):
             raise ValueError("Unknown Forest priority")
+        if type(self.reserve_local_budget) is not bool or self.reserve_local_budget and (
+            type(self.prune_nodes) is not int or self.prune_nodes < 1 or self.allocation != "global"
+            or self.budget_scope != "active" or self.residency_priority != "probability"
+            or self.reserve_root_draft
+        ):
+            raise ValueError("Local quota borrowing requires an active global probability budget without a root floor")
         if self.residency_priority not in ("probability", "remaining") or (
             self.residency_priority != "probability"
             and (self.prune_nodes is None or self.reserve_root_draft)
@@ -422,6 +429,9 @@ class ForestController:
         self.unpruned_prepares = 0
         self.root_draft = dict(selection_passes=0, eligible_request_steps=0,
                                lost_request_steps=0, protected_request_steps=0)
+        # Only actual selection passes, excluding keep-all/quiet fast paths.
+        self.borrowing_selection = dict(passes=0, budget=0, reserved=0, borrowed=0,
+                                        recipients=0, unused=0)
 
     def make_policy(self, request):
         policy = ForestTree(request, self.depth, self.draft_depths,
@@ -513,6 +523,24 @@ class ForestController:
                 chosen += 1
                 cutoff = score if cutoff is None else min(cutoff, score)
                 protected.append(policies[index].request.request_id)
+        reserved = None
+        if self.config.reserve_local_budget:
+            # First reproduce independent Top-N on each CURRENT tree. The
+            # global score order restricted to a request is its local order;
+            # nonincreasing path scores put ancestors before descendants.
+            # Borrowed branches can change later trees, so this is not a
+            # guarantee about the independent algorithm's future trajectory.
+            for _, _, _, _, index, key, parent, score in candidates:
+                if (counts[index] >= limits[index] or score < self.config.min_confidence
+                        or parent not in keep):
+                    continue
+                keep.add(key)
+                counts[index] += 1
+                chosen += 1
+                cutoff = score if cutoff is None else min(cutoff, score)
+            reserved = counts.copy()
+        # With a local floor, only the unused part of N * active can move
+        # across requests. Reuse the same order and preserve ancestor closure.
         for _, _, _, _, index, key, parent, score in candidates:
             if chosen >= budget:
                 break
@@ -529,6 +557,16 @@ class ForestController:
             counts[index] += 1
             chosen += 1
             cutoff = score if cutoff is None else min(cutoff, score)
+        borrowing = None
+        if reserved is not None:
+            borrowing = dict(reserved={p.request.request_id:n for p,n in zip(policies,reserved)},
+                             borrowed={p.request.request_id:n-r for p,n,r in zip(policies,counts,reserved)})
+            self.borrowing_selection['passes'] += 1
+            self.borrowing_selection['budget'] += budget
+            self.borrowing_selection['reserved'] += sum(reserved)
+            self.borrowing_selection['borrowed'] += chosen-sum(reserved)
+            self.borrowing_selection['recipients'] += sum(n>r for n,r in zip(counts,reserved))
+            self.borrowing_selection['unused'] += budget-chosen
         eligible = [policies[i].request.request_id for i in first]
         lost = [policies[i].request.request_id for i in first if not counts[i]]
         self.root_draft['selection_passes'] += 1
@@ -549,6 +587,8 @@ class ForestController:
             # which keeps every candidate without executing a selection pass.
             if removed:
                 event['root_draft'] = dict(eligible=eligible, lost=lost, protected=protected)
+                if borrowing is not None:
+                    event['local_quota'] = borrowing
             self.pruning_trace.append(event)
         self.pruning_seconds += perf_counter() - begin
         return Retention(discarded=tuple(sorted(removed)))
@@ -681,4 +721,6 @@ class ForestController:
                                  kept_node_steps=self.kept_node_steps, discarded_nodes=self.pruned_nodes,
                                  discarded_computed_nodes=self.pruned_computed_nodes,
                                  max_request_candidates=self.max_request_candidates, trace=self.pruning_trace,
-                                 unpruned_prepares=self.unpruned_prepares, root_draft=self.root_draft))
+                                 unpruned_prepares=self.unpruned_prepares, root_draft=self.root_draft,
+                                 **(dict(borrowing_selection=self.borrowing_selection)
+                                    if self.config.reserve_local_budget else {})))
