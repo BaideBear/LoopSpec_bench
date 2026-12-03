@@ -168,7 +168,7 @@ for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
     ARMS[_label + '_frontier'] = ARMS[_label]
 
 QUIET_ARMS = set()
-for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events',
+for _label in ('ar', 'wavefront', 'loopfill8', 'loopfill16', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events',
                'feedback3r816raw_shared_events_borrow',
                'feedback3r816raw_shared_events_borrow_positive',
                'feedback3r816raw_shared_events_borrow_lagging',
@@ -178,7 +178,7 @@ for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r8
     ARMS[_label + '_quiet'] = ARMS[_label]
 
 BULK_QUIET_ARMS = {}
-for _label in ('ar', 'wavefront', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events',
+for _label in ('ar', 'wavefront', 'loopfill8', 'loopfill16', 'feedback3r816raw_shared_events', 'feedback3r816rawlocal_shared_events',
                'feedback3r816raw_shared_events_borrow',
                'feedback3r816raw_shared_events_borrow_positive',
                'feedback3r816raw_shared_events_borrow_lagging',

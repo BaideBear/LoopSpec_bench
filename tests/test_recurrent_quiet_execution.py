@@ -6,7 +6,7 @@ from unittest.mock import patch
 import torch
 
 from bench.recurrent.forest import ForestConfig, ForestController
-from bench.recurrent.policies import GreedyPipeline
+from bench.recurrent.policies import GreedyPipeline, LoopFill
 from bench.recurrent.runtime import Lane, Prefill, Request, Runtime
 from bench.recurrent.sglang_compat import DecodeRow, SGLangRecurrentDecode
 from bench.recurrent.wavefront import WaveFront
@@ -58,6 +58,45 @@ class PhysicalBridge(DepthAwareCoda):
 class QuietExecutionTests(TestCase):
     requests=[Request('a',(2,3,1),18), Request('b',(2,3),14,eos_ids=frozenset((5,))),
               Request('c',(5,6),13)]
+
+    def test_original_loopfill_keeps_suffix_proposals_pruning_emissions_and_physical_calls(self):
+        from scripts.probe_forest import ARMS,BULK_QUIET_ARMS
+        for nodes in (8,16):
+            runs=[];stages=[]
+            for window,mode in ((1,None),(8,None),(8,'serial'),(8,'metadata')):
+                bridge=PhysicalBridge(self)
+                e=huginn_tests.HuginnTimelineTests.executor(32,1024,(4,8,32),bridge)
+                e.use_quiet_execution(mode);policies=[];retentions=[]
+                retain=e.retain
+                def record(delta):
+                    retentions.append(delta);return retain(delta)
+                e.retain=record
+                def make(r):
+                    p=LoopFill(r,32,(4,8),nodes=nodes,topk=2,suffix_budget=4,scale=.7,
+                               indexed=True,requery=True,audit_emissions=True)
+                    policies.append(p);return p
+                result=Runtime(e,3,51,quiet_window=window).run(self.requests,make)
+                runs.append((work(result),bridge.core_trace,bridge.coda_decode,
+                             [d for d in retentions if d.verified or d.discarded],
+                             [p.emissions for p in policies]))
+                stages.append(bridge.staged)
+                self.assertFalse(e.sequences or e.request_coda_groups)
+                self.assertEqual(sorted(e.free),list(range(1024)))
+                if mode:
+                    q=e.quiet_execution_snapshot();self.assertGreater(q['windows'],0)
+                    self.assertEqual(q['core_forwards'],result.coalesced_forwards+q['windows'])
+                    self.assertEqual(bridge.staged,result.forwards-q['mapping_shifts'])
+            for run in runs[1:]:self.assertEqual(runs[0],run)
+            self.assertEqual(stages[0],stages[2]);self.assertLess(stages[3],stages[2])
+            for mode in ('serial','metadata'):
+                label=f'loopfill{nodes}_quiet_{mode}'
+                self.assertEqual(ARMS[label],ARMS[f'loopfill{nodes}'])
+                self.assertEqual(BULK_QUIET_ARMS[label],mode)
+            bridge=PhysicalBridge(self)
+            e=huginn_tests.HuginnTimelineTests.executor(32,1024,(4,8,32),bridge)
+            ar=Runtime(e,3,3).run(self.requests,lambda r:GreedyPipeline(r,32))
+            self.assertEqual({k:r.tokens for k,r in result.requests.items()},
+                             {k:r.tokens for k,r in ar.requests.items()})
 
     def test_r24_feedback_executes_without_crossing_coda_or_changing_target_semantics(self):
         from scripts.probe_forest import ARMS,probe_depths
