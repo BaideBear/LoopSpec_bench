@@ -245,7 +245,14 @@ Use `--failed-pipeline DIRECTORY` and `--status-csv CSV` to include failure
 signals. `cuda_oom` requires an explicit CUDA allocation error from the
 failed attempt. `kv_capacity_rejected` is a runtime pool-size check, and
 `KV_CAPACITY_PRECHECK` identifies an oversized planned calibration before
-admission. Add `--compact-huginn-calibration-gpu GPU --cohort COHORT` when
+admission. Use `--runtime-admission-retry ORIGINAL RETRY` for compact Huginn
+when runtime initialization rejected the KV allocation before a timing
+checkpoint. A retry keeps the same physical GPU, execution code, sealed
+tuning and frozen inputs, and raises the SGLang static memory fraction. For
+a depth-4 attempt that first needed the CLI fix, pass `--draft-cli-retry OLD
+ORIGINAL` as well. The coverage JSON records each prior failure and uses
+the last receipt for the cell's timing verdict.
+Add `--compact-huginn-calibration-gpu GPU --cohort COHORT` when
 the pending Huginn cells use the homogeneous compact calibration with a
 saved width sweep and no existing calibration. The auditor reconstructs
 the frozen context bound and KV requirement and labels infeasible missing

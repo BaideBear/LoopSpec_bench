@@ -351,3 +351,60 @@ class SinglePassAuditTests(TestCase):
         (original / f"{STAGE}.json.gz").touch()
         with self.assertRaisesRegex(ValueError, "without timings"):
             verify()
+
+    def test_runtime_admission_retry_retains_the_cli_and_allocator_failures(self):
+        parser_attempt, admission, replacement = (self.root / name for name in ("parser", "admission", "retry"))
+        manifest = deepcopy(self.manifest)
+        _, _, options = manifest["steps"][0]
+        for flag, value in (("--model", "huginn-3.5b"), ("--draft", "4"),
+                            ("--workload", "independent"), ("--batch", "64")):
+            options[options.index(flag) + 1] = value
+        options.append("--huginn-compact-kv")
+        manifest["inputs"] = {str(CONFIG): sha256_file(CONFIG)}
+        corrected = dict(deepcopy(manifest), git_commit=digest("fixed parser")[:40])
+        final = deepcopy(corrected)
+        final["steps"][0][2].extend(("--sglang-memory-fraction", "0.92"))
+
+        def failed(directory, receipt, log_text, code):
+            directory.mkdir()
+
+            def worker(name, command):
+                (directory / f"{STAGE}.log").write_text(log_text)
+                return code
+
+            self.assertEqual(run_steps(directory, receipt["steps"], receipt, worker), code)
+
+        failed(parser_attempt, manifest,
+               "benchmark.py: error: argument --draft: invalid choice: 4 (choose from 1, 2, 8, 16)\n", 2)
+        failed(admission, corrected,
+               '  File "huginn.py", line 1, in load_sglang_huginn\n'
+               '  File "kv.py", line 1, in _resolve_memory_pool_config\n'
+               '  File "kv.py", line 2, in check_kv_budget\n'
+               "[rank0]: ValueError: Compact Huginn KV pool needs 61 bytes, have 47 profiled bytes\n", 1)
+        failed(replacement, final, "torch.OutOfMemoryError: CUDA out of memory.\n", 1)
+
+        def result(**kwargs):
+            return coverage(read_json(CONFIG), self.root, None, [], matrix_sha=self.matrix_sha,
+                            profile="native-packloop", draft_cli_retries=[(parser_attempt, admission)],
+                            runtime_admission_retries=[(admission, replacement)], **kwargs)
+
+        report = result()
+        row, = [r for r in report["cells"] if r["status"] == "cuda_oom"]
+        self.assertEqual(row["original_draft_cli_failure"]["failure_kind"], "draft_cli_rejected")
+        self.assertEqual(row["original_runtime_admission_failure"]["failure_kind"], "kv_capacity_rejected")
+        self.assertEqual(row["receipt_sha256"], sha256_file(replacement / "pipeline.json"))
+        self.assertEqual(len(performance_csv(report).splitlines()), 1)
+        with self.assertRaisesRegex(ValueError, "exactly one outcome"):
+            result(failed_directories=[admission])
+
+        replacement_receipt = replacement / "pipeline.json"
+        payload = read_json(replacement_receipt)
+        payload["manifest"]["steps"][0][2].extend(("--loopfill-nodes", "8"))
+        write_json(replacement_receipt, payload)
+        with self.assertRaisesRegex(ValueError, "must only raise"):
+            result()
+        payload["manifest"]["steps"][0][2][-2:] = []
+        write_json(replacement_receipt, payload)
+        (admission / f"{STAGE}.json.gz").touch()
+        with self.assertRaisesRegex(ValueError, "without timings"):
+            result()
