@@ -27,6 +27,8 @@ ARMS = {
     "copyloop": ("copyloop", None, None),
     "wavefront": ("wavefront", None, None),
     "loopcache1": ("loopcache1", None, None),
+    "ouro_unary_split": ("ouro_unary_split", None, None),
+    "ouro_unary_packed": ("ouro_unary_packed", None, None),
     "shadowcache_zero": ("shadowcache_zero", None, None),
     "shadowcache_global2": ("shadowcache_global2", None, None),
     "shadowcache_local2": ("shadowcache_local2", None, None),
@@ -364,8 +366,8 @@ def probe_depths(model, arms):
     if depth != 4 and any(ARMS[label][0].startswith(('chain_suffix','chain_budget','chain_admit')) for label in arms):
         raise ValueError('Narrow suffix chain currently qualifies only Ouro')
     depths = {4, 8} if depth == 32 else {1, 2}
-    if any(ARMS[label][0].startswith('ambiguity_') for label in arms):
-        if depth != 4: raise ValueError('Ambiguity controls require Ouro T4')
+    if any(ARMS[label][0].startswith(('ambiguity_', 'ouro_unary_')) for label in arms):
+        if depth != 4: raise ValueError('Ambiguity and unary controls require Ouro T4')
         depths.add(3)
     if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
         depths.add(16)
@@ -446,6 +448,8 @@ def run(args):
                       sources={str(path): sha256_file(ROOT / path) for path in (
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
                           "bench/recurrent/ambiguity.py",
+                          "bench/recurrent/unary.py",
+                          "bench/recurrent/packloop.py",
                           "bench/recurrent/ouro.py", "bench/readout_probe/fused_chunked.py",
                           "bench/recurrent/readout_fused.py",
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",

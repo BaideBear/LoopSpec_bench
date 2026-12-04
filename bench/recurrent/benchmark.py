@@ -221,7 +221,13 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     narrow_policies = []
     narrow_budget = None
     narrow_admission = None
-    if arm in ('chain_admit_global3','chain_admit_local3'):
+    if arm in ('ouro_unary_split', 'ouro_unary_packed'):
+        from .unary import UnaryChain
+        if target_depth != OURO_DEPTH or draft != 1 or history is not None or forest is not None:
+            raise ValueError('Unary specialization is an explicit Ouro T4/R1 implementation control')
+        result = runtime.run(requests, lambda r: UnaryChain(
+            r, target_depth, draft, packed=arm == 'ouro_unary_packed'))
+    elif arm in ('chain_admit_global3','chain_admit_local3'):
         from .narrow_admission import NarrowAdmissionController
         if target_depth != OURO_DEPTH or history is not None or forest is not None:
             raise ValueError('Narrow admission is an explicit Ouro research arm')
@@ -302,6 +308,12 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if arm in ('ouro_unary_split', 'ouro_unary_packed'):
+        diagnostics['unary_specialization'] = dict(
+            reference='ouro_readout_unit', target_depth=4, readout_depths=[1, 2, 3],
+            candidates_beyond_root=3, suffix=False, target_wait=False,
+            packed=arm == 'ouro_unary_packed',
+            scope='linear implementation control; no cross-request allocation or SOTA verdict')
     if narrow_policies:
         from .narrow_chain import narrow_diagnostics
         diagnostics["narrow_chain"] = narrow_diagnostics(narrow_policies)

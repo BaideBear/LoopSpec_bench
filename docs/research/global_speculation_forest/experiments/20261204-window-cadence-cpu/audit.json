@@ -1,0 +1,134 @@
+{
+  "role": "synthetic_cpu_mechanism_only",
+  "formal_groups": 0,
+  "gpu_measurements": 0,
+  "target_depth": 4,
+  "draft_depth": 1,
+  "batch": 4,
+  "output_tokens_per_request": 64,
+  "copy_proposals": false,
+  "intermediate_feedback": false,
+  "rows": [
+    {
+      "synthetic_wrong_prefix_period": 0,
+      "cadence": 1,
+      "core_forwards": 66,
+      "actual_rows": 1008,
+      "readout_passes": 66,
+      "target_readout_passes": 63,
+      "readout_rows": 504,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 0,
+      "cadence": 2,
+      "core_forwards": 68,
+      "actual_rows": 1008,
+      "readout_passes": 65,
+      "target_readout_passes": 32,
+      "readout_rows": 504,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 0,
+      "cadence": 4,
+      "core_forwards": 66,
+      "actual_rows": 1008,
+      "readout_passes": 64,
+      "target_readout_passes": 16,
+      "readout_rows": 504,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 0,
+      "cadence": 8,
+      "core_forwards": 66,
+      "actual_rows": 1008,
+      "readout_passes": 64,
+      "target_readout_passes": 8,
+      "readout_rows": 504,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 3,
+      "cadence": 1,
+      "core_forwards": 126,
+      "actual_rows": 1367,
+      "readout_passes": 126,
+      "target_readout_passes": 104,
+      "readout_rows": 683,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 3,
+      "cadence": 2,
+      "core_forwards": 146,
+      "actual_rows": 1531,
+      "readout_passes": 145,
+      "target_readout_passes": 79,
+      "readout_rows": 795,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 3,
+      "cadence": 4,
+      "core_forwards": 147,
+      "actual_rows": 1427,
+      "readout_passes": 147,
+      "target_readout_passes": 36,
+      "readout_rows": 803,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 3,
+      "cadence": 8,
+      "core_forwards": 226,
+      "actual_rows": 2359,
+      "readout_passes": 224,
+      "target_readout_passes": 30,
+      "readout_rows": 1263,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 2,
+      "cadence": 1,
+      "core_forwards": 162,
+      "actual_rows": 1742,
+      "readout_passes": 159,
+      "target_readout_passes": 98,
+      "readout_rows": 868,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 2,
+      "cadence": 2,
+      "core_forwards": 194,
+      "actual_rows": 2091,
+      "readout_passes": 190,
+      "target_readout_passes": 64,
+      "readout_rows": 1105,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 2,
+      "cadence": 4,
+      "core_forwards": 225,
+      "actual_rows": 2332,
+      "readout_passes": 222,
+      "target_readout_passes": 37,
+      "readout_rows": 1342,
+      "exact": true
+    },
+    {
+      "synthetic_wrong_prefix_period": 2,
+      "cadence": 8,
+      "core_forwards": 342,
+      "actual_rows": 4164,
+      "readout_passes": 337,
+      "target_readout_passes": 39,
+      "readout_rows": 2246,
+      "exact": true
+    }
+  ],
+  "conclusion": "Holding the first deep gate did not reduce serial core count here; GPU attention batching may still differ and is unmeasured"
+}

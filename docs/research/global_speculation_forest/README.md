@@ -27,6 +27,8 @@ Ouro d1 / historical B64仅零分暂停的九组全部输出一致，1099.018 to
 
 再完成[单路径归一化读出成本对照](experiments/20261204-unit-readout/report.html)10臂，全部匹配AR。同argmax、同实际工作下省掉归一化/Top2后，B32/B64分别提升3.94%/6.84%，但相对M1为+6.20%/−4.27%，尚不扩大正式验收。单位权重明确是受限单路径的结构标记，不能冒充宽树中的概率。[共享空余预算保留跨深度歧义](ambiguity_borrowing.md)也已完成12个开发臂、全部匹配AR；各17次真实借用、48/96个实际借用cell，但均未减少core。B64仍落后M1约4.81%，不扩大正式验收，保留[负结果图表](experiments/20261204-ambiguity-spare/report.html)。
 
+下一步没有直接扩成“延后target攒窗口”：最简[CPU因果窗口控制](experiments/20261204-window-cadence-cpu/report.html)在完全正确draft下也未减少core，有拒绝时反而增加；这不代表GPU打包没有价值，但不能把等待直接算成串行收益。已实现[单路径Forest的线性执行控制](experiments/20261204-unary-specialization/README.md)，29项CPU资格检查通过，包含真实tensor/KV与dense target、逐pass实际前缀工作等价；暂无GPU速度。它是同算法的实现对照，不是新的共享算法。后续有限GPU实验只在原历史64次结束并备份后使用GPU7，不打断两条主队列。
+
 用户于 2026-12-03 提交的[原始思路](Loop_Global_Speculation_Forest.md)按字节原样归档。
 SHA-256 为 `7bf3689f45c92edf44a1d9717b79894b516b99c480a2a45fd9880f0e1cab66e2`。
 原文的算法、公式和 Go/No-Go 门槛属于研究假设，尚不是已验证结论。
