@@ -1,0 +1,72 @@
+{
+  "stage": "complete",
+  "pid": 3292316,
+  "updated": "2026-12-04T10:56:27.736475+00:00",
+  "previous": {
+    "pid": 3276495,
+    "command_marker": "/root/gs/forest-incumbent-margin-1725035/driver.py"
+  },
+  "waiting_without_gpu": false,
+  "command": [
+    "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+    "-u",
+    "-m",
+    "scripts.run_forest_work_queue",
+    "--plan",
+    "/root/gs/forest-exclusive-early-1b6a507/plan.json",
+    "--output",
+    "/root/gs/forest-exclusive-early-1b6a507/repo/results/exclusive-early",
+    "--gpus",
+    "6"
+  ],
+  "returncode": 0,
+  "queue": {
+    "role": "development_only_not_mixed64",
+    "plan_sha256": "e4c74d8feeb0c7f90d077958fb81c8986eee17818c6e3140113832d20a26d1a2",
+    "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+    "max_concurrent_gpus": 1,
+    "same_inference_process": true,
+    "pid": 3292322,
+    "stage": "complete",
+    "terminal": [
+      {
+        "task": 0,
+        "model": "ouro-1.4b",
+        "batch": 32,
+        "receipt": "000.json.gz",
+        "verified_arms": 6,
+        "all_outputs_match_shared_ar": true
+      },
+      {
+        "task": 1,
+        "model": "ouro-1.4b",
+        "batch": 64,
+        "receipt": "001.json.gz",
+        "verified_arms": 6,
+        "all_outputs_match_shared_ar": true
+      }
+    ],
+    "updated": 1796381784.6981668,
+    "gpu_index": 6,
+    "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+    "task": {
+      "assets": "/root/gs/LoopSpec_runtime",
+      "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+      "inputs": "/root/gs/forest-exclusive-early-1b6a507/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+      "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+      "model": "ouro-1.4b",
+      "draft": 1,
+      "tokens": 128,
+      "canonical_free_slots": true,
+      "arms": [
+        "ar",
+        "loopcache1",
+        "ouro_exclusive_stock",
+        "ouro_exclusive",
+        "ouro_exclusive_gather",
+        "ouro_exclusive_hold0125"
+      ],
+      "batch": 64
+    }
+  }
+}

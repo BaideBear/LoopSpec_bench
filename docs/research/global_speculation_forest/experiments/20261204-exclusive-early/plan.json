@@ -1,0 +1,30 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-exclusive-early-1b6a507/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "ouro_exclusive_stock",
+      "ouro_exclusive",
+      "ouro_exclusive_gather",
+      "ouro_exclusive_hold0125"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 32
+    },
+    {
+      "batch": 64
+    }
+  ],
+  "study_context": "Separate exclusive-branch pruning, early exact gather, and .125 hold; one execution per arm; common AR; no calibration"
+}

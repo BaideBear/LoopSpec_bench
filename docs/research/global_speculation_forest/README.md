@@ -4,7 +4,7 @@
 
 最新确认：新N16/N12/N3候选的Huginn d8 / historical B8原九组已完成，全部99臂匹配共同AR。
 Forest 149.250 token/s，相对同轮最强CopyLoop 133.260领先12.00%；[报告与图](experiments/20261204-huginn-middle12-b8/report.html)。
-同一188c396源码、同一候选计划和GPU7正在按B64/B32/B16/B4/B2/B1顺序执行剩余55次，不重跑B8；本候选目前只验收9/64次。
+同一188c396源码、同一候选计划和GPU7正在按B64/B32/B16/B4/B2/B1顺序执行剩余55次，不重跑B8；本候选B64原九组也已完成：494.001 token/s比WaveFront 483.736高2.12%，99臂全部匹配AR；目前验收18/64次，B32继续执行，剩余46次。
 
 前一N16/N3候选的Huginn d8 / independent B32也完成原九组、99臂全部匹配共同AR，285.365 token/s比最强WaveFront 259.871高9.81%；[独立面板报告](experiments/20261204-huginn-independent-high/report.html)。
 该候选B64原0.92预算在计时前触发KV容量拒绝，不是CUDA OOM；相同六组以各方法共同的0.94预算在GPU6重试已全部成功，363.232 token/s比同轮最强WaveFront 341.401高6.39%，66臂全部匹配AR。独立面板当前验收15/64次，其余49次未测。
@@ -21,6 +21,8 @@ Ouro d1 / historical B64仅零分暂停的九组全部输出一致，1099.018 to
 轻量活跃链与全局分支缓存已完成三个开发任务、16个计时臂，全部匹配 AR；B64 恢复有效但净提速未成立。
 [短窗口诊断](experiments/20261204-shadow-profile/report.html)已完成，GPU kernel 总时长相近，不能据此把全部差距归因于 Python。
 [窄链增加后缀前瞻](narrow_chain_horizon.md)已实现并通过本地/A800各30项检查；已完成15个A800开发计时臂，全部匹配AR但B64净收益未成立；共享执行预算也已完成21个A800开发臂，真实借用成立但净加速未成立，保留完整负结果。保护前缀的新预算已通过本地/A800各42项检查，正在独立GPU对照；整体 SOTA 目标仍未达到。
+
+新增[互斥分支与提前差值对照](experiments/20261204-exclusive-early/report.html)完成12个开发臂，全部匹配AR。B64真实省行11.59%，但core增加10次，仍落后M1；提前hold也未改善净吞吐，不扩展正式验收。后续隔离单路径读出成本，不能把行数减少直接当成速度收益。
 
 用户于 2026-12-03 提交的[原始思路](Loop_Global_Speculation_Forest.md)按字节原样归档。
 SHA-256 为 `7bf3689f45c92edf44a1d9717b79894b516b99c480a2a45fd9880f0e1cab66e2`。
