@@ -11,6 +11,43 @@ from test_recurrent_ouro import tiny_ouro, dense_recurrent
 
 
 class OuroLoadTests(TestCase):
+    def test_unit_and_normalized_argmax_match_dense_target_and_each_physical_lane(self):
+        from dataclasses import replace
+        from test_recurrent_forest_unit_scores import config
+        class Recorder(OuroExecutor):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs); self.batches = []; self.retained = []
+            def advance(self, batch):
+                self.batches.append(tuple(replace(l, topk=0) for l in batch))
+                return super().advance(batch)
+            def retain(self, delta):
+                self.retained.append(delta); return super().retain(delta)
+        previous = torch.get_num_threads(); torch.set_num_threads(1)
+        self.addCleanup(torch.set_num_threads, previous)
+        requests = [Request('a', (1, 4), 12), Request('b', (8, 2), 10)]
+        for ties in (False, True):
+            model = tiny_ouro()
+            if ties:
+                with torch.no_grad(): model.lm_head.weight.zero_()
+            expected = {}
+            with torch.inference_mode():
+                for r in requests:
+                    tokens = []
+                    for _ in range(r.max_new_tokens):
+                        hidden, _ = dense_recurrent(model, r.prompt + tuple(tokens), 4)
+                        tokens.append(int(model.lm_head(hidden[-1][-1]).argmax()))
+                    expected[r.request_id] = tuple(tokens)
+                snapshots = []
+                for unit in (False, True):
+                    c = ForestController(4, (1, 2), config=config(unit), loopfill=dict(suffix_budget=0))
+                    e = Recorder(model, 4, capacity=160)
+                    actual = Runtime(e, 2, 8).run(requests, c.make_policy, batch_policy=c)
+                    self.assertEqual({k: r.tokens for k, r in actual.requests.items()}, expected)
+                    snapshots.append((e.batches, e.retained, c.diagnostics()['work']))
+                    self.assertFalse(e.sequences)
+                    self.assertEqual(sorted(e.free), list(range(160)))
+                self.assertEqual(snapshots[0], snapshots[1])
+
     def test_incumbent_exact_gather_and_hold_match_dense_target_and_release_kv(self):
         previous = torch.get_num_threads(); torch.set_num_threads(1)
         self.addCleanup(torch.set_num_threads, previous)

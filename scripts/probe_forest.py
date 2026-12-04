@@ -347,6 +347,11 @@ for _variant, _margin in (('gather', None), ('hold0125', .125)):
     ARMS['ouro_exclusive_' + _variant] = (_arm, _options,
         dict(_cfg, incumbent_compare=True, incumbent_margin=_margin, incumbent_min_completed=0))
 
+_cfg = dict(_cfg, min_confidence=1e-300, minimum_candidates=0, suffix_max_active=None)
+ARMS['ouro_readout_top2'] = (_arm, _options, _cfg)
+ARMS['ouro_readout_argmax'] = (_arm, _options, dict(_cfg, argmax_winner=True))
+ARMS['ouro_readout_unit'] = (_arm, _options, dict(_cfg, argmax_winner=True, unit_winner_scores=True))
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
@@ -359,7 +364,7 @@ def probe_depths(model, arms):
     if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
         depths.add(16)
     for label in arms:
-        if label.startswith('ouro_exclusive') and depth != 4:
+        if label.startswith(('ouro_exclusive', 'ouro_readout')) and depth != 4:
             raise ValueError('Exclusive branch controls require Ouro T4')
         if label.endswith('_ouro') and depth != 4:
             raise ValueError('Ouro load-control aliases require a four-loop target')

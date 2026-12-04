@@ -46,11 +46,25 @@ class ForestConfig:
     incumbent_compare: bool = False
     incumbent_margin: float | None = None
     incumbent_min_completed: int = 1
+    argmax_winner: bool = False
+    unit_winner_scores: bool = False
     # Ordered (maximum active requests, candidates per request, branching).
     # Fall back to prune_nodes/branching above the final active-count band.
     active_bands: tuple[tuple[int, int, str], ...] = ()
 
     def __post_init__(self):
+        if (type(self.argmax_winner) is not bool or type(self.unit_winner_scores) is not bool
+                or self.argmax_winner and (not self.winner_only_feedback or self.incumbent_compare)
+                or self.unit_winner_scores and not self.argmax_winner):
+            raise ValueError('Argmax/unit controls need explicit exclusive feedback without incumbent gates')
+        if self.unit_winner_scores and (
+            self.prune_nodes != 3 or self.min_confidence != 1e-300 or self.checkpoints != 'all'
+            or self.wait_top1 or self.feedback_decay is not None or self.skip_feedback_confidence is not None
+            or self.budget_scope != 'active' or self.reserve_root_draft or self.reserve_local_budget
+            or self.residency_priority != 'probability' or self.suffix_trigger != 'always'
+            or self.minimum_candidates or self.suffix_max_active is not None or self.share_readout_cache
+        ):
+            raise ValueError('Unit scores require a complete unary pipeline budget and zero-only pruning')
         if (type(self.incumbent_min_completed) is not int or self.incumbent_min_completed not in (0, 1)
                 or self.incumbent_min_completed == 0 and (
                     not self.incumbent_compare or not self.winner_only_feedback)):
@@ -207,6 +221,10 @@ class ForestTree(LoopFill):
                                     matched_children=0, matched_progress=0)
         self.readout_gates = {}
         super().__init__(*args, **kwargs)
+        if generation is not None and generation.unit_winner_scores:
+            # A unit weight is an explicit structural marker, not a probability.
+            # Request only the argmax, avoiding softmax/Top2 and its host packing.
+            self.topk = 0
         self.account_suffix_work = bool(self.suffix_budget)
         self.executed_cells = self.committed_cells = self.discarded_cells = 0
         self.generation_counts = {}
@@ -345,11 +363,21 @@ class ForestTree(LoopFill):
             return super()._shallow(node, readout)
         if not self.budget or not self._candidate_allowed(node):
             return
-        top = readout.top
-        if (len(top) != 2 or len(dict(top)) != 2
+        unit = self.generation.unit_winner_scores
+        if unit and readout.top:
+            raise ValueError('Unit-score readouts must not request normalized Top2')
+        top = ((readout.token, 1.0),) if unit else readout.top
+        count = 1 if unit else 2
+        if (len(top) != count or len(dict(top)) != count
                 or any(not isfinite(p) or not 0 <= p <= 1 for _, p in top)
-                or top[0][1] < top[1][1] or sum(p for _, p in top) > 1.000001):
+                or count == 2 and top[0][1] < top[1][1] or sum(p for _, p in top) > 1.000001):
             raise ValueError("Generation gates need ordered full-vocabulary Top-2 probabilities")
+        if self.generation.argmax_winner:
+            # The argmax is a maximizer of the same logits used by softmax.
+            # If Top2 omits it in a tie, its probability equals the maximum.
+            # This paired control deliberately fixes proposal tie handling
+            # before removing the normalized scores.
+            top = ((readout.token, top[0][1]),)
         comparison = (self._incumbent_comparisons.pop(node.key, None)
                       if self.generation.incumbent_compare else None)
         if comparison is not None:
@@ -549,6 +577,10 @@ class ForestController:
         self.generation = (self.config if self.config.branching != "all" or self.config.wait_top1
                            or self.config.suffix_trigger != "always" or self.config.feedback_decay is not None else None)
         self.loopfill = dict(loopfill or {})
+        if self.config.argmax_winner and (depth != 4 or self.draft_depths != (1, 2, 3)):
+            raise ValueError('Argmax readout controls are an Ouro T4 R1/R2/R3 experiment')
+        if self.config.unit_winner_scores and self.loopfill.get('suffix_budget', 4) != 0:
+            raise ValueError('Unit-score pipelines cannot retrieve additional suffix branches')
         if self.generation is not None and (not self.draft_depths or self.loopfill.get("topk", 2) != 2):
             raise ValueError("Generation gates require draft checkpoints and Top-2 readout")
         self.trees = {}
@@ -1025,6 +1057,8 @@ class ForestController:
         self.planning_seconds += perf_counter()-begin
 
     def diagnostics(self):
+        if self.config.unit_winner_scores and self.max_request_candidates > 3:
+            raise RuntimeError('Unit-score structural pipeline bound was exceeded')
         work = {key: tree.work() for key, tree in self.trees.items()}
         for row in work.values():
             if row["executed"] != row["committed"] + row["discarded"] + row["outstanding"]:
@@ -1037,6 +1071,8 @@ class ForestController:
                 raise RuntimeError("Suffix cell accounting did not conserve executed work")
             suffix[key] = row
         return dict(config=asdict(self.config), candidate_options=self.loopfill,
+                    **(dict(draft_score_kind='unit_structural_marker' if self.config.unit_winner_scores
+                            else 'normalized_probability_argmax_winner') if self.config.argmax_winner else {}),
                     **(dict(load_control=self.load_control) if self.config.minimum_candidates
                        or self.config.suffix_max_active is not None or self.config.active_bands else {}),
                     batch_capacity=self.batch_capacity, cell_capacity=self.cell_capacity,
