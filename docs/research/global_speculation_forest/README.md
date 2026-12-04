@@ -370,3 +370,5 @@ Ouro-2.6B显式成本近似入口已在新集群b226586快照完成44项CPU检�
 新增[已提交target反馈驱动的跨请求排序原型](experiments/20261204-target-feedback-cpu/README.md)，保持原提案与读出，只用本次推理中已验证根的真实命中修正候选排名。重复前缀去重，冲突证据撤销并隔离，错误前缀的投机target不训练；包含实际输出位置和前缀摘要的有界见证。30种CPU合成配置全部精确，纯记账与原控制逐Lane一致，但共享反馈在六种场景均未减少core；当前不新增GPU队列、不推广正式64次。小型真实张量模型另验完整target与KV释放；这不是A800测速。[CPU工作量图表与负结果](experiments/20261204-target-feedback-cpu/report.html)。
 
 新middle12独立B4原十组也已验收，110臂全部正确、无OOM或重跑；63.816 token/s比同轮CopyLoop53.297高19.74%。累计44/64次、484臂，五档B4/B8/B16/B32/B64均观察领先，余20次按原B2/B1队列继续。[五档同候选独立曲线](experiments/20261204-huginn-middle12-independent64/report.html)。新反馈原型另在A800主机完成16项针对性CPU检查、30种重放逐项匹配本地，30040bytes包已直传GET校验，无GPU测速；它仍未推广。
+
+Huginn d4历史B16原九组也验收，204.943 token/s比同轮d4双草稿LoopSpec156.428高31.01%，相对AR2.915×；99臂全部正确，无OOM或重跑。该面板累计27/64次、297臂，余37次继续，d4与d8结果不混合。后续[低成本置信读出和在线深度/宽度候选](next_depth_breadth_candidate.md)已归档为待验证计划，没有改动现有队列或声称新速度。
