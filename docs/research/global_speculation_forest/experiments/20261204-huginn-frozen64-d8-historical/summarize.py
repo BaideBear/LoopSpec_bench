@@ -107,7 +107,7 @@ def main():
     audit = dict(status='verified_terminal_cells', planned_groups=64, completed_groups=completed,
         completed_cells=sum(c['groups'] > 0 for c in coverage), planned_cells=7, coverage=coverage,
         original_frozen_sha256=ORIGINAL_FROZEN_SHA, goal_complete=False,
-        scope='Huginn-3.5B d8 historical only; missing tiers remain unmeasured here; PackLoop costs transferred')
+        scope='Huginn-3.5B d8 historical only; other drafts/workloads not covered; PackLoop costs transferred')
     candidates = [r for r in rows if r['method'] == 'forest']
     audit.update(panel_complete=completed==64 and len(candidates)==7,
         shared_ar_executions=completed, total_timed_arm_executions=completed*11,

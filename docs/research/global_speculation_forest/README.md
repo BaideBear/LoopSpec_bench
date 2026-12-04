@@ -312,3 +312,13 @@ GPU7旧空闲服务退役后由真实新模型进程3158767承接，GPU6正式�
 其余55次已自动进入B32，成本借用范围和缺项SHA写入实际绑定。
 [Ouro仅零分暂停的正式B64九组验证](experiments/20261204-zero-frozen64-start/README.md)已在GPU7启动，
 不推广未胜出的非零margin；全程仍最多两张卡，旧服务在确认无待执行工作且结果已备份后交接。
+
+## 12月4日16时后：Huginn完整面板与下一步
+
+[Huginn d8历史原固定64次](experiments/20261204-huginn-frozen64-d8-historical/report.html)已全部完成，704计时臂全部匹配共享SGLang AR，无OOM、中断或重测，完整队列及备份GET回读核验通过。
+Forest在B1/2/16/32/64分别相对本轮最强同d8对手高15.98%/3.20%/0.19%/4.82%/1.80%；B4/B8仍落后26.47%/21.69%。B16差距很小，不宣称稳定领先；整体SOTA目标仍未完成。
+
+[B4第一组的后缀单因素实验](experiments/20261204-huginn-suffix-factor/report.html)六臂全部正确：N16/Q4为87.304 token/s，N16/Q0为52.271，同卡LoopFill74.996。实际后缀计算19072个深度cell，其中9600提交；它是已观察输入的机制证据，不是整档成绩。
+由此预声明[统一活跃负载策略](huginn_single_band.md)：≤8请求N16/Q4，>8请求N3/Q0，仍由同一个ForestController沿实时负载切换。12项干净快照检查及新端CPU检查通过；原B4九组、全九对手的新候选对照已在GPU7启动，源码b597284。原候选64次成绩保持独立，不能把两候选择优拼成完整成绩。
+
+[保护投入前缀的跨请求窄链预算](experiments/20261204-protected-narrow-budget/report.html)27个开发计时臂全部正确，但B64的883.913 token/s仍低于LC914.802。保护减少暂停和core，额外扩张8392个cell的代价明确记录；此方向尚未推广到正式面板。

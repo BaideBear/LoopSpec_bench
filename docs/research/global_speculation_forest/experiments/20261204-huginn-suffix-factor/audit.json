@@ -1,0 +1,71 @@
+{
+  "role": "observed_frozen_slot_mechanism_not_full64",
+  "formal_groups": 0,
+  "observed_groups": 1,
+  "timed_arms": 6,
+  "all_exact": true,
+  "source_commit": "30309008bb1043e7a70227f5606297c6f2c6802b",
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "input_sha256": [
+    "ad410a936da453f7b489d0d70ccb0d614f979927ebda010c8ee6f3139ddb69b3",
+    "ad410a936da453f7b489d0d70ccb0d614f979927ebda010c8ee6f3139ddb69b3",
+    "ad410a936da453f7b489d0d70ccb0d614f979927ebda010c8ee6f3139ddb69b3",
+    "ad410a936da453f7b489d0d70ccb0d614f979927ebda010c8ee6f3139ddb69b3"
+  ],
+  "terminal_archive_sha256": "fa82ab1b7cfe8493b511aeca2b10686e3ff4a0c0032ca9a7156ce963d81a8a8d",
+  "backup_readback_verified": true,
+  "goal_complete": false,
+  "q4_over_q0": 1.6702181871682522,
+  "q4_over_measured_loopfill": 1.1641060252808928,
+  "suffix_counts": {
+    "ar": {
+      "suffix_created": 0,
+      "suffix_executed": 0,
+      "suffix_committed": 0,
+      "suffix_discarded": 0,
+      "suffix_outstanding": 0
+    },
+    "copyloop": {
+      "suffix_created": 0,
+      "suffix_executed": 0,
+      "suffix_committed": 0,
+      "suffix_discarded": 0,
+      "suffix_outstanding": 0
+    },
+    "loopfill": {
+      "suffix_created": 0,
+      "suffix_executed": 0,
+      "suffix_committed": 0,
+      "suffix_discarded": 0,
+      "suffix_outstanding": 0
+    },
+    "forest_current": {
+      "suffix_created": 0,
+      "suffix_executed": 0,
+      "suffix_committed": 0,
+      "suffix_discarded": 0,
+      "suffix_outstanding": 0
+    },
+    "forest_q0": {
+      "suffix_created": 0,
+      "suffix_executed": 0,
+      "suffix_committed": 0,
+      "suffix_discarded": 0,
+      "suffix_outstanding": 0
+    },
+    "forest_q4": {
+      "suffix_created": 2328,
+      "suffix_executed": 19072,
+      "suffix_committed": 9600,
+      "suffix_discarded": 9472,
+      "suffix_outstanding": 0
+    }
+  },
+  "limitations": [
+    "Observed original B4 slot0, not blind or full nine-group confirmation.",
+    "Only CopyLoop and LoopFill controls; remaining seven baselines absent here.",
+    "Single pass per arm, no variance or stable SOTA guarantee.",
+    "Suffix counters count actual computed depth cells, not emitted output tokens."
+  ]
+}

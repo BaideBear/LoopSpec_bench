@@ -1,4 +1,23 @@
-# Huginn-3.5B / d8 / historical：B64九组完整对照
+# Huginn-3.5B / d8 / historical：原固定64次完整对照
+
+当前终态：七档64次、704个计时臂全部完成并通过原冻结输入、源码、共享AR和终态绑定审计。所有方法逐token匹配共享SGLang AR；无OOM、中断或重测。B1十组，其余各九组。没有新增校准或HF AR。
+
+| Batch | Forest token/s | 同档最强对手 | 相对最强对手 |
+|---:|---:|---|---:|
+| 1 | 19.760 | CopyLoop | +15.98% |
+| 2 | 36.417 | CopyLoop | +3.20% |
+| 4 | 51.403 | CopyLoop | -26.47% |
+| 8 | 103.169 | CopyLoop | -21.69% |
+| 16 | 204.021 | LoopSpec dual | +0.19% |
+| 32 | 372.072 | LoopSpec dual | +4.82% |
+| 64 | 492.791 | WaveFront | +1.80% |
+
+候选在本次同d8对照中领先5/7档，B16几乎持平，B4/B8明显落后。这是单次测量，不提供稳定性、跨草稿或整体SOTA保证；其他模型与独立面板不由此覆盖。
+完整剩余55次证据包3454385bytes已从服务器直传共享存储并GET回读，SHA `fbfc07c8d6fead867b4513694615be9304d8c0f71c877133168f0f33da99c0fb`；与先前B64九组依赖合并恰好64次。见[终态队列](terminal-matrix.json)、[B64依赖](dependency-receipt.json)、[完整备份](full-backup.json)。
+
+后续B4后缀机制实验及新统一候选的九组对照分别存档，不回填本候选成绩。下面各段按原结果到达顺序保留，其中“剩余/运行中”表示当时状态；当前以上述完整审计为准。
+
+## B64九组终态
 
 B64九组、99个计时臂全部完成，所有方法逐token匹配同组共享SGLang AR，无OOM、中断或重测。
 固定候选load_joint16_quiet_metadata：R8/R16/R24全局N3，低负载复制与预算保底规则不改。
@@ -71,3 +90,10 @@ Forest 103.169 token/s；最强同档 copyloop 131.745；差距 -21.69%。
 Forest 51.403 token/s；最强同档 copyloop 69.905；差距 -26.47%。
 已收齐B4/8/16/32/64共45/64次、495个计时臂。剩余B2九次及B1十次继续执行，无重抽样；PackLoop仍使用原同档成本，只标记GPU UUID差异。
 部分时段GPU7并行Ouro开发，GPU6各方法独占同卡同arena。单次差距不证明稳定性或跨草稿整体SOTA；证据回读见b4-backup.json。
+
+## B2 新增终态
+
+原固定计划B2九组、99个计时臂全部匹配共享AR，无OOM、中断或重测。
+Forest 36.417 token/s；最强同档 copyloop 35.288；差距 +3.20%。
+现已归档54/64次、594个计时臂，仅剩B1十组。仍无重抽样、新校准或HF AR；PackLoop使用原成本并标记GPU UUID差异。
+部分时段GPU7并行运行开发任务，GPU6各方法独占同卡同arena。单次差距不提供稳定性或跨草稿SOTA证明；证据回读见b2-backup.json。
