@@ -233,10 +233,11 @@ for _allocation in ('global', 'independent'):
 LAGGING_ARMS = []
 for _suffix in ('', '_ouro'):
     _arm, _options, _cfg = ARMS['load_joint16' + _suffix]
-    _label = 'load_joint16_lagging' + _suffix
-    ARMS[_label] = (_arm, _options, dict(_cfg, residency_priority='lagging'))
-    if not _suffix:
-        LAGGING_ARMS.append(_label)
+    for _rank in ('lagging', 'lagging_ties'):
+        _label = 'load_joint16_' + _rank + _suffix
+        ARMS[_label] = (_arm, _options, dict(_cfg, residency_priority=_rank))
+        if not _suffix:
+            LAGGING_ARMS.append(_label)
 
 TENSOR_STATE_ARMS = set()
 for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',

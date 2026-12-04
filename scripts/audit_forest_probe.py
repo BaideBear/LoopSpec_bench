@@ -67,17 +67,20 @@ def audit_load_control(forest, batch):
 
 def audit_lagging_priority(forest, tokens):
     state=forest.get('lagging_priority')
-    enabled=forest['config'].get('residency_priority','probability')=='lagging'
+    mode=forest['config'].get('residency_priority','probability')
+    enabled=mode in ('lagging','lagging_ties')
     if not enabled:
         if state is not None or any('lagging_rank' in e for e in forest['pruning']['trace']):
             raise ValueError('Lagging priority evidence exists outside its scope')
         return
     fields={'passes','unequal_passes','candidates','downweighted'}
+    if mode=='lagging_ties':fields.add('zero_rank_candidates')
     if (state is None or set(state)!=fields or any(type(state[k]) is not int or state[k]<0 for k in fields)
             or state['passes']!=forest['pruning']['root_draft']['selection_passes']
             or not state['unequal_passes']<=state['passes']<=forest['steps']
             or not state['downweighted']<=state['candidates']<=forest['pruning']['proposed_node_steps']
-            or not state['unequal_passes'] and state['downweighted']):
+            or not state['unequal_passes'] and state['downweighted']
+            or mode=='lagging_ties' and state['zero_rank_candidates']>state['candidates']):
         raise ValueError('Lagging priority counters do not conserve online selections')
     for event in forest['pruning']['trace']:
         if 'lagging_rank' in event:

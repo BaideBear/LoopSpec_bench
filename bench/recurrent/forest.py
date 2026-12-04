@@ -91,7 +91,7 @@ class ForestConfig:
             self.borrow_policy != 'all' and not self.reserve_local_budget
         ):
             raise ValueError('Borrow gates require a local quota and a known borrowing policy')
-        if self.residency_priority not in ("probability", "remaining", "lagging") or (
+        if self.residency_priority not in ("probability", "remaining", "lagging", "lagging_ties") or (
             self.residency_priority != "probability"
             and (self.prune_nodes is None or self.reserve_root_draft)
         ):
@@ -468,6 +468,8 @@ class ForestController:
                                    rejected_ahead=0, accepted=0, accepted_nonpositive=0, accepted_ahead=0)
 
         self.lagging_priority = dict(passes=0, unequal_passes=0, candidates=0, downweighted=0)
+        if self.config.residency_priority == 'lagging_ties':
+            self.lagging_priority['zero_rank_candidates'] = 0
         self.load_control = dict(logical_prepares=0, suffix_enabled_prepares=0, transitions=[])
         self._band_generations = {branch: replace(self.config,branching=branch,active_bands=())
                                   for branch in {b[2] for b in self.config.active_bands}}
@@ -594,7 +596,7 @@ class ForestController:
         keep = {p.root for p in policies}
         counts = [0] * len(policies)
         remaining_outputs = None
-        if self.config.residency_priority == 'lagging':
+        if self.config.residency_priority in ('lagging', 'lagging_ties'):
             remaining_outputs = [p.request.max_new_tokens-len(p.output) for p in policies]
             if min(remaining_outputs) < 1:
                 raise ValueError('Lagging ranking requires unfinished live requests')
@@ -616,7 +618,14 @@ class ForestController:
                         self.lagging_priority['downweighted'] += remaining_outputs[index] < longest_output_budget
                     # Retain the raw path score separately: confidence floors
                     # and reported cutoffs do not use the cost-adjusted rank.
-                    candidates.append((-rank, len(path), path, tie, index, node.key, node.parent, score))
+                    depth_tie = len(path)
+                    if self.config.residency_priority == 'lagging_ties':
+                        # Multiplication cannot distinguish zero-confidence candidates.
+                        # Break equal ranks using CURRENT remaining budgets before
+                        # lexical token paths; ancestry remains ordered within a request.
+                        depth_tie = (-remaining_outputs[index], len(path))
+                        self.lagging_priority['zero_rank_candidates'] += score == 0
+                    candidates.append((-rank, depth_tie, path, tie, index, node.key, node.parent, score))
         self.proposed_node_steps += len(candidates)
         candidates.sort()
         first = {}
@@ -865,7 +874,7 @@ class ForestController:
                     batch_capacity=self.batch_capacity, cell_capacity=self.cell_capacity,
                     draft_depths=self.draft_depths,
                     **(dict(lagging_priority=self.lagging_priority)
-                       if self.config.residency_priority == 'lagging' else {}),
+                       if self.config.residency_priority in ('lagging', 'lagging_ties') else {}),
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},
                     feedback_memory={key: tree.feedback_memory for key, tree in self.trees.items()},
                     readout_gates={key: tree.readout_gates for key, tree in self.trees.items()},
