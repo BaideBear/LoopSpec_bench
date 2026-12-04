@@ -190,4 +190,4 @@ Ouro 的单路径控制隔离了 Forest 管理成本与读出成本：
 - Ouro 完整主面板：[Ouro d1 historical](experiments/20261204-frozen64-ouro14-d1-historical/report.html)
 - 机制负结果入口：[target feedback](experiments/20261204-target-feedback-cpu/report.html)、[positive confidence](experiments/20261204-positive-confidence/report.html)、[unit readout](experiments/20261204-unit-readout/report.html)、[readout regressions](experiments/20261204-readout-regressions/README.md)
 
-尚未完成的要求是：Ouro-2.6B 和 Huginn 其他 draft/面板的全量候选确认；Ouro gap 候选的 A800 对照；d4 independent 的剩余 10 组；以及在所有模型和所有档位都超过当前强基线。当前报告是审查材料，不是目标完成声明。
+尚未完成的要求是：Ouro-2.6B 和 Huginn 其他 draft/面板的全量候选确认；Ouro gap 候选的 A800 对照；以及在所有模型和所有档位都超过当前强基线。当前报告是审查材料，不是目标完成声明。

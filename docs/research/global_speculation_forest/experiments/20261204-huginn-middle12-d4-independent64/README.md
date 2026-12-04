@@ -12,4 +12,20 @@
 
 2026-12-04 22:10后已实测有限驱动PID3354445存活，处于CPU等待前序PID3336643阶段，没有GPU上下文。不可变执行源码a8bccbf，新候选计划SHA `ef2a3bdf6643aeb6a33714c059726506764672623796cde9a1d874c38020dd27`。A800端40项CPU检查通过，七档原输入与原成本绑定全部通过；真实收据通过守卫，五种错误绑定被拒绝。启动证据314430bytes已服务器直传、GET回读SHA一致。
 
-[执行绑定](launch.json) · [七档预检](preflight.json) · [源码等价](source-equivalence.json) · [错误绑定拒绝](validator.json) · [A800 CPU检查](cpu-validation.log) · [启动备份](launch-backup.json) · [等待快照](after-launch.json)。尚无本队列终态速度或SOTA成绩；正式收据由[验证器](summarize.py)单独审计，不与d8或历史面板混合。
+[执行绑定](launch.json) · [七档预检](preflight.json) · [源码等价](source-equivalence.json) · [错误绑定拒绝](validator.json) · [A800 CPU检查](cpu-validation.log) · [启动备份](launch-backup.json) · [等待快照](after-launch.json)。启动段落只记录当时状态；最终速度以本页下方收据审计为准，不与d8或历史面板混合。
+
+## 最终终态
+
+本面板已完成 B1/2/4/8/16/32/64 共 64 次冻结批推理、704 个计时臂，全部逐 token 匹配共同 SGLang AR，无 OOM、中断或重复。以下是候选相对同轮最强九个基线的结果：
+
+| B | Forest token/s | 最强基线 | 相对最强基线 | 相对 AR |
+|---:|---:|---|---:|---:|
+| 1 | 23.318 | LoopFill | 1.205× | 5.305× |
+| 2 | 41.745 | LoopFill | 1.234× | 4.883× |
+| 4 | 63.601 | LoopFill | 1.238× | 3.672× |
+| 8 | 114.587 | LoopSpec dual | 1.257× | 3.357× |
+| 16 | 177.547 | LoopSpec dual | 1.368× | 2.614× |
+| 32 | 287.038 | WaveFront | 1.665× | 2.192× |
+| 64 | 361.769 | WaveFront | 1.650× | 1.464× |
+
+PackLoop 在 B32 使用已披露的 independent B64 成本面包含证明，B64 使用原有跨卡成本依赖；这些是调度输入近似，实际吞吐仍为同卡真实测量。
