@@ -89,6 +89,26 @@ def audit_lagging_priority(forest, tokens):
                 raise ValueError('Lagging priority trace lacks current output budgets')
 
 
+def audit_zero_pause(forest, depth):
+    threshold=forest['config'].get('pause_zero_min_active')
+    state=forest.get('zero_pause')
+    if threshold is None:
+        if state is not None:
+            raise ValueError('Zero-pause evidence exists outside its configured scope')
+        return
+    fields={'minimum_active','active_steps','new_pause_events','paused_cells','resumed_nodes','resume_progress'}
+    if (type(threshold) is not int or threshold<1 or state is None or set(state)!=fields
+            or any(type(state[k]) is not int or state[k]<0 for k in fields)
+            or state['minimum_active']!=threshold or state['active_steps']>forest['steps']
+            or state['paused_cells']!=forest['paused_node_steps']
+            or forest['eligible_cells']-forest['selected_cells']!=state['paused_cells']
+            or not state['resumed_nodes']<=state['new_pause_events']<=state['paused_cells']
+            or state['resumed_nodes']!=forest['resumed_nodes']
+            or state['resume_progress']>state['resumed_nodes']*(depth-1)
+            or not state['active_steps'] and state['paused_cells']):
+        raise ValueError('Zero-pause counters violate actual advance and resume accounting')
+
+
 def audit(path):
     receipt = read_json(path)
     if (receipt["kind"], receipt["status"], receipt["role"], receipt["stage"]) != (
@@ -363,8 +383,11 @@ def audit(path):
                 ):
                     raise ValueError("Forest native packing did not execute every planned cell")
             if (n := forest["config"].get("prune_nodes")) is not None:
-                if forest["scope"] != "batch_confidence_pruning" or forest["paused_node_steps"]:
-                    raise ValueError("Confidence pruning must advance every surviving candidate")
+                zero_pause=forest['config'].get('pause_zero_min_active') is not None
+                expected_scope='batch_confidence_residency_zero_pause' if zero_pause else 'batch_confidence_pruning'
+                if forest['scope']!=expected_scope or not zero_pause and forest['paused_node_steps']:
+                    raise ValueError('Confidence residency scope differs from its advance policy')
+                audit_zero_pause(forest,depth)
                 audit_lagging_priority(forest,tokens)
                 root_floor = forest['config'].get('reserve_root_draft', False)
                 if root_floor and (forest['config']['allocation'] != 'global' or n < 1):

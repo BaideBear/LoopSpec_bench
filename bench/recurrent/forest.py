@@ -39,6 +39,7 @@ class ForestConfig:
     feedback_decay: float | None = None
     reserve_local_budget: bool = False
     borrow_policy: str = "all"
+    pause_zero_min_active: int | None = None
     minimum_candidates: int = 0
     suffix_max_active: int | None = None
     # Ordered (maximum active requests, candidates per request, branching).
@@ -67,6 +68,13 @@ class ForestConfig:
             or self.reserve_root_draft or self.reserve_local_budget
         ):
             raise ValueError('Load control requires active residency without additional reservation policies')
+        if self.pause_zero_min_active is not None and (
+            type(self.pause_zero_min_active) is not int or self.pause_zero_min_active < 1
+            or self.prune_nodes is None or self.min_confidence != 0
+            or self.budget_scope != 'active' or self.residency_priority != 'probability'
+            or self.active_bands
+        ):
+            raise ValueError('Zero-score pausing requires bounded active probability residency with a zero pruning floor')
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
             raise ValueError("Forest must reserve at least one exact cell per request")
         if self.allocation not in ("global", "independent"):
@@ -453,6 +461,8 @@ class ForestController:
         self.paused_node_steps = self.resumed_nodes = 0
         self.planning_seconds = 0.0
         self._paused = set()
+        self.zero_pause = dict(active_steps=0, new_pause_events=0, paused_cells=0,
+                               resumed_nodes=0, resume_progress=0)
         self.pruning_seconds = 0.0
         self.proposed_node_steps = self.kept_node_steps = self.pruned_nodes = 0
         self.pruned_computed_nodes = 0
@@ -753,10 +763,27 @@ class ForestController:
             if any(p.root not in {lane.key for lane in group} for p, group in zip(policies, frontiers)):
                 raise ValueError("Confidence pruning lost an exact root")
             groups = tuple(frontiers)
+            if self.config.pause_zero_min_active is not None:
+                enabled = len(policies) >= self.config.pause_zero_min_active
+                if enabled:
+                    positive = {node.key for p in policies for node, _, score in p._walk() if score > 0}
+                    groups = tuple(tuple(lane for lane in group if lane.key == p.root or lane.key in positive)
+                                   for p, group in zip(policies, frontiers))
+                    self.zero_pause['active_steps'] += 1
+                live = {lane.key for group in frontiers for lane in group}
+                chosen = {lane.key for group in groups for lane in group}
+                paused, resumed = live-chosen, chosen & self._paused
+                self.zero_pause['new_pause_events'] += len(paused-self._paused)
+                self.zero_pause['paused_cells'] += len(paused)
+                self.zero_pause['resumed_nodes'] += len(resumed)
+                self.zero_pause['resume_progress'] += sum(self.trees[key[0]].nodes[key].completed for key in resumed)
+                self.paused_node_steps += len(paused)
+                self.resumed_nodes += len(resumed)
+                self._paused = paused
             if self.config.layout == "tree":
                 groups = tuple(tuple(replace(lane, tree_pack=True) for lane in group) for group in groups)
             self.selected_cells += sum(map(len, groups))
-            self.eligible_cells += sum(map(len, groups))
+            self.eligible_cells += sum(map(len, frontiers))
             self.steps += 1
             self.planning_seconds += perf_counter() - begin
             return groups
@@ -841,6 +868,9 @@ class ForestController:
         self._record_load(len(policies), budget, extra)
         self.selected_cells += sum(map(len, groups)) * extra
         self.eligible_cells += sum(map(len, groups)) * extra
+        if self.config.pause_zero_min_active is not None and len(policies) >= self.config.pause_zero_min_active:
+            # Quiet horizon admits only the full, unpaused frontier.
+            self.zero_pause['active_steps'] += extra
         self.proposed_node_steps += total * extra
         self.kept_node_steps += total * extra
         self.unpruned_prepares += extra
@@ -879,7 +909,10 @@ class ForestController:
                     feedback_memory={key: tree.feedback_memory for key, tree in self.trees.items()},
                     readout_gates={key: tree.readout_gates for key, tree in self.trees.items()},
                     suffix=suffix,
-                    scope=("batch_confidence_pruning" if self.config.prune_nodes is not None
+                    **(dict(zero_pause=dict(minimum_active=self.config.pause_zero_min_active, **self.zero_pause))
+                       if self.config.pause_zero_min_active is not None else {}),
+                    scope=("batch_confidence_residency_zero_pause" if self.config.pause_zero_min_active is not None
+                           else "batch_confidence_pruning" if self.config.prune_nodes is not None
                            else "global_execution_budget_local_residency"),
                     steps=self.steps, selected_cells=self.selected_cells, eligible_cells=self.eligible_cells,
                     paused_node_steps=self.paused_node_steps, resumed_nodes=self.resumed_nodes,
