@@ -15,6 +15,7 @@ from bench.recurrent.matrix import CONFIG, sha256_file
 from bench.recurrent.packloop_calibrate import engine_identity
 from bench.recurrent.runtime import Request, Runtime
 from scripts.plan_forest_mixed64 import BASELINES, ORIGINAL_FROZEN_SHA, build_plan
+from scripts.probe_forest import canonical_free_slot_placement
 from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, stage_failure, verify_upstream
 
 
@@ -80,6 +81,7 @@ def worker(args):
         sources={str(p.relative_to(ROOT)): sha256_file(p) for p in sorted((ROOT / 'bench/recurrent').glob('*.py'))},
         runner_sha256=sha256_file(Path(__file__)), original_frozen_sha256=ORIGINAL_FROZEN_SHA,
         packloop_costs=dict(provenance, **transfer), reference='same_gpu_sglang_ar',
+        canonical_free_slots=args.canonical_free_slots,
         timed_executions_per_successful_arm=1, original_inputs_unchanged=True,
         scope='Frozen candidate measurement; transferred PackLoop scheduling costs remain approximate')
     def configure(name):
@@ -102,11 +104,14 @@ def worker(args):
         arm, runtime, options = configure(name)
         progress(f'measure/{requests[0].request_id.split("/")[0]}/{name}')
         before = dict(executor.readout_work) if hasattr(executor, 'readout_work') else None
+        placement = canonical_free_slot_placement(executor) if args.canonical_free_slots else None
         timing, ids = measure_fixed_arm(runtime, requests, None, arm, cell['draft'], torch.cuda.synchronize,
             torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
             require_full_batch=True, formal=True, shared_ar_only=True, **options)
         if before is not None:
             timing['physical_readout'] = {k: executor.readout_work[k] - v for k, v in before.items()}
+        if placement is not None:
+            timing['allocator_placement'] = placement
         return timing, ids
     result = execute_cell(args.output, header, slots, records, plan['tokens'], methods, measure,
                           share_prompt_kv=cell['share_prompt_kv'], resume=args.resume)
@@ -125,6 +130,8 @@ def main():
     parser.add_argument('--batch', type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
     parser.add_argument('--gpu', type=int, required=True)
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--canonical-free-slots', action='store_true',
+                        help='Normalize only the idle logical KV free-list order before each timed arm')
     parser.add_argument('--huginn-backend-root', type=Path, default=ROOT / 'local/huginn_backends/loopspec')
     parser.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--gpu-uuid', help=argparse.SUPPRESS)

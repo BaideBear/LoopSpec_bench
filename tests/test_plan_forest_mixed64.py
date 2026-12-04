@@ -74,3 +74,13 @@ class ForestMixedPlanTests(TestCase):
         with self.assertRaises(ValueError):arm_specs('ouro-1.4b',1,'load_joint16_quiet_metadata')
         with self.assertRaises(ValueError):arm_specs('huginn-3.5b',16,self.candidates['huginn-3.5b'])
         with self.assertRaises(ValueError):arm_specs('huginn-3.5b',8,'ar_quiet_metadata')
+
+    def test_conditional_candidate_preserves_every_baseline_and_its_tree_budget(self):
+        old=arm_specs('ouro-1.4b',1,'load_joint16_ouro')
+        new=arm_specs('ouro-1.4b',1,'load_joint16_conditional08_ouro')
+        self.assertEqual({k:v for k,v in old.items() if k!='forest'},
+                         {k:v for k,v in new.items() if k!='forest'})
+        expected=deepcopy(old['forest'])
+        expected['alias']='load_joint16_conditional08_ouro'
+        expected['config']['skip_feedback_confidence']=.8
+        self.assertEqual(new['forest'],expected)
