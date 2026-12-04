@@ -248,6 +248,16 @@ for _base in ('load_joint16', 'load_joint16local'):
         if not _suffix:
             ZERO_PAUSE_ARMS.append(_label)
 
+# Isolate head gating from shadow retention; use the existing fixed .8 gate.
+CONDITIONAL_LOAD_ARMS = []
+for _base in ('load_joint16', 'load_joint16_pausezero'):
+    for _suffix in ('', '_ouro'):
+        _arm, _options, _cfg = ARMS[_base + _suffix]
+        _label = _base + '_conditional08' + _suffix
+        ARMS[_label] = (_arm, _options, dict(_cfg, skip_feedback_confidence=.8))
+        if not _suffix:
+            CONDITIONAL_LOAD_ARMS.append(_label)
+
 TENSOR_STATE_ARMS = set()
 for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
                'feedback3r816raw_shared', 'feedback3r816raw_shared_rootfloor', 'feedback3r816rawlocal_shared'):
@@ -266,7 +276,7 @@ for _label in ('ar', 'wavefront', 'loopfill8', 'loopfill16', 'feedback3r816raw_s
                'feedback3r816raw_shared_events_borrow_positive',
                'feedback3r816raw_shared_events_borrow_lagging',
                'feedback3r816raw_shared_events_borrow_lagging_positive',
-               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS, *STEADY_BUDGET_ARMS, *LAGGING_ARMS, *ZERO_PAUSE_ARMS):
+               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS, *STEADY_BUDGET_ARMS, *LAGGING_ARMS, *ZERO_PAUSE_ARMS, *CONDITIONAL_LOAD_ARMS):
     QUIET_ARMS.add(_label + '_quiet')
     ARMS[_label + '_quiet'] = ARMS[_label]
 
@@ -276,7 +286,7 @@ for _label in ('ar', 'wavefront', 'loopfill8', 'loopfill16', 'feedback3r816raw_s
                'feedback3r816raw_shared_events_borrow_positive',
                'feedback3r816raw_shared_events_borrow_lagging',
                'feedback3r816raw_shared_events_borrow_lagging_positive',
-               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS, *STEADY_BUDGET_ARMS, *LAGGING_ARMS, *ZERO_PAUSE_ARMS):
+               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS, *STEADY_BUDGET_ARMS, *LAGGING_ARMS, *ZERO_PAUSE_ARMS, *CONDITIONAL_LOAD_ARMS):
     for _mode in ('serial', 'metadata'):
         _name = _label + '_quiet_' + _mode
         BULK_QUIET_ARMS[_name] = _mode
@@ -396,6 +406,7 @@ def run(args):
             executor.bridge.install_selective_logits()
         references = None
         compare_fused = getattr(args, 'compare_fused_readout', False)
+        packet['canonical_free_slots'] = bool(getattr(args, 'canonical_free_slots', False))
         packet['readout_comparison'] = compare_fused
         packet['requested_arms'] = list(args.arms)
         arm_runs = readout_arm_runs(args.arms, compare_fused)
@@ -435,6 +446,7 @@ def run(args):
             before_state = executor.tensor_state_snapshot()
             before_frontier = executor.frontier_state_snapshot()
             before_quiet = executor.quiet_execution_snapshot() if huginn else None
+            placement = canonical_free_slot_placement(executor) if getattr(args, 'canonical_free_slots', False) else None
             stats, sequences = measure_fixed_arm(
                 runtime, requests, None, arm, draft, torch.cuda.synchronize,
                 torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
@@ -452,6 +464,8 @@ def run(args):
                                         first_differences=differences,
                                         sequences=sequences if label == "ar" or not good else None,
                                         draft_readout=dict(backend=readout_mode, **readout_work))
+            if placement is not None:
+                packet['arms'][result_label]['allocator_placement'] = placement
             if before_readout:
                 packet['arms'][result_label]['physical_readout'] = dict(
                     selective_vocabulary_head=executor.selective_logits,
@@ -473,6 +487,24 @@ def run(args):
         packet["status"], packet["stage"] = "complete", "complete"
         write_json(args.output, packet)
 
+
+
+def canonical_free_slot_placement(executor):
+    """Normalize logical placement only after every warm request has closed."""
+    if (executor.sequences or getattr(executor, '_prompt_leases', None)
+            or getattr(executor, 'request_coda_groups', None)):
+        raise ValueError('Cannot reset KV placement while request state is live')
+    capacity=executor.capacity
+    if type(capacity) is not int or capacity<1:
+        raise ValueError('Cannot reset an invalid KV capacity')
+    canonical=list(range(capacity-1,-1,-1))
+    if (not isinstance(executor.free,list) or len(executor.free)!=capacity
+            or set(executor.free)!=set(canonical)):
+        raise ValueError('Cannot reset incomplete or duplicated KV free slots')
+    before=digest(executor.free)
+    executor.free[:]=canonical
+    return dict(protocol='logical-kv-free-slots-after-warmup-v1',slots=capacity,
+                before_sha256=before,after_sha256=digest(executor.free),no_live_requests=True)
 
 
 def readout_arm_runs(labels, compare_fused):
@@ -498,6 +530,8 @@ def main():
                         help="Baseline draft depth; Forest/LoopFill report their own checkpoints")
     parser.add_argument("--batch", type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
     parser.add_argument("--tokens", type=int, default=128)
+    parser.add_argument("--canonical-free-slots", action="store_true",
+                        help="Normalize initial logical KV placement after warmup, outside arm timing")
     parser.add_argument("--compare-fused-readout", action="store_true",
                         help="One shared AR, then legacy/fused pairs for every requested method")
     parser.add_argument("--arms", nargs="+", choices=tuple(ARMS), default=list(ARMS))

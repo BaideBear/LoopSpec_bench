@@ -109,6 +109,25 @@ def audit_zero_pause(forest, depth):
         raise ValueError('Zero-pause counters violate actual advance and resume accounting')
 
 
+def audit_allocator_placement(receipt):
+    enabled=receipt.get('canonical_free_slots',False)
+    signatures=set()
+    for record in receipt['arms'].values():
+        state=record.get('allocator_placement')
+        if not enabled:
+            if state is not None:raise ValueError('KV placement evidence outside declared mode')
+            continue
+        fields={'protocol','slots','before_sha256','after_sha256','no_live_requests'}
+        if (state is None or set(state)!=fields or state['protocol']!='logical-kv-free-slots-after-warmup-v1'
+                or type(state['slots']) is not int or state['slots']<1 or state['no_live_requests'] is not True
+                or not isinstance(state['before_sha256'],str) or len(state['before_sha256'])!=64
+                or state['after_sha256']!=digest(list(range(state['slots']-1,-1,-1)))):
+            raise ValueError('KV placement is not a complete canonical pre-timing reset')
+        signatures.add((state['slots'],state['after_sha256']))
+    if enabled and len(signatures)!=1:
+        raise ValueError('KV placement differs between timed arms')
+
+
 def audit(path):
     receipt = read_json(path)
     if (receipt["kind"], receipt["status"], receipt["role"], receipt["stage"]) != (
@@ -120,6 +139,7 @@ def audit(path):
         source = subprocess.check_output(["git", "-C", str(ROOT), "show", f"{revision}:{name}"])
         if sha256(source).hexdigest() != checksum:
             raise ValueError("Producer source differs from pinned commit")
+    audit_allocator_placement(receipt)
     reference = receipt["arms"]["ar"]["sequences"]
     batch, tokens = receipt["batch"], receipt["tokens"]
     if len(reference) != batch or len(receipt["input_ids"]) != batch:

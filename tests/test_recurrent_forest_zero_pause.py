@@ -118,3 +118,25 @@ class ZeroPauseTests(TestCase):
             audit_zero_pause(c.diagnostics(),8)
             self.assertFalse(e.sequences or e.request_coda_groups)
             self.assertEqual(sorted(e.free),list(range(512)))
+
+    def test_conditional_head_with_shadow_keeps_targets_even_when_sure_draft_is_wrong(self):
+        class UncertainEarly(SwitchingOracle):
+            def advance(self,batch):
+                result=super().advance(batch)
+                for lane in batch:
+                    if lane.readout=='draft' and lane.loop==0:
+                        first,second=result[lane.key].top
+                        result[lane.key]=Readout(first[0],((first[0],.6),second))
+                return result
+        reqs=[Request('a',(1,2,1,2),31),Request('b',(3,4),25)]
+        ref=Runtime(OracleExecutor(prediction),2,2).run(reqs,lambda r:GreedyPipeline(r,4))
+        for allocation in ('global','independent'):
+            c=self.controller(threshold=2,allocation=allocation,skip_feedback_confidence=.8,
+                              event_accounting=True,fast_prepare=True)
+            e=UncertainEarly(8)
+            result=Runtime(e,2,8).run(reqs,c.make_policy,batch_policy=c)
+            self.assertEqual({k:r.tokens for k,r in result.requests.items()},{k:r.tokens for k,r in ref.requests.items()})
+            d=c.diagnostics();audit_zero_pause(d,4)
+            self.assertGreater(sum(v['skipped'] for gates in d['readout_gates'].values() for v in gates.values()),0)
+            self.assertGreater(d['zero_pause']['resume_progress'],0)
+            self.assertFalse(e.nodes or e.prompts)
