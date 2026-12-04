@@ -43,11 +43,24 @@ class ForestConfig:
     pause_competition_margin: float | None = None
     minimum_candidates: int = 0
     suffix_max_active: int | None = None
+    incumbent_compare: bool = False
+    incumbent_margin: float | None = None
     # Ordered (maximum active requests, candidates per request, branching).
     # Fall back to prune_nodes/branching above the final active-count band.
     active_bands: tuple[tuple[int, int, str], ...] = ()
 
     def __post_init__(self):
+        if type(self.incumbent_compare) is not bool or self.incumbent_margin is not None and (
+            type(self.incumbent_margin) not in (int, float) or not isfinite(self.incumbent_margin)
+            or self.incumbent_margin < 0 or not self.incumbent_compare
+        ):
+            raise ValueError('Incumbent margin needs an explicit exact comparison and a finite nonnegative gap')
+        if self.incumbent_compare and (
+            self.branching != 'single' or self.prune_nodes is None or self.active_bands
+            or self.feedback_decay is not None or self.winner_only_feedback
+            or self.skip_feedback_confidence is not None or self.wait_top1
+        ):
+            raise ValueError('Incumbent comparison requires an otherwise ungated bounded single branch')
         bands = self.active_bands
         if (not isinstance(bands,(tuple,list)) or any(
                 not isinstance(b,(tuple,list)) or len(b)!=3
@@ -178,6 +191,12 @@ class ForestTree(LoopFill):
         self._queried_candidates = set()
         self._draft_feedback = {}
         self._memory_supported = set()
+        self._incumbent_comparisons = {}
+        self.incumbent_events = []
+        self._incumbent_pending = {}
+        self.incumbent_feedback = dict(reads=0, stale=0, agreements=0, disagreements=0,
+                                       held=0, allowed=0, invested_loops_at_hold=0,
+                                       gap_below_margin=0, gap_at_margin=0, gap_above_margin=0)
         self.feedback_memory = dict(updates=0, eligible_edges=0, raised_edges=0,
                                     raised_zero_edges=0, raised_computed_edges=0,
                                     matched_children=0, matched_progress=0)
@@ -192,6 +211,9 @@ class ForestTree(LoopFill):
         original_hook = self._commit_hook
 
         def on_commit(root, token):
+            if self._incumbent_pending:
+                for event in self._incumbent_pending.pop(root.key, ()):
+                    event['target_token'] = token
             if original_hook is not None:
                 original_hook(root, token)
             if self.event_accounting:
@@ -238,17 +260,28 @@ class ForestTree(LoopFill):
 
     def _gate_feedback(self, lanes):
         threshold = self.generation.skip_feedback_confidence if self.generation else None
-        if threshold is None:
+        compare = self.generation is not None and self.generation.incumbent_compare
+        if threshold is None and not compare:
             return lanes
+        self._incumbent_comparisons.clear()
         selected = []
         for lane in lanes:
             previous = self._draft_feedback.get(lane.key)
             # Only omit an optional later readout. A pruned winning child needs
             # a new proposal opportunity even if its old prediction was sure.
-            if (lane.readout == "draft" and previous is not None
+            if (threshold is not None and lane.readout == "draft" and previous is not None
                     and previous[2] < lane.loop + 1 and previous[1] >= threshold
                     and previous[0] in self.nodes[lane.key].children):
                 lane = replace(lane, readout=None, topk=1)
+            if compare and lane.readout == 'draft':
+                node = self.nodes[lane.key]
+                if len(node.children) == 1:
+                    child = self.nodes[next(iter(node.children.values()))]
+                    # Eligibility is captured before this forward, not after
+                    # an uninvested child happens to run in the same batch.
+                    if child.completed > 0:
+                        lane = replace(lane, compare_token=child.token)
+                        self._incumbent_comparisons[lane.key] = (child.key, lane.loop + 1, child.completed)
             selected.append(lane)
         return tuple(selected)
 
@@ -269,6 +302,10 @@ class ForestTree(LoopFill):
                 self._accounted_commit = None
         super()._retain(keep)
         self._queried_candidates.intersection_update(self.nodes)
+        if self._incumbent_pending:
+            for key in self._incumbent_pending.keys() - self.nodes.keys():
+                for event in self._incumbent_pending.pop(key):
+                    event['parent_discarded_before_target'] = True
         if self._memory_supported:
             self._memory_supported.intersection_update(self.nodes)
         if self._draft_feedback:
@@ -305,6 +342,45 @@ class ForestTree(LoopFill):
                 or any(not isfinite(p) or not 0 <= p <= 1 for _, p in top)
                 or top[0][1] < top[1][1] or sum(p for _, p in top) > 1.000001):
             raise ValueError("Generation gates need ordered full-vocabulary Top-2 probabilities")
+        comparison = (self._incumbent_comparisons.pop(node.key, None)
+                      if self.generation.incumbent_compare else None)
+        if comparison is not None:
+            stats = self.incumbent_feedback
+            stats['reads'] += 1
+            key, checkpoint, invested = comparison
+            if (node.completed != checkpoint or len(node.children) != 1
+                    or next(iter(node.children.values())) != key or key not in self.nodes):
+                stats['stale'] += 1
+            else:
+                child = self.nodes[key]
+                gap = readout.advantage
+                if gap is None or not isfinite(gap) or gap < 0:
+                    raise ValueError('Incumbent comparison requires the exact finite nonnegative logit gap')
+                if top[0][0] == child.token:
+                    stats['agreements'] += 1
+                else:
+                    stats['disagreements'] += 1
+                    margin = self.generation.incumbent_margin
+                    threshold = .125 if margin is None else margin
+                    bucket = ('below' if gap < threshold else 'at' if gap == threshold else 'above')
+                    stats['gap_' + bucket + '_margin'] += 1
+                    held = margin is not None and gap < margin
+                    event = dict(parent=node.key, child=key, checkpoint=checkpoint,
+                                 old_token=child.token, new_token=top[0][0], gap=gap,
+                                 diagnostic_margin=threshold,
+                                 old_top2_rank=next((i for i, (token, _) in enumerate(top, 1)
+                                                    if token == child.token), None),
+                                 child_loops_at_plan=invested, child_loops_at_readout=child.completed,
+                                 held=held, target_token=None, parent_discarded_before_target=False)
+                    self.incumbent_events.append(event)
+                    self._incumbent_pending.setdefault(node.key, []).append(event)
+                    if held:
+                        # One readout only: no permanent immunity from
+                        # ordinary budget pruning or exact target rerooting.
+                        stats['held'] += 1
+                        stats['invested_loops_at_hold'] += child.completed
+                        return
+                    stats['allowed'] += 1
         # A deeper draft is only feedback, never a correctness certificate.
         # This opt-in control removes support for an older winner even when
         # it remains Top-2. Target verification still determines every commit.
@@ -456,6 +532,9 @@ class ForestController:
         if (not self.draft_depths or tuple(sorted(set(self.draft_depths))) != self.draft_depths
                 or any(type(d) is not int or not 0 < d < depth for d in self.draft_depths)):
             raise ValueError("Forest readout checkpoints must be strictly inside the target depth")
+        if self.config.incumbent_compare and (depth != 4 or self.draft_depths != (1, 2, 3)
+                                              or self.config.checkpoints != 'all'):
+            raise ValueError('Incumbent comparison is an Ouro T4 R1/R2/R3 experiment')
         if self.config.checkpoints == "last":
             self.draft_depths = self.draft_depths[-1:]
         self.generation = (self.config if self.config.branching != "all" or self.config.wait_top1
@@ -958,6 +1037,10 @@ class ForestController:
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},
                     feedback_memory={key: tree.feedback_memory for key, tree in self.trees.items()},
                     readout_gates={key: tree.readout_gates for key, tree in self.trees.items()},
+                    **(dict(incumbent_feedback={key: tree.incumbent_feedback for key, tree in self.trees.items()})
+                       if self.config.incumbent_compare else {}),
+                    **(dict(incumbent_events={key: tree.incumbent_events for key, tree in self.trees.items()})
+                       if self.config.incumbent_compare else {}),
                     suffix=suffix,
                     **(dict(zero_pause=dict(minimum_active=self.config.pause_zero_min_active, **self.zero_pause))
                        if self.config.pause_zero_min_active is not None else {}),

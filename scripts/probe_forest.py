@@ -326,6 +326,14 @@ for _label in ('loopspec', 'loopspec_dual', 'copyloop'):
         ATOMIC_CYCLE_ARMS[_name] = _mode
         ARMS[_name] = ARMS[_label]
 
+# Separate gather cost from a one-checkpoint incumbent hold. These controls
+# retain the existing global budget, suffix rules, and Ouro readout depths.
+for _base in ('load_joint16_ouro',):
+    _arm, _options, _cfg = ARMS[_base]
+    for _variant, _margin in (('gather', None), ('hold0125', .125)):
+        _label = _base + '_incumbent_' + _variant
+        ARMS[_label] = (_arm, _options, dict(_cfg, incumbent_compare=True, incumbent_margin=_margin))
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
@@ -341,6 +349,8 @@ def probe_depths(model, arms):
         if label.endswith('_ouro') and depth != 4:
             raise ValueError('Ouro load-control aliases require a four-loop target')
         cfg = ARMS[label][2]
+        if cfg and cfg.get('incumbent_compare') and depth != 4:
+            raise ValueError('Incumbent comparison controls require Ouro T4')
         if cfg and cfg.get("readout_depths") is not None:
             requested = cfg["readout_depths"]
             if any(d >= depth for d in requested):

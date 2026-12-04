@@ -11,6 +11,30 @@ from test_recurrent_ouro import tiny_ouro, dense_recurrent
 
 
 class OuroLoadTests(TestCase):
+    def test_incumbent_exact_gather_and_hold_match_dense_target_and_release_kv(self):
+        previous = torch.get_num_threads(); torch.set_num_threads(1)
+        self.addCleanup(torch.set_num_threads, previous)
+        model = tiny_ouro()
+        requests = [Request('a', (1, 4, 1, 4), 15), Request('b', (8, 2), 12)]
+        expected = {}
+        with torch.inference_mode():
+            for r in requests:
+                tokens = []
+                for _ in range(r.max_new_tokens):
+                    hidden, _ = dense_recurrent(model, r.prompt + tuple(tokens), 4)
+                    tokens.append(int(model.lm_head(hidden[-1][-1]).argmax()))
+                expected[r.request_id] = tuple(tokens)
+            for margin in (None, .125):
+                cfg = ForestConfig(4, prune_nodes=3, branching='single', readout_depths=(1, 2, 3),
+                                   incumbent_compare=True, incumbent_margin=margin)
+                c = ForestController(4, (1, 2), config=cfg, loopfill=dict(suffix_budget=0))
+                e = OuroExecutor(model, 4, capacity=160)
+                actual = Runtime(e, 2, 8).run(requests, c.make_policy, batch_policy=c)
+                self.assertEqual({k: r.tokens for k, r in actual.requests.items()}, expected)
+                self.assertGreater(sum(v['reads'] for v in c.diagnostics()['incumbent_feedback'].values()), 0)
+                self.assertFalse(e.sequences)
+                self.assertEqual(sorted(e.free), list(range(160)))
+
     def test_aliases_keep_load_rules_and_change_only_model_specific_readouts(self):
         for label in LOW_LOAD_COPY_ARMS:
             original = ARMS[label]; actual = ARMS[label+'_ouro']

@@ -298,6 +298,18 @@ class OuroExecutorTests(TestCase):
             self.assertEqual(reads[lanes[i].key].top, tuple(zip(ids.tolist(), p.tolist())))
         self.assertFalse(reads[lanes[1].key].top or reads[lanes[3].key].top)
 
+    def test_top2_and_exact_third_rank_incumbent_gap_share_one_readout(self):
+        logits = torch.tensor([[1., .98, .75, -.5], [.5, .625, .1, 0]], dtype=torch.float32)
+        lanes = [Lane(('a', 0), None, 0, 0, 1, 'draft', topk=2, compare_token=2),
+                 Lane(('b', 0), None, 0, 0, 2, 'draft', topk=2, compare_token=0)]
+        reads = _readout_batch(logits, lanes)
+        self.assertEqual(reads[('a', 0)].advantage, .25)
+        self.assertEqual(reads[('b', 0)].advantage, .125)
+        self.assertEqual([token for token, _ in reads[('a', 0)].top], [0, 1])
+        # A Top1/Top2 proxy would wrongly hold the third-ranked incumbent.
+        self.assertLess(float(logits[0, 0] - logits[0, 1]), .125)
+        self.assertGreater(reads[('a', 0)].advantage, .125)
+
 
 @skipUnless(os.environ.get("RECURRENT_OURO_CHECKPOINT"), "Set RECURRENT_OURO_CHECKPOINT for the CUDA smoke test")
 class OuroCheckpointTests(TestCase):

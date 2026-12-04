@@ -23,3 +23,11 @@ Ouro-1.4B/d1/historical的原固定64次B32/B64中，Forest core forwards为1398
 先CPU验证，之后一张空闲卡运行有限的独立B32/B64开发对照：原Forest、只精确gather但忽略结果、精确gather+hold、M1以及共同AR。同卡同输入同arena同warmup；不重跑正式64次来搜索阈值。
 
 只gather控制必须与原Forest拥有相同的物理行、提交和丢弃轨迹。记录有资格事件的精确gap区间、旧子排名与投入行数、完整target最终选择、容量/target/结束导致的废弃行、forward数量、实际行数、主机规划和端到端吞吐。若相对只gather不省行或不减串行forward，否定该假设；即使省行，也必须付清gather开销后超过原Forest才扩展。尚无该原型GPU结果，不能据此宣称SOTA。
+
+## 已实现的有界控制
+
+`ForestConfig.incumbent_compare`默认关闭，`incumbent_margin=None`为只gather控制、0.125为hold控制。仅接受T4/R1/R2/R3的有界single配置，不和其他反馈门控混用。复用已有Ouro/SGLang读出中的精确gather，不改kernel、原生基线、dtype或正式队列。
+
+诊断保存实际disagreement事件的父子ID、checkpoint、精确gap、旧子Top2排名（不在Top2时为null）、规划/读出时的已有loop数、是否hold以及该父节点最终完整target选择。父节点被提前剪除则标记不能观察其target；不把此类事件当作接受。只gather的gap分桶参考0.125，纯诊断，不改变候选生成。已投入loop数是观测投入量，不是已证明省下的工作。
+
+CPU验证包含真实tiny Ouro权重与全前缀dense target比较、第三名旧子的精确差值反例、0.125边界、hold过期、容量剪枝、target否决、EOS/连续到达、实际KV依赖与工作守恒，以及禁用时与原冻结生产者逐物理Lane/提交/剪除一致。开发入口为`load_joint16_ouro_incumbent_gather`和`load_joint16_ouro_incumbent_hold0125`，沿用原`load_joint16_ouro`的全局预算与其他参数。GPU实验仍须独立验证，不以CPU正确性代替速度结论。

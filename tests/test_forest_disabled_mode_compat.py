@@ -22,12 +22,15 @@ class DisabledModeCompatibilityTests(TestCase):
         self.addCleanup(sys.modules.pop,name,None)
         exec(compile(source,f'{revision}:bench/recurrent/forest.py','exec'),old.__dict__)
         old_fields={f.name for f in fields(old.ForestConfig)}
-        self.assertEqual({f.name for f in fields(ForestConfig)}-old_fields,{'pause_competition_margin'})
+        self.assertEqual({f.name for f in fields(ForestConfig)}-old_fields,
+                         {'pause_competition_margin', 'incumbent_compare', 'incumbent_margin'})
         for label in ('load_joint16_ouro','load_joint16_conditional08_ouro','load_joint16_pausezero_ouro',
                       'load_joint16_quiet_metadata'):
             _,options,cfg=ARMS[label];depth=4 if label.endswith('_ouro') else 32
             checkpoints=(1,2) if depth==4 else (4,8)
             self.assertIsNone(cfg['pause_competition_margin'])
+            self.assertFalse(cfg['incumbent_compare'])
+            self.assertIsNone(cfg['incumbent_margin'])
             for batch in (1,3,32):
                 requests=[Request(str(i),(1+i%3,2,1),9) for i in range(batch)]
                 snapshots=[]
