@@ -1,0 +1,27 @@
+{
+  "role": "development_only_not_mixed64",
+  "formal_groups": 0,
+  "timed_arms": 10,
+  "all_exact": true,
+  "goal_complete": false,
+  "source_commit": "b8e802049f9f986ab639427696e163aa443f419e",
+  "comparisons": [
+    {
+      "batch": 32,
+      "observed_model_work_matches": true,
+      "unit_vs_normalized_argmax": 1.0393590046157994,
+      "unit_vs_m1": 1.0619663396547963,
+      "argmax_vs_top2": 1.0199945945119737,
+      "max_candidates": 3
+    },
+    {
+      "batch": 64,
+      "observed_model_work_matches": true,
+      "unit_vs_normalized_argmax": 1.0683785929795475,
+      "unit_vs_m1": 0.9572505531798231,
+      "argmax_vs_top2": 0.9469074163341903,
+      "max_candidates": 3
+    }
+  ],
+  "screen_beats_m1_in_both_tiers": false
+}
