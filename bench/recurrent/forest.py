@@ -4,7 +4,7 @@ Confidence is the current draft/suffix path score, not a calibrated probability
 of target acceptance. Exact target verification remains mandatory.
 """
 from dataclasses import asdict, dataclass, replace
-from math import isfinite
+from math import exp, isfinite
 from time import perf_counter
 
 from .policies import LoopFill
@@ -40,6 +40,7 @@ class ForestConfig:
     reserve_local_budget: bool = False
     borrow_policy: str = "all"
     pause_zero_min_active: int | None = None
+    pause_competition_margin: float | None = None
     minimum_candidates: int = 0
     suffix_max_active: int | None = None
     # Ordered (maximum active requests, candidates per request, branching).
@@ -75,6 +76,12 @@ class ForestConfig:
             or self.active_bands
         ):
             raise ValueError('Zero-score pausing requires bounded active probability residency with a zero pruning floor')
+        if self.pause_competition_margin is not None and (
+            type(self.pause_competition_margin) not in (int,float)
+            or not isfinite(self.pause_competition_margin) or self.pause_competition_margin < 0
+            or self.pause_zero_min_active is None
+        ):
+            raise ValueError('Competition pausing needs a finite nonnegative gap and bounded pause residency')
         if type(self.cells_per_request) is not int or self.cells_per_request < 1:
             raise ValueError("Forest must reserve at least one exact cell per request")
         if self.allocation not in ("global", "independent"):
@@ -463,6 +470,7 @@ class ForestController:
         self._paused = set()
         self.zero_pause = dict(active_steps=0, new_pause_events=0, paused_cells=0,
                                resumed_nodes=0, resume_progress=0)
+        self.competition_pause = dict(passes=0,positive_node_steps=0,rejected_positive_node_steps=0,trace=[])
         self.pruning_seconds = 0.0
         self.proposed_node_steps = self.kept_node_steps = self.pruned_nodes = 0
         self.pruned_computed_nodes = 0
@@ -766,7 +774,7 @@ class ForestController:
             if self.config.pause_zero_min_active is not None:
                 enabled = len(policies) >= self.config.pause_zero_min_active
                 if enabled:
-                    positive = {node.key for p in policies for node, _, score in p._walk() if score > 0}
+                    positive = self._pause_execution_keys(policies,frontiers)
                     groups = tuple(tuple(lane for lane in group if lane.key == p.root or lane.key in positive)
                                    for p, group in zip(policies, frontiers))
                     self.zero_pause['active_steps'] += 1
@@ -832,6 +840,45 @@ class ForestController:
         self.planning_seconds += perf_counter() - begin
         return groups
 
+    def _pause_execution_keys(self, policies, frontiers):
+        margin=self.config.pause_competition_margin
+        if margin is None:
+            return {node.key for p in policies for node,_,score in p._walk() if score>0}
+        cutoff=exp(-margin)
+        selected=set();positive=0;rejected=0;witnesses=[]
+        sample=self.steps%16==0 and len(self.competition_pause['trace'])<16
+        for p,frontier in zip(policies,frontiers):
+            runnable={lane.key for lane in frontier}
+            best={node.key:max((p.nodes[k].weight for k in node.children.values()),default=0.)
+                  for node in p.nodes.values()}
+            relative={}
+            for node,_,score in p._walk():
+                if node.key==p.root:
+                    relative[node.key]=1.;selected.add(node.key);continue
+                peak=best[node.parent]
+                ratio=min(relative[node.parent],relative[node.parent]*(node.weight/peak)) if peak>0 else 0.
+                relative[node.key]=ratio
+                if score>0 and ratio>=cutoff:
+                    selected.add(node.key)
+                if node.key not in runnable or score<=0:
+                    continue
+                positive+=1
+                if node.key not in selected:
+                    rejected+=1
+                    if sample and len(witnesses)<4:
+                        edges=[];child=node
+                        while child.key!=p.root:
+                            edges.append([child.weight,best[child.parent]])
+                            child=p.nodes[child.parent]
+                        witnesses.append(dict(key=node.key,completed=node.completed,path_score=score,
+                            relative_score=ratio,edges=list(reversed(edges))))
+        self.competition_pause['passes']+=1
+        self.competition_pause['positive_node_steps']+=positive
+        self.competition_pause['rejected_positive_node_steps']+=rejected
+        if witnesses:
+            self.competition_pause['trace'].append(dict(step=self.steps,witnesses=witnesses))
+        return selected
+
     def observe(self, policies, groups, elapsed):
         # No timing-based tuning on the evaluation inputs in this first control.
         pass
@@ -871,6 +918,9 @@ class ForestController:
         if self.config.pause_zero_min_active is not None and len(policies) >= self.config.pause_zero_min_active:
             # Quiet horizon admits only the full, unpaused frontier.
             self.zero_pause['active_steps'] += extra
+            if self.config.pause_competition_margin is not None:
+                self.competition_pause['passes']+=extra
+                self.competition_pause['positive_node_steps']+=(sum(map(len,groups))-len(policies))*extra
         self.proposed_node_steps += total * extra
         self.kept_node_steps += total * extra
         self.unpruned_prepares += extra
@@ -911,7 +961,10 @@ class ForestController:
                     suffix=suffix,
                     **(dict(zero_pause=dict(minimum_active=self.config.pause_zero_min_active, **self.zero_pause))
                        if self.config.pause_zero_min_active is not None else {}),
-                    scope=("batch_confidence_residency_zero_pause" if self.config.pause_zero_min_active is not None
+                    **(dict(competition_pause=dict(margin=self.config.pause_competition_margin,**self.competition_pause))
+                       if self.config.pause_competition_margin is not None else {}),
+                    scope=("batch_confidence_residency_competition_pause" if self.config.pause_competition_margin is not None
+                           else "batch_confidence_residency_zero_pause" if self.config.pause_zero_min_active is not None
                            else "batch_confidence_pruning" if self.config.prune_nodes is not None
                            else "global_execution_budget_local_residency"),
                     steps=self.steps, selected_cells=self.selected_cells, eligible_cells=self.eligible_cells,

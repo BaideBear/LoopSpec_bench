@@ -90,6 +90,7 @@ def audit_lagging_priority(forest, tokens):
 
 
 def audit_zero_pause(forest, depth):
+    audit_competition_pause(forest,depth)
     threshold=forest['config'].get('pause_zero_min_active')
     state=forest.get('zero_pause')
     if threshold is None:
@@ -107,6 +108,54 @@ def audit_zero_pause(forest, depth):
             or state['resume_progress']>state['resumed_nodes']*(depth-1)
             or not state['active_steps'] and state['paused_cells']):
         raise ValueError('Zero-pause counters violate actual advance and resume accounting')
+
+
+def audit_competition_pause(forest,depth):
+    margin=forest['config'].get('pause_competition_margin')
+    state=forest.get('competition_pause')
+    if margin is None:
+        if state is not None:raise ValueError('Competition-pause evidence outside its scope')
+        return
+    fields={'margin','passes','positive_node_steps','rejected_positive_node_steps','trace'}
+    if (type(margin) not in (int,float) or not math.isfinite(margin) or margin<0
+            or forest['config'].get('pause_zero_min_active') is None
+            or not isinstance(forest.get('zero_pause'),dict)
+            or state is None or set(state)!=fields or state['margin']!=margin
+            or any(type(state[k]) is not int or state[k]<0 for k in fields-{'margin','trace'})
+            or state['passes']!=forest['zero_pause']['active_steps']
+            or state['positive_node_steps']>forest['eligible_cells']
+            or not state['rejected_positive_node_steps']<=min(state['positive_node_steps'],forest['paused_node_steps'])
+            or state['positive_node_steps']-state['rejected_positive_node_steps']>forest['selected_cells']
+            or not state['passes'] and (state['positive_node_steps'] or state['trace'])):
+        raise ValueError('Competition-pause counters violate positive-path execution accounting')
+    trace=state['trace'];cutoff=math.exp(-margin)
+    if not isinstance(trace,list) or len(trace)>16:
+        raise ValueError('Competition-pause trace exceeds its bounded scope')
+    previous=-1
+    for event in trace:
+        if (set(event)!={'step','witnesses'} or type(event['step']) is not int
+                or not previous<event['step']<forest['steps'] or event['step']%16
+                or not isinstance(event['witnesses'],list) or not 1<=len(event['witnesses'])<=4):
+            raise ValueError('Competition-pause trace has invalid event boundaries')
+        previous=event['step']
+        for w in event['witnesses']:
+            if (set(w)!={'key','completed','path_score','relative_score','edges'}
+                    or type(w['completed']) is not int or not 0<=w['completed']<depth
+                    or not isinstance(w['key'],(list,tuple)) or len(w['key'])!=2
+                    or not isinstance(w['key'][0],str) or type(w['key'][1]) is not int or w['key'][1]<0
+                    or type(w['path_score']) not in (int,float) or not 0<w['path_score']<=1
+                    or type(w['relative_score']) not in (int,float) or not 0<=w['relative_score']<cutoff
+                    or not isinstance(w['edges'],list) or not w['edges']):
+                raise ValueError('Competition-pause witness lacks a positive, noncompetitive path')
+            score=ratio=1.
+            for edge in w['edges']:
+                if (not isinstance(edge,list) or len(edge)!=2 or any(type(x) not in (int,float) for x in edge)
+                        or not 0<edge[0]<=edge[1]<=1):
+                    raise ValueError('Competition-pause edge lacks a valid sibling reference')
+                score*=edge[0];ratio*=edge[0]/edge[1]
+            if (not math.isclose(score,w['path_score'],rel_tol=1e-12,abs_tol=0.)
+                    or not math.isclose(ratio,w['relative_score'],rel_tol=1e-12,abs_tol=0.)):
+                raise ValueError('Competition-pause witness does not reproduce its path ratio')
 
 
 def audit_allocator_placement(receipt):
@@ -404,7 +453,9 @@ def audit(path):
                     raise ValueError("Forest native packing did not execute every planned cell")
             if (n := forest["config"].get("prune_nodes")) is not None:
                 zero_pause=forest['config'].get('pause_zero_min_active') is not None
-                expected_scope='batch_confidence_residency_zero_pause' if zero_pause else 'batch_confidence_pruning'
+                expected_scope=('batch_confidence_residency_competition_pause'
+                    if forest['config'].get('pause_competition_margin') is not None
+                    else 'batch_confidence_residency_zero_pause' if zero_pause else 'batch_confidence_pruning')
                 if forest['scope']!=expected_scope or not zero_pause and forest['paused_node_steps']:
                     raise ValueError('Confidence residency scope differs from its advance policy')
                 audit_zero_pause(forest,depth)

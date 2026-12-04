@@ -1,6 +1,8 @@
 """Reopen the gated candidate's original frozen cells and verify complete controls."""
 import csv,json,subprocess,tarfile,tempfile
 from collections import Counter
+from copy import deepcopy
+from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 import matplotlib
@@ -9,6 +11,7 @@ import matplotlib.pyplot as plt
 from bench.common import ROOT,digest,read_json
 from bench.recurrent import paired64
 from bench.recurrent.forest_evaluation import unseal
+from bench.recurrent.forest import ForestConfig
 from bench.recurrent.matrix import CONFIG,sha256_file
 from scripts.plan_forest_mixed64 import BASELINES,ORIGINAL_FROZEN_SHA,arm_specs
 from scripts.audit_forest_probe import audit_allocator_placement
@@ -38,7 +41,11 @@ def main():
    assert all(digest(p[k])==digest(v) for k,v in binding.items())
    assert p['canonical_free_slots'] and p['original_frozen_sha256']==ORIGINAL_FROZEN_SHA
    cell=p['cell'];assert (cell['model'],cell['draft'],cell['workload'],cell['batch'])==('ouro-1.4b',1,'historical',batch)
-   assert digest(cell['arms'])==digest(arm_specs('ouro-1.4b',1,'load_joint16_conditional08_ouro'))
+   # New opt-in fields default to disabled. Normalize only those defaults;
+   # pinned producer source hashes below still verify the original behavior.
+   actual=deepcopy(cell['arms'])
+   actual['forest']['config']=asdict(ForestConfig(**actual['forest']['config']))
+   assert digest(actual)==digest(arm_specs('ouro-1.4b',1,'load_joint16_conditional08_ouro'))
    for name,checksum in p['sources'].items():
     assert sha256(subprocess.check_output(['git','-C',str(ROOT),'show',f'{p["code_commit"]}:{name}'])).hexdigest()==checksum
    assert sha256(subprocess.check_output(['git','-C',str(ROOT),'show',f'{p["code_commit"]}:scripts/run_forest_mixed64.py'])).hexdigest()==p['runner_sha256']
