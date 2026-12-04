@@ -24,3 +24,6 @@ verified_iterations=0，不能声称完成严格优化循环或已通过SASS/归
 [真实NCU](forest-readout-fusion-ncu-ab82faf.retry2/ncu_top.json) ·
 [完整证据包回读](forest-readout-fusion-ab82faf/backup.json) ·
 [补充NCU包回读](forest-readout-fusion-ncu-ab82faf.retry2/backup.json)
+
+后续发现[额外有限输入反例](../20261204-readout-regressions/README.md)，候选并非通用legacy兼容。
+原54例通过只限该覆盖范围，模型开发对照收益也未一致；不切入正式固定64组。

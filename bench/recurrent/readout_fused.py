@@ -1,4 +1,8 @@
-"""Opt-in adapter for the separately qualified complete-vocabulary readout."""
+"""Development-only adapter; additional probability-tie witnesses fail legacy ABI.
+
+This candidate is not a generally equivalent replacement and is not enabled by
+formal runners. See the archived readout-regressions experiment before reuse.
+"""
 import torch
 from bench.readout_probe.fused_chunked import run_kernel
 

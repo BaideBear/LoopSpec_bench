@@ -102,7 +102,8 @@ def audit(path):
                     or any(type(readout[k]) is not int or readout[k] < 0 for k in ('calls','rows'))
                     or readout['rows'] < readout['calls']
                     or not readout['calls'] and readout['rows']
-                    or readout['backend'] == 'legacy' and (readout['calls'] or readout['rows'])):
+                    or readout['backend'] == 'legacy' and (readout['calls'] or readout['rows'])
+                    or readout['backend'] == 'fused' and not readout['calls']):
                 raise ValueError('Readout backend counters differ from actual mode')
         t = record["timing"]
         if record["status"] != "ok" or record["first_differences"] != [None] * batch:
@@ -157,8 +158,8 @@ def audit(path):
             if (set(bulk) != fields | {'mode'} or bulk['mode'] not in (None, 'serial', 'metadata')
                     or any(type(bulk[k]) is not int or bulk[k] < 0 for k in fields)):
                 raise ValueError('Bulk quiet execution has invalid counters')
-            if (arm.endswith(('_quiet_serial', '_cycle_serial')) and bulk['mode'] != 'serial'
-                    or arm.endswith(('_quiet_metadata', '_cycle_metadata')) and bulk['mode'] != 'metadata'):
+            if (base_arm.endswith(('_quiet_serial', '_cycle_serial')) and bulk['mode'] != 'serial'
+                    or base_arm.endswith(('_quiet_metadata', '_cycle_metadata')) and bulk['mode'] != 'metadata'):
                 raise ValueError('Bulk quiet execution mode differs from the declared arm')
             if bulk['mode'] is None:
                 if any(bulk[k] for k in fields):

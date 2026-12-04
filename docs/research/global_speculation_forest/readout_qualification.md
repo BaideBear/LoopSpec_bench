@@ -35,3 +35,7 @@ CPU真实词表扩展发现9/54例原softmax与独立公式概率差异（ID一�
 完整读出NCU重试已通过：basic采到全部23个kernel，导入成功，36个指标可解析。
 原计时不重跑；缺失DRAM字节/stall保留unknown，不作roofline或模型加速结论。
 [紧凑证据](experiments/20261204-readout-ncu-complete/README.md)及原失败均已保留。
+
+后续完整模型开发对照已完成27测速臂，收益不一致；额外18项GPU条件中出现10项有限输入排序差异和6项-inf块失败。
+候选不进入正式64组。原54例通过和0.132ms保留为有限覆盖范围的诊断，不能证明通用替换。
+[模型HTML](experiments/20261204-fused-model-readout/report.html) · [新增反例](experiments/20261204-readout-regressions/README.md)。

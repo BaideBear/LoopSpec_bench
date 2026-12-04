@@ -22,7 +22,7 @@ class ReadoutPairAuditTests(TestCase):
         path,receipt=self.fixture()
         with patch('scripts.audit_forest_probe.read_json',return_value=receipt):self.assertEqual(len(audit(path)),3)
         key=receipt['order'][-1]
-        for change in (dict(backend='legacy'),dict(calls=-1),dict(calls=0),dict(rows=1)):
+        for change in (dict(backend='legacy'),dict(calls=-1),dict(calls=0),dict(calls=0,rows=0),dict(rows=1)):
             bad=deepcopy(receipt);bad['arms'][key]['draft_readout'].update(change)
             with patch('scripts.audit_forest_probe.read_json',return_value=bad):
                 with self.assertRaisesRegex(ValueError,'Readout'):audit(path)
