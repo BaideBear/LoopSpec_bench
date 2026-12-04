@@ -4,7 +4,7 @@
 
 最新确认：新N16/N12/N3候选的Huginn d8 / historical B8原九组已完成，全部99臂匹配共同AR。
 Forest 149.250 token/s，相对同轮最强CopyLoop 133.260领先12.00%；[报告与图](experiments/20261204-huginn-middle12-b8/report.html)。
-同一188c396源码、同一候选计划和GPU7正在按B64/B32/B16/B4/B2/B1顺序执行剩余55次，不重跑B8；本候选B64原九组也已完成：494.001 token/s比WaveFront 483.736高2.12%，99臂全部匹配AR；目前验收18/64次，B32继续执行，剩余46次。
+同一188c396源码、同一候选计划和GPU7正在按B64/B32/B16/B4/B2/B1顺序执行剩余55次，不重跑B8；本候选B64原九组也已完成：494.001 token/s比WaveFront 483.736高2.12%，99臂全部匹配AR；B32九组也已完成：372.357 token/s比双草稿LoopSpec355.112高4.86%，99臂全部匹配AR；现验收27/64次，B16继续执行，剩余37次。
 
 前一N16/N3候选的Huginn d8 / independent B32也完成原九组、99臂全部匹配共同AR，285.365 token/s比最强WaveFront 259.871高9.81%；[独立面板报告](experiments/20261204-huginn-independent-high/report.html)。
 该候选B64原0.92预算在计时前触发KV容量拒绝，不是CUDA OOM；相同六组以各方法共同的0.94预算在GPU6重试已全部成功，363.232 token/s比同轮最强WaveFront 341.401高6.39%，66臂全部匹配AR。独立面板当前验收15/64次，其余49次未测。
