@@ -1,0 +1,50 @@
+{
+  "code_commit": "05a08f18cae92fe10cd50ea9d2e1e67fc849ce96",
+  "candidate": "load_joint16_quiet_metadata",
+  "model": "huginn-3.5b",
+  "draft": 8,
+  "workload": "historical",
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "17632090c6d6e937f260c303409c2526a454742b91e0102fc05e68084bcb0d4d",
+  "planned_panel_groups": 64,
+  "executed_subset_groups": 9,
+  "canonical_free_slots": true,
+  "selection_note": "Existing R8/R16/R24 N3 Forest with local copy at low active counts, chosen before this formal Huginn run; explicit approximate PackLoop costs",
+  "jobs": [
+    {
+      "batch": 64,
+      "output": "/root/gs/forest-huginn-frozen64-05a08f1/repo/results/frozen64/historical-d8-b64",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_forest_mixed64",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/forest-huginn-frozen64-05a08f1/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/forest-huginn-frozen64-05a08f1/repo/results/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/forest-huginn-frozen64-05a08f1/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+        "--model",
+        "huginn-3.5b",
+        "--draft",
+        "8",
+        "--huginn-backend-root",
+        "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+        "--workload",
+        "historical",
+        "--gpu",
+        "6",
+        "--batch",
+        "64",
+        "--canonical-free-slots",
+        "--output",
+        "/root/gs/forest-huginn-frozen64-05a08f1/repo/results/frozen64/historical-d8-b64"
+      ]
+    }
+  ]
+}
