@@ -106,8 +106,15 @@ def main():
             wrap(obj, name, label)
         from bench.recurrent.forest import ForestController
         from bench.recurrent.policies import GreedyPipeline
+        from bench.recurrent.loopcache import LoopCacheDynamic
+        from bench.recurrent.shadowcache import ShadowCacheController, ShadowChain
         wrap(ForestController, "plan", "forest_plan")
         wrap(GreedyPipeline, "plan", "policy_plan")
+        wrap(LoopCacheDynamic, "plan", "loopcache_plan")
+        wrap(LoopCacheDynamic, "step", "loopcache_step")
+        wrap(ShadowChain, "step", "shadow_step")
+        wrap(ShadowCacheController, "prepare", "shadow_prepare")
+        wrap(ShadowCacheController, "plan", "shadow_plan")
         original_advance = executor.advance
 
         def advance(batch):
