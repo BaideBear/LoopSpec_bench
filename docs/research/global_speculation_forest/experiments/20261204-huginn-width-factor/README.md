@@ -16,3 +16,7 @@
 下一项[单一实时负载策略](../../huginn_width_transition.md)：≤4请求N16/Q4，5..8请求N12/Q4，>8请求N3/Q0。先做完整B8九组全九对手确认；机制组与该候选分别计时、分别保存，不拼接结果。
 
 本地干净快照和新端各21项CPU检查通过。服务器精简包71279bytes直传共享存储并GET回读，SHA `a673bfcb46b1bc763652ad239132a28d4721c2828c2387a95a5f6a06c6f5f0b2`。[完整精简证据](terminal-evidence.tar.gz) · [备份回读](terminal-backup.json)。
+
+[HTML与N变化曲线](report.html) · [CSV](metrics.csv) · [输入、输出序列和工作守恒审计](audit.json)。N16控制的实际core/行、work/suffix以及输出hash还与之前完整B8中的slot0逐项相同，不能把不同计时窗口的绝对速度差异归为算法变化。
+
+[新的实时负载候选完整B8九组](../20261204-huginn-middle12-b8/README.md)已在GPU7实际启动，源码188c396，24项CPU检查通过；该候选与本静态宽度机制、前一N16策略分别保存。
