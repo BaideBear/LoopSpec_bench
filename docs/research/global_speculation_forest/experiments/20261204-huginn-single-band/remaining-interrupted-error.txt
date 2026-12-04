@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/root/gs/huginn-single-band-remaining-b597284/driver.py", line 31, in <module>
+    if path.is_file():groups=len(unseal(path)['cases'])
+                                 ^^^^^^
+NameError: name 'unseal' is not defined

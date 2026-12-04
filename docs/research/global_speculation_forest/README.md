@@ -326,3 +326,7 @@ Forest在B1/2/16/32/64分别相对本轮最强同d8对手高15.98%/3.20%/0.19%/4
 [跨请求置信度准入](experiments/20261204-confidence-admission/report.html)已完成21个开发计时臂，全部匹配共享AR、无OOM。54项干净快照与A800 CPU检查通过。B64全局真实借用37个pass，但888.812 token/s仍低于LC938.278；等分911.997。只对新候选准入、不暂停已有路径仍未带来净收益，core269高于M1的268，当前不扩大正式64次测试。精简175724byte证据包已服务器直传并GET回读，负结果和图表完整保留。
 
 [Huginn统一负载策略的完整B4](experiments/20261204-huginn-single-band/report.html)九组99计时臂全部正确、无OOM。80.014 token/s，相对同轮最强CopyLoop69.424高15.25%；core6496 vs7576，实际行335680 vs263168。保持同一b597284候选在GPU7衔接其余55次（B8/B2/B1/B16/B32/B64），不重复B4，不拼接不同候选的成绩。目前新候选只有9/64次、1/7档，整体目标仍未完成。
+
+[异质输入高batch确认](experiments/20261204-huginn-independent-high/README.md)已在GPU6启动：Huginn d8/independent原B32九组、B64六组，共15次、165计时臂，同一实时负载候选。原B32成本27621bytes已按原引用SHA精确补入另一个证据包，原包不动、没有新校准；17项干净快照与新端CPU检查通过，Forest/AR与b597284逐Lane等价。启动前4次路径/恢复上下文错误独立保留，均未触发GPU计时。GPU7历史面板仍运行原队列，整体SOTA目标未完成。
+
+最新[B8完整九组](experiments/20261204-huginn-single-band/report.html)全部正确，Forest124.816 vsCopyLoop130.738，仍落后4.53%。新候选累计18/64次；B8与B4 core同为6496，实际行恰翻倍，下一步按[宽度过渡](huginn_width_transition.md)隔离N=8/12/16。剩余driver在B8计时完成后因漏导入unseal退出，原worker返回0及成功收据、错误、服务器备份分别保存。当前配置不继续扩大剩余46次，已完成点不重跑；GPU6异质输入B32/B64队列继续，全档SOTA目标仍未完成。

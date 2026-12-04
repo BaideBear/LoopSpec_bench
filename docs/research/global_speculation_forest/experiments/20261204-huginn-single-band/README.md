@@ -1,5 +1,13 @@
 # Huginn统一负载策略：原B4九组、全九对手确认
 
+## 当前状态：18/64次，B8仍未胜出
+
+B4和B8均已完成原九组，各99计时臂全部匹配共享AR、无OOM或计时重测。B8 Forest **124.816 token/s**，最强CopyLoop **130.738**，仍落后 **4.53%**；LoopFill98.486。两档Forest均为6496个core，B8实际行671360恰为B4两倍。当前候选只完成18/64次、2/7档，其中1档领先；不能宣称全档SOTA。
+
+B8计时完成后，剩余队列因driver漏导入`unseal`而退出，未运行B2；原worker返回0、9组已封存。收尾错误见[原失败状态](remaining-interrupted-terminal.json)、[异常](remaining-interrupted-error.txt)，结果备份见[b8-backup.json](b8-backup.json)。这不是OOM或推理中断，已完成B8不重跑。
+
+鉴于B8仍落后，当前配置不立即扩大到余下46次；先按[宽度过渡方案](../../huginn_width_transition.md)隔离N=8/12/16的作用。GPU6异质输入高batch验证继续。以下原启动及B4段落按到达顺序保留，当时“继续运行”等描述以本段最新终态为准。
+
 **完整B4终态已通过**：原九组99计时臂全部逐token匹配共享SGLang AR，无OOM、中断或重测。Forest **80.014 token/s**，同轮最强CopyLoop **69.424**，领先 **15.25%**；LoopFill为62.825。Forest core6496、实际行335680，CopyLoop core7576、实际行263168。增加有效推测行换取更少串行轮数，本档吞吐获益。实际后缀执行196864个深度cell。
 
 当前本候选仅完成9/64组、1/7档，不宣称全档SOTA或独立面板泛化。后续保持同一候选和b597284源码，在GPU7继续其余55次，顺序B8/B2/B1/B16/B32/B64；不重复已完成B4。每档仍为原九组（B1十组），九个baseline+候选+共享AR，各臂一次。B32保留既有B64成本复用的显式近似，不重新校准。
