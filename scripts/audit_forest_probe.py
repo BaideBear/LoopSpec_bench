@@ -219,7 +219,8 @@ def audit_narrow_chain(state, depth, batch, decoded, request_rows=None):
             or state['history'] != 'prompt_and_committed_only'
             or state['feedback'] != 'argmax_current_child_logit_gap'
             or state['allocation'] not in ('per_request_single_path_not_global',
-                'global_execution_per_request_single_path','independent_execution_per_request_single_path')
+                'global_execution_per_request_single_path','independent_execution_per_request_single_path',
+                'global_admission_per_request_single_path','independent_admission_per_request_single_path')
             or any(type(state[k]) is not int or state[k] < 0 for k in fields)
             or not state['hits'] <= state['queries']
             or not state['hits'] <= state['seeded_nodes'] <= 4*state['hits']
@@ -253,6 +254,56 @@ def audit_narrow_chain(state, depth, batch, decoded, request_rows=None):
                               or node['input_token'] != nodes[i-1]['token']
                               or node['position'] != nodes[i-1]['position']+1)):
                 raise ValueError('Narrow-chain cascade violates verified prefix ancestry')
+
+
+def audit_narrow_admission(state,timing,chain,depth,batch):
+    fields=('steps','root_cells','existing_cells','selected_cells','proposed_nodes','admitted_nodes',
+            'declined_nodes','expansion_cells','expansion_passes','borrowing_passes','max_rows',
+            'feedback_agreements','feedback_disagreements')
+    if (depth!=4 or state['kind']!='narrow-confidence-admission-v1'
+            or state['allocation'] not in ('global','independent') or state['cells_per_request']!=3
+            or state['confidence']!='suffix_frequency_times_cross_depth_winner_rank_not_probability'
+            or state['mandatory']!='every_existing_node_no_execution_pause'
+            or any(type(state[k]) is not int or state[k]<0 for k in fields)
+            or state['steps']!=timing['recurrent_forwards'] or state['root_cells']!=timing['loop_steps']
+            or state['selected_cells']!=timing['loop_rows']
+            or state['selected_cells']!=state['existing_cells']+state['admitted_nodes']
+            or state['proposed_nodes']!=state['admitted_nodes']+state['declined_nodes']
+            or state['admitted_nodes']!=chain['seeded_nodes']
+            or not state['root_cells']<=state['existing_cells']<=state['selected_cells']<=3*state['root_cells']+state['expansion_cells']
+            or state['expansion_cells']>2*state['root_cells']
+            or max(state['expansion_passes'],state['borrowing_passes'])>state['steps']
+            or state['max_rows']!=timing['max_width'] or state['max_rows']>5*batch
+            or chain['allocation']!=state['allocation']+'_admission_per_request_single_path'
+            or len(state['trace'])>24 or state['allocation']=='independent' and state['borrowing_passes']):
+        raise ValueError('Narrow admission execution/conservation evidence is invalid')
+    for e in state['trace']:
+        per=e['per_request']
+        if (not 1<=e['step']<=state['steps'] or not 1<=e['active']<=batch or len(per)!=e['active']
+                or e['base_budget']!=3*e['active'] or e['budget']!=max(e['base_budget'],e['existing'])
+                or sum(v['existing'] for v in per.values())!=e['existing']
+                or sum(v['proposals'] for v in per.values())!=e['proposed']
+                or sum(v['admitted'] for v in per.values())!=e['admitted']
+                or e['selected']!=e['existing']+e['admitted'] or e['selected']>e['budget']
+                or e['all_existing_advanced'] is not True
+                or e['borrowing']!=any(v['existing']+v['admitted']>max(3,v['existing']) for v in per.values())):
+            raise ValueError('Narrow admission trace hides carry or lost existing work')
+        chosen=[];rejected=[]
+        for rid,v in per.items():
+            scores=v['scores']
+            if (type(v['existing']) is not int or not 1<=v['existing']<=5
+                    or not 0<=v['admitted']<=v['proposals']<=4 or v['existing']+v['admitted']>5
+                    or len(scores)!=v['proposals'] or len(v['keys'])!=v['admitted']
+                    or len({tuple(k) for k in v['keys']})!=len(v['keys'])
+                    or any(k[0]!=rid for k in v['keys'])
+                    or any(not math.isfinite(s) or not 0<=s<=1 for s in scores)
+                    or any(a<b for a,b in zip(scores,scores[1:]))
+                    or state['allocation']=='independent' and v['existing']+v['admitted']>max(3,v['existing'])):
+                raise ValueError('Narrow admission violated ancestor prefix or independent share')
+            chosen.extend(scores[:v['admitted']]);rejected.extend(scores[v['admitted']:])
+        if state['allocation']=='global' and (e['admitted']!=min(e['proposed'],e['budget']-e['existing'])
+                or chosen and rejected and min(chosen)<max(rejected)):
+            raise ValueError('Global admission did not prioritize highest causal confidence')
 
 
 def audit_narrow_budget(state, timing, depth, batch):
@@ -384,10 +435,13 @@ def audit(path):
             raise ValueError("Probe did not execute the full batch")
         decoded = batch * (tokens - 1)
         depth = 32 if receipt["model"] == "huginn-3.5b" else 4
-        if base_arm.startswith(('chain_suffix','chain_budget')):
+        if base_arm.startswith(('chain_suffix','chain_budget','chain_admit')):
             if 'narrow_chain' not in t:
                 raise ValueError('Narrow-chain diagnostics missing')
             audit_narrow_chain(t['narrow_chain'], depth, batch, decoded, t['requests'])
+        if base_arm.startswith('chain_admit'):
+            if 'narrow_admission' not in t:raise ValueError('Missing narrow admission evidence')
+            audit_narrow_admission(t['narrow_admission'],t,t['narrow_chain'],depth,batch)
         if base_arm.startswith('chain_budget'):
             if 'narrow_budget' not in t:
                 raise ValueError('Narrow budget diagnostics missing')

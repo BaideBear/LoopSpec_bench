@@ -220,7 +220,16 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     shadow_controller = None
     narrow_policies = []
     narrow_budget = None
-    if arm in ("chain_budget_global3", "chain_budget_local3", "chain_budget_protected_global3", "chain_budget_protected_local3"):
+    narrow_admission = None
+    if arm in ('chain_admit_global3','chain_admit_local3'):
+        from .narrow_admission import NarrowAdmissionController
+        if target_depth != OURO_DEPTH or history is not None or forest is not None:
+            raise ValueError('Narrow admission is an explicit Ouro research arm')
+        narrow_admission = NarrowAdmissionController(target_depth,draft,
+            allocation='global' if 'global' in arm else 'independent')
+        result = runtime.run(requests,narrow_admission.make_policy,batch_policy=narrow_admission)
+        narrow_policies = narrow_admission.policies
+    elif arm in ("chain_budget_global3", "chain_budget_local3", "chain_budget_protected_global3", "chain_budget_protected_local3"):
         from .narrow_budget import NarrowBudgetController
         if target_depth != OURO_DEPTH or history is not None or forest is not None:
             raise ValueError("Narrow budget is an explicit Ouro research arm")
@@ -292,6 +301,9 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     if narrow_budget is not None:
         diagnostics["narrow_budget"] = narrow_budget.diagnostics()
         diagnostics["narrow_chain"]["allocation"] = narrow_budget.allocation + "_execution_per_request_single_path"
+    if narrow_admission is not None:
+        diagnostics['narrow_admission'] = narrow_admission.diagnostics()
+        diagnostics['narrow_chain']['allocation'] = narrow_admission.allocation+'_admission_per_request_single_path'
     if shadow_controller is not None:
         diagnostics["shadow_cache"] = shadow_controller.diagnostics()
     if getattr(runtime, 'atomic_cycles', False):
