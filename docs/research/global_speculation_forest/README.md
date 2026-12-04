@@ -2,11 +2,21 @@
 
 [全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
 
-最新正式确认：Huginn d8 / historical B64 的原九组、全部九个对照已经完成，Forest 492.791 token/s，
-最强同档 WaveFront 484.094，领先 1.80%；这不证明跨草稿或全档位 SOTA。B32 同档也完成九组，372.072 token/s 比双草稿 LoopSpec 354.965 高 4.82%；B16 为204.021 token/s，对照203.639，仅高0.19%，接近持平。B8为103.169，对照CopyLoop131.745，落后21.69%。B4为51.403，对照CopyLoop69.905，落后26.47%。合计收齐45/64组，剩余19组继续运行。
-Ouro d1 / historical B64 仅零分暂停的九组确认全部输出一致，但 1099.018 token/s 落后 LoopCache M1 的
-1207.737 约 9.00%。开发单点收益未迁移，当前转向轻量活跃链与全局可恢复分支缓存的研究。
-首轮完整 Ouro64 组已完成且未达到目标；后文旧轮次状态按当时记录保留。
+最新确认：新N16/N12/N3候选的Huginn d8 / historical B8原九组已完成，全部99臂匹配共同AR。
+Forest 149.250 token/s，相对同轮最强CopyLoop 133.260领先12.00%；[报告与图](experiments/20261204-huginn-middle12-b8/report.html)。
+同一188c396源码、同一候选计划和GPU7正在按B64/B32/B16/B4/B2/B1顺序执行剩余55次，不重跑B8；本候选目前只验收9/64次。
+
+前一N16/N3候选的Huginn d8 / independent B32也完成原九组、99臂全部匹配共同AR，285.365 token/s比最强WaveFront 259.871高9.81%；[独立面板报告](experiments/20261204-huginn-independent-high/report.html)。
+该候选B64原0.92预算在计时前触发KV容量拒绝，不是CUDA OOM；相同六组以各方法共同的0.94预算在GPU6重试，已进入实际计时。
+两个候选、面板及内存配置分别保存，不能拼成同一条曲线。PackLoop沿用旧成本表，跨卡差异明确记录，没有新校准。
+上述在运行状态于2026-12-04 18:16北京时间核实，后续状态以各任务终态收据为准。
+
+更早的N3联合候选Huginn d8 / historical完整64次已收齐：5/7档超过同档九个对手，但B4/B8分别落后26.47%/21.69%。
+Ouro d1 / historical B64仅零分暂停的九组全部输出一致，1099.018 token/s仍落后M1的1207.737约9.00%。
+首轮完整Ouro64次也未达到目标。全模型、全档位SOTA目标保持未完成；后文按轮次保留历史记录。
+
+下一项Ouro假设来自[已有分支精确margin审查](incumbent_margin_review.md)：暂缓弱优势挑战，减少已投入链的浪费。
+原Forest不会仅因赢家变化就立即删除旧链；需要精确gather旧子logit与只gather控制，尚无此原型GPU结论。
 
 轻量活跃链与全局分支缓存已完成三个开发任务、16个计时臂，全部匹配 AR；B64 恢复有效但净提速未成立。
 [短窗口诊断](experiments/20261204-shadow-profile/report.html)已完成，GPU kernel 总时长相近，不能据此把全部差距归因于 Python。

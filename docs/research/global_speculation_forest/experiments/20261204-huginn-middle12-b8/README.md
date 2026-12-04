@@ -1,8 +1,12 @@
 # 统一活跃负载N16/N12/N3：完整B8九组确认
 
-已实际启动GPU7，PID3258117，根目录`/root/gs/huginn-middle12-b8-188c396`，源码188c396。单一候选`load_single16_middle12_copy8_quiet_metadata`：活跃数≤4为N16/Q4、5..8为N12/Q4、>8为N3/Q0，单分支R8/R16/R24；同一个ForestController随真实活跃数切换，不按样本ID或答案切换。
+原 B8 九组已完成，原进程自然退出。根目录`/root/gs/huginn-middle12-b8-188c396`，源码188c396，物理GPU7。单一候选`load_single16_middle12_copy8_quiet_metadata`：活跃数≤4为N16/Q4、5..8为N12/Q4、>8为N3/Q0，单分支R8/R16/R24；同一个ForestController随真实活跃数切换，不按样本ID或答案切换。
 
-使用原冻结历史B8九组、原请求顺序与token，九个baseline+候选+共享全深度SGLang AR，每组每臂一次，共99计时臂。输出128、warmup4排除、同卡同arena、统一空闲槽位；沿用原PackLoop成本并标记跨卡UUID近似，不做新校准或HF AR。当前仅有启动证据，不能宣称本档已完成或SOTA。
+使用原冻结历史B8九组、原请求顺序与token，九个baseline+候选+共享全深度SGLang AR，每组每臂一次，共99计时臂，全部逐token匹配AR，没有OOM或中断重复。Forest为149.250 token/s，同轮最强CopyLoop为133.260，领先12.00%，相对AR为4.299×。输出128、warmup4排除、同卡同arena、统一空闲槽位；沿用原PackLoop成本并标记跨卡UUID近似，不做新校准或HF AR。这只证明本候选在本面板B8的同草稿对照领先，尚未完成其64次计划，也不证明跨草稿或全模型SOTA。
+
+[HTML与图表](report.html) · [完整收据审计](audit.json) · [逐方法CSV](metrics.csv) · [终态备份回读](b8-backup.json)。终态精简包475284bytes，SHA `ef54ad221a4267b4ada71b0f85e662944e36616384b9fbbd6ab2cfa1e8298726`，由服务器上传共享存储后GET回读一致。
+
+剩余55次使用同一188c396源码、候选计划字节和GPU7，按B64/B32/B16/B4/B2/B1顺序排入真实工作；不重跑已完成B8。根目录`/root/gs/huginn-middle12-remaining55-188c396`，驱动PID3269974。2026-12-04 18:16北京时间实测该进程存活并在B64运行。见[剩余队列绑定](remaining-launch.json)、[已完成B8依赖](remaining-dependency-receipt.json)、[CPU复用依据](remaining-cpu-validation-reuse.json)及[启动备份回读](remaining-launch-backup.json)。该时间快照不是后续完成证明；各档只在实际终态审计后加入曲线。
 
 24项本地干净快照和新端CPU检查通过：低负载的全物理Lane/提交/工作与前一N16策略保持一致，中活跃阶段与静态N12原语一致，高活跃阶段与原N3规则一致；跨8/4两门槛的真实请求流仍逐token匹配完整target，预算与后缀开关确实切换。
 

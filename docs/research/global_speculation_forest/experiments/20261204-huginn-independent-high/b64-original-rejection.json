@@ -1,0 +1,13 @@
+{
+  "returncode": 1,
+  "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+  "log": "independent-d8-b64.attempt-000.log",
+  "log_sha256": "287f7fc1a52f1efccaaabb886cdf9746359d9870bb616452f631ceb3fa56e698",
+  "failure": {
+    "kind": "kv_capacity_rejected",
+    "signal": "[rank0]: ValueError: Compact Huginn KV pool needs 71383572480 bytes, have 70598197928 profiled bytes",
+    "log": "independent-d8-b64.attempt-000.log",
+    "log_offset": 0,
+    "log_sha256": "287f7fc1a52f1efccaaabb886cdf9746359d9870bb616452f631ceb3fa56e698"
+  }
+}

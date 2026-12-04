@@ -1,0 +1,46 @@
+Forest mixed64 stage: model_load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:01<00:05,  1.92s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:03<00:03,  1.95s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:05<00:01,  1.98s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.45s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.63s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "<frozen runpy>", line 198, in _run_module_as_main
+[rank0]:   File "<frozen runpy>", line 88, in _run_code
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/scripts/run_forest_mixed64.py", line 198, in <module>
+[rank0]:     raise SystemExit(main())
+[rank0]:                      ^^^^^^
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/scripts/run_forest_mixed64.py", line 173, in main
+[rank0]:     return worker(args)
+[rank0]:            ^^^^^^^^^^^^
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/scripts/run_forest_mixed64.py", line 107, in worker
+[rank0]:     executor, backend_hash = load_executor(args,plan,cell)
+[rank0]:                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/scripts/run_forest_mixed64.py", line 79, in load_executor
+[rank0]:     return load(path,cell['target_depth'],geometry['logical_slots'],geometry['rows'],**options),backend_hash
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/bench/recurrent/sglang_huginn.py", line 327, in load_sglang_huginn
+[rank0]:     runner, make_state = load_recurrent_runner(
+[rank0]:                          ^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/bench/recurrent/sglang_ouro.py", line 310, in load_recurrent_runner
+[rank0]:     runner = load_compact_huginn_runner(args, ports, compact_huginn_layout)
+[rank0]:              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/bench/recurrent/sglang_compact_kv.py", line 157, in load_compact_huginn_runner
+[rank0]:     runner.alloc_memory_pool()
+[rank0]:   File "/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/model_executor/model_runner.py", line 813, in alloc_memory_pool
+[rank0]:     self.init_memory_pool(self.pre_model_load_memory)
+[rank0]:   File "/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/model_executor/model_runner_kv_cache_mixin.py", line 1084, in init_memory_pool
+[rank0]:     self.memory_pool_config = self._resolve_memory_pool_config(
+[rank0]:                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/bench/recurrent/sglang_compact_kv.py", line 129, in _resolve_memory_pool_config
+[rank0]:     check_kv_budget(self.compact_layer_slots, available - (rows + 1) * context * 4,
+[rank0]:   File "/root/gs/huginn-independent-high-07b66de/repo/bench/recurrent/sglang_compact_kv.py", line 48, in check_kv_budget
+[rank0]:     raise ValueError(f"Compact Huginn KV pool needs {required} bytes, have {available} profiled bytes")
+[rank0]: ValueError: Compact Huginn KV pool needs 71383572480 bytes, have 70598197928 profiled bytes
+[rank0]:[W1204 17:42:56.212259210 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
