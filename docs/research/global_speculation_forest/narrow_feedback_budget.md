@@ -17,4 +17,4 @@
 
 记录候选行、实际选中行、必进根、暂停node-step、恢复节点及进度、借用pass和限长因果witness。审计要求选中行等于实际executor行、必进根等于请求loop_steps、暂停与执行之和等于候选；每个witness验证父KV就绪。全局分数不是已校准接受概率。
 
-先在相同开发输入上一次对照 AR、LoopCache、LoopFill、关闭suffix、原窄链、等分预算、全局预算；B32/16 token仅短验证，再B64/B1各128 token。每臂一次，同卡同arena。不增加PackLoop校准，不修改原固定64次计划及正在运行的Huginn队列。是否进入正式验收取决于真实净收益，目前没有此版本GPU结论。
+先在相同开发输入上一次对照 AR、LoopCache、LoopFill、关闭suffix、原窄链、等分预算、全局预算；B32/16 token仅短验证，再B64/B1各128 token。每臂一次，同卡同arena。不增加PackLoop校准，不修改原固定64次计划及正在运行的Huginn队列。是否进入正式验收取决于真实净收益，本地干净快照及A800各37项检查通过；原无预算/关闭suffix与3513024的物理轨迹一致。GPU21个计时臂已全部完成并匹配AR，但B64全局838.965低于LC899.787，core增加抵消了行数减少。见experiments/20261204-narrow-feedback-budget/report.html；不扩大此版本正式验收。
