@@ -555,6 +555,8 @@ class ForestController:
     or that shallow softmax scores are calibrated target-acceptance probabilities.
     """
 
+    tree_type = ForestTree
+
     def __init__(self, depth, draft_depths, *, config=None, loopfill=None, batch_capacity=None):
         self.config = config or ForestConfig()
         if self.config.budget_scope == "capacity" and (
@@ -618,7 +620,7 @@ class ForestController:
             # Admission alone does not yet know the full active batch. Defer
             # the initial lookup to the first common prepare boundary.
             options['suffix_budget'] = 0
-        policy = ForestTree(request, self.depth, self.draft_depths,
+        policy = self.tree_type(request, self.depth, self.draft_depths,
                             defer_pruning=self.config.prune_nodes is not None,
                             generation=self.generation, fast_plan=self.config.fast_plan,
                             share_readout_cache=self.config.share_readout_cache,

@@ -357,6 +357,23 @@ ARMS['ouro_readout_top2'] = (_arm, _options, _cfg)
 ARMS['ouro_readout_argmax'] = (_arm, _options, dict(_cfg, argmax_winner=True))
 ARMS['ouro_readout_unit'] = (_arm, _options, dict(_cfg, argmax_winner=True, unit_winner_scores=True))
 
+# Research-only causal feedback controls. Keep the current proposal/readout
+# configuration and distinguish feedback sharing from candidate allocation.
+for _base,_suffix in (('load_single16_middle12_copy8_quiet_metadata',''),
+                      ('load_joint16_ouro','_ouro')):
+    _,_feedback_options,_feedback_config=ARMS[_base]
+    for _scope in ('raw','shared','request'):
+        _label='target_feedback_'+_scope+_suffix
+        ARMS[_label]=('forest_feedback_'+_scope,dict(_feedback_options),dict(_feedback_config))
+        if not _suffix:
+            QUIET_ARMS.add(_label)
+            BULK_QUIET_ARMS[_label]='metadata'
+    _label='target_feedback_shared_equal'+_suffix
+    ARMS[_label]=('forest_feedback_shared',dict(_feedback_options),dict(_feedback_config,allocation='independent'))
+    if not _suffix:
+        QUIET_ARMS.add(_label)
+        BULK_QUIET_ARMS[_label]='metadata'
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
@@ -449,6 +466,7 @@ def run(args):
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
                           "bench/recurrent/ambiguity.py",
                           "bench/recurrent/unary.py",
+                          "bench/recurrent/target_feedback.py",
                           "bench/recurrent/packloop.py",
                           "bench/recurrent/ouro.py", "bench/readout_probe/fused_chunked.py",
                           "bench/recurrent/readout_fused.py",

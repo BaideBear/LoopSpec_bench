@@ -366,3 +366,5 @@ Ouro-2.6B六份旧成本缺项已完成[显式batch轴估计的CPU资格](experi
 Ouro-2.6B显式成本近似入口已在新集群b226586快照完成44项CPU检查和六档正式select_cell绑定验证，19,968次查询通过；输入、width及四个源文件blob与已推送提交核对一致。无GPU测量或新测速，有限进程22:40自然结束，5269bytes精简包已服务器直传GET校验。[实际入口审计与近似边界](experiments/20261204-ouro26-cost-estimates/runtime-audit.json)。
 
 新middle12候选独立B8原十组已验收，110臂全部正确、无OOM或重跑；114.011 token/s比同轮CopyLoop99.174高14.96%。独立面板累计34/64次、374臂，已完成B8/B16/B32/B64，余30次继续B4；d4历史B32九组也验收，375.241 token/s、相对AR2.648×，累计18/64次、198臂，其余46次继续B16。两面板图表分别更新，原成本复用和跨草稿范围均披露。
+
+新增[已提交target反馈驱动的跨请求排序原型](experiments/20261204-target-feedback-cpu/README.md)，保持原提案与读出，只用本次推理中已验证根的真实命中修正候选排名。重复前缀去重，冲突证据撤销并隔离，错误前缀的投机target不训练；包含实际输出位置和前缀摘要的有界见证。30种CPU合成配置全部精确，纯记账与原控制逐Lane一致，但共享反馈在六种场景均未减少core；当前不新增GPU队列、不推广正式64次。小型真实张量模型另验完整target与KV释放；这不是A800测速。[CPU工作量图表与负结果](experiments/20261204-target-feedback-cpu/report.html)。

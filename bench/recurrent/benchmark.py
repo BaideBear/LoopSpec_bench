@@ -269,6 +269,16 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
         forest_controller = AmbiguityController(target_depth, margin=0.0 if arm == 'ambiguity_zero3' else .125,
             allocation='independent' if arm == 'ambiguity_local3' else 'global', loopfill=loopfill)
         result = runtime.run(requests, forest_controller.make_policy, batch_policy=forest_controller)
+    elif arm in ('forest_feedback_raw','forest_feedback_shared','forest_feedback_request'):
+        from .forest import ForestConfig
+        from .target_feedback import TargetFeedbackController
+        if forest is None or history is not None:
+            raise ValueError('Target feedback requires an explicit Forest config and local history')
+        forest_controller = TargetFeedbackController(
+            target_depth,(4,8) if target_depth==HUGINN_DEPTH else (1,2),
+            config=ForestConfig(**forest),loopfill=loopfill,batch_capacity=runtime.max_active,
+            feedback_scope=arm.removeprefix('forest_feedback_'))
+        result = runtime.run(requests,forest_controller.make_policy,batch_policy=forest_controller)
     elif arm == "forest":
         from .forest import ForestConfig, ForestController
 
