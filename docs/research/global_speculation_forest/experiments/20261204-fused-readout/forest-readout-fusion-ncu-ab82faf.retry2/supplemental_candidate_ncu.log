@@ -1,0 +1,8 @@
+[ncu profile] /root/gs/forest-readout-ncu-complete-e0aef46/ncu-range --set basic -o /root/gs/forest-readout-fusion-ncu-ab82faf.retry2/kernel.ncu-rep -f --target-processes all --launch-count 128 /root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python /root/gs/readout-fusion-profile.py /root/gs/forest-readout-fusion-ncu-ab82faf.retry2/kernel.py --warmup 1 --repeat 1 --gpu 0 --numerics-mode reference --R=192 --V=49152 --D=128 --dtype_code=0 --artifact-manifest /root/gs/forest-readout-fusion-ncu-ab82faf.retry2/kernel.build.json
+{
+  "ncu_rep": "/root/gs/forest-readout-fusion-ncu-ab82faf.retry2/kernel.ncu-rep",
+  "ncu_top": "/root/gs/forest-readout-fusion-ncu-ab82faf.retry2/ncu_top.json",
+  "compute_count": 5,
+  "memory_count": 5,
+  "latency_count": 4
+}

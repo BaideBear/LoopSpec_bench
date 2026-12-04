@@ -82,10 +82,28 @@ def audit(path):
         raise ValueError("Missing AR request token evidence")
     if set(receipt["order"]) != set(receipt["arms"]) or len(set(receipt["order"])) != len(receipt["order"]):
         raise ValueError("Incomplete or repeated timed arms")
+    if receipt.get('readout_comparison'):
+        requested = receipt['requested_arms']
+        from scripts.probe_forest import readout_arm_runs
+        expected_order = [label for _, _, label in readout_arm_runs(requested, True)]
+        if not requested or requested[0] != 'ar' or receipt['order'] != expected_order:
+            raise ValueError('Readout comparison lacks complete ordered pairs')
     expected = [digest(ids) for ids in reference]
     rows = []
     for arm in receipt["order"]:
         record = receipt["arms"][arm]
+        base_arm = arm.rsplit('/', 1)[0] if receipt.get('readout_comparison') and '/' in arm else arm
+        readout = record.get('draft_readout')
+        if receipt.get('readout_comparison') and readout is None:
+            raise ValueError('Readout comparison lacks backend counters')
+        if readout is not None:
+            expected_backend = arm.rsplit('/', 1)[1] if receipt.get('readout_comparison') and '/' in arm else 'legacy'
+            if (set(readout) != {'backend','calls','rows'} or readout['backend'] != expected_backend
+                    or any(type(readout[k]) is not int or readout[k] < 0 for k in ('calls','rows'))
+                    or readout['rows'] < readout['calls']
+                    or not readout['calls'] and readout['rows']
+                    or readout['backend'] == 'legacy' and (readout['calls'] or readout['rows'])):
+                raise ValueError('Readout backend counters differ from actual mode')
         t = record["timing"]
         if record["status"] != "ok" or record["first_differences"] != [None] * batch:
             raise ValueError("Probe has a token disagreement")
@@ -102,7 +120,7 @@ def audit(path):
             raise ValueError("Derived work metrics differ from executed work")
         if arm == "ar" and (steps, cells) != (depth * decoded, depth * decoded):
             raise ValueError("Reference did not execute full-depth AR work")
-        if arm.endswith('_quiet') and not t.get('quiet_scheduling'):
+        if base_arm.endswith('_quiet') and not t.get('quiet_scheduling'):
             raise ValueError('Quiet scheduling evidence is missing')
         if quiet := t.get('quiet_scheduling'):
             fields = {'window', 'scheduler_steps', 'coalesced_forwards', 'max_span'}
@@ -114,7 +132,7 @@ def audit(path):
                     or quiet['coalesced_forwards'] > quiet['scheduler_steps']*(quiet['max_span']-1)):
                 raise ValueError('Quiet scheduling does not conserve actual recurrent forwards')
         atomic = t.get('atomic_cycles')
-        if arm.endswith(('_cycle_serial', '_cycle_metadata')) and not atomic:
+        if base_arm.endswith(('_cycle_serial', '_cycle_metadata')) and not atomic:
             raise ValueError('Atomic cycle evidence is missing')
         if atomic:
             fields = {'scheduler_steps', 'extra_forwards', 'bulk_windows', 'bulk_forwards', 'max_span'}
@@ -132,7 +150,7 @@ def audit(path):
                     not atomic['scheduler_steps'] <= atomic['phases'] <= t['recurrent_forwards']
                     or atomic['bulk_forwards']-atomic['bulk_windows'] > t['recurrent_forwards']-atomic['phases']):
                 raise ValueError('Atomic cycle phases hide or invent interior core work')
-        if arm.endswith(('_quiet_serial', '_quiet_metadata', '_cycle_serial', '_cycle_metadata')) and not record.get('quiet_execution'):
+        if base_arm.endswith(('_quiet_serial', '_quiet_metadata', '_cycle_serial', '_cycle_metadata')) and not record.get('quiet_execution'):
             raise ValueError('Bulk quiet execution evidence is missing')
         if bulk := record.get('quiet_execution'):
             fields = {'windows', 'core_forwards', 'core_rows', 'metadata_stages', 'mapping_shifts'}

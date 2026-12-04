@@ -52,3 +52,37 @@ class ReadoutProbeTests(TestCase):
         self.assertEqual(tuple(probs.shape), (2, 2))
         self.assertTrue(torch.equal(probs, torch.full((2, 2), 1/1024)))
         self.assertTrue((probs.sum(dim=-1) < 1).all())
+
+
+class ReadoutIntegrationTests(TestCase):
+    def test_opt_in_preserves_target_gains_and_mixed_draft_rows(self):
+        logits = torch.tensor([[1., 4., 0., -1.], [5., 0., -1., 2.],
+                               [0., 2., 4., 1.], [1., 0., 2., 6.]])
+        lanes = [SimpleNamespace(key=i, sample=None, topk=k, readout=kind, compare_token=compare)
+                 for i, (k,kind,compare) in enumerate(((2,'draft',0),(1,'target',1),
+                                                     (1,'draft',3),(2,'draft',None)))]
+        expected = _readout_batch(logits, lanes)
+        calls=[]
+        def candidate(values, indices):
+            calls.append(indices.tolist())
+            return normalized_top2(values, indices)
+        actual = _readout_batch(logits, lanes, draft_top2=candidate)
+        self.assertEqual(actual, expected)
+        self.assertEqual(calls, [[0,2,3]])
+        # Target-only and larger Top-k retain their original execution path.
+        def forbidden(*args): raise AssertionError('Unexpected fused call')
+        for kind,k in (('target',2),('draft',1),('draft',3)):
+            subset=[SimpleNamespace(key=0,sample=None,topk=k,readout=kind,compare_token=None)]
+            self.assertEqual(_readout_batch(logits[:1],subset,draft_top2=forbidden),
+                             _readout_batch(logits[:1],subset))
+
+    def test_sampled_choices_and_audit_intervals_are_unchanged(self):
+        from bench.recurrent.sampling import PositionSampling
+        sampling = PositionSampling(temperature=.8,seed=42,stream_id='readout-integration')
+        logits = torch.tensor([[1.,2.,3.,4.],[2.,0.,3.,1.]])
+        lanes=[SimpleNamespace(key=i,sample=sampling.draw(i),topk=2,readout='draft',compare_token=0)
+               for i in range(2)]
+        original, fused = {}, {}
+        self.assertEqual(_readout_batch(logits,lanes,intervals=original),
+                         _readout_batch(logits,lanes,intervals=fused,draft_top2=normalized_top2))
+        self.assertEqual(original,fused)

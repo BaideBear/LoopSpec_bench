@@ -172,9 +172,10 @@ class SGLangArena(OuroExecutor):
     def _readout_selected(self, logits, lanes, routes, selected):
         audit = getattr(self, "audit", None)
         if audit is None:
-            return _readout_batch(logits, lanes)
+            return _readout_batch(logits, lanes, draft_top2=getattr(self, "draft_top2", None))
         intervals = {}
-        output = _readout_batch(logits, lanes, intervals=intervals)
+        output = _readout_batch(logits, lanes, intervals=intervals,
+                                draft_top2=getattr(self, "draft_top2", None))
         final = [i for i, lane in enumerate(lanes) if lane.readout == "target"]
         if final:
             audit.record([lanes[i].key[0] for i in final],

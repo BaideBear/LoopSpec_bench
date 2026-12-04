@@ -49,7 +49,7 @@ def _prefill_readouts(logits, batch, *, intervals=None):
             for p, token in zip(batch, choices.flatten().tolist(), strict=True)}
 
 
-def _readout_batch(logits, lanes, *, intervals=None):
+def _readout_batch(logits, lanes, *, intervals=None, draft_top2=None):
     choices = select_tokens(logits, (lane.sample for lane in lanes), intervals=intervals)
     topks = [min(lane.topk, logits.shape[-1]) if lane.readout == "draft" else 0 for lane in lanes]
     compares = [lane.compare_token for lane in lanes]
@@ -68,8 +68,11 @@ def _readout_batch(logits, lanes, *, intervals=None):
         columns.append(gains.view(torch.int32))
     if max_k:
         draft_rows = torch.tensor([i for i, k in enumerate(topks) if k], dtype=torch.long, device=logits.device)
-        scores = logits.index_select(0, draft_rows).float().softmax(dim=-1)
-        values, ids = scores.topk(max_k, dim=-1)
+        if max_k == 2 and draft_top2 is not None:
+            ids, values = draft_top2(logits, draft_rows)
+        else:
+            scores = logits.index_select(0, draft_rows).float().softmax(dim=-1)
+            values, ids = scores.topk(max_k, dim=-1)
         layout = torch.empty((len(lanes), 2 * max_k), dtype=torch.int32, device=logits.device)
         layout.index_copy_(0, draft_rows, torch.cat((ids.int(), values.view(torch.int32)), dim=1))
         ids_col = 1 + int(have_gains)

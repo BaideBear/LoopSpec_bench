@@ -21,6 +21,8 @@ def main():
     parser.add_argument('--warmup', type=int, default=1)
     parser.add_argument('--repeat', type=int, default=1)
     parser.add_argument('--numerics-mode', default='reference')
+    parser.add_argument('--artifact-manifest', type=Path,
+                        help='Optional profiler ABI placeholder; Python JIT builds are owned by Triton')
     args = parser.parse_args()
     if args.repeat != 1 or args.warmup != 1:
         parser.error('One untimed warmup and one profiled operator execution only')
@@ -37,7 +39,9 @@ def main():
     torch.cuda.synchronize()
     torch.cuda.cudart().cudaProfilerStop()
     print(json.dumps(dict(scope='one_operator_profile_not_model_timing', R=args.R, V=args.V,
-                          D=args.D, dtype_code=args.dtype_code)))
+                          D=args.D, dtype_code=args.dtype_code,
+                          artifact_manifest_supplied=args.artifact_manifest is not None,
+                          artifact_manifest_exists=bool(args.artifact_manifest and args.artifact_manifest.exists()))))
 
 
 if __name__ == '__main__':

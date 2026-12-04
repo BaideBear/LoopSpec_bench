@@ -351,6 +351,8 @@ def run(args):
                       gpu_uuid=gpu, code_commit=git_revision(ROOT), inputs_sha256=sha256_file(args.inputs),
                       sources={str(path): sha256_file(ROOT / path) for path in (
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
+                          "bench/recurrent/ouro.py", "bench/readout_probe/fused_chunked.py",
+                          "bench/recurrent/readout_fused.py",
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
                           "bench/recurrent/quiet.py", "bench/recurrent/wavefront.py", "bench/recurrent/loopspec.py",
                           "bench/recurrent/copyloop.py",
@@ -374,7 +376,22 @@ def run(args):
                 raise ValueError('Selective coda logits are a Huginn development control')
             executor.bridge.install_selective_logits()
         references = None
-        for label in args.arms:
+        compare_fused = getattr(args, 'compare_fused_readout', False)
+        packet['readout_comparison'] = compare_fused
+        packet['requested_arms'] = list(args.arms)
+        arm_runs = readout_arm_runs(args.arms, compare_fused)
+        packet['order'] = [result_label for _, _, result_label in arm_runs]
+        for label, readout_mode, result_label in arm_runs:
+            readout_work = dict(calls=0, rows=0)
+            if readout_mode == 'fused':
+                from bench.recurrent.readout_fused import normalized_top2
+                def counted_top2(logits, indices):
+                    readout_work['calls'] += 1
+                    readout_work['rows'] += len(indices)
+                    return normalized_top2(logits, indices)
+                executor.draft_top2 = counted_top2
+            else:
+                executor.draft_top2 = None
             runtime = Runtime(executor, args.batch, rows, quiet_window=8 if label in QUIET_ARMS else 1,
                               atomic_cycles=label in ATOMIC_CYCLE_ARMS)
             arm, options, forest = ARMS[label]
@@ -386,14 +403,15 @@ def run(args):
             if huginn:
                 executor.selective_logits = label in SELECTIVE_HEAD_ARMS
                 executor.use_quiet_execution(BULK_QUIET_ARMS.get(label, ATOMIC_CYCLE_ARMS.get(label)))
-            packet["stage"] = f"warmup/{label}"
+            packet["stage"] = f"warmup/{result_label}"
             write_json(args.output, packet)
-            print(f"Forest stage: warmup {label}", flush=True)
+            print(f"Forest stage: warmup {result_label}", flush=True)
             warm = [Request(f"warmup/{i}", r.prompt, 4) for i, r in enumerate(requests)]
             run_arm(runtime, warm, arm, draft, loopfill=options, forest=forest, target_depth=depth)
-            print(f"Forest stage: measure {label}", flush=True)
-            packet["stage"] = f"measure/{label}"
+            print(f"Forest stage: measure {result_label}", flush=True)
+            packet["stage"] = f"measure/{result_label}"
             write_json(args.output, packet)
+            readout_work.update(calls=0, rows=0)
             before_readout = dict(getattr(executor, 'readout_work', {}))
             before_state = executor.tensor_state_snapshot()
             before_frontier = executor.frontier_state_snapshot()
@@ -410,31 +428,42 @@ def run(args):
             good = all(d is None for d in differences)
             speed = stats["output_tokens"] / stats["batch_seconds"]
             ratio = (speed / packet["arms"]["ar"]["tokens_per_second"]) if label != "ar" else 1.0
-            packet["arms"][label] = dict(status="ok" if good else "mismatch", timing=stats,
+            packet["arms"][result_label] = dict(status="ok" if good else "mismatch", timing=stats,
                                         tokens_per_second=speed, speedup=ratio if good else None,
                                         first_differences=differences,
-                                        sequences=sequences if label == "ar" or not good else None)
+                                        sequences=sequences if label == "ar" or not good else None,
+                                        draft_readout=dict(backend=readout_mode, **readout_work))
             if before_readout:
-                packet['arms'][label]['physical_readout'] = dict(
+                packet['arms'][result_label]['physical_readout'] = dict(
                     selective_vocabulary_head=executor.selective_logits,
                     **{k: executor.readout_work[k] - v for k, v in before_readout.items()})
             after_state = executor.tensor_state_snapshot()
-            packet['arms'][label]['physical_state'] = dict(
+            packet['arms'][result_label]['physical_state'] = dict(
                 enabled=after_state['enabled'], allocated_bytes=after_state['allocated_bytes'],
                 **{k: after_state[k]-before_state[k] for k in before_state if k.endswith(('_stored','_gathered'))})
             after_frontier = executor.frontier_state_snapshot()
-            packet['arms'][label]['frontier_state'] = dict(enabled=after_frontier['enabled'],
+            packet['arms'][result_label]['frontier_state'] = dict(enabled=after_frontier['enabled'],
                 **{k:after_frontier[k]-before_frontier[k] for k in before_frontier if k != 'enabled'})
             if before_quiet is not None:
                 after_quiet = executor.quiet_execution_snapshot()
-                packet['arms'][label]['quiet_execution'] = dict(mode=after_quiet['mode'],
+                packet['arms'][result_label]['quiet_execution'] = dict(mode=after_quiet['mode'],
                     **{k:after_quiet[k]-before_quiet[k] for k in before_quiet if k != 'mode'})
             write_json(args.output, packet)
-            print(f"{label}: {speed:.3f} token/s, speedup={ratio:.4f}, exact={good}, "
+            print(f"{result_label}: {speed:.3f} token/s, speedup={ratio:.4f}, exact={good}, "
                   f"rows/token={stats['loop_rows_per_decoded_token']:.3f}", flush=True)
         packet["status"], packet["stage"] = "complete", "complete"
         write_json(args.output, packet)
 
+
+
+def readout_arm_runs(labels, compare_fused):
+    """Pair only methods that actually request Top-2; share all other arms."""
+    runs=[]
+    for label in labels:
+        options=ARMS[label][1]
+        modes=('legacy','fused') if compare_fused and options and options.get('topk')==2 else ('legacy',)
+        runs.extend((label,mode,f'{label}/{mode}' if len(modes)==2 else label) for mode in modes)
+    return runs
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -450,6 +479,8 @@ def main():
                         help="Baseline draft depth; Forest/LoopFill report their own checkpoints")
     parser.add_argument("--batch", type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
     parser.add_argument("--tokens", type=int, default=128)
+    parser.add_argument("--compare-fused-readout", action="store_true",
+                        help="One shared AR, then legacy/fused pairs for every requested method")
     parser.add_argument("--arms", nargs="+", choices=tuple(ARMS), default=list(ARMS))
     args = parser.parse_args()
     if args.arms[0] != "ar" or len(set(args.arms)) != len(args.arms) or args.tokens < 2:

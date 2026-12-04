@@ -1,0 +1,13 @@
+three_seed_check
+adversarial
+memcheck
+racecheck
+candidate_benchmark
+candidate_ncu
+Traceback (most recent call last):
+  File "/root/gs/forest-readout-fusion-ab82faf/driver.py", line 36, in <module>
+    run([py,str(skill/'profile_ncu.py'),'--state',str(state_path),'--iter','1','--which','kernel','--benchmark',str(repo/'bench/readout_probe/profile.py'),'--ncu-bin','/root/gs/forest-readout-ncu-complete-e0aef46/ncu-range','--strict','--launch-count','128','--repeat','1','--timeout-sec','60','--full-duration-ms','0'],stage)
+  File "/root/gs/forest-readout-fusion-ab82faf/driver.py", line 12, in run
+    if p.returncode:raise RuntimeError(f'{name} rc={p.returncode}')
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: candidate_ncu rc=1
