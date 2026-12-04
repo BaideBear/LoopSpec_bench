@@ -1,0 +1,44 @@
+from types import SimpleNamespace
+from unittest import TestCase
+import torch
+
+from bench.readout_probe.baseline import normalized_top2, run_kernel
+from bench.readout_probe.reference import reference
+from bench.recurrent.ouro import _readout_batch
+
+
+class ReadoutProbeTests(TestCase):
+    def test_matches_real_readout_for_ties_underflow_and_duplicate_rows(self):
+        for dtype in (torch.float16, torch.bfloat16, torch.float32):
+            logits = torch.tensor([[1, 1, 1, 1], [100, -100, -101, -102],
+                                   [-8, -4, -2, 0], [0, 0, 2, 2]], dtype=dtype)
+            indices = torch.tensor([3, 1, 3, 0, 2])
+            ids = torch.empty(5, 2, dtype=torch.int64)
+            probs = torch.empty(5, 2)
+            run_kernel(logits, indices, ids, probs)
+            expected = reference(logits, indices, ids, probs)
+            self.assertTrue(torch.equal(ids, expected['ids']))
+            torch.testing.assert_close(probs, expected['probs'], rtol=1e-5, atol=1e-7)
+            lanes = [SimpleNamespace(key=i, sample=None, topk=2, readout='draft', compare_token=None)
+                     for i in range(5)]
+            actual = _readout_batch(logits.index_select(0, indices), lanes)
+            for i, readout in actual.items():
+                self.assertEqual(tuple(t for t, _ in readout.top), tuple(ids[i].tolist()))
+                self.assertEqual(tuple(p for _, p in readout.top), tuple(probs[i].tolist()))
+
+    def test_reference_agrees_for_uneven_vocab_and_each_input_precision(self):
+        for dtype in (torch.float16, torch.bfloat16, torch.float32):
+            for seed in (7, 19, 41):
+                logits = torch.randn(4, 257, dtype=dtype, generator=torch.Generator().manual_seed(seed))
+                indices = torch.tensor([3, 0, 2])
+                ids, probs = normalized_top2(logits, indices)
+                expected = reference(logits, indices, ids, probs)
+                self.assertTrue(torch.equal(ids, expected['ids']))
+                torch.testing.assert_close(probs, expected['probs'], rtol=1e-5, atol=1e-7)
+
+    def test_keeps_full_vocabulary_denominator(self):
+        logits = torch.zeros(2, 1024)
+        ids, probs = normalized_top2(logits, torch.tensor([1, 0]))
+        self.assertEqual(tuple(probs.shape), (2, 2))
+        self.assertTrue(torch.equal(probs, torch.full((2, 2), 1/1024)))
+        self.assertTrue((probs.sum(dim=-1) < 1).all())
