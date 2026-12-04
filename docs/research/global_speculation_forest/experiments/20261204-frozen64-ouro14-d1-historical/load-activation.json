@@ -2,6 +2,221 @@
   "kind": "forest-measured-load-activation-v1",
   "cells": [
     {
+      "batch": 2,
+      "source_sha256": "12fe80a010b6ceeec140d0f96e326c30c0aaeac57ff747233c59e1c1c5de1094",
+      "groups": [
+        {
+          "slot": 0,
+          "samples": [
+            "gsm8k:3",
+            "gsm8k:3"
+          ],
+          "core_forwards": 117,
+          "actual_loop_rows": 1890,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 117,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "e5dc27259321586a7efbd3799dfcebda683d212d5224c58295ff9dd35246eb6a",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            117,
+            945,
+            "75fdd3e4746f10e5cd61b1f8f9676b96f11305544cf8a51f61f13be5138b2dd2"
+          ]
+        },
+        {
+          "slot": 1,
+          "samples": [
+            "math500:2",
+            "math500:2"
+          ],
+          "core_forwards": 103,
+          "actual_loop_rows": 1628,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 103,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "077ab26cabbdea62416a9edbdfc16bc5b6dcfa9fabed8f8d352ef48abd78880e",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            103,
+            814,
+            "9e22ca93acca43fe72036a5b10346e0faefbb73dd20e5b1bd444609937e99675"
+          ]
+        },
+        {
+          "slot": 2,
+          "samples": [
+            "humaneval:4",
+            "humaneval:4"
+          ],
+          "core_forwards": 115,
+          "actual_loop_rows": 1838,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 115,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "3c1d12522640460aa1424ed2137e01ab609b44e3abf3f9d73d84f9ccf2756d50",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            115,
+            919,
+            "9bbb71d950268a5bc21f2cf63693983e6d7bce014bbfb4857c1d957c179d92df"
+          ]
+        },
+        {
+          "slot": 3,
+          "samples": [
+            "gsm8k:4",
+            "gsm8k:4"
+          ],
+          "core_forwards": 125,
+          "actual_loop_rows": 1952,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 125,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "cfdb8cc481c71e174eaa02142ef9b0114632c46a28b09b33e0cc067d05079d69",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            125,
+            976,
+            "4836cc5366bdc092ee38fbe6fd4f3f00547929fe57bf5dc3a6da8638ae6ac21a"
+          ]
+        },
+        {
+          "slot": 4,
+          "samples": [
+            "math500:1",
+            "math500:1"
+          ],
+          "core_forwards": 117,
+          "actual_loop_rows": 1852,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 117,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "012b3a32cc471d43f3ec5d7ff638144287493e0e8bf050b3b78fef842e8914c7",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            117,
+            926,
+            "b608110ab5b7bf517f263464765b9129c05e94c53b656fda6eccf1f2ce6c014b"
+          ]
+        },
+        {
+          "slot": 5,
+          "samples": [
+            "humaneval:1",
+            "humaneval:1"
+          ],
+          "core_forwards": 103,
+          "actual_loop_rows": 1682,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 103,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "44e6b198e230c54f081e0a8a3a7dd16d89396105d83ee8321120a2ecd9c6696a",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            103,
+            841,
+            "75305e5fa64ac8c630e89519018b688e12d496a8537a8f47e0d757844728197d"
+          ]
+        },
+        {
+          "slot": 6,
+          "samples": [
+            "gsm8k:1",
+            "gsm8k:1"
+          ],
+          "core_forwards": 122,
+          "actual_loop_rows": 1946,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 122,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "4f4214c036ff1b748ff6cb59e709805b4d3b626877d9a570e970f33223abef28",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            122,
+            973,
+            "7f4c3c9c03f95752aa97f2370d31e54c65f0d207c20ae903c8fa31a7f873fbe7"
+          ]
+        },
+        {
+          "slot": 7,
+          "samples": [
+            "math500:4",
+            "math500:4"
+          ],
+          "core_forwards": 159,
+          "actual_loop_rows": 2426,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 159,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "5d8e20b484809ee3e630509482ffb9f8cc01c905f0b061bd37f2d94cfef79751",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            159,
+            1213,
+            "2cf9c59ecffc37b9ec6f7d59ed3c12ffea3938fda8515059f211d27a7cad5d28"
+          ]
+        },
+        {
+          "slot": 8,
+          "samples": [
+            "humaneval:3",
+            "humaneval:3"
+          ],
+          "core_forwards": 142,
+          "actual_loop_rows": 2100,
+          "active_counts": [
+            2
+          ],
+          "suffix_enabled_steps": 142,
+          "candidates_per_active": [
+            8.0
+          ],
+          "per_request_work_and_output_sha256": "7ab35a2b639481dd24fc0b34831c462bf5ebab6dc7e72f83f27beaf3fc207e0d",
+          "all_request_work_identical": true,
+          "first_request_work_and_output": [
+            142,
+            1050,
+            "2b230ebdab0ce141f177f447f1c5b294c50c13725b86109a58fdf3e73f1b847d"
+          ]
+        }
+      ],
+      "core_forwards": 1103,
+      "suffix_enabled_steps": 1103
+    },
+    {
       "batch": 4,
       "source_sha256": "05a738aaa8f215ffbef81c5254438b52076484e3ce2e4df492b679d90302f5e3",
       "groups": [

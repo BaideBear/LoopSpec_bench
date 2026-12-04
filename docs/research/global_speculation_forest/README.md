@@ -257,3 +257,7 @@ B8 Forest为215.774 token/s（2.846倍AR），落后PackLoop约14.97%；正式�
 B4完成，Ouro-1.4B/d1/historical累计45/64组、5/7档，所有输出一致、无OOM。
 B4 Forest为113.379 token/s（3.011倍AR），落后PackLoop约17.71%。
 稳定负载整体行预算steady_rows已实现为开发别名，通过23项相关CPU检查；尚无该版本GPU速度。
+
+B2完成，Ouro-1.4B/d1/historical累计54/64组、6/7档，全部输出一致、无OOM；只剩B1十组。
+B2 Forest为69.118 token/s（3.639倍AR），距本档最强LoopFill约4.69%。
+steady_rows开发队列已在自包含快照上通过A800 CPU36项检查，等待前序正阈值消融后在GPU6执行。

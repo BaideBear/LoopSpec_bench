@@ -48,3 +48,7 @@ PackLoop 253.757（3.347倍AR），Forest落后14.97%。[B8收据](b8.json.gz)�
 B4完成，累计45/64组。Forest为113.379 token/s（3.011倍AR），
 PackLoop为137.774（3.659倍AR），Forest落后17.71%；计算行更少但core约多27.2%。
 所有方法匹配共享AR，无OOM。[B4收据](b4.json.gz)与[服务器备份](b4-backup.json)已保存。
+
+B2完成，累计54/64组。Forest为69.118 token/s（3.639倍AR），
+本档最强LoopFill为72.517（3.818倍AR），Forest落后4.69%；所有方法逐token匹配AR，无OOM。
+[B2原始收据](b2.json.gz)与[直传回读备份](b2-backup.json)已保存；仅剩B1十组未汇总。
