@@ -11,7 +11,7 @@
 AR/WFD/LoopFill/Forest实际启用metadata quiet，LoopSpec/双草稿/CopyLoop实际启用metadata atomic，
 LC三个档位与PackLoop保留原生各自路径。所有方法同物理arena，不运行HF AR。
 
-PackLoop原ragged成本含461个实测点和493个估计点，并有GPU UUID/adapter源码摘要转移差异；
+PackLoop原ragged成本含461个实测点和493个估计点，本轮实际identity差异只有GPU UUID，adapter摘要相同；
 保持近似调度成本标记。宽度工件是原正式基线引用的Ouro held-out设备cutoff，不是新Huginn宽度校准。
 输入、源码、目标深度、模式和近似范围见binding；启动计划已服务器直传并回读。
 
@@ -19,3 +19,6 @@ PackLoop原ragged成本含461个实测点和493个估计点，并有GPU UUID/ada
 终态将独立保存，不覆盖旧基线或原Ouro实验。
 
 [冻结启动命令](launch.json) · [实际绑定](binding.json) · [CPU检查](cpu-validation.log) · [直传回读](launch-backup.json)
+
+12:48实测进度：同一进程已完成模型加载、全部臂预热及首组AR/WFD/LoopSpec/双草稿/CopyLoop计时，正在测LoopCache M1。
+这不是首组完整正确性结论或九组终态。物理arena为13760个逻辑槽位、8128行；输入规划KV约40.10GB。
