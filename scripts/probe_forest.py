@@ -229,6 +229,15 @@ for _allocation in ('global', 'independent'):
     ARMS[_label+'_ouro'] = (_arm, _options,
                            dict(_candidate, readout_depths=(1,2,3), share_readout_cache=False))
 
+# New progress-weighted global ranking, with the same confidence and row budget.
+LAGGING_ARMS = []
+for _suffix in ('', '_ouro'):
+    _arm, _options, _cfg = ARMS['load_joint16' + _suffix]
+    _label = 'load_joint16_lagging' + _suffix
+    ARMS[_label] = (_arm, _options, dict(_cfg, residency_priority='lagging'))
+    if not _suffix:
+        LAGGING_ARMS.append(_label)
+
 TENSOR_STATE_ARMS = set()
 for _label in ('wavefront', 'loopfill16', 'loopcache1', 'feedback4r123zero',
                'feedback3r816raw_shared', 'feedback3r816raw_shared_rootfloor', 'feedback3r816rawlocal_shared'):
@@ -247,7 +256,7 @@ for _label in ('ar', 'wavefront', 'loopfill8', 'loopfill16', 'feedback3r816raw_s
                'feedback3r816raw_shared_events_borrow_positive',
                'feedback3r816raw_shared_events_borrow_lagging',
                'feedback3r816raw_shared_events_borrow_lagging_positive',
-               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS, *STEADY_BUDGET_ARMS):
+               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS, *STEADY_BUDGET_ARMS, *LAGGING_ARMS):
     QUIET_ARMS.add(_label + '_quiet')
     ARMS[_label + '_quiet'] = ARMS[_label]
 
@@ -257,7 +266,7 @@ for _label in ('ar', 'wavefront', 'loopfill8', 'loopfill16', 'feedback3r816raw_s
                'feedback3r816raw_shared_events_borrow_positive',
                'feedback3r816raw_shared_events_borrow_lagging',
                'feedback3r816raw_shared_events_borrow_lagging_positive',
-               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS, *STEADY_BUDGET_ARMS):
+               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS, *STEADY_BUDGET_ARMS, *LAGGING_ARMS):
     for _mode in ('serial', 'metadata'):
         _name = _label + '_quiet_' + _mode
         BULK_QUIET_ARMS[_name] = _mode

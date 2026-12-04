@@ -91,7 +91,7 @@ class ForestConfig:
             self.borrow_policy != 'all' and not self.reserve_local_budget
         ):
             raise ValueError('Borrow gates require a local quota and a known borrowing policy')
-        if self.residency_priority not in ("probability", "remaining") or (
+        if self.residency_priority not in ("probability", "remaining", "lagging") or (
             self.residency_priority != "probability"
             and (self.prune_nodes is None or self.reserve_root_draft)
         ):
@@ -467,6 +467,7 @@ class ForestController:
         self.borrowing_gates = dict(considered=0, rejected=0, rejected_nonpositive=0,
                                    rejected_ahead=0, accepted=0, accepted_nonpositive=0, accepted_ahead=0)
 
+        self.lagging_priority = dict(passes=0, unequal_passes=0, candidates=0, downweighted=0)
         self.load_control = dict(logical_prepares=0, suffix_enabled_prepares=0, transitions=[])
         self._band_generations = {branch: replace(self.config,branching=branch,active_bands=())
                                   for branch in {b[2] for b in self.config.active_bands}}
@@ -592,6 +593,14 @@ class ForestController:
         candidates = []
         keep = {p.root for p in policies}
         counts = [0] * len(policies)
+        remaining_outputs = None
+        if self.config.residency_priority == 'lagging':
+            remaining_outputs = [p.request.max_new_tokens-len(p.output) for p in policies]
+            if min(remaining_outputs) < 1:
+                raise ValueError('Lagging ranking requires unfinished live requests')
+            longest_output_budget = max(remaining_outputs)
+            self.lagging_priority['passes'] += 1
+            self.lagging_priority['unequal_passes'] += len(set(remaining_outputs)) > 1
         for index, p in enumerate(policies):
             tie = (index - self.steps) % len(policies)
             for node, path, score in p._walk():
@@ -601,6 +610,10 @@ class ForestController:
                         if not 0 <= node.completed < self.depth or node.completed > p.nodes[node.parent].completed:
                             raise ValueError("Remaining-work ranking requires unfinished causal candidates")
                         rank /= self.depth - node.completed
+                    elif remaining_outputs is not None:
+                        rank *= remaining_outputs[index] / longest_output_budget
+                        self.lagging_priority['candidates'] += 1
+                        self.lagging_priority['downweighted'] += remaining_outputs[index] < longest_output_budget
                     # Retain the raw path score separately: confidence floors
                     # and reported cutoffs do not use the cost-adjusted rank.
                     candidates.append((-rank, len(path), path, tie, index, node.key, node.parent, score))
@@ -707,6 +720,8 @@ class ForestController:
         if self.steps % 16 == 0:
             event = dict(step=self.steps, budget=budget, kept=chosen, cutoff=cutoff,
                          per_request={p.request.request_id: n for p, n in zip(policies, counts)})
+            if remaining_outputs is not None:
+                event['lagging_rank'] = {p.request.request_id:n for p,n in zip(policies,remaining_outputs)}
             # If nothing is evicted this must match the under-budget fast path,
             # which keeps every candidate without executing a selection pass.
             if removed:
@@ -849,6 +864,8 @@ class ForestController:
                        or self.config.suffix_max_active is not None or self.config.active_bands else {}),
                     batch_capacity=self.batch_capacity, cell_capacity=self.cell_capacity,
                     draft_depths=self.draft_depths,
+                    **(dict(lagging_priority=self.lagging_priority)
+                       if self.config.residency_priority == 'lagging' else {}),
                     generation={key: tree.generation_counts for key, tree in self.trees.items()},
                     feedback_memory={key: tree.feedback_memory for key, tree in self.trees.items()},
                     readout_gates={key: tree.readout_gates for key, tree in self.trees.items()},

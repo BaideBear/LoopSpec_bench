@@ -65,6 +65,27 @@ def audit_load_control(forest, batch):
             raise ValueError('Load control transitions disagree with pruning evidence')
 
 
+def audit_lagging_priority(forest, tokens):
+    state=forest.get('lagging_priority')
+    enabled=forest['config'].get('residency_priority','probability')=='lagging'
+    if not enabled:
+        if state is not None or any('lagging_rank' in e for e in forest['pruning']['trace']):
+            raise ValueError('Lagging priority evidence exists outside its scope')
+        return
+    fields={'passes','unequal_passes','candidates','downweighted'}
+    if (state is None or set(state)!=fields or any(type(state[k]) is not int or state[k]<0 for k in fields)
+            or state['passes']!=forest['pruning']['root_draft']['selection_passes']
+            or not state['unequal_passes']<=state['passes']<=forest['steps']
+            or not state['downweighted']<=state['candidates']<=forest['pruning']['proposed_node_steps']
+            or not state['unequal_passes'] and state['downweighted']):
+        raise ValueError('Lagging priority counters do not conserve online selections')
+    for event in forest['pruning']['trace']:
+        if 'lagging_rank' in event:
+            r=event['lagging_rank']
+            if set(r)!=set(event['per_request']) or any(type(v) is not int or not 1<=v<tokens for v in r.values()):
+                raise ValueError('Lagging priority trace lacks current output budgets')
+
+
 def audit(path):
     receipt = read_json(path)
     if (receipt["kind"], receipt["status"], receipt["role"], receipt["stage"]) != (
@@ -341,6 +362,7 @@ def audit(path):
             if (n := forest["config"].get("prune_nodes")) is not None:
                 if forest["scope"] != "batch_confidence_pruning" or forest["paused_node_steps"]:
                     raise ValueError("Confidence pruning must advance every surviving candidate")
+                audit_lagging_priority(forest,tokens)
                 root_floor = forest['config'].get('reserve_root_draft', False)
                 if root_floor and (forest['config']['allocation'] != 'global' or n < 1):
                     raise ValueError('Root draft protection needs a feasible global budget')
