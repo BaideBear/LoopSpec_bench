@@ -1,6 +1,6 @@
 # Ouro-1.4B / d1 / historical：固定64组完整对照
 
-本目录逐档收集终态收据，尚未完成整轮。每模型/草稿/面板跨七个B合计64组，每方法每组计时一次。
+本目录已完成Ouro-1.4B/d1/historical这一面板的全部64组、七个batch档位。每模型/草稿/面板跨七个B合计64组，每方法每组计时一次。
 共享同卡全深度SGLang AR，输出128token；4token预热不计时。源码a6a17a6，候选load_joint16_ouro。
 本轮正式条目已观察，后续据此修改参数须标记探索，使用独立确认输入检验收益。
 
@@ -52,3 +52,9 @@ PackLoop为137.774（3.659倍AR），Forest落后17.71%；计算行更少但core
 B2完成，累计54/64组。Forest为69.118 token/s（3.639倍AR），
 本档最强LoopFill为72.517（3.818倍AR），Forest落后4.69%；所有方法逐token匹配AR，无OOM。
 [B2原始收据](b2.json.gz)与[直传回读备份](b2-backup.json)已保存；仅剩B1十组未汇总。
+
+首轮面板最终完成：64次共享AR、每个被比方法64次，合计704次计时臂（不含预热）。
+九个对手与Forest全部逐token匹配各组AR，无OOM、中断或重测。
+B1 Forest为36.103 token/s（3.711倍AR），LoopFill37.462（3.851倍AR），距最强约3.63%。
+当前Forest在本面板七档均未超过最强基线。完整目标尚包括其他模型、草稿和面板，不能称为所有研究完成。
+[B1收据](b1.json.gz) · [完整队列终态](terminal-matrix.json) · [整轮3.85MB服务器备份](full-backup.json)。

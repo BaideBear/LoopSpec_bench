@@ -82,6 +82,21 @@ def main():
         completed_cells=sum(c['groups'] > 0 for c in coverage), planned_cells=7, coverage=coverage,
         original_frozen_sha256=ORIGINAL_FROZEN_SHA, goal_complete=False,
         scope='Ouro-1.4B d1 historical only; missing tiers remain unmeasured here; PackLoop costs transferred')
+    candidates = [r for r in rows if r['method'] == 'forest']
+    audit.update(panel_complete=completed==64 and len(candidates)==7,
+        shared_ar_executions=completed, total_timed_arm_executions=completed*11,
+        candidate_clears_measured_baselines_in_tiers=sum(
+            r['exact'] and r['relative_to_strongest_baseline'] is not None
+            and r['relative_to_strongest_baseline'] >= 1 for r in candidates),
+        candidate_tiers_evaluated=len(candidates))
+    if audit['panel_complete']:
+        terminal = read_json(HERE/'terminal-matrix.json')
+        assert terminal['stage']=='complete'
+        assert [r['batch'] for r in terminal['terminal']]==[64,32,16,8,4,2,1]
+        assert all(r['returncode']==0 and r['complete'] for r in terminal['terminal'])
+        backup = read_json(HERE/'full-backup.json')
+        assert backup['readback_verified'] and backup['sha256']==backup['readback_sha256']
+        audit['complete_queue_and_backup_verified'] = True
     (HERE / 'audit.json').write_text(json.dumps(audit, indent=2)+'\n')
     (HERE / 'per-group.json').write_text(json.dumps(per_group, indent=2)+'\n')
     batches = sorted({r['batch'] for r in rows})
