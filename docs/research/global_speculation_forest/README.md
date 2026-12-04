@@ -358,3 +358,7 @@ Forest在B1/2/16/32/64分别相对本轮最强同d8对手高15.98%/3.20%/0.19%/4
 22:14实测接续驱动均存活：d4独立面板PID3354445等待原GPU7历史队列，Ouro中间档PID3355985等待原GPU6独立队列，两者均没有GPU上下文。新卡实际推理仍仅GPU6/7各一条；已归档实时命令、GPU进程清单、远端40/31项CPU检查、冻结输入绑定与服务器GET回读SHA。接续源分别a8bccbf/ace6aa7，启动状态不计作速度或SOTA证据。
 
 Huginn d4历史面板原B64九组现已验收，99臂全部匹配共同AR、无OOM或重跑。Forest492.027 token/s，d4九对手中WaveFront277.572最高，AR为284.546；相对包含AR的最强参考为1.729×。此处Forest自身仍R8/R16/R24，不把对d4对手的77.26%解释成跨草稿SOTA优势。当前9/64次，余55次继续原队列。[原始收据、成本近似及图表](experiments/20261204-huginn-middle12-d4-historical64/report.html)。
+
+Ouro-2.6B六份旧成本缺项已完成[显式batch轴估计的CPU资格](experiments/20261204-ouro26-cost-estimates/README.md)：同模型、同FP16、同草稿原表，保持请求自己的width与上下文边界；19,968次CPU查询通过。只对未测batch范围复用源边界成本比值，原字节、原GPU身份和六个缺失SHA全部保留。默认严格路径不变，无新校准或Ouro-2.6B测速，现有两卡队列不变；这不证明PackLoop同卡最优或全模型SOTA。
+
+新middle12独立面板B16原九组已验收，99臂全部正确、无OOM或重跑；178.507 token/s比同轮双草稿LoopSpec170.656高4.60%。独立面板累计24/64次、264臂，B16/B32/B64观察领先4.60%/10.59%/5.51%，余40次继续原队列；[三档原始曲线](experiments/20261204-huginn-middle12-independent64/report.html)。这尚非低batch、d4独立或全模型完成。

@@ -49,7 +49,16 @@ def select_cell(args):
             raise ValueError('B64 cost borrowing is restricted to Huginn B32 with verified input coverage')
         source_cell,=[c for c in plan['cells'] if (c['model'],c['draft'],c['workload'],c['batch'])==
             (cell['model'],cell['draft'],cell['workload'],64)]
-    values, provenance = comparison_inputs(args.evidence,cell,source_cell=source_cell,records=records,tokens=plan['tokens'])
+    if getattr(args,'allow_ouro26_batch_estimates',False):
+        if source_cell is not None or cell['model']!='ouro-2.6b' or cell['batch'] not in (32,64):
+            raise ValueError('Explicit batch estimates are restricted to Ouro-2.6B B32/B64')
+        from bench.recurrent.forest_cost_extrapolation import comparison_estimated_inputs
+        source_key = (16,'historical') if cell['draft']==1 else (32,'independent')
+        cost_source,=[c for c in plan['cells'] if (c['model'],c['draft'],c['batch'],c['workload'])==
+                     (cell['model'],cell['draft'],*source_key)]
+        values,provenance = comparison_estimated_inputs(args.evidence,cell,cost_source)
+    else:
+        values, provenance = comparison_inputs(args.evidence,cell,source_cell=source_cell,records=records,tokens=plan['tokens'])
     return plan, cell, records, slots, values, provenance
 
 
@@ -148,6 +157,8 @@ def worker(args):
         arm, runtime, options = configure(name)
         progress(f'measure/{requests[0].request_id.split("/")[0]}/{name}')
         before = dict(executor.readout_work) if hasattr(executor, 'readout_work') else None
+        cost_lookups = {k:(c.measured_lookups,c.estimated_lookups) for k,c in packloop['costs'].items()
+                        if hasattr(c,'estimated_lookups')}
         placement = canonical_free_slot_placement(executor) if args.canonical_free_slots else None
         timing, ids = measure_fixed_arm(runtime, requests, None, arm, cell['draft'], torch.cuda.synchronize,
             torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
@@ -156,6 +167,10 @@ def worker(args):
             timing['physical_readout'] = {k: executor.readout_work[k] - v for k, v in before.items()}
         if placement is not None:
             timing['allocator_placement'] = placement
+        if cost_lookups:
+            timing['scheduling_input_lookup_counts'] = {k:dict(
+                measured=c.measured_lookups-cost_lookups[k][0],estimated=c.estimated_lookups-cost_lookups[k][1])
+                for k,c in packloop['costs'].items()}
         return timing, ids
     result = execute_cell(args.output, header, slots, records, plan['tokens'], methods, measure,
                           share_prompt_kv=cell['share_prompt_kv'], resume=args.resume)
@@ -180,6 +195,8 @@ def main():
                         help='Normalize only the idle logical KV free-list order before each timed arm')
     parser.add_argument('--allow-huginn-b64-costs',action='store_true',
                         help='For missing Huginn B32 costs, disclose B64 reuse only after input-domain containment checks')
+    parser.add_argument('--allow-ouro26-batch-estimates',action='store_true',
+                        help='For missing Ouro-2.6B B32/B64 costs, explicitly estimate only the batch axis from original FP16 tables')
     parser.add_argument('--huginn-backend-root', type=Path, default=ROOT / 'local/huginn_backends/loopspec')
     parser.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--gpu-uuid', help=argparse.SUPPRESS)

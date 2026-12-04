@@ -21,4 +21,6 @@ Ouro-1.4B可先接完整对照；其他缺项仍需找回原表，或显式记�
 新集群GPU UUID和部分执行器源码已变化；即使依赖字节齐全，也仍须验证运行时兼容性并披露借用来源。
 这份可用性清单不表示所有成本表已经通过新设备资格验证。
 
+后续进展：三份Huginn B32缺项已分别通过显式B64复用的同组或包络包含检查；原字节仍未恢复。Ouro-2.6B六份缺项新增[有界batch轴估计资格](../20261204-ouro26-cost-estimates/README.md)，使用同模型、同草稿的FP16原表和请求自己的原width；19,968次CPU查询通过，没有GPU测量或新成本表。它只在显式开关下启用，不等同于原文件恢复或成本估计准确性证明。默认入口及本清单的原始缺项状态不改写。
+
 重建：`python -m scripts.audit_forest_cost_archive --archive 原证据tar.gz --recovered 本目录恢复的json --output 项目内输出json`。

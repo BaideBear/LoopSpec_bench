@@ -164,6 +164,8 @@ def bind_costs(values, identity, cell, records, tokens, matrix, *, plan_sha=None
         raise ValueError('Cannot transfer a different model cost table')
     from .packloop_ragged import RAGGED_AUDIT, load_ragged_costs, ragged_cost_provenance
     ragged = artifact.get('kind') == RAGGED_AUDIT
+    if ragged and values.get('batch_cost_estimation') is not None:
+        raise ValueError('Batch extrapolation cannot be attached to a ragged attention surface')
     extra = {}
     borrowed=values.get('ragged_source_cell')
     if borrowed is not None:
@@ -183,12 +185,19 @@ def bind_costs(values, identity, cell, records, tokens, matrix, *, plan_sha=None
     else:
         costs = layout_costs(artifact, identity=source, depth=cell['target_depth'],
                              draft_depth=cell['draft'], block=8, require_measured_layouts=True)
+        if values.get('batch_cost_estimation') is not None:
+            from .forest_cost_extrapolation import BatchBoundaryCosts, qualify_estimate
+            estimate = qualify_estimate(cell,values['batch_cost_source_cell'],artifact)
+            if estimate != values['batch_cost_estimation']:
+                raise ValueError('Batch estimate provenance differs from its actual source domain')
+            costs = {name:BatchBoundaryCosts(cost,cell['batch']) for name,cost in costs.items()}
+            extra['batch_cost_estimation'] = estimate
         lengths = [len(records[k][0]) for case in cell['samples'] for k in case]
         for cost in costs.values():
             cost.require_coverage(cell['batch'], min(lengths), max(lengths) + tokens - 1, (3, 8))
     narrow = verify_width_artifact(width, source, cell['batch'], matrix)
     return dict(costs=costs, narrow_at=narrow), dict(
         source_identity=source, actual_identity=identity, differing_fields=differences,
-        scheduling_costs_approximate=bool(differences) or bool(ragged and artifact['missing_indices']) or borrowed is not None,
+        scheduling_costs_approximate=bool(differences) or bool(ragged and artifact['missing_indices']) or borrowed is not None or 'batch_cost_estimation' in extra,
         narrow_at=narrow, **extra,
         limitation='Existing measured scheduling costs reused; no new calibration. Actual arm timing is measured on the selected GPU.')
