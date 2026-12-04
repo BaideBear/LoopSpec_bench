@@ -1,8 +1,8 @@
 {
   "status": "verified_terminal_cells",
   "planned_groups": 64,
-  "completed_groups": 18,
-  "completed_cells": 2,
+  "completed_groups": 27,
+  "completed_cells": 3,
   "planned_cells": 7,
   "coverage": [
     {
@@ -27,8 +27,22 @@
     },
     {
       "batch": 16,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "17b228d5715602301df80434d229759183f9e6ee7e0d56255a1876b33342e6f1",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "loopspec_dual",
+      "code_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
     },
     {
       "batch": 32,
@@ -91,8 +105,8 @@
   "goal_complete": false,
   "scope": "Huginn-3.5B d8 historical only; missing tiers remain unmeasured here; PackLoop costs transferred",
   "panel_complete": false,
-  "shared_ar_executions": 18,
-  "total_timed_arm_executions": 198,
-  "candidate_clears_measured_baselines_in_tiers": 2,
-  "candidate_tiers_evaluated": 2
+  "shared_ar_executions": 27,
+  "total_timed_arm_executions": 297,
+  "candidate_clears_measured_baselines_in_tiers": 3,
+  "candidate_tiers_evaluated": 3
 }
