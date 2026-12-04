@@ -1,0 +1,81 @@
+{
+  "stage": "actual_inference",
+  "pid": 3336643,
+  "updated": "2026-12-04T15:47:46.680251+00:00",
+  "terminal": [
+    {
+      "batch": 64,
+      "returncode": 0,
+      "complete": true,
+      "accepted": true,
+      "groups": 9,
+      "partial_complete_groups": 9,
+      "reused_existing_terminal": false,
+      "result_sha256": "affabed20a019adc19c370108dba87af3da2714a78759a6d9edbc97a4eeab0c3",
+      "failure": null,
+      "raw_terminal": {
+        "returncode": 0,
+        "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+        "log": "historical-d4-b64.attempt-000.log",
+        "log_sha256": "cbb5222e6137648901675a3374d1239058b4bc288e38a3e8e06a0c8f1bbbc21b",
+        "failure": null
+      }
+    },
+    {
+      "batch": 32,
+      "returncode": 0,
+      "complete": true,
+      "accepted": true,
+      "groups": 9,
+      "partial_complete_groups": 9,
+      "reused_existing_terminal": false,
+      "result_sha256": "77669100dd781e221453d965f04d8b3d863d9191777998a30d7cb60f9f9fa171",
+      "failure": null,
+      "raw_terminal": {
+        "returncode": 0,
+        "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+        "log": "historical-d4-b32.attempt-000.log",
+        "log_sha256": "98cb9cad6a77642cfad0865a72e96cd398c3752b57600346340bacf9f0ebbebe",
+        "failure": null
+      }
+    },
+    {
+      "batch": 16,
+      "returncode": 0,
+      "complete": true,
+      "accepted": true,
+      "groups": 9,
+      "partial_complete_groups": 9,
+      "reused_existing_terminal": false,
+      "result_sha256": "f39cfc2b402eca79209bcd60cfb8244dbd9eeb68d0d6cf6470e89e0139386ebd",
+      "failure": null,
+      "raw_terminal": {
+        "returncode": 0,
+        "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+        "log": "historical-d4-b16.attempt-000.log",
+        "log_sha256": "3744c3047f44c92e49bdbcb56a71ab566a76af717850dbc5981bf36c91101010",
+        "failure": null
+      }
+    },
+    {
+      "batch": 8,
+      "returncode": 0,
+      "complete": true,
+      "accepted": true,
+      "groups": 9,
+      "partial_complete_groups": 9,
+      "reused_existing_terminal": false,
+      "result_sha256": "7230ea60c47893722407b75a6f454fc99676edda20570a2e519a823a9c82c0ec",
+      "failure": null,
+      "raw_terminal": {
+        "returncode": 0,
+        "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+        "log": "historical-d4-b8.attempt-000.log",
+        "log_sha256": "1eb99a67808fff701c663163753b4af8f2c0b86d483c9660e66a69141e88d864",
+        "failure": null
+      }
+    }
+  ],
+  "batch": 4,
+  "remaining_groups": 28
+}
