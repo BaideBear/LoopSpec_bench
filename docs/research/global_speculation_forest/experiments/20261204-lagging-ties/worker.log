@@ -1,0 +1,119 @@
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: load
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Failed to load generation config for /root/gs/LoopSpec_runtime/models/Ouro-1.4B: /root/gs/LoopSpec_runtime/models/Ouro-1.4B does not appear to have a file named generation_config.json. Checkout 'https://huggingface.co//root/gs/LoopSpec_runtime/models/Ouro-1.4B/tree/main' for available files.. Proceeding without generation config.
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/1 [00:00<?, ?it/s]Multi-thread loading shards: 100% Completed | 1/1 [00:01<00:00,  1.79s/it]Multi-thread loading shards: 100% Completed | 1/1 [00:01<00:00,  1.79s/it]
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+max_total_num_tokens=4096
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 20.218 token/s, speedup=1.0000, exact=True, rows/token=4.000
+Forest stage: warmup loopcache1
+Forest stage: measure loopcache1
+loopcache1: 42.636 token/s, speedup=2.1088, exact=True, rows/token=4.600
+Forest stage: warmup loopfill16
+Forest stage: measure loopfill16
+loopfill16: 25.302 token/s, speedup=1.2515, exact=True, rows/token=11.267
+Forest stage: warmup load_joint16_ouro
+Forest stage: measure load_joint16_ouro
+load_joint16_ouro: 43.181 token/s, speedup=2.1358, exact=True, rows/token=8.033
+Forest stage: warmup load_joint16local_ouro
+Forest stage: measure load_joint16local_ouro
+load_joint16local_ouro: 45.092 token/s, speedup=2.2303, exact=True, rows/token=7.667
+Forest stage: warmup load_joint16_lagging_ties_ouro
+Forest stage: measure load_joint16_lagging_ties_ouro
+load_joint16_lagging_ties_ouro: 43.047 token/s, speedup=2.1291, exact=True, rows/token=8.033
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/1 [00:00<?, ?it/s]Multi-thread loading shards: 100% Completed | 1/1 [00:01<00:00,  1.76s/it]Multi-thread loading shards: 100% Completed | 1/1 [00:01<00:00,  1.76s/it]
+max_total_num_tokens=54448
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 577.098 token/s, speedup=1.0000, exact=True, rows/token=4.000
+Forest stage: warmup loopcache1
+Forest stage: measure loopcache1
+loopcache1: 957.208 token/s, speedup=1.6587, exact=True, rows/token=4.375
+Forest stage: warmup loopfill16
+Forest stage: measure loopfill16
+loopfill16: 513.902 token/s, speedup=0.8905, exact=True, rows/token=9.906
+Forest stage: warmup load_joint16_ouro
+Forest stage: measure load_joint16_ouro
+load_joint16_ouro: 883.446 token/s, speedup=1.5308, exact=True, rows/token=4.914
+Forest stage: warmup load_joint16local_ouro
+Forest stage: measure load_joint16local_ouro
+load_joint16local_ouro: 856.442 token/s, speedup=1.4840, exact=True, rows/token=4.724
+Forest stage: warmup load_joint16_lagging_ties_ouro
+Forest stage: measure load_joint16_lagging_ties_ouro
+load_joint16_lagging_ties_ouro: 877.957 token/s, speedup=1.5213, exact=True, rows/token=4.923
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: load
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 298.822 token/s, speedup=1.0000, exact=True, rows/token=4.000
+Forest stage: warmup loopcache1
+Forest stage: measure loopcache1
+loopcache1: 523.583 token/s, speedup=1.7522, exact=True, rows/token=4.375
+Forest stage: warmup loopfill16
+Forest stage: measure loopfill16
+loopfill16: 381.445 token/s, speedup=1.2765, exact=True, rows/token=9.906
+Forest stage: warmup load_joint16_ouro
+Forest stage: measure load_joint16_ouro
+load_joint16_ouro: 509.249 token/s, speedup=1.7042, exact=True, rows/token=4.988
+Forest stage: warmup load_joint16local_ouro
+Forest stage: measure load_joint16local_ouro
+load_joint16local_ouro: 508.242 token/s, speedup=1.7008, exact=True, rows/token=4.791
+Forest stage: warmup load_joint16_lagging_ties_ouro
+Forest stage: measure load_joint16_lagging_ties_ouro
+load_joint16_lagging_ties_ouro: 488.540 token/s, speedup=1.6349, exact=True, rows/token=4.997
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: load
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 72.526 token/s, speedup=1.0000, exact=True, rows/token=4.000
+Forest stage: warmup loopcache1
+Forest stage: measure loopcache1
+loopcache1: 159.280 token/s, speedup=2.1962, exact=True, rows/token=4.304
+Forest stage: warmup loopfill16
+Forest stage: measure loopfill16
+loopfill16: 171.473 token/s, speedup=2.3643, exact=True, rows/token=9.313
+Forest stage: warmup load_joint16_ouro
+Forest stage: measure load_joint16_ouro
+load_joint16_ouro: 168.274 token/s, speedup=2.3202, exact=True, rows/token=4.894
+Forest stage: warmup load_joint16local_ouro
+Forest stage: measure load_joint16local_ouro
+load_joint16local_ouro: 168.414 token/s, speedup=2.3221, exact=True, rows/token=4.746
+Forest stage: warmup load_joint16_lagging_ties_ouro
+Forest stage: measure load_joint16_lagging_ties_ouro
+load_joint16_lagging_ties_ouro: 173.291 token/s, speedup=2.3894, exact=True, rows/token=4.897

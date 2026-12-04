@@ -1,0 +1,45 @@
+{
+  "status": "verified",
+  "timed_development_arms": 6,
+  "short_validation_arms": 6,
+  "changes": [
+    {
+      "allocation": "global",
+      "old_tps": 830.7177430883488,
+      "new_tps": 885.7576287889227,
+      "ratio": 1.0662558205341237,
+      "old_core": 256,
+      "new_core": 259,
+      "old_rows": 4.9138779527559056,
+      "new_rows": 4.59251968503937,
+      "old_discarded_cells": 7428,
+      "new_discarded_cells": 4816,
+      "loopcache_tps": 874.4103267851947,
+      "ratio_vs_loopcache": 1.0129770905673618
+    },
+    {
+      "allocation": "independent",
+      "old_tps": 876.3492140662468,
+      "new_tps": 853.5436495038883,
+      "ratio": 0.9739766246191505,
+      "old_core": 256,
+      "new_core": 259,
+      "old_rows": 4.724409448818897,
+      "new_rows": 4.487204724409449,
+      "old_discarded_cells": 5888,
+      "new_discarded_cells": 3960,
+      "loopcache_tps": 874.4103267851947,
+      "ratio_vs_loopcache": 0.9761362867727974
+    }
+  ],
+  "all_outputs_match_shared_ar": true,
+  "formal_mixed64_cells": 0,
+  "goal_complete": false,
+  "full_baseline_sota_coverage": false,
+  "cpu_validation": "Reused 38 checks for unchanged ea0590d; new GPU model/method smoke passed",
+  "scope": "One independent Diverse16 B64 development group, 16 prompts repeated four times",
+  "sources": {
+    "000.json.gz": "b2b174e63b9f62df0a75f2bccacbb704aa6545f92bf8f3e1b132e48e5344fa9e",
+    "001.json.gz": "88ad043bf3f785d5ff80463536b52c611818d41ddda656f3d95aba6212394a24"
+  }
+}
