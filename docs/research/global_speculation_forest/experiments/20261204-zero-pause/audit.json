@@ -1,0 +1,60 @@
+{
+  "status": "verified",
+  "timed_development_arms": 7,
+  "short_validation_arms": 7,
+  "short_validation_batch": 32,
+  "short_validation_tokens": 16,
+  "all_outputs_match_shared_ar": true,
+  "changes": [
+    {
+      "allocation": "global",
+      "old_tps": 742.8910533094383,
+      "new_tps": 880.2630424210945,
+      "ratio": 1.1849153903519096,
+      "old_core": 256,
+      "new_core": 256,
+      "old_rows": 4.9138779527559056,
+      "new_rows": 4.658956692913386,
+      "minimum_active": 32,
+      "active_steps": 152,
+      "new_pause_events": 1536,
+      "paused_cells": 2120,
+      "resumed_nodes": 88,
+      "resume_progress": 56,
+      "loopcache_tps": 925.6846649891304,
+      "ratio_vs_loopcache": 0.9509318623436749,
+      "timing_attribution_limited": true
+    },
+    {
+      "allocation": "independent",
+      "old_tps": 890.4278960201713,
+      "new_tps": 840.8919891324534,
+      "ratio": 0.9443684243169806,
+      "old_core": 256,
+      "new_core": 256,
+      "old_rows": 4.724409448818897,
+      "new_rows": 4.53740157480315,
+      "minimum_active": 32,
+      "active_steps": 153,
+      "new_pause_events": 1176,
+      "paused_cells": 1592,
+      "resumed_nodes": 84,
+      "resume_progress": 84,
+      "loopcache_tps": 925.6846649891304,
+      "ratio_vs_loopcache": 0.9084000426239397,
+      "timing_attribution_limited": false
+    }
+  ],
+  "goal_complete": false,
+  "formal_mixed64_cells": 0,
+  "full_baseline_sota_coverage": false,
+  "timing_quality_notes": [
+    "Raw global decode is slower than nearby same-work studies; cause not identified. Do not attribute all relative gain to the policy.",
+    "Initial free-slot order was not canonicalized or recorded in this protocol.",
+    "Resume totals mix confidence recovery, reroot and load-threshold release; cached depth is not final committed benefit."
+  ],
+  "sources": {
+    "000.json.gz": "1ee651113b44426da52cf220a9f1f5c648c6da6e95ecc9002b9f5b3dd9dd2ff3",
+    "001.json.gz": "a31b98a27320ec3279339e59d708a85291e436617d5d6e035833f70417538ee3"
+  }
+}
