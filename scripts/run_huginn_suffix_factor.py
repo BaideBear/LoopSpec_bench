@@ -1,4 +1,4 @@
-"""One predeclared observed B4 slot: isolate N16/Q0 vs N16/Q4 on shared AR."""
+"""One observed frozen slot: isolate suffix Q at B4 or width N at B8."""
 import argparse
 from copy import deepcopy
 from importlib.metadata import version
@@ -18,16 +18,16 @@ from scripts.run_forest_mixed64 import configure_execution, load_executor
 from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, stage_failure
 
 
-def validate_reference(reference, assets, frozen):
+def validate_reference(reference, assets, frozen, *, batch=4):
     config = read_json(CONFIG)
     cell = deepcopy(reference['cell'])
     if (reference['kind'] != 'forest-frozen-mixed64-cell-v1' or reference['status'] != 'ok'
             or reference['original_frozen_sha256'] != ORIGINAL_FROZEN_SHA
             or (cell['model'], cell['draft'], cell['workload'], cell['batch'], cell['target_depth']) !=
-               ('huginn-3.5b', 8, 'historical', 4, 32)
+               ('huginn-3.5b', 8, 'historical', batch, 32)
             or (reference['tokens'], reference['context'], reference['seed']) != (128, paired64.CONTEXT, paired64.SEED)
             or cell['share_prompt_kv'] is not True):
-        raise ValueError('Use the completed original Huginn d8 historical B4 reference')
+        raise ValueError(f'Use the completed original Huginn d8 historical B{batch} reference')
     records, cases = paired64.load_cases(config, assets, None, cell['model'], cell['workload'], cell['batch'])
     slots = paired64.frozen_slots((frozen, ORIGINAL_FROZEN_SHA), config,
         cell['model'], cell['workload'], cell['batch'], records, cases)
@@ -41,8 +41,28 @@ def validate_reference(reference, assets, frozen):
     return cell, records, slots
 
 
-def factor_profiles(cell):
+def factor_profiles(cell, factor='suffix'):
     specs = {k:deepcopy(cell['arms'][k]) for k in ('ar','copyloop','loopfill')}
+    if factor=='width':
+        if cell['batch']!=8:
+            raise ValueError('Width mechanism requires the observed B8 reference')
+        for nodes in (8,12,16):
+            alias=f'lowload_n{nodes}q4_quiet_metadata'
+            arm,options,config=deepcopy(ARMS[alias])
+            spec=deepcopy(cell['arms']['forest'])
+            spec.update(alias=alias,implementation=arm,config=config,loopfill=options,
+                        quiet_window=8,atomic_cycles=False,bulk_execution='metadata')
+            specs[f'forest_n{nodes}']=spec
+        controls=[specs[f'forest_n{n}'] for n in (8,12,16)]
+        configurations=[{k:v for k,v in s['config'].items() if k not in ('cells_per_request','prune_nodes')}
+                        for s in controls]
+        if (len({digest(c) for c in configurations})!=1
+                or len({digest(s['loopfill']) for s in controls})!=1
+                or any(s['config']['cells_per_request']!=n+1 or s['config']['prune_nodes']!=n
+                       or s['loopfill']['suffix_budget']!=4 for s,n in zip(controls,(8,12,16),strict=True))):
+            raise ValueError('Width controls may differ only in N and its root-inclusive capacity')
+        return specs
+    if factor!='suffix':raise ValueError('Unknown mechanism factor')
     specs['forest_current'] = deepcopy(cell['arms']['forest'])
     for q in (0,4):
         alias = f'lowload_n16q{q}_quiet_metadata'
@@ -64,11 +84,12 @@ def run(args):
     if args.output.exists() and not args.resume:
         raise ValueError('Use a new immutable mechanism output directory')
     reference = unseal(args.reference_cell)
-    cell, records, slots = validate_reference(reference, args.assets, args.mixed64_plan)
-    profiles = factor_profiles(cell)
+    factor=getattr(args,'factor','suffix');batch=8 if factor=='width' else 4
+    cell, records, slots = validate_reference(reference, args.assets, args.mixed64_plan,batch=batch)
+    profiles = factor_profiles(cell,factor)
     geometry_specs = deepcopy(cell['arms'])
-    geometry_specs['forest'] = profiles['forest_q4']
-    cell['arena'] = cell_geometry('huginn-3.5b', 8, 4, slots, records, 128, True, geometry_specs)
+    geometry_specs['forest'] = profiles['forest_n16' if factor=='width' else 'forest_q4']
+    cell['arena'] = cell_geometry('huginn-3.5b', 8, batch, slots, records, 128, True, geometry_specs)
     plan = dict(seed=paired64.SEED, context=paired64.CONTEXT)
     manifest = read_json(args.assets/'models'/MODELS[cell['model']]/'benchmark_manifest.json')
     if manifest['manifest_sha256'] != cell['model_manifest_sha256'] or manifest.get('weights_verified') is not True:
@@ -86,14 +107,14 @@ def run(args):
         header = dict(kind='forest-frozen-single-factor-slot-v1', role='observed_frozen_slot_mechanism_not_full64',
             original_frozen_sha256=ORIGINAL_FROZEN_SHA, reference_sha256=sha256_file(args.reference_cell),
             original_slot=0, samples=slots[0], input_sha256=[digest(records[k][0]) for k in slots[0]],
-            model=cell['model'],draft=8,workload='historical',batch=4,tokens=128,
+            model=cell['model'],draft=8,workload='historical',batch=batch,tokens=128,factor=factor,
             seed=paired64.SEED,context=paired64.CONTEXT,share_prompt_kv=True,
             original_arena=reference['cell']['arena'],arena=cell['arena'],profiles=profiles,
             gpu_uuid=gpu,backend_sha256=backend_hash,code_commit=git_revision(ROOT),
             runtime={p:version(p) for p in ('torch','triton','sglang','transformers')},
             sources={str(p.relative_to(ROOT)):sha256_file(p) for p in sorted((ROOT/'bench/recurrent').glob('*.py'))},
             runner_sha256=sha256_file(Path(__file__)),timed_executions_per_successful_arm=1,
-            formal_groups=0,scope='Predeclared original B4 slot0; observed-input mechanism check, not full64 or blind validation')
+            formal_groups=0,scope=f'Predeclared original B{batch} slot0; observed-input mechanism check, not full64 or blind validation')
         def configure(name):
             spec=profiles[name]
             runtime=configure_execution(executor,cell,spec)
@@ -123,6 +144,7 @@ def main():
     p.add_argument('--mixed64-plan',type=Path,required=True)
     p.add_argument('--huginn-backend-root',type=Path,required=True)
     p.add_argument('--gpu',type=int,choices=(6,7),required=True)
+    p.add_argument('--factor',choices=('suffix','width'),default='suffix')
     p.add_argument('--output',type=project_path,required=True)
     p.add_argument('--resume',action='store_true',help='Same code/device only; retain completed arms without repeating them')
     args=p.parse_args()

@@ -166,11 +166,11 @@ for _suffix in ('', 'local'):
     ARMS[f'feedback3r81624raw{_suffix}_shared_events'] = (
         _arm,_options,dict(_cfg,readout_depths=(8,16,24)))
 
-# Predeclared low-load 2x2 factorial. Keep feedback, execution, and all other
-# candidate parameters fixed; these are not an online routing policy.
+# The original low-load factorial used N3/N16 x Q0/Q4. N8/N12 extend the
+# observed B8 width controls; these static controls are not an online policy.
 LOW_LOAD_COPY_ARMS = []
 _arm, _options, _cfg = ARMS['feedback3r81624raw_shared_events']
-for _nodes in (3, 16):
+for _nodes in (3, 8, 12, 16):
     for _suffix_budget in (0, 4):
         _label = f'lowload_n{_nodes}q{_suffix_budget}'
         LOW_LOAD_COPY_ARMS.append(_label)
