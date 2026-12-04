@@ -35,3 +35,10 @@ GPU6仍运行前一`load_single16_copy8_quiet_metadata`的独立B32/B64有限队
 同一源码、候选计划和GPU7的B16/B4原九组均已完成，各99臂逐token匹配AR，无OOM、中断或重复。B16为203.594 token/s，比双草稿LoopSpec202.682高0.45%；该差距接近单遍计时噪声，不能称为稳定领先。B4为79.898 token/s，比同轮最强CopyLoop高13.59%。B16/B4分别见对应压缩收据、binding、原始terminal和服务器GET回读凭证。
 
 当前验收B4/B8/B16/B32/B64共45/64次、495计时臂，五档均出现观察领先，B2/B1剩余19次继续原队列。完整64次及全模型目标仍未完成。新候选的独立面板另行冻结在[独立64次队列](../20261204-huginn-middle12-independent64/README.md)，不能将前一候选的独立高batch成绩拼接进本曲线。
+
+
+## B2完整终态
+
+同一188c396源码、候选计划和GPU7的B2原九组于2026-12-04 20:41北京时间全部结束，99臂逐token匹配AR，无OOM、中断或重复。Forest40.523 token/s，同轮最强CopyLoop35.557，领先13.97%，相对AR4.732×。现验收六档54/64次、594臂，B1原十次继续执行；这不是完整面板或全模型SOTA。
+
+[B2压缩收据](b2.json.gz) · [原始终态](b2-terminal.json) · [原队列推进到B1](remaining-after-b2.json) · [服务器GET回读](b2-backup.json)。该档精简备份329197bytes，SHA `1e1108676a270936fe2e9fef029e624e93242b25998a6c562f203f76f93a5508`。最新覆盖替代上文的中间进度，不改变已完成各档成绩。

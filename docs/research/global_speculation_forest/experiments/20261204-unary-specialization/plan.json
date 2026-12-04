@@ -1,0 +1,31 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-unary-specialization-cfca957/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "ouro_readout_unit",
+      "ouro_unary_split",
+      "ouro_unary_packed",
+      "loopspec_dual",
+      "loopfill16"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 64
+    },
+    {
+      "batch": 1
+    }
+  ],
+  "study_context": "Implementation and layout controls for the existing unary argmax policy; not a new algorithm; no calibration"
+}

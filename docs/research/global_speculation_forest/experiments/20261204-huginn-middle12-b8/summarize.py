@@ -21,5 +21,5 @@ if __name__=='__main__':
     html=html.replace('B64成本表含493个shape估计点；后续B32显式借用同组B64活跃数表，缺失原成本SHA保持记录。',
         '每档成本来源与估计点以本候选自己的实际audit.json为准；未完成档位不沿用其他候选成绩。')
     html=html.replace('B64 slot=6部分阶段与GPU7短开发实验并行；',
-        '本候选在GPU7执行，GPU6并行运行前一候选的独立高batch确认；')
+        '本候选在GPU7执行，GPU6按各轮记录并行运行有限研究任务；')
     path.write_text(html)

@@ -9,3 +9,7 @@ CPU资格覆盖非单调深度反馈、平分logit、EOS、零/短输出、40组
 有限开发计划为Ouro-1.4B、B64/B1各一次、七臂：共同SGLang AR、原M1、原unit Forest、线性split、线性packed、双草稿LoopSpec、LoopFill N16，共14个计时臂。128输出、warmup4排除，同卡同输入同物理arena，统一空闲槽位。不加入正式64次，不重做校准，沿用已观察的开发输入v1；未包含PackLoop EOQ和全部九个方法，不能给出SOTA结论。
 
 只能在GPU7原历史64次队列完整结束且终态备份GET校验通过后启动；不改变当前GPU6独立面板或GPU7历史队列。有限驱动先在CPU等待、不占GPU，执行期间总并发最多两卡，结束后释放。若线性实现不能净胜M1，不把同算法的调度差异包装成新算法成功；如胜出，再安排原冻结输入和全强对照确认。
+
+本地干净暂存快照与A800端均通过29项CPU检查，无跳过。源码cfca957，根目录`/root/gs/forest-unary-specialization-cfca957`，驱动PID3332782。2026-12-04 20:46北京时间实测该进程存活，状态为`waiting_existing_actual_work`；GPU计算进程仍只有两条原Huginn队列的worker，该驱动没有GPU上下文。这是准备状态，不是14臂已执行的证据。
+
+[冻结开发计划](plan.json) · [启动绑定](launch.json) · [远端CPU检查](cpu-validation.log) · [实际等待快照](status.json) · [启动证据GET回读](launch-backup.json)。服务器直传精简启动包4703bytes，SHA `267f85a12074f068d70c5ec59b621b4c77a752ba337d1acf73935b6ab32b6413`，回读一致。模型和环境没有经本机中转，尚无本轮GPU终态速度。
