@@ -225,3 +225,9 @@ CUDA OOM 和 KV 拒绝保留原始异常，不降 batch 或用 0× 填补。
 随后完成[在线活跃数分档](experiments/20261204-active-bands/report.html)36个开发测速臂与9个短验证臂，累计738个开发测速臂。
 全部匹配共享AR，无OOM；B2/B4较旧规则改善但仍落后LoopFill，B64尾部复制未获得净收益。
 [PackLoop既有成本依赖核对](experiments/20261204-cost-dependencies/README.md)确认Ouro-1.4B全部28档依赖齐全，另外两模型共9份成本表尚未定位；不启动新校准。
+
+[固定64组首轮完整候选对照](experiments/20261204-frozen64-ouro14-start/README.md)已在GPU6启动Ouro-1.4B / d1 / historical。
+跨七档合计64组，每组共享AR、九基线和固定候选；GPU7为唯一常驻卡，临时卡结束后释放。
+首次旧计划默认字段不匹配在GPU前被拒，已保留记录；新计划只补默认字段，不改变输入或候选。
+代码a6a17a6的干净快照25项检查中23通过、2项GPU检查跳过；新集群CPU21项通过。
+正式结果尚未汇总，不宣称全档SOTA。

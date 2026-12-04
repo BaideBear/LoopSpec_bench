@@ -1,6 +1,7 @@
 # 候选正式 mixed64 的接入位置
 
-已实现输入规划器 `scripts.plan_forest_mixed64`，但执行器绑定与正式验收尚未完成。现有开发探针只运行独立开发输入。
+已实现输入规划器 `scripts.plan_forest_mixed64` 与 [Ouro-1.4B正式入口](frozen_runner.md)。
+首次冻结64组完整对照已在新卡启动，其他模型尚未接入；此前开发探针只运行独立开发输入。
 原 84 档、756 个基线成绩不改写。
 
 冻结文件直接复用 `docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz`，
@@ -52,6 +53,7 @@ PackLoop native EXTEND、LoopCache 轮转边界仍要分别处理，不能一律
 Forest共享coda时R24读出不意味着额外R24历史，仍记录真实读出深度；不改变公共arena的公平性。
 KV字节仅为输入计划估计，不是已实测OOM信号。
 
-输出显式标记 `input_only_not_executed` 和 `execution_ready=false`；执行前仍须绑定既有
-PackLoop成本/宽度工件并记录借用来源，以及验证实际cell运行器和失败/恢复证据。
-不会为此启动新校准，也不会把输入规划称为正式测试已开始。
+输入规划器输出仍显式标记 `input_only_not_executed` 和 `execution_ready=false`。
+Ouro-1.4B入口已绑定既有PackLoop成本/宽度工件，保留跨卡与源码变化的近似成本标记；
+按臂保存和恢复、失败信号、token witness已通过CPU验证，并已启动真实GPU对照。
+其他模型的成本依赖与运行器仍待接入；没有启动新校准。
