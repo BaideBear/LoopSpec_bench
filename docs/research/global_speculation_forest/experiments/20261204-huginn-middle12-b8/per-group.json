@@ -1,5 +1,212 @@
 [
   {
+    "batch": 4,
+    "slot": 0,
+    "samples": [
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3"
+    ],
+    "rates": {
+      "ar": 17.169854094760634,
+      "wavefront": 46.99213442147341,
+      "loopspec": 47.66867188551625,
+      "loopspec_dual": 53.26545251730901,
+      "copyloop": 74.43785698676072,
+      "loopcache1": 30.208630916709875,
+      "loopcache2": 34.70243677115278,
+      "loopcache3": 36.24586187635778,
+      "loopfill": 74.20845765652872,
+      "packloop": 73.33573120525233,
+      "forest": 88.33513154715948
+    }
+  },
+  {
+    "batch": 4,
+    "slot": 1,
+    "samples": [
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2"
+    ],
+    "rates": {
+      "forest": 97.89635069240431,
+      "packloop": 74.87870012161578,
+      "loopfill": 78.7783271088608,
+      "loopcache3": 39.33698398264725,
+      "loopcache2": 32.75123445762022,
+      "loopcache1": 32.78829002142978,
+      "copyloop": 82.34451905166269,
+      "loopspec_dual": 53.89039812583716,
+      "loopspec": 48.33104486632207,
+      "wavefront": 47.55278768329704,
+      "ar": 17.324672645264588
+    }
+  },
+  {
+    "batch": 4,
+    "slot": 2,
+    "samples": [
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4"
+    ],
+    "rates": {
+      "ar": 17.272313266698653,
+      "wavefront": 53.791130668602115,
+      "loopspec": 54.01284125241542,
+      "loopspec_dual": 56.762313779626496,
+      "copyloop": 110.40387874291609,
+      "loopcache1": 32.892095867546686,
+      "loopcache2": 37.896651183923034,
+      "loopcache3": 38.22668887842755,
+      "loopfill": 95.15596231291462,
+      "packloop": 104.4597151003736,
+      "forest": 113.9145511568544
+    }
+  },
+  {
+    "batch": 4,
+    "slot": 3,
+    "samples": [
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4"
+    ],
+    "rates": {
+      "forest": 56.142698805513085,
+      "packloop": 39.42762177591564,
+      "loopfill": 43.59278790017111,
+      "loopcache3": 27.745864671431992,
+      "loopcache2": 24.67383077333066,
+      "loopcache1": 26.01405519392012,
+      "copyloop": 44.6892575974815,
+      "loopspec_dual": 46.63647851730769,
+      "loopspec": 38.65942330929211,
+      "wavefront": 39.76615091808851,
+      "ar": 17.277175692630525
+    }
+  },
+  {
+    "batch": 4,
+    "slot": 4,
+    "samples": [
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1"
+    ],
+    "rates": {
+      "ar": 17.289468558801858,
+      "wavefront": 41.24658655634533,
+      "loopspec": 39.8555273005562,
+      "loopspec_dual": 47.77521942610144,
+      "copyloop": 49.506892812022585,
+      "loopcache1": 27.82285612858029,
+      "loopcache2": 28.673620134388504,
+      "loopcache3": 30.60292933675126,
+      "loopfill": 48.06879859874482,
+      "packloop": 44.27873630097556,
+      "forest": 60.31101485990412
+    }
+  },
+  {
+    "batch": 4,
+    "slot": 5,
+    "samples": [
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1"
+    ],
+    "rates": {
+      "forest": 124.88497353000524,
+      "packloop": 141.77325405190413,
+      "loopfill": 98.92545726753877,
+      "loopcache3": 40.45878763479156,
+      "loopcache2": 38.15937201805931,
+      "loopcache1": 32.499057909818376,
+      "copyloop": 151.6194281031102,
+      "loopspec_dual": 56.735983672511615,
+      "loopspec": 55.43435878353977,
+      "wavefront": 55.50215122385303,
+      "ar": 17.179467428866932
+    }
+  },
+  {
+    "batch": 4,
+    "slot": 6,
+    "samples": [
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1"
+    ],
+    "rates": {
+      "ar": 17.251307029772814,
+      "wavefront": 42.97653509869571,
+      "loopspec": 42.146434529910486,
+      "loopspec_dual": 49.372614797272654,
+      "copyloop": 64.61671130224953,
+      "loopcache1": 29.402155415114233,
+      "loopcache2": 30.331341475844713,
+      "loopcache3": 31.738644070900662,
+      "loopfill": 55.71546860512805,
+      "packloop": 59.840741538844696,
+      "forest": 79.52863778931282
+    }
+  },
+  {
+    "batch": 4,
+    "slot": 7,
+    "samples": [
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4"
+    ],
+    "rates": {
+      "forest": 52.08159100217649,
+      "packloop": 41.2658918680887,
+      "loopfill": 43.232743850110396,
+      "loopcache3": 26.170843574723015,
+      "loopcache2": 26.00946891591482,
+      "loopcache1": 25.392488182276857,
+      "copyloop": 46.767605228081905,
+      "loopspec_dual": 47.15004680934028,
+      "loopspec": 41.409168460273555,
+      "wavefront": 45.05866236728667,
+      "ar": 16.99028354692178
+    }
+  },
+  {
+    "batch": 4,
+    "slot": 8,
+    "samples": [
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3"
+    ],
+    "rates": {
+      "ar": 17.33044818059733,
+      "wavefront": 56.41259937438523,
+      "loopspec": 56.59619891678714,
+      "loopspec_dual": 57.82926874842796,
+      "copyloop": 137.17649167997575,
+      "loopcache1": 33.56515609041825,
+      "loopcache2": 43.309572123748644,
+      "loopcache3": 41.54518324969369,
+      "loopfill": 106.24579910075565,
+      "packloop": 126.43021920062736,
+      "forest": 122.61162037759459
+    }
+  },
+  {
     "batch": 8,
     "slot": 0,
     "samples": [
@@ -240,6 +447,321 @@
       "loopfill": 162.6724717172482,
       "packloop": 179.02427309603857,
       "forest": 217.75346788123343
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 0,
+    "samples": [
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3",
+      "gsm8k:3"
+    ],
+    "rates": {
+      "ar": 70.89935567302238,
+      "wavefront": 196.5592847713301,
+      "loopspec": 199.66398104078985,
+      "loopspec_dual": 212.49688137147064,
+      "copyloop": 198.6117250865259,
+      "loopcache1": 111.358695675442,
+      "loopcache2": 125.90863590830415,
+      "loopcache3": 102.81408626667259,
+      "loopfill": 177.62887329840925,
+      "packloop": 230.53154046326574,
+      "forest": 213.42101235294808
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 1,
+    "samples": [
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2",
+      "math500:2"
+    ],
+    "rates": {
+      "forest": 220.9648188750977,
+      "packloop": 214.14843532241085,
+      "loopfill": 168.17872928087442,
+      "loopcache3": 106.95256775856973,
+      "loopcache2": 117.08879482573967,
+      "loopcache1": 115.61003005741853,
+      "copyloop": 240.1192851087258,
+      "loopspec_dual": 218.49268303888152,
+      "loopspec": 196.63384779934137,
+      "wavefront": 193.3299969729267,
+      "ar": 70.80529021437374
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 2,
+    "samples": [
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4",
+      "humaneval:4"
+    ],
+    "rates": {
+      "ar": 70.40705952569326,
+      "wavefront": 215.0087718315011,
+      "loopspec": 215.11760917897786,
+      "loopspec_dual": 224.69166667859318,
+      "copyloop": 298.5945034115106,
+      "loopcache1": 112.14036193443978,
+      "loopcache2": 132.85889838490598,
+      "loopcache3": 99.62331149019835,
+      "loopfill": 211.82538484835217,
+      "packloop": 258.8015105962728,
+      "forest": 228.75025030286076
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 3,
+    "samples": [
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4",
+      "gsm8k:4"
+    ],
+    "rates": {
+      "forest": 190.27338435408268,
+      "packloop": 131.76746419792477,
+      "loopfill": 92.37726576903859,
+      "loopcache3": 76.83324298116774,
+      "loopcache2": 86.04808561145839,
+      "loopcache1": 89.40654837649461,
+      "copyloop": 141.97307449250104,
+      "loopspec_dual": 185.50599382326726,
+      "loopspec": 154.7933625015029,
+      "wavefront": 159.60747632346693,
+      "ar": 70.38350251085618
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 4,
+    "samples": [
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1",
+      "math500:1"
+    ],
+    "rates": {
+      "ar": 70.33375758314256,
+      "wavefront": 165.44632262073276,
+      "loopspec": 159.61019778057803,
+      "loopspec_dual": 188.321634741123,
+      "copyloop": 149.65937377486193,
+      "loopcache1": 94.57364556489506,
+      "loopcache2": 99.64573132673853,
+      "loopcache3": 83.43054020586058,
+      "loopfill": 104.07575999412985,
+      "packloop": 137.78098938099865,
+      "forest": 183.65267115008095
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 5,
+    "samples": [
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1",
+      "humaneval:1"
+    ],
+    "rates": {
+      "forest": 225.14538301166573,
+      "packloop": 295.2487257547039,
+      "loopfill": 224.3446928087938,
+      "loopcache3": 97.17762245791164,
+      "loopcache2": 129.94318272370953,
+      "loopcache1": 108.10240869089911,
+      "copyloop": 368.2434561402356,
+      "loopspec_dual": 222.20325306739568,
+      "loopspec": 217.85782787120485,
+      "wavefront": 218.02286979492263,
+      "ar": 69.68240284214015
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 6,
+    "samples": [
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1",
+      "gsm8k:1"
+    ],
+    "rates": {
+      "ar": 71.05982803274593,
+      "wavefront": 181.06818527496867,
+      "loopspec": 177.31027972581208,
+      "loopspec_dual": 208.93740338886877,
+      "copyloop": 224.56241829963398,
+      "loopcache1": 111.56384710484977,
+      "loopcache2": 114.95506572554052,
+      "loopcache3": 90.40667606486544,
+      "loopfill": 129.1515746557057,
+      "packloop": 195.90321746861548,
+      "forest": 205.39075653906835
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 7,
+    "samples": [
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4",
+      "math500:4"
+    ],
+    "rates": {
+      "forest": 158.5225115514356,
+      "packloop": 106.49205851611764,
+      "loopfill": 81.47611309074757,
+      "loopcache3": 59.58974425344852,
+      "loopcache2": 72.53930561981821,
+      "loopcache1": 69.82570840358404,
+      "copyloop": 115.09536657932031,
+      "loopspec_dual": 158.48292818672638,
+      "loopspec": 144.41893955798912,
+      "wavefront": 157.46187991784768,
+      "ar": 67.81214749976817
+    }
+  },
+  {
+    "batch": 16,
+    "slot": 8,
+    "samples": [
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3",
+      "humaneval:3"
+    ],
+    "rates": {
+      "ar": 70.62385935386814,
+      "wavefront": 225.61154604365197,
+      "loopspec": 226.15922558098686,
+      "loopspec_dual": 228.61948824114955,
+      "copyloop": 356.7629410643311,
+      "loopcache1": 114.746661054774,
+      "loopcache2": 149.22445328630974,
+      "loopcache3": 100.81226181394503,
+      "loopfill": 231.568123642542,
+      "packloop": 291.82368528630764,
+      "forest": 232.35748750821728
     }
   },
   {

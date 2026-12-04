@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 main='../../../benchmarks/shared_a800_mixed64_20261202/a800-report.html'
 assert (ROOT/main).is_file()
-latest=['20261204-steady-row-budget','20261204-positive-confidence','20261204-frozen64-ouro14-d1-historical','20261204-frozen64-ouro14-start','20261204-active-bands','20261204-lowdepth','20261204-r24-bands','20261204-r24-feedback','20261204-borrow-gates','20261204-local-quota','20261204-quiet-bands','20261204-quiet-execution','20261204-quiet-direct','20261204-quiet-windows',
+latest=['20261204-huginn-middle12-b8','20261204-huginn-middle12-independent64','20261204-ambiguity-spare','20261204-huginn-independent-high','20261204-unit-readout','20261204-steady-row-budget','20261204-positive-confidence','20261204-frozen64-ouro14-d1-historical','20261204-frozen64-ouro14-start','20261204-active-bands','20261204-lowdepth','20261204-r24-bands','20261204-r24-feedback','20261204-borrow-gates','20261204-local-quota','20261204-quiet-bands','20261204-quiet-execution','20261204-quiet-direct','20261204-quiet-windows',
         '20261204-memory-root-floor','20261204-feedback-memory']
 reports=list(ROOT.glob('*/report.html'))
 reports.sort(key=lambda p:(latest.index(p.parent.name) if p.parent.name in latest else len(latest),

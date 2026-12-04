@@ -1,8 +1,8 @@
 {
   "status": "verified_terminal_cells",
   "planned_groups": 64,
-  "completed_groups": 27,
-  "completed_cells": 3,
+  "completed_groups": 45,
+  "completed_cells": 5,
   "planned_cells": 7,
   "coverage": [
     {
@@ -17,8 +17,22 @@
     },
     {
       "batch": 4,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "23e0db06b25fc07c568f97e6bab17ae8c210b2c61554ba80d342dde40ef790cd",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "copyloop",
+      "code_commit": "188c396876ef05730eeef8f74d0099b8b43d94e9",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
     },
     {
       "batch": 8,
@@ -41,8 +55,22 @@
     },
     {
       "batch": 16,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "9201375822c1ec734b21265262a9efd4bfbc125e6feced2e718f54213124d284",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "loopspec_dual",
+      "code_commit": "188c396876ef05730eeef8f74d0099b8b43d94e9",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
     },
     {
       "batch": 32,
@@ -106,8 +134,8 @@
   "candidate": "load_single16_middle12_copy8_quiet_metadata",
   "scope": "Huginn-3.5B d8 historical only; other drafts/workloads not covered; PackLoop costs transferred",
   "panel_complete": false,
-  "shared_ar_executions": 27,
-  "total_timed_arm_executions": 297,
-  "candidate_clears_measured_baselines_in_tiers": 3,
-  "candidate_tiers_evaluated": 3
+  "shared_ar_executions": 45,
+  "total_timed_arm_executions": 495,
+  "candidate_clears_measured_baselines_in_tiers": 5,
+  "candidate_tiers_evaluated": 5
 }

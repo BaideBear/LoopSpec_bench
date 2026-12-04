@@ -1,0 +1,34 @@
+{
+  "role": "development_only_not_mixed64",
+  "formal_groups": 0,
+  "timed_arms": 12,
+  "all_exact": true,
+  "goal_complete": false,
+  "source_commit": "1af15eeaed806ba49d1b678fea6e4d9f4a6d30c2",
+  "comparisons": [
+    {
+      "batch": 32,
+      "zero_gate_observed_work_matches_unit": true,
+      "global_vs_local": 0.9746486061183631,
+      "global_vs_unit": 0.9597170777172362,
+      "global_vs_m1": 1.0132070223018523,
+      "zero_gate_vs_unit": 0.97893849815564,
+      "global_saved_core_vs_unit": 0,
+      "global_extra_rows_vs_unit": 66,
+      "actual_borrowing_passes": 17,
+      "actual_borrowed_cells": 48
+    },
+    {
+      "batch": 64,
+      "zero_gate_observed_work_matches_unit": true,
+      "global_vs_local": 1.0364129683742664,
+      "global_vs_unit": 0.9933822275789113,
+      "global_vs_m1": 0.9519079161275511,
+      "zero_gate_vs_unit": 1.0021106117918468,
+      "global_saved_core_vs_unit": 0,
+      "global_extra_rows_vs_unit": 132,
+      "actual_borrowing_passes": 17,
+      "actual_borrowed_cells": 96
+    }
+  ]
+}
