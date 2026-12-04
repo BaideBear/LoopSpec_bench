@@ -27,6 +27,9 @@ ARMS = {
     "copyloop": ("copyloop", None, None),
     "wavefront": ("wavefront", None, None),
     "loopcache1": ("loopcache1", None, None),
+    "shadowcache_zero": ("shadowcache_zero", None, None),
+    "shadowcache_global2": ("shadowcache_global2", None, None),
+    "shadowcache_local2": ("shadowcache_local2", None, None),
     "tree16": ("forest", OPTIONS, asdict(ForestConfig(17, layout="tree"))),
     "tree8": ("forest", dict(OPTIONS, nodes=8), asdict(ForestConfig(9, layout="tree"))),
     "all16split": ("forest", OPTIONS, asdict(ForestConfig(17))),
@@ -313,6 +316,8 @@ for _label in ('loopspec', 'loopspec_dual', 'copyloop'):
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
     depth = 32 if model == "huginn-3.5b" else 4
+    if depth != 4 and any(ARMS[label][0].startswith('shadowcache_') for label in arms):
+        raise ValueError('Shadow cache currently qualifies only Ouro')
     depths = {4, 8} if depth == 32 else {1, 2}
     if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
         depths.add(16)
@@ -391,6 +396,7 @@ def run(args):
                           "bench/recurrent/ouro.py", "bench/readout_probe/fused_chunked.py",
                           "bench/recurrent/readout_fused.py",
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
+                          "bench/recurrent/loopcache.py", "bench/recurrent/shadowcache.py",
                           "bench/recurrent/quiet.py", "bench/recurrent/wavefront.py", "bench/recurrent/loopspec.py",
                           "bench/recurrent/copyloop.py",
                           "bench/recurrent/policies.py", "bench/recurrent/suffix.py",

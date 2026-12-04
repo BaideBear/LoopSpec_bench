@@ -217,7 +217,17 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
         audit.begin()
     audited = {}
     forest_controller = None
-    if arm == "forest":
+    shadow_controller = None
+    if arm in ("shadowcache_zero", "shadowcache_global2", "shadowcache_local2"):
+        from .shadowcache import ShadowCacheController
+
+        if target_depth != OURO_DEPTH or history is not None or forest is not None:
+            raise ValueError("Shadow cache is an Ouro-only research policy with an explicit arm")
+        shadow_controller = ShadowCacheController(target_depth, draft,
+            cache_per_request=0 if arm == "shadowcache_zero" else 2,
+            allocation="independent" if arm == "shadowcache_local2" else "global")
+        result = runtime.run(requests, shadow_controller.make_policy, batch_policy=shadow_controller)
+    elif arm == "forest":
         from .forest import ForestConfig, ForestController
 
         if forest is None or history is not None:
@@ -256,6 +266,8 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if shadow_controller is not None:
+        diagnostics["shadow_cache"] = shadow_controller.diagnostics()
     if getattr(runtime, 'atomic_cycles', False):
         diagnostics['atomic_cycles'] = dict(scheduler_steps=result.scheduler_steps,
             phases=result.atomic_phases,

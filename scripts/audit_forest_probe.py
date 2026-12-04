@@ -177,6 +177,39 @@ def audit_allocator_placement(receipt):
         raise ValueError('KV placement differs between timed arms')
 
 
+def audit_shadow_cache(state, depth, batch):
+    fields = ('prepares', 'selection_passes', 'peak_cached_nodes', 'peak_request_cached',
+              'borrowing_passes', 'restorations', 'restored_loops', 'evicted', 'detached',
+              'invalidated', 'dynamic_replacements', 'target_replacements')
+    if (depth != 4 or state['kind'] != 'loopcache-active-chain-shadow-cache-v1'
+            or state['allocation'] not in ('global', 'independent')
+            or state['margin'] != .125 or state['executes_cached_branches'] is not False
+            or state['confidence'] != 'current-child-logit-gap'
+            or type(state['cache_per_request']) is not int or state['cache_per_request'] < 0
+            or any(type(state[k]) is not int or state[k] < 0 for k in fields)
+            or state['selection_passes'] > state['prepares']
+            or state['borrowing_passes'] > state['selection_passes']
+            or state['peak_cached_nodes'] > batch*state['cache_per_request']
+            or state['peak_request_cached'] > state['peak_cached_nodes']
+            or state['restored_loops'] > state['restorations']*depth*depth
+            or len(state['trace']) > 24):
+        raise ValueError('Invalid shadow cache execution or conservation evidence')
+    if state['allocation'] == 'independent' and (
+            state['borrowing_passes'] or state['peak_request_cached'] > state['cache_per_request']):
+        raise ValueError('Independent shadow cache borrowed another request budget')
+    if not state['cache_per_request'] and any(state[k] for k in fields[1:10]):
+        raise ValueError('Zero-budget control has nonzero shadow cache work')
+    for event in state['trace']:
+        if (not 1 <= event['active'] <= batch or len(event['per_request']) != event['active']
+                or event['budget'] != event['active']*state['cache_per_request']
+                or any(type(n) is not int or n < 0 for n in event['per_request'].values())
+                or sum(event['per_request'].values()) != event['cached']
+                or not 0 < event['cached'] <= event['budget']
+                or state['allocation'] == 'independent' and
+                   any(n > state['cache_per_request'] for n in event['per_request'].values())):
+            raise ValueError('Shadow cache trace exceeds actual active-request residency')
+
+
 def audit(path):
     receipt = read_json(path)
     if (receipt["kind"], receipt["status"], receipt["role"], receipt["stage"]) != (
@@ -219,6 +252,11 @@ def audit(path):
                     or readout['backend'] == 'fused' and not readout['calls']):
                 raise ValueError('Readout backend counters differ from actual mode')
         t = record["timing"]
+        if base_arm.startswith('shadowcache_'):
+            state = t.get('shadow_cache')
+            if state is None:
+                raise ValueError('Missing shadow cache diagnostics')
+            audit_shadow_cache(state, 32 if receipt['model'] == 'huginn-3.5b' else 4, batch)
         if record["status"] != "ok" or record["first_differences"] != [None] * batch:
             raise ValueError("Probe has a token disagreement")
         if (t["output_tokens"], t["max_forward_requests"]) != (batch * tokens, batch):
