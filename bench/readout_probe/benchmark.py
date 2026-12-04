@@ -8,6 +8,7 @@ import argparse
 from hashlib import sha256
 import importlib.util
 import json
+import re
 from math import isfinite
 from pathlib import Path
 from statistics import median, mean
@@ -75,6 +76,12 @@ def time_operator(fn,warmup,repeat):
     return statistics(times)
 
 
+def sanitizer_clean(tool, text):
+    pattern = (r'RACECHECK SUMMARY:\s*0 hazards displayed\s*\(0 errors, 0 warnings\)'
+               if tool=='racecheck' else r'ERROR SUMMARY:\s*0 errors\b')
+    return bool(re.search(pattern,text))
+
+
 def proof_for(path,solution,reference,dims,device):
     proof=json.loads(path.read_text())
     expected=dict(solution_sha256=sha256(solution.read_bytes()).hexdigest(),
@@ -86,7 +93,7 @@ def proof_for(path,solution,reference,dims,device):
     for tool,item in proof['tools'].items():
         log=path.parent/item['log'];raw=log.read_bytes()
         if (item['returncode']!=0 or sha256(raw).hexdigest()!=item['log_sha256']
-            or 'ERROR SUMMARY: 0 errors' not in raw.decode(errors='replace')):
+            or not sanitizer_clean(tool,raw.decode(errors='replace'))):
             raise ValueError(f'Sanitizer {tool} did not pass')
     return proof
 
