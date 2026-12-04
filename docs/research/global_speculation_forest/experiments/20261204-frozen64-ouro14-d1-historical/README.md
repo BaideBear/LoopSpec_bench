@@ -29,3 +29,7 @@ Forest相对最强对手落后7.85%。9组累计core为1398，LoopCache M1为141
 [B64原始收据](b64.json.gz) · [B64执行绑定](b64-binding.json) · [B64直传回读备份](b64-backup.json)
 
 重建：`PYTHONPATH=项目根目录 MPLCONFIGDIR=/tmp/forest-mpl python 本目录/summarize.py`。
+
+B32随后完成9组，累计18/64组，所有方法匹配AR、无OOM。Forest为692.265 token/s（AR的2.466倍），
+本档最强PackLoop为742.644 token/s，Forest落后6.78%。
+[B32原始收据](b32.json.gz)与[服务器回读备份](b32-backup.json)已保存；后续B16等档位仍在进行。

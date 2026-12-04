@@ -236,3 +236,7 @@ CUDA OOM 和 KV 拒绝保留原始异常，不降 batch 或用 0× 填补。
 Forest 1017.129 token/s（AR的2.007倍），落后LoopCache M1的1103.733约7.85%；
 core少1.48%但实际计算行多4.34%，仍未达成高batch SOTA。B32及后续档位继续执行。
 完整B64证据已直传共享存储并回读；[读出算子资格检查](readout_qualification.md)排在整轮之后，不更改当前正式执行。
+
+B32随后完成，Ouro-1.4B/d1/historical已有18/64个正式终态组、2/7档。
+B32 Forest为692.265 token/s（AR的2.466倍），落后PackLoop约6.78%；全部输出匹配共享AR，无OOM。
+正式图表已扩展B32/B64，其他档位缺项保留，未填零或混用开发成绩。
