@@ -354,3 +354,5 @@ Forest在B1/2/16/32/64分别相对本轮最强同d8对手高15.98%/3.20%/0.19%/4
 新middle12候选独立面板B32原九组现已完整验收，99臂全部正确、无OOM或重跑；287.802 token/s比同轮WaveFront260.249高10.59%。连同B64共15/64次、165臂，剩余49次继续原队列；原B32注意力成本按原SHA恢复，仍披露跨卡近似，不与旧候选合并。[两档独立图表](experiments/20261204-huginn-middle12-independent64/report.html)。
 
 为判断Ouro的下一个统一候选，新增[中间档完整对照计划](experiments/20261204-ouro-middle-controls/README.md)：原Ouro-1.4B/d1历史slot0，B32/B16/B8/B4，每档共同AR、原九基线、unit窄链、线性split与N16/Q4宽树，共52臂。PackLoop保留真实EOQ和原成本输入；这是开发机制筛选，不替代正式64次，也不把各档最快方法拼成算法。计划在GPU6现有Huginn独立面板自然结束后接续，等待不占额外GPU。
+
+22:14实测接续驱动均存活：d4独立面板PID3354445等待原GPU7历史队列，Ouro中间档PID3355985等待原GPU6独立队列，两者均没有GPU上下文。新卡实际推理仍仅GPU6/7各一条；已归档实时命令、GPU进程清单、远端40/31项CPU检查、冻结输入绑定与服务器GET回读SHA。接续源分别a8bccbf/ace6aa7，启动状态不计作速度或SOTA证据。

@@ -6,4 +6,8 @@
 
 有限队列计划在GPU6的Huginn d8独立64次自然退出、服务器终态GET备份核验后接续；等待不创建GPU上下文，GPU7已有d4队列保持原样，总并发最多两卡。运行前四档均做CPU输入和旧成本绑定预检。失败按阶段记录原始CUDA OOM、KV拒绝或进程信号，不以0×或较小batch补点。
 
-[测量入口](../../../../../scripts/run_ouro_mid_controls.py) · [启动器](launcher.py) · [有限驱动](driver.py)。当前为准备记录，尚未启动或产生本实验速度。这里只安排依赖齐全的Ouro-1.4B；没有声称Ouro-2.6B已经覆盖。
+[测量入口](../../../../../scripts/run_ouro_mid_controls.py) · [启动器](launcher.py) · [有限驱动](driver.py)。这里只安排依赖齐全的Ouro-1.4B；没有声称Ouro-2.6B已经覆盖。
+
+源码ace6aa7，本地干净快照与A800均通过31项CPU检查。四档原输入、宽树共同arena与PackLoop原成本绑定预检通过；2026-12-04 22:12实测有限驱动PID3355985存活，CPU等待Huginn独立面板PID3316960自然结束，不创建GPU上下文。尚无本实验计时结果；启动与等待记录不代表完成。
+
+[执行绑定](launch.json) · [四档原输入预检](preflight.json) · [A800 CPU检查](cpu-validation.log) · [启动直传备份](launch-backup.json) · [等待快照](after-launch.json)。原始终态、失败信号及最终图表将分别归档。

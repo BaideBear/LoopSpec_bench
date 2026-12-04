@@ -1,0 +1,43 @@
+{
+  "observed": "2026-12-04T22:14:06.308699+08:00",
+  "verified_live_commands": {
+    "3316960": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python /root/gs/huginn-middle12-independent64-42cadee/driver.py /root/gs/huginn-middle12-independent64-42cadee ",
+    "3336643": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python /root/gs/huginn-middle12-d4-historical64-42cadee/driver.py /root/gs/huginn-middle12-d4-historical64-42cadee ",
+    "3354445": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python /root/gs/huginn-middle12-d4-independent64-a8bccbf/driver.py /root/gs/huginn-middle12-d4-independent64-a8bccbf ",
+    "3355985": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python /root/gs/forest-ouro-middle-controls-ace6aa7/driver.py /root/gs/forest-ouro-middle-controls-ace6aa7 "
+  },
+  "owned_gpu_processes": [
+    "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d, 3351098, 24464 MiB, /root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+    "GPU-58be08bf-a633-ff91-026d-3b66305e451e, 3339775, 52426 MiB, /root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python"
+  ],
+  "waiter_pids_without_gpu": [
+    3354445,
+    3355985
+  ],
+  "states": {
+    "huginn-middle12-independent64-42cadee": {
+      "stage": "actual_inference",
+      "pid": 3316960,
+      "batch": 16,
+      "updated": "2026-12-04T13:53:33.341649+00:00"
+    },
+    "huginn-middle12-d4-historical64-42cadee": {
+      "stage": "actual_inference",
+      "pid": 3336643,
+      "batch": 64,
+      "updated": "2026-12-04T13:08:05.209438+00:00"
+    },
+    "huginn-middle12-d4-independent64-a8bccbf": {
+      "stage": "waiting_existing_actual_work",
+      "pid": 3354445,
+      "batch": null,
+      "updated": "2026-12-04T14:10:54.198074+00:00"
+    },
+    "forest-ouro-middle-controls-ace6aa7": {
+      "stage": "waiting_existing_actual_work",
+      "pid": 3355985,
+      "batch": null,
+      "updated": "2026-12-04T14:12:36.376005+00:00"
+    }
+  }
+}
