@@ -9,7 +9,11 @@ module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 module.HERE=HERE
 module.CANDIDATE_ALIAS='load_single16_middle12_copy8_quiet_metadata'
 module.CANDIDATE_PROSE='同一实时负载策略：≤4请求N16/Q4，5..8请求N12/Q4，>8请求N3/Q0；单分支R8/R16/R24'
-module.CHECK_REMAINING_QUEUE=False
+module.CHECK_REMAINING_QUEUE=True
+module.VERIFY_COSTS=True
+module.QUEUE_BATCH_ORDER=(64,32,16,4,2,1)
+module.DEPENDENCY_BATCH=8
+module.DEPENDENCY_FILE='remaining-dependency-receipt.json'
 
 if __name__=='__main__':
     for path in HERE.glob('b[0-9]*.json.gz'):

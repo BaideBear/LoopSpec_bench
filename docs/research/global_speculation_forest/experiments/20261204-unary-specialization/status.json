@@ -1,11 +1,74 @@
 {
-  "stage": "waiting_existing_actual_work",
+  "stage": "complete",
   "pid": 3332782,
-  "updated": "2026-12-04T12:44:18.284244+00:00",
+  "updated": "2026-12-04T13:08:02.204358+00:00",
   "previous": {
     "pid": 3269974,
     "root": "/root/gs/huginn-middle12-remaining55-188c396",
     "command_marker": "/root/gs/huginn-middle12-remaining55-188c396/driver.py"
   },
-  "waiting_without_gpu": true
+  "waiting_without_gpu": false,
+  "command": [
+    "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+    "-u",
+    "-m",
+    "scripts.run_forest_work_queue",
+    "--plan",
+    "/root/gs/forest-unary-specialization-cfca957/plan.json",
+    "--output",
+    "/root/gs/forest-unary-specialization-cfca957/repo/results/unary-specialization",
+    "--gpus",
+    "7"
+  ],
+  "returncode": 0,
+  "queue": {
+    "role": "development_only_not_mixed64",
+    "plan_sha256": "64f2e448730de0f1bbcb1a0a9f443dcaea78f481089b1d02237600ef0d7391de",
+    "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+    "max_concurrent_gpus": 1,
+    "same_inference_process": true,
+    "pid": 3338844,
+    "stage": "complete",
+    "terminal": [
+      {
+        "task": 0,
+        "model": "ouro-1.4b",
+        "batch": 64,
+        "receipt": "000.json.gz",
+        "verified_arms": 7,
+        "all_outputs_match_shared_ar": true
+      },
+      {
+        "task": 1,
+        "model": "ouro-1.4b",
+        "batch": 1,
+        "receipt": "001.json.gz",
+        "verified_arms": 7,
+        "all_outputs_match_shared_ar": true
+      }
+    ],
+    "updated": 1796389678.410079,
+    "gpu_index": 7,
+    "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+    "task": {
+      "assets": "/root/gs/LoopSpec_runtime",
+      "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+      "inputs": "/root/gs/forest-unary-specialization-cfca957/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+      "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+      "model": "ouro-1.4b",
+      "draft": 1,
+      "tokens": 128,
+      "canonical_free_slots": true,
+      "arms": [
+        "ar",
+        "loopcache1",
+        "ouro_readout_unit",
+        "ouro_unary_split",
+        "ouro_unary_packed",
+        "loopspec_dual",
+        "loopfill16"
+      ],
+      "batch": 1
+    }
+  }
 }

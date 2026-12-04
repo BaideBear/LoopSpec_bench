@@ -1,0 +1,18 @@
+/opt/anaconda3/lib/python3.13/site-packages/torch/cuda/__init__.py:63: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Forest mixed64 slot 1/1 saved
+Forest mixed64 slot 1/2 saved
+Forest mixed64 slot 2/2 saved
+======================================================================
+FAIL: test_same_physical_ar_and_unified_forest_as_the_b4_producer (test_huginn_panel_compat.PanelCompatibilityTests.test_same_physical_ar_and_unified_forest_as_the_b4_producer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/lier/.codex/worktrees/huginn-fast-b64/LoopSpec_bench/tests/test_huginn_panel_compat.py", line 18, in test_same_physical_ar_and_unified_forest_as_the_b4_producer
+    self.assertEqual(subprocess.check_output(['git','-C',str(ROOT),'show',f'{revision}:{path}']),(ROOT/path).read_bytes(),path)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: b'"""[1562 chars]n    # Ordered (maximum active requests, candi[56366 chars]))\n' != b'"""[1562 chars]n    incumbent_compare: bool = False\n    incu[65468 chars]))\n' : bench/recurrent/forest.py
+
+----------------------------------------------------------------------
+Ran 24 tests in 1.261s
+
+FAILED (failures=1)

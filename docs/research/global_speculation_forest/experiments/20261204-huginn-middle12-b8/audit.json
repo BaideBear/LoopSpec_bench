@@ -1,14 +1,28 @@
 {
   "status": "verified_terminal_cells",
   "planned_groups": 64,
-  "completed_groups": 54,
-  "completed_cells": 6,
+  "completed_groups": 64,
+  "completed_cells": 7,
   "planned_cells": 7,
   "coverage": [
     {
       "batch": 1,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 10,
+      "source_sha256": "6163c5ec9a5bd2a858e07fc38e885738345d2736fe7b242efe59eaff565730a7",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "copyloop",
+      "code_commit": "188c396876ef05730eeef8f74d0099b8b43d94e9",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
     },
     {
       "batch": 2,
@@ -146,10 +160,13 @@
   "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
   "goal_complete": false,
   "candidate": "load_single16_middle12_copy8_quiet_metadata",
+  "draft": 8,
+  "cost_dependencies_revalidated": true,
   "scope": "Huginn-3.5B d8 historical only; other drafts/workloads not covered; PackLoop costs transferred",
-  "panel_complete": false,
-  "shared_ar_executions": 54,
-  "total_timed_arm_executions": 594,
-  "candidate_clears_measured_baselines_in_tiers": 6,
-  "candidate_tiers_evaluated": 6
+  "panel_complete": true,
+  "shared_ar_executions": 64,
+  "total_timed_arm_executions": 704,
+  "candidate_clears_measured_baselines_in_tiers": 7,
+  "candidate_tiers_evaluated": 7,
+  "complete_queue_and_backup_verified": true
 }

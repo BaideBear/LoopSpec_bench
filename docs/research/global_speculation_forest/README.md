@@ -2,15 +2,13 @@
 
 [全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
 
-最新确认：新N16/N12/N3候选的Huginn d8 / historical B8原九组已完成，全部99臂匹配共同AR。
-Forest 149.250 token/s，相对同轮最强CopyLoop 133.260领先12.00%；[报告与图](experiments/20261204-huginn-middle12-b8/report.html)。
-同一188c396源码、同一候选计划和GPU7按B64/B32/B16/B4/B2/B1顺序执行剩余55次，不重跑B8。现已验收54/64次、594臂全部匹配AR：B2/B4/B8/B16/B32/B64相对各档最强基线分别领先13.97%/13.59%/12.00%/0.45%/4.86%/2.12%。B16接近单遍噪声，不能称稳定领先。B1最后十次继续原队列；未完成档位不填零。
+最新确认：新N16/N12/N3候选的Huginn d8 / historical完整64次已结束，704臂全部匹配共同AR，无OOM、中断或重复。B1/2/4/8/16/32/64相对同轮各档最强基线分别领先16.25%/13.97%/13.59%/12.00%/0.45%/4.86%/2.12%；[完整报告与图](experiments/20261204-huginn-middle12-b8/report.html)。同一188c396源码、同一候选计划和GPU7；B8九组与后续55次的队列顺序、依赖、全部终态及服务器备份GET已严格核验，PackLoop原成本也重新绑定核验。B16接近单遍噪声，不能称稳定领先；此结果只覆盖本候选d8历史面板，尚非跨草稿、独立面板或全模型SOTA。
 
 前一N16/N3候选的Huginn d8 / independent B32也完成原九组、99臂全部匹配共同AR，285.365 token/s比最强WaveFront 259.871高9.81%；[独立面板报告](experiments/20261204-huginn-independent-high/report.html)。
 该候选B64原0.92预算在计时前触发KV容量拒绝，不是CUDA OOM；相同六组以各方法共同的0.94预算在GPU6重试已全部成功，363.232 token/s比同轮最强WaveFront 341.401高6.39%，66臂全部匹配AR。独立面板当前验收15/64次，其余49次未测。
 两个候选、面板及内存配置分别保存，不能拼成同一条曲线。PackLoop沿用旧成本表，跨卡差异明确记录，没有新校准。
 新N16/N12/N3候选的[独立完整64次](experiments/20261204-huginn-middle12-independent64/README.md)已在GPU6启动，PID3316960；按原七档配额重测全部方法和共同AR，不复用旧候选成绩。计算代码逐字节与历史188c396一致，运行器42cadee支持B64各臂共同0.94预算。23项CPU检查通过；启动包服务器直传并GET校验一致，尚无该面板终态速度。
-GPU7剩余历史队列继续运行；上述独立B64成功终态于2026-12-04 18:38北京时间核实，证据已服务器直传并GET回读。
+GPU7原历史队列已结束；[同候选d4历史64次](experiments/20261204-huginn-middle12-d4-historical64/README.md)在有限Ouro对照结束后自然接续，源42cadee计算代码与188c396逐字节相同，无新校准。独立d8队列仍在GPU6运行。前一候选独立B64的成功终态于2026-12-04 18:38北京时间核实，其成绩不计入新候选。
 
 更早的N3联合候选Huginn d8 / historical完整64次已收齐：5/7档超过同档九个对手，但B4/B8分别落后26.47%/21.69%。
 Ouro d1 / historical B64仅零分暂停的九组全部输出一致，1099.018 token/s仍落后M1的1207.737约9.00%。
@@ -27,7 +25,7 @@ Ouro d1 / historical B64仅零分暂停的九组全部输出一致，1099.018 to
 
 再完成[单路径归一化读出成本对照](experiments/20261204-unit-readout/report.html)10臂，全部匹配AR。同argmax、同实际工作下省掉归一化/Top2后，B32/B64分别提升3.94%/6.84%，但相对M1为+6.20%/−4.27%，尚不扩大正式验收。单位权重明确是受限单路径的结构标记，不能冒充宽树中的概率。[共享空余预算保留跨深度歧义](ambiguity_borrowing.md)也已完成12个开发臂、全部匹配AR；各17次真实借用、48/96个实际借用cell，但均未减少core。B64仍落后M1约4.81%，不扩大正式验收，保留[负结果图表](experiments/20261204-ambiguity-spare/report.html)。
 
-下一步没有直接扩成“延后target攒窗口”：最简[CPU因果窗口控制](experiments/20261204-window-cadence-cpu/report.html)在完全正确draft下也未减少core，有拒绝时反而增加；这不代表GPU打包没有价值，但不能把等待直接算成串行收益。已实现[单路径Forest的线性执行控制](experiments/20261204-unary-specialization/README.md)，29项CPU资格检查通过，包含真实tensor/KV与dense target、逐pass实际前缀工作等价；暂无GPU速度。它是同算法的实现对照，不是新的共享算法。后续有限GPU实验只在原历史64次结束并备份后使用GPU7，不打断两条主队列。
+下一步没有直接扩成“延后target攒窗口”：最简[CPU因果窗口控制](experiments/20261204-window-cadence-cpu/report.html)在完全正确draft下也未减少core，有拒绝时反而增加；这不代表GPU打包没有价值，但不能把等待直接算成串行收益。[单路径Forest的线性执行控制](experiments/20261204-unary-specialization/report.html)也完成14个GPU开发臂，全部匹配AR、无OOM。B64 split为953.141 token/s，比原unit Forest高5.50%、比同轮M1高2.37%；B1仅25.365，落后LoopFill16约32.99%。GPU总工作计数一致，尚无逐pass GPU轨迹和独立主机时间归因；中间档与PackLoop EOQ尚未覆盖，不进入全档正式推广。这是已有策略的实现控制，不是新的共享算法。
 
 用户于 2026-12-03 提交的[原始思路](Loop_Global_Speculation_Forest.md)按字节原样归档。
 SHA-256 为 `7bf3689f45c92edf44a1d9717b79894b516b99c480a2a45fd9880f0e1cab66e2`。
