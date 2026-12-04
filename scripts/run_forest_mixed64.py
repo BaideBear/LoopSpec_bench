@@ -37,6 +37,7 @@ def select_cell(args):
     if len(found) != 1:
         raise ValueError('Expected exactly one original mixed64 cell')
     cell = found[0]
+    memory_fraction(args,cell)  # Reject invalid budgets before GPU admission.
     matrix = read_json(CONFIG)
     records, cases = paired64.load_cases(matrix, args.assets,
         args.cohort if args.workload == 'independent' else None, args.model, args.workload, args.batch)
@@ -52,11 +53,22 @@ def select_cell(args):
     return plan, cell, records, slots, values, provenance
 
 
+def memory_fraction(args,cell):
+    value=getattr(args,'mem_fraction_static',None)
+    if value is not None:
+        if type(value) not in (int,float) or not 0<value<1:
+            raise ValueError('Explicit SGLang memory fraction must be finite and strictly between zero and one')
+        return float(value)
+    return .92 if (cell['model'],cell['batch'],cell['workload'])==('huginn-3.5b',64,'independent') else None
+
+
 def load_executor(args, plan, cell):
     """Keep the same seed/context and allocate only required stored coda banks."""
     geometry=cell['arena']
     path=args.assets/'models'/MODELS[cell['model']]
     options=dict(deterministic=True,native_packloop=True,seed=plan['seed'],context=plan['context'])
+    fraction=memory_fraction(args,cell)
+    if fraction is not None:options['mem_fraction_static']=fraction
     backend_hash=None
     if cell['model']=='huginn-3.5b':
         from bench.recurrent.sglang_huginn import load_sglang_huginn, verify_huginn_backend
@@ -65,8 +77,6 @@ def load_executor(args, plan, cell):
             loopspec_commit=pins['loopspec'],copyloop_commit=pins['copyloop'])
         options.update(coda_depths=geometry['stored_readout_depths'],compact_kv=True,
                        share_prompt_kv=cell['share_prompt_kv'])
-        if cell['batch']==64 and cell['workload']=='independent':
-            options['mem_fraction_static']=.92
         backend=args.huginn_backend_root.resolve()
         load=load_sglang_huginn
     else:
@@ -118,6 +128,9 @@ def worker(args):
         packloop_costs=dict(provenance, **transfer), reference='same_gpu_sglang_ar',
         canonical_free_slots=args.canonical_free_slots,
         timed_executions_per_successful_arm=1, original_inputs_unchanged=True,
+        memory_configuration=dict(requested_mem_fraction_static=memory_fraction(args,cell),
+            actual_mem_fraction_static=getattr(executor.bridge.runner,'mem_fraction_static',None),
+            explicit_override=getattr(args,'mem_fraction_static',None) is not None,common_to_all_arms=True),
         scope='Frozen candidate measurement; transferred PackLoop scheduling costs remain approximate')
     def configure(name):
         spec = cell['arms'][name]
@@ -160,6 +173,8 @@ def main():
     parser.add_argument('--workload', choices=('historical', 'independent'), required=True)
     parser.add_argument('--batch', type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
     parser.add_argument('--gpu', type=int, required=True)
+    parser.add_argument('--mem-fraction-static',type=float,
+                        help='Explicit common SGLang memory budget; preserves planned KV slots and rows')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--canonical-free-slots', action='store_true',
                         help='Normalize only the idle logical KV free-list order before each timed arm')
