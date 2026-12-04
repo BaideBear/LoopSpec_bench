@@ -1,0 +1,177 @@
+{
+  "scope": "CPU input/cost geometry only; not a new calibration, GPU qualification or performance result",
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "archive_sha256": "17b3be9ff12bb50a8036843f2795d22a02c37c3ee07c11d4905de793fbd6df3b",
+  "results": [
+    {
+      "draft": 4,
+      "status": "input_geometry_verified_not_gpu_timing",
+      "lookup_checks": 3456,
+      "requested_groups": 9,
+      "provenance": {
+        "original_receipt_sha256": "ace845088ceb23d7858b6a8d5d1378f74cfe7d7cc5bdbc02b52fb6f09e7eb245",
+        "calibration": {
+          "sha256": "dcccd92e8c1e4e06f209f00d2f161fa8d3a60b6da23ac8b799637ab81f69b419",
+          "archive_member": "files/gx/LoopSpec_bench_b64_audit_d477ce9.IyaTaXYw/repo/results/surface-recheck.4bkseuiv/audit.json.gz"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        },
+        "unavailable_original_calibration_sha256": "85d2512ff2ee826e0b4ecd8be415709c7a12db4ba9bd4e68c0bc0c0fcf012f1c",
+        "reuse_reason": "Original B32 bytes unavailable; explicitly reuse existing B64 active-count surface, without calibration"
+      },
+      "transfer": {
+        "source_identity": {
+          "model": "huginn-3.5b",
+          "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+          "gpu": "NVIDIA A800-SXM4-80GB",
+          "gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "capability": [
+            8,
+            0
+          ],
+          "dtype": "torch.bfloat16",
+          "cuda": "13.0",
+          "torch": "2.11.0",
+          "triton": "3.6.0",
+          "sglang": "0.5.14",
+          "attention_backend": "triton",
+          "page_size": 1,
+          "deterministic": true,
+          "backend_sha256": "b6ba56705fecf6165387205e9f8b851d77f2625adab7656ae37f74a027dd3b14",
+          "loopspec_commit": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+          "huginn_backend_sha256": "3b3f9601c4924d409e33196020354859f17999f58076e94fb75f690d656cd709",
+          "kv_layout": "huginn_role_compact",
+          "native_packloop_sha256": "accc5a9ee6f9f5cc4cc912e0760f3793be106c3e963f1abb6fe7bcd06f302e25"
+        },
+        "actual_identity": {
+          "model": "huginn-3.5b",
+          "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+          "gpu": "NVIDIA A800-SXM4-80GB",
+          "gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "capability": [
+            8,
+            0
+          ],
+          "dtype": "torch.bfloat16",
+          "cuda": "13.0",
+          "torch": "2.11.0",
+          "triton": "3.6.0",
+          "sglang": "0.5.14",
+          "attention_backend": "triton",
+          "page_size": 1,
+          "deterministic": true,
+          "backend_sha256": "b6ba56705fecf6165387205e9f8b851d77f2625adab7656ae37f74a027dd3b14",
+          "loopspec_commit": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+          "huginn_backend_sha256": "3b3f9601c4924d409e33196020354859f17999f58076e94fb75f690d656cd709",
+          "kv_layout": "huginn_role_compact",
+          "native_packloop_sha256": "accc5a9ee6f9f5cc4cc912e0760f3793be106c3e963f1abb6fe7bcd06f302e25"
+        },
+        "differing_fields": {},
+        "scheduling_costs_approximate": true,
+        "narrow_at": 8,
+        "borrowed_ragged_geometry": {
+          "requested_batch": 32,
+          "source_batch": 64,
+          "source_slots_sha256": "1cffc1eed3b749e38b0b6c0dcfb7965745b4d7274b459b677b57b1357ed92931",
+          "requested_slots_sha256": "e5eddc178b7bf0aaee6008c851dfa65ffd73cdaee78f6c8fd4f835c474795872",
+          "coverage": "Existing source surface includes every active count 1..32 and the same group prompts"
+        },
+        "ragged_costs": {
+          "estimation": "nearest_measured_shape_v1",
+          "measured_points": 461,
+          "estimated_points": 493,
+          "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "runtime_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83"
+        },
+        "limitation": "Existing measured scheduling costs reused; no new calibration. Actual arm timing is measured on the selected GPU."
+      }
+    },
+    {
+      "draft": 8,
+      "status": "input_geometry_verified_not_gpu_timing",
+      "lookup_checks": 3456,
+      "requested_groups": 9,
+      "provenance": {
+        "original_receipt_sha256": "54bb6bbf8728ac347294019641956a5fb9eb802910252ece007f7f05898d9f97",
+        "calibration": {
+          "sha256": "dcccd92e8c1e4e06f209f00d2f161fa8d3a60b6da23ac8b799637ab81f69b419",
+          "archive_member": "files/gx/LoopSpec_bench_b64_audit_d477ce9.IyaTaXYw/repo/results/surface-recheck.4bkseuiv/audit.json.gz"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        },
+        "unavailable_original_calibration_sha256": "d44ac07b0148d15aa652ec8ef9ee2cb0f64a26a6d653fe1295e03a0f47b35b4a",
+        "reuse_reason": "Original B32 bytes unavailable; explicitly reuse existing B64 active-count surface, without calibration"
+      },
+      "transfer": {
+        "source_identity": {
+          "model": "huginn-3.5b",
+          "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+          "gpu": "NVIDIA A800-SXM4-80GB",
+          "gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "capability": [
+            8,
+            0
+          ],
+          "dtype": "torch.bfloat16",
+          "cuda": "13.0",
+          "torch": "2.11.0",
+          "triton": "3.6.0",
+          "sglang": "0.5.14",
+          "attention_backend": "triton",
+          "page_size": 1,
+          "deterministic": true,
+          "backend_sha256": "b6ba56705fecf6165387205e9f8b851d77f2625adab7656ae37f74a027dd3b14",
+          "loopspec_commit": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+          "huginn_backend_sha256": "3b3f9601c4924d409e33196020354859f17999f58076e94fb75f690d656cd709",
+          "kv_layout": "huginn_role_compact",
+          "native_packloop_sha256": "accc5a9ee6f9f5cc4cc912e0760f3793be106c3e963f1abb6fe7bcd06f302e25"
+        },
+        "actual_identity": {
+          "model": "huginn-3.5b",
+          "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+          "gpu": "NVIDIA A800-SXM4-80GB",
+          "gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "capability": [
+            8,
+            0
+          ],
+          "dtype": "torch.bfloat16",
+          "cuda": "13.0",
+          "torch": "2.11.0",
+          "triton": "3.6.0",
+          "sglang": "0.5.14",
+          "attention_backend": "triton",
+          "page_size": 1,
+          "deterministic": true,
+          "backend_sha256": "b6ba56705fecf6165387205e9f8b851d77f2625adab7656ae37f74a027dd3b14",
+          "loopspec_commit": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+          "huginn_backend_sha256": "3b3f9601c4924d409e33196020354859f17999f58076e94fb75f690d656cd709",
+          "kv_layout": "huginn_role_compact",
+          "native_packloop_sha256": "accc5a9ee6f9f5cc4cc912e0760f3793be106c3e963f1abb6fe7bcd06f302e25"
+        },
+        "differing_fields": {},
+        "scheduling_costs_approximate": true,
+        "narrow_at": 8,
+        "borrowed_ragged_geometry": {
+          "requested_batch": 32,
+          "source_batch": 64,
+          "source_slots_sha256": "1cffc1eed3b749e38b0b6c0dcfb7965745b4d7274b459b677b57b1357ed92931",
+          "requested_slots_sha256": "e5eddc178b7bf0aaee6008c851dfa65ffd73cdaee78f6c8fd4f835c474795872",
+          "coverage": "Existing source surface includes every active count 1..32 and the same group prompts"
+        },
+        "ragged_costs": {
+          "estimation": "nearest_measured_shape_v1",
+          "measured_points": 461,
+          "estimated_points": 493,
+          "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "runtime_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83"
+        },
+        "limitation": "Existing measured scheduling costs reused; no new calibration. Actual arm timing is measured on the selected GPU."
+      }
+    }
+  ]
+}

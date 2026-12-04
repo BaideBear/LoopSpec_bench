@@ -43,3 +43,11 @@ Huginn B64读取原ragged surface，先对原source identity与原冻结slots验
 20项相关CPU检查通过；另用原Huginn B64历史工件与原冻结条目完成真实成本绑定核对。
 以上不表示Huginn九对手的GPU新轮已经完成。其余9份未恢复成本依赖仍按原清单明确缺项，
 选中缺项cell会在GPU准入前拒绝，不默默换成本或删掉PackLoop。
+
+历史Huginn B32新增显式--allow-huginn-b64-costs：只在原calibration字节缺失时借用原B64 ragged成本面。
+两档九组的ID/顺序/prompt/输出预算一致，原面含所有n=1..32可行形状；不把32请求变成64请求运行。
+缺失原SHA、借用source/target几何、493个估计点及approximate标记写入结果。缺失width或摘要错误不借用。
+[原输入几何复核](experiments/20261204-b32-cost-reuse/README.md)覆盖d4/d8各3456次lookup；没有新校准。
+新增可选暂停字段默认关闭时，已对实际05a08f1生产者做跨版本物理lane/提交/丢弃/工作与剪枝轨迹回放一致检查，
+适用4/32目标深度和B1/3/32；runtime、两模型executor及基础policy源码摘要也与原版本一致。
+该检查支持保留已完成B64收据并继续相同候选，不要求为新增关闭字段重测已完成臂。

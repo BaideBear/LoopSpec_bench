@@ -9,7 +9,7 @@ import sys
 from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, project_path, read_json, write_json
 from bench.recurrent import paired64
 from bench.recurrent.benchmark import measure_fixed_arm, run_arm
-from bench.recurrent.forest_costs import archived_inputs, bind_costs
+from bench.recurrent.forest_costs import comparison_inputs, bind_costs
 from bench.recurrent.forest_evaluation import execute_cell
 from bench.recurrent.matrix import CONFIG, sha256_file
 from bench.recurrent.packloop_calibrate import engine_identity
@@ -42,7 +42,13 @@ def select_cell(args):
         args.cohort if args.workload == 'independent' else None, args.model, args.workload, args.batch)
     slots = paired64.frozen_slots((args.mixed64_plan, ORIGINAL_FROZEN_SHA), matrix,
                                  args.model, args.workload, args.batch, records, cases)
-    values, provenance = archived_inputs(args.evidence, cell)
+    source_cell=None
+    if getattr(args,'allow_huginn_b64_costs',False):
+        if (cell['model'],cell['workload'],cell['batch'])!=('huginn-3.5b','historical',32):
+            raise ValueError('B64 cost borrowing is restricted to Huginn historical B32')
+        source_cell,=[c for c in plan['cells'] if (c['model'],c['draft'],c['workload'],c['batch'])==
+            (cell['model'],cell['draft'],cell['workload'],64)]
+    values, provenance = comparison_inputs(args.evidence,cell,source_cell=source_cell)
     return plan, cell, records, slots, values, provenance
 
 
@@ -157,6 +163,8 @@ def main():
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--canonical-free-slots', action='store_true',
                         help='Normalize only the idle logical KV free-list order before each timed arm')
+    parser.add_argument('--allow-huginn-b64-costs',action='store_true',
+                        help='For missing historical B32 costs only, disclose reuse of the original B64 active-count surface')
     parser.add_argument('--huginn-backend-root', type=Path, default=ROOT / 'local/huginn_backends/loopspec')
     parser.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--gpu-uuid', help=argparse.SUPPRESS)
