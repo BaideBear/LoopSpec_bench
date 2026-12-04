@@ -1,5 +1,13 @@
 # Huginn统一负载策略：原B4九组、全九对手确认
 
+**完整B4终态已通过**：原九组99计时臂全部逐token匹配共享SGLang AR，无OOM、中断或重测。Forest **80.014 token/s**，同轮最强CopyLoop **69.424**，领先 **15.25%**；LoopFill为62.825。Forest core6496、实际行335680，CopyLoop core7576、实际行263168。增加有效推测行换取更少串行轮数，本档吞吐获益。实际后缀执行196864个深度cell。
+
+当前本候选仅完成9/64组、1/7档，不宣称全档SOTA或独立面板泛化。后续保持同一候选和b597284源码，在GPU7继续其余55次，顺序B8/B2/B1/B16/B32/B64；不重复已完成B4。每档仍为原九组（B1十组），九个baseline+候选+共享AR，各臂一次。B32保留既有B64成本复用的显式近似，不重新校准。
+
+剩余队列已实际启动：driver PID3235217，`/root/gs/huginn-single-band-remaining-b597284`；启动时GPU6已退出开发任务，GPU7空闲后承接。复用完全相同源码和解释器已通过的12项CPU检查及99臂CUDA证据。[剩余55次绑定](remaining-launch.json) · [B4原依赖](remaining-dependency.json) · [CPU资格复用](remaining-cpu-validation-reuse.json) · [启动包服务器回读](remaining-launch-backup.json)。每档完成立即直传备份，最终再合并终态；B4不用重跑。
+
+[HTML与图](report.html) · [CSV](metrics.csv) · [审计及未测档位](audit.json) · [B4服务器备份GET回读](b4-backup.json)。终态精简包380926bytes，SHA `23fe122de8fe4a222aa4f19a75007c7fb49a02717802c3421e316c539047a994`。以下启动段落保留当时状态，当前以本段完整终态为准。
+
 源码b597284。候选`load_single16_copy8_quiet_metadata`：活跃数≤8使用N16/Q4，其他情况N3/Q0，单分支R8/R16/R24，随真实活跃数切换。它是后缀树检索，不是CopyLoop执行链。参数和执行物理行为见[设计](../../huginn_single_band.md)。
 
 已实际启动GPU7有限工作，driver PID3217836，输出`/root/gs/huginn-single-band-b597284/repo/results/frozen64/historical-d8-b4`。本次复用原固定B4九组的全部ID、顺序及输入token；九个baseline、候选和同组全深度SGLang AR，每臂每组一次，共99计时臂。输出128，warmup4排除，同卡共同arena并统一空闲槽位。没有HF AR或新成本校准。PackLoop沿用原同档成本并声明跨卡UUID差异。

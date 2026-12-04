@@ -1,0 +1,35 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-narrow-admission-08f4721/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "loopfill16",
+      "chain_suffix4",
+      "chain_budget_protected_global3",
+      "chain_admit_local3",
+      "chain_admit_global3"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 32,
+      "tokens": 16
+    },
+    {
+      "batch": 64
+    },
+    {
+      "batch": 1
+    }
+  ],
+  "study_context": "Confidence-ranked admission only; all existing chain nodes advance. Matched soft 3A envelope and explicit existing-path carry in global/local controls. Real borrowed new nodes only. Same-card AR and strong controls, once per arm, no new calibration or frozen64 input changes."
+}

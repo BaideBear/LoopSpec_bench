@@ -25,6 +25,9 @@ HERE = Path(__file__).resolve().parent
 ARCHIVE = ROOT / 'docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz'
 FROZEN = ROOT / 'docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz'
 METHODS = [*BASELINES, 'forest']
+CANDIDATE_ALIAS = 'load_joint16_quiet_metadata'
+CANDIDATE_PROSE = '固定R8/R16/R24全局N3'
+CHECK_REMAINING_QUEUE = True
 
 
 def main():
@@ -53,7 +56,7 @@ def main():
             assert packet['canonical_free_slots']
             actual=deepcopy(cell['arms'])
             actual['forest']['config']=asdict(ForestConfig(**actual['forest']['config']))
-            assert digest(actual)==digest(arm_specs('huginn-3.5b',8,'load_joint16_quiet_metadata'))
+            assert digest(actual)==digest(arm_specs('huginn-3.5b',8,CANDIDATE_ALIAS))
             for name,checksum in packet['sources'].items():
                 assert sha256(subprocess.check_output(['git','-C',str(ROOT),'show',f'{packet["code_commit"]}:{name}'])).hexdigest()==checksum
             assert sha256(subprocess.check_output(['git','-C',str(ROOT),'show',f'{packet["code_commit"]}:scripts/run_forest_mixed64.py'])).hexdigest()==packet['runner_sha256']
@@ -72,6 +75,8 @@ def main():
             assert packet['status'] == ('ok' if exact else 'mismatch')
             terminal = read_json(HERE / f'b{batch}-terminal.json')
             assert terminal['failure'] is None and terminal['returncode'] == (0 if exact else 1)
+            backup = read_json(HERE / f'b{batch}-backup.json')
+            assert backup['readback_verified'] and backup['sha256']==backup['readback_sha256']
             best = max(BASELINES, key=lambda m: summary['methods'][m]['timing']['tokens_per_second'])
             best_rate = summary['methods'][best]['timing']['tokens_per_second']
             ar = summary['shared_ar']['tokens_per_second']
@@ -106,7 +111,7 @@ def main():
     completed = sum(c['groups'] for c in coverage)
     audit = dict(status='verified_terminal_cells', planned_groups=64, completed_groups=completed,
         completed_cells=sum(c['groups'] > 0 for c in coverage), planned_cells=7, coverage=coverage,
-        original_frozen_sha256=ORIGINAL_FROZEN_SHA, goal_complete=False,
+        original_frozen_sha256=ORIGINAL_FROZEN_SHA, goal_complete=False,candidate=CANDIDATE_ALIAS,
         scope='Huginn-3.5B d8 historical only; other drafts/workloads not covered; PackLoop costs transferred')
     candidates = [r for r in rows if r['method'] == 'forest']
     audit.update(panel_complete=completed==64 and len(candidates)==7,
@@ -115,7 +120,7 @@ def main():
             r['exact'] and r['relative_to_strongest_baseline'] is not None
             and r['relative_to_strongest_baseline'] >= 1 for r in candidates),
         candidate_tiers_evaluated=len(candidates))
-    if audit['panel_complete']:
+    if audit['panel_complete'] and CHECK_REMAINING_QUEUE:
         terminal = read_json(HERE/'terminal-matrix.json')
         assert terminal['stage']=='complete'
         assert [r['batch'] for r in terminal['terminal']]==[32,16,8,4,2,1]
@@ -126,6 +131,8 @@ def main():
         backup = read_json(HERE/'full-backup.json')
         assert backup['readback_verified'] and backup['sha256']==backup['readback_sha256']
         audit['complete_queue_and_backup_verified'] = True
+    elif audit['panel_complete']:
+        audit['complete_cell_backups_verified'] = True
     (HERE / 'audit.json').write_text(json.dumps(audit, indent=2)+'\n')
     (HERE / 'per-group.json').write_text(json.dumps(per_group, indent=2)+'\n')
     batches = sorted({r['batch'] for r in rows})
@@ -166,7 +173,8 @@ def main():
     fig.suptitle('Measured work: gamma is not throughput; unmeasured tiers omitted')
     fig.savefig(HERE/'work.png',dpi=150);plt.close(fig)
     table = ''.join(f'<tr><td>{r["batch"]}</td><td>{r["method"]}</td><td>{r["tokens_per_second"]:.2f}</td><td>{r["speedup_vs_ar"]:.3f}</td><td>{r["relative_to_strongest_baseline"]:.3f}</td><td>{r["core_forwards"]}</td><td>{r["actual_loop_rows"]}</td></tr>' for r in rows)
-    (HERE/'report.html').write_text('''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forest正式64组对照</title><style>body{font:16px system-ui;max-width:1250px;margin:32px auto;padding:20px;line-height:1.6}img{max-width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}</style><h1>Huginn-3.5B / d8 / historical：正式冻结对照</h1>'''+f'<p>已采集并审计{completed}/64批、{audit["completed_cells"]}/7档的终态结果。未完成档位不填零。每组各臂计时一次，共享一个AR，顺序交替，所有成功输出均按原冻结输入和输出hash核验。</p>'+'''<p>候选为固定R8/R16/R24全局N3。九个方法与Forest使用同一物理arena，AR/WFD/LoopFill/Forest启用适用的metadata quiet；LoopSpec/双草稿/CopyLoop启用原子阶段执行。实际吞吐使用新卡同模型、同arena配对测量。PackLoop沿用原档位成本，跨卡UUID差异明确披露；该近似对照不能代替重新调优后的最优调度保证。B64成本表含493个shape估计点；后续B32显式借用同组B64活跃数表，缺失原成本SHA保持记录。本面板已观察，后续改参应标记探索并使用独立面板确认。B64 slot=6部分阶段与GPU7短开发实验并行；单次结果不提供方差或稳定优势保证。</p><img src="performance.png" alt="已完成档位的吞吐与加速"><img src="work.png" alt="实际core、gamma与计算行"><table><tr><th>B</th><th>方法</th><th>token/s</th><th>相对AR</th><th>相对最强基线</th><th>core总数</th><th>实际行</th></tr>'''+table+'''</table><p><a href="audit.json">审计与缺项</a> · <a href="metrics.csv">CSV</a> · <a href="per-group.json">逐组结果</a> · <a href="README.md">解释与限制</a> · <a href="../index.html">所有报告</a></p><p>γ按目标深度×prefill后输出token数÷请求串行loop steps总数计算；实际行包含未提交的推测计算。两者用于解释工作量，不代替端到端吞吐。其他草稿与独立面板尚未由本报告覆盖，不能宣称整体SOTA。</p></html>''')
+    html='''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forest正式64组对照</title><style>body{font:16px system-ui;max-width:1250px;margin:32px auto;padding:20px;line-height:1.6}img{max-width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}</style><h1>Huginn-3.5B / d8 / historical：正式冻结对照</h1>'''+f'<p>已采集并审计{completed}/64批、{audit["completed_cells"]}/7档的终态结果。未完成档位不填零。每组各臂计时一次，共享一个AR，顺序交替，所有成功输出均按原冻结输入和输出hash核验。</p>'+'''<p>候选为固定R8/R16/R24全局N3。九个方法与Forest使用同一物理arena，AR/WFD/LoopFill/Forest启用适用的metadata quiet；LoopSpec/双草稿/CopyLoop启用原子阶段执行。实际吞吐使用新卡同模型、同arena配对测量。PackLoop沿用原档位成本，跨卡UUID差异明确披露；该近似对照不能代替重新调优后的最优调度保证。B64成本表含493个shape估计点；后续B32显式借用同组B64活跃数表，缺失原成本SHA保持记录。本面板已观察，后续改参应标记探索并使用独立面板确认。B64 slot=6部分阶段与GPU7短开发实验并行；单次结果不提供方差或稳定优势保证。</p><img src="performance.png" alt="已完成档位的吞吐与加速"><img src="work.png" alt="实际core、gamma与计算行"><table><tr><th>B</th><th>方法</th><th>token/s</th><th>相对AR</th><th>相对最强基线</th><th>core总数</th><th>实际行</th></tr>'''+table+'''</table><p><a href="audit.json">审计与缺项</a> · <a href="metrics.csv">CSV</a> · <a href="per-group.json">逐组结果</a> · <a href="README.md">解释与限制</a> · <a href="../index.html">所有报告</a></p><p>γ按目标深度×prefill后输出token数÷请求串行loop steps总数计算；实际行包含未提交的推测计算。两者用于解释工作量，不代替端到端吞吐。其他草稿与独立面板尚未由本报告覆盖，不能宣称整体SOTA。</p></html>'''
+    (HERE/'report.html').write_text(html.replace('候选为固定R8/R16/R24全局N3。','候选为'+CANDIDATE_PROSE+'。'))
     print(json.dumps(audit))
 
 
