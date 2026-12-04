@@ -240,3 +240,8 @@ core少1.48%但实际计算行多4.34%，仍未达成高batch SOTA。B32及后�
 B32随后完成，Ouro-1.4B/d1/historical已有18/64个正式终态组、2/7档。
 B32 Forest为692.265 token/s（AR的2.466倍），落后PackLoop约6.78%；全部输出匹配共享AR，无OOM。
 正式图表已扩展B32/B64，其他档位缺项保留，未填零或混用开发成绩。
+
+B16完成后，Ouro-1.4B/d1/historical累计27/64组、3/7档，全部匹配共享AR，无OOM。
+B16 Forest为398.426 token/s（2.721倍AR），落后PackLoop约12.39%。
+[正阈值剪枝的连续执行支持](positive_confidence_quiet.md)已实现：干净快照与远端CPU各34项通过，
+不改变给定阈值算法的物理计算；新候选GPU消融排在当前正式队列及算子资格检查之后。

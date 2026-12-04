@@ -1,8 +1,8 @@
 {
   "status": "verified_terminal_cells",
   "planned_groups": 64,
-  "completed_groups": 18,
-  "completed_cells": 2,
+  "completed_groups": 27,
+  "completed_cells": 3,
   "planned_cells": 7,
   "coverage": [
     {
@@ -27,8 +27,17 @@
     },
     {
       "batch": 16,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "62711e79d32e1fc445a5ee41201c7ac79fe82174972c89a2babb8c0caaaae919",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "packloop",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      }
     },
     {
       "batch": 32,

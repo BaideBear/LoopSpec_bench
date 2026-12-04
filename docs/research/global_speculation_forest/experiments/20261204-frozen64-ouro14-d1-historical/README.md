@@ -33,3 +33,7 @@ Forest相对最强对手落后7.85%。9组累计core为1398，LoopCache M1为141
 B32随后完成9组，累计18/64组，所有方法匹配AR、无OOM。Forest为692.265 token/s（AR的2.466倍），
 本档最强PackLoop为742.644 token/s，Forest落后6.78%。
 [B32原始收据](b32.json.gz)与[服务器回读备份](b32-backup.json)已保存；后续B16等档位仍在进行。
+
+B16完成9组，累计27/64组。Forest 398.426 token/s（AR的2.721倍），
+PackLoop 454.795（3.106倍），Forest落后12.39%；所有输出匹配AR，无OOM。
+[B16原始收据](b16.json.gz)及[服务器备份](b16-backup.json)已保存。当前固定候选在B16/32/64均未达最优。
