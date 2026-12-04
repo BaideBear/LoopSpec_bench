@@ -3,6 +3,9 @@
 目标是相同 SGLang ModelRunner 下公平比较真实算法成本，不要求所有算法使用同一形状的 kernel。
 执行复用开关不减少任何必要 core、coda 或 target 计算，不跨越算法观察和提交边界。
 
+当前ModelRunner仍显式关闭CUDA Graph；metadata复用不等于已经享有全部SGLang优化。
+[图执行接入核对](graph_execution_boundary.md)记录原生LoopSpec图、当前物理KV租约及状态生命周期的具体差别。
+
 | 方法 | 复用入口 | 当前证据与边界 |
 |---|---|---|
 | 共有 AR、WaveFront、Forest | `quiet_horizon / step_quiet` 与 `advance_quiet` | 已有物理轨迹、同卡吞吐和七档开发对照；当前 native bulk 只接 Huginn |
