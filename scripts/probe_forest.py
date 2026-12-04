@@ -33,6 +33,9 @@ ARMS = {
     "chain_suffix0": ("chain_suffix0", None, None),
     "chain_suffix4": ("chain_suffix4", None, None),
     "chain_admit_global3": ("chain_admit_global3", None, None),
+    "ambiguity_global3": ("ambiguity_global3", dict(OPTIONS, suffix_budget=0), None),
+    "ambiguity_local3": ("ambiguity_local3", dict(OPTIONS, suffix_budget=0), None),
+    "ambiguity_zero3": ("ambiguity_zero3", dict(OPTIONS, suffix_budget=0), None),
     "chain_admit_local3": ("chain_admit_local3", None, None),
     "chain_budget_global3": ("chain_budget_global3", None, None),
     "chain_budget_local3": ("chain_budget_local3", None, None),
@@ -361,6 +364,9 @@ def probe_depths(model, arms):
     if depth != 4 and any(ARMS[label][0].startswith(('chain_suffix','chain_budget','chain_admit')) for label in arms):
         raise ValueError('Narrow suffix chain currently qualifies only Ouro')
     depths = {4, 8} if depth == 32 else {1, 2}
+    if any(ARMS[label][0].startswith('ambiguity_') for label in arms):
+        if depth != 4: raise ValueError('Ambiguity controls require Ouro T4')
+        depths.add(3)
     if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
         depths.add(16)
     for label in arms:
@@ -439,6 +445,7 @@ def run(args):
                       gpu_uuid=gpu, code_commit=git_revision(ROOT), inputs_sha256=sha256_file(args.inputs),
                       sources={str(path): sha256_file(ROOT / path) for path in (
                           "bench/recurrent/forest.py", "bench/recurrent/benchmark.py", "scripts/probe_forest.py",
+                          "bench/recurrent/ambiguity.py",
                           "bench/recurrent/ouro.py", "bench/readout_probe/fused_chunked.py",
                           "bench/recurrent/readout_fused.py",
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",

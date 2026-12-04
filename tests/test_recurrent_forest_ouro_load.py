@@ -11,6 +11,33 @@ from test_recurrent_ouro import tiny_ouro, dense_recurrent
 
 
 class OuroLoadTests(TestCase):
+    def test_ambiguity_raw_gap_and_shared_cache_match_dense_full_target(self):
+        from bench.recurrent.ambiguity import AmbiguityController
+        previous = torch.get_num_threads(); torch.set_num_threads(1)
+        self.addCleanup(torch.set_num_threads, previous)
+        model = tiny_ouro()
+        requests = [Request('a', (1, 4, 1, 4), 15), Request('b', (8, 2), 12)]
+        expected = {}
+        with torch.inference_mode():
+            for r in requests:
+                tokens = []
+                for _ in range(r.max_new_tokens):
+                    hidden, _ = dense_recurrent(model, r.prompt + tuple(tokens), 4)
+                    tokens.append(int(model.lm_head(hidden[-1][-1]).argmax()))
+                expected[r.request_id] = tuple(tokens)
+            for allocation in ('global', 'independent'):
+                for margin in (0, .125, 10):
+                    c = AmbiguityController(margin=margin, allocation=allocation)
+                    e = OuroExecutor(model, 4, capacity=160)
+                    actual = Runtime(e, 2, 8).run(requests, c.make_policy, batch_policy=c)
+                    self.assertEqual({k: r.tokens for k, r in actual.requests.items()}, expected)
+                    self.assertFalse(e.sequences)
+                    self.assertEqual(sorted(e.free), list(range(160)))
+                    for work in c.diagnostics()['work'].values():
+                        self.assertEqual(work['executed'], work['committed'] + work['discarded'])
+                    if margin == 10:
+                        self.assertGreater(sum(s['offered'] for s in c.diagnostics()['ambiguity_feedback'].values()), 0)
+
     def test_unit_and_normalized_argmax_match_dense_target_and_each_physical_lane(self):
         from dataclasses import replace
         from test_recurrent_forest_unit_scores import config

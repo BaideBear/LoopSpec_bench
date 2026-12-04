@@ -256,6 +256,13 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             cache_per_request=0 if arm == "shadowcache_zero" else 2,
             allocation="independent" if arm == "shadowcache_local2" else "global")
         result = runtime.run(requests, shadow_controller.make_policy, batch_policy=shadow_controller)
+    elif arm in ('ambiguity_global3', 'ambiguity_local3', 'ambiguity_zero3'):
+        from .ambiguity import AmbiguityController
+        if history is not None or forest is not None:
+            raise ValueError('Ambiguity controls have their own fixed configuration and no suffix history')
+        forest_controller = AmbiguityController(target_depth, margin=0.0 if arm == 'ambiguity_zero3' else .125,
+            allocation='independent' if arm == 'ambiguity_local3' else 'global', loopfill=loopfill)
+        result = runtime.run(requests, forest_controller.make_policy, batch_policy=forest_controller)
     elif arm == "forest":
         from .forest import ForestConfig, ForestController
 
