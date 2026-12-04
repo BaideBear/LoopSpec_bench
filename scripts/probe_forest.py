@@ -34,6 +34,8 @@ ARMS = {
     "chain_suffix4": ("chain_suffix4", None, None),
     "chain_budget_global3": ("chain_budget_global3", None, None),
     "chain_budget_local3": ("chain_budget_local3", None, None),
+    "chain_budget_protected_global3": ("chain_budget_protected_global3", None, None),
+    "chain_budget_protected_local3": ("chain_budget_protected_local3", None, None),
     "tree16": ("forest", OPTIONS, asdict(ForestConfig(17, layout="tree"))),
     "tree8": ("forest", dict(OPTIONS, nodes=8), asdict(ForestConfig(9, layout="tree"))),
     "all16split": ("forest", OPTIONS, asdict(ForestConfig(17))),

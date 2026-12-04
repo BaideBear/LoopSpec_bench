@@ -256,9 +256,11 @@ def audit_narrow_chain(state, depth, batch, decoded, request_rows=None):
 
 
 def audit_narrow_budget(state, timing, depth, batch):
+    protected = state['kind'] == 'narrow-feedback-budget-v2'
+    expanded = state.get('expansion_cells', 0) if protected else 0
     fields=('steps','candidate_cells','selected_cells','paused_node_steps','resumed_nodes','resume_progress',
             'borrowing_passes','max_rows','root_cells','feedback_agreements','feedback_disagreements')
-    if (depth != 4 or state['kind'] != 'narrow-feedback-budget-v1'
+    if (depth != 4 or state['kind'] not in ('narrow-feedback-budget-v1','narrow-feedback-budget-v2')
             or state['allocation'] not in ('global','independent') or state['cells_per_request'] != 3
             or state['mandatory'] != 'one_exact_root_per_request'
             or state['confidence'] != 'suffix_frequency_and_cross_depth_winner_gap_rank_not_probability'
@@ -267,26 +269,59 @@ def audit_narrow_budget(state, timing, depth, batch):
             or state['root_cells'] != timing['loop_steps']
             or state['selected_cells'] != timing['loop_rows']
             or state['selected_cells']+state['paused_node_steps'] != state['candidate_cells']
-            or not state['root_cells'] <= state['selected_cells'] <= 3*state['root_cells']
-            or state['max_rows'] != timing['max_width'] or state['max_rows'] > 3*batch
+            or not state['root_cells'] <= state['selected_cells'] <= 3*state['root_cells']+expanded
+            or state['max_rows'] != timing['max_width'] or state['max_rows'] > (5 if protected else 3)*batch
             or state['borrowing_passes'] > state['steps']
             or state['resumed_nodes'] > state['paused_node_steps']
             or state['resume_progress'] > (depth-1)*state['resumed_nodes']
             or state['feedback_agreements']+state['feedback_disagreements'] > state['selected_cells']
             or len(state['trace']) > 24):
         raise ValueError('Narrow budget execution or conservation evidence is invalid')
+    if 'protection' in state:
+        more=('protected_cells','expansion_passes','expansion_cells','invested_candidates','invested_paused','unit_rank_paused')
+        if (any(type(state[k]) is not int or state[k]<0 for k in more)
+                or not state['root_cells'] <= state['protected_cells'] <= state['selected_cells']
+                or state['expansion_passes'] > state['steps']
+                or state['expansion_cells'] > 2*state['root_cells']
+                or state['invested_candidates'] > state['candidate_cells']
+                or state['invested_paused'] > min(state['invested_candidates'],state['paused_node_steps'])
+                or state['unit_rank_paused'] > state['paused_node_steps']):
+            raise ValueError('Narrow protected-prefix counters do not conserve work')
+        if protected:
+            if (state['protection']!='invested_or_unit_rank_prefix' or state['invested_paused'] or state['unit_rank_paused']):
+                raise ValueError('Protected prefix was paused or its scope is missing')
+        elif (state['protection']!='none' or state['protected_cells']!=state['root_cells']
+                or state['expansion_passes'] or state['expansion_cells']):
+            raise ValueError('Hard cap silently expanded its budget')
+    elif protected:
+        raise ValueError('Protected-prefix evidence missing')
     if state['allocation']=='independent' and state['borrowing_passes']:
         raise ValueError('Equal-budget narrow control borrowed another request cells')
     for e in state['trace']:
+        if protected:
+            reserved=e['protected_per_request'];quotas=e['optional_quotas']
+            if (set(reserved)!=set(e['per_request']) or e['base_budget']!=3*e['active']
+                    or any(type(v) is not int or not 1<=v<=e['per_request'][k] for k,v in reserved.items())
+                    or e['budget']!=max(e['base_budget'],sum(reserved.values()))
+                    or e['all_protected_selected'] is not True):
+                raise ValueError('Protected-prefix trace hides a cap or drops protected work')
+            if state['allocation']=='independent':
+                if (not isinstance(quotas,dict) or set(quotas)!=set(reserved)
+                        or sum(quotas.values())>e['budget']
+                        or any(type(q) is not int or not reserved[k]<=q<=max(3,reserved[k])
+                               or e['per_request'][k]>q for k,q in quotas.items())):
+                    raise ValueError('Equal protected control exceeds its matched optional quota')
+            elif quotas is not None:
+                raise ValueError('Global protected control reports independent quotas')
         if (not 1 <= e['step'] <= state['steps'] or not 1 <= e['active'] <= batch
-                or e['budget'] != 3*e['active'] or len(e['per_request']) != e['active']
+                or not protected and e['budget'] != 3*e['active'] or len(e['per_request']) != e['active']
                 or any(type(n) is not int or not 1 <= n <= 5 for n in e['per_request'].values())
                 or sum(e['per_request'].values()) != e['selected']
                 or not e['active'] <= e['selected'] <= min(e['candidates'],e['budget'])
                 or e['all_exact_roots_selected'] is not True
                 or not math.isfinite(e['min_selected_score']) or not 0 <= e['min_selected_score'] <= 1
                 or not 1 <= len(e['witnesses']) <= 4
-                or state['allocation']=='independent' and any(n>3 for n in e['per_request'].values())):
+                or not protected and state['allocation']=='independent' and any(n>3 for n in e['per_request'].values())):
             raise ValueError('Narrow budget trace violates shared or reserved resources')
         for w in e['witnesses']:
             if (not 0 <= w['loop'] < depth or not math.isfinite(w['score']) or not 0 <= w['score'] <= 1

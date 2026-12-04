@@ -220,12 +220,12 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     shadow_controller = None
     narrow_policies = []
     narrow_budget = None
-    if arm in ("chain_budget_global3", "chain_budget_local3"):
+    if arm in ("chain_budget_global3", "chain_budget_local3", "chain_budget_protected_global3", "chain_budget_protected_local3"):
         from .narrow_budget import NarrowBudgetController
         if target_depth != OURO_DEPTH or history is not None or forest is not None:
             raise ValueError("Narrow budget is an explicit Ouro research arm")
         narrow_budget = NarrowBudgetController(target_depth, draft,
-            allocation="global" if arm == "chain_budget_global3" else "independent")
+            allocation="global" if 'global' in arm else "independent", protect_prefix='protected' in arm)
         result = runtime.run(requests, narrow_budget.make_policy, batch_policy=narrow_budget)
         narrow_policies = narrow_budget.policies
     elif arm in ("chain_suffix0", "chain_suffix4"):
