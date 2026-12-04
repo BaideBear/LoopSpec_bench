@@ -223,6 +223,9 @@ _arm, _options, _cfg = ARMS['load_joint16']
 ARMS['load_single16_copy8'] = (_arm, _options, dict(_cfg, suffix_max_active=8,
     active_bands=((8,16,'single'),)))
 ACTIVE_BAND_ARMS.append('load_single16_copy8')
+ARMS['load_single16_middle12_copy8'] = (_arm, _options, dict(_cfg, suffix_max_active=8,
+    active_bands=((4,16,'single'),(8,12,'single'))))
+ACTIVE_BAND_ARMS.append('load_single16_middle12_copy8')
 for _allocation in ('global','independent'):
     _label = 'load_bands16' + ('local' if _allocation=='independent' else '')
     ACTIVE_BAND_ARMS.append(_label)
