@@ -15,4 +15,8 @@ def reference(logits, indices, ids, probs):
     weights = torch.exp(selected - selected.amax(dim=-1, keepdim=True))
     distributions = weights / weights.sum(dim=-1, keepdim=True)
     probabilities, tokens = torch.topk(distributions, 2, dim=-1)
+    # The bundled operator benchmark consumes mutated output arguments; its
+    # validation path intentionally ignores this function's return value.
+    ids.copy_(tokens)
+    probs.copy_(probabilities)
     return dict(ids=tokens, probs=probabilities)

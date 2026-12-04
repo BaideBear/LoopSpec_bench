@@ -1,0 +1,89 @@
+{
+  "solution_file": "/root/gs/forest-readout-qual-741c36d/repo/bench/readout_probe/run_20261204_093519/baseline/baseline.py",
+  "cu_file": "/root/gs/forest-readout-qual-741c36d/repo/bench/readout_probe/run_20261204_093519/baseline/baseline.py",
+  "backend": "triton",
+  "ref_file": "/root/gs/forest-readout-qual-741c36d/repo/bench/readout_probe/reference.py",
+  "has_reference": true,
+  "dims": {
+    "R": 192,
+    "V": 49152,
+    "D": 128,
+    "dtype_code": 0
+  },
+  "workload": {
+    "scale": "default",
+    "requested_dims": {
+      "R": 192,
+      "V": 49152,
+      "D": 128,
+      "dtype_code": 0
+    },
+    "realized_dims": {
+      "R": 192,
+      "V": 49152,
+      "D": 128,
+      "dtype_code": 0
+    }
+  },
+  "warmup": 3,
+  "repeat": 5,
+  "ptr_size_override": 0,
+  "gpu_index": 0,
+  "gpu_name": "NVIDIA A800-SXM4-80GB",
+  "arch": "sm_80",
+  "seed": 42,
+  "artifact_manifest": "",
+  "numerics_mode": "reference",
+  "correctness": {
+    "checked": true,
+    "passed": false,
+    "atol": 1e-07,
+    "rtol": 1e-05,
+    "output_tensor_count": 2,
+    "seeds": [
+      {
+        "seed": 42,
+        "passed": false
+      }
+    ]
+  },
+  "kernel": null,
+  "reference": null,
+  "speedup_vs_reference": null,
+  "error": null,
+  "states": {
+    "compile_pass": "pass",
+    "contract_pass": "inconclusive",
+    "correctness_pass": "fail",
+    "race_safe": "inconclusive",
+    "timing_valid": "inconclusive"
+  },
+  "signature": [
+    {
+      "type": "tensor[float16]",
+      "name": "logits",
+      "is_const": true
+    },
+    {
+      "type": "tensor[int64]",
+      "name": "indices",
+      "is_const": true
+    },
+    {
+      "type": "tensor[int64]",
+      "name": "ids",
+      "is_const": false
+    },
+    {
+      "type": "tensor[float32]",
+      "name": "probs",
+      "is_const": false
+    }
+  ],
+  "ptr_elems": 9437824,
+  "total_ptr_bytes": 18878464,
+  "contract": {
+    "contract_pass": "inconclusive",
+    "note": "Triton runtime handshake required"
+  }
+}

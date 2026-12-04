@@ -48,7 +48,7 @@ def validate(operator, *, device='cpu', full=False):
         expected_choices = logits.argmax(dim=-1)
         ids = torch.full((len(indices), 2), -1, device=device, dtype=torch.int64)
         probs = torch.full((len(indices), 2), float('nan'), device=device, dtype=torch.float32)
-        mathematical = reference(logits, indices, ids, probs)
+        mathematical = reference(logits, indices, torch.empty_like(ids), torch.empty_like(probs))
         legacy_ids, legacy_probs = normalized_top2(logits, indices)
         high_precision = logits[indices].double().softmax(dim=-1)
         oracle_probs = high_precision.gather(1, legacy_ids)

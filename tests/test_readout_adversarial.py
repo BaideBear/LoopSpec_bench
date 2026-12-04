@@ -16,6 +16,10 @@ class ReadoutAdversarialTests(TestCase):
             ids.copy_(tokens); probs.copy_(values.softmax(dim=-1))
         with self.assertRaises(AssertionError): validate(wrong)
 
+    def test_reference_outputs_cannot_make_an_empty_operator_pass(self):
+        with self.assertRaisesRegex(ValueError, 'token IDs'):
+            validate(lambda **kwargs: None)
+
     def test_input_mutation_and_different_draft_indices_are_rejected(self):
         def mutate(logits, indices, ids, probs):
             run_kernel(logits, indices, ids, probs)

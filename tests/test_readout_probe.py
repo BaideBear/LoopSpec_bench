@@ -8,6 +8,16 @@ from bench.recurrent.ouro import _readout_batch
 
 
 class ReadoutProbeTests(TestCase):
+    def test_reference_populates_output_buffers_when_return_value_is_ignored(self):
+        logits = torch.tensor([[1., 3., 0.], [2., 0., 1.]])
+        indices = torch.tensor([1, 0])
+        ids = torch.full((2, 2), -1, dtype=torch.int64)
+        probs = torch.full((2, 2), float('nan'))
+        reference(logits, indices, ids, probs)
+        expected_ids, expected_probs = normalized_top2(logits, indices)
+        self.assertTrue(torch.equal(ids, expected_ids))
+        torch.testing.assert_close(probs, expected_probs)
+
     def test_matches_real_readout_for_ties_underflow_and_duplicate_rows(self):
         for dtype in (torch.float16, torch.bfloat16, torch.float32):
             logits = torch.tensor([[1, 1, 1, 1], [100, -100, -101, -102],
@@ -16,7 +26,7 @@ class ReadoutProbeTests(TestCase):
             ids = torch.empty(5, 2, dtype=torch.int64)
             probs = torch.empty(5, 2)
             run_kernel(logits, indices, ids, probs)
-            expected = reference(logits, indices, ids, probs)
+            expected = reference(logits, indices, torch.empty_like(ids), torch.empty_like(probs))
             self.assertTrue(torch.equal(ids, expected['ids']))
             torch.testing.assert_close(probs, expected['probs'], rtol=1e-5, atol=1e-7)
             lanes = [SimpleNamespace(key=i, sample=None, topk=2, readout='draft', compare_token=None)
@@ -32,7 +42,7 @@ class ReadoutProbeTests(TestCase):
                 logits = torch.randn(4, 257, dtype=dtype, generator=torch.Generator().manual_seed(seed))
                 indices = torch.tensor([3, 0, 2])
                 ids, probs = normalized_top2(logits, indices)
-                expected = reference(logits, indices, ids, probs)
+                expected = reference(logits, indices, torch.empty_like(ids), torch.empty_like(probs))
                 self.assertTrue(torch.equal(ids, expected['ids']))
                 torch.testing.assert_close(probs, expected['probs'], rtol=1e-5, atol=1e-7)
 
