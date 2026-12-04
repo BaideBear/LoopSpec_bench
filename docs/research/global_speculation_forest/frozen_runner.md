@@ -26,3 +26,20 @@ PackLoop读取原档位收据引用的成本表与宽度工件，逐文件核对
 
 模型loader现在接受显式seed/context，默认值不改变已有入口。
 本入口将冻结计划的20261125/2048传给实际ModelRunner，而不只是写在报告中。
+
+## 三模型入口扩展（GPU资格仍按实际收据判断）
+
+入口现在可选择Ouro-2.6B和Huginn的原有草稿档位；不更改原冻结84档计划或九个对手。
+Huginn复用已经验证的compact KV、确定性初态、历史prompt共享以及metadata quiet/atomic执行，
+每臂实际切换执行模式。coda容量按stored_readout_depths分配；R24共享读出不额外建立R24历史。
+Ouro两模型仍传入同一冻结seed/context。Huginn B64 independent沿用现有入口的0.92显存池比例。
+
+Huginn B64读取原ragged surface，先对原source identity与原冻结slots验证，再显式披露新卡/adapter摘要差异。
+原工件不改名、不重写identity；历史surface的未测shape继续以原nearest_measured_shape_v1规则估计，
+在结果中记录measured/estimated points。历史原表为461个测点、493个估计点，不能称为全测量成本。
+宽度cutoff仍复用原正式基线所引用的Ouro held-out设备工件，不宣称Huginn专门重新调过宽度。
+这与常规成本转移一样是近似调度输入，实际吞吐必须重新实测。没有启动新校准。
+
+20项相关CPU检查通过；另用原Huginn B64历史工件与原冻结条目完成真实成本绑定核对。
+以上不表示Huginn九对手的GPU新轮已经完成。其余9份未恢复成本依赖仍按原清单明确缺项，
+选中缺项cell会在GPU准入前拒绝，不默默换成本或删掉PackLoop。

@@ -37,10 +37,6 @@ def select_cell(args):
     if len(found) != 1:
         raise ValueError('Expected exactly one original mixed64 cell')
     cell = found[0]
-    # First integration is deliberately limited to the model with complete
-    # archived costs. Other models must not silently omit a baseline.
-    if cell['model'] != 'ouro-1.4b':
-        raise ValueError('This first full-comparison runner is qualified only for Ouro-1.4B')
     matrix = read_json(CONFIG)
     records, cases = paired64.load_cases(matrix, args.assets,
         args.cohort if args.workload == 'independent' else None, args.model, args.workload, args.batch)
@@ -48,6 +44,46 @@ def select_cell(args):
                                  args.model, args.workload, args.batch, records, cases)
     values, provenance = archived_inputs(args.evidence, cell)
     return plan, cell, records, slots, values, provenance
+
+
+def load_executor(args, plan, cell):
+    """Keep the same seed/context and allocate only required stored coda banks."""
+    geometry=cell['arena']
+    path=args.assets/'models'/MODELS[cell['model']]
+    options=dict(deterministic=True,native_packloop=True,seed=plan['seed'],context=plan['context'])
+    backend_hash=None
+    if cell['model']=='huginn-3.5b':
+        from bench.recurrent.sglang_huginn import load_sglang_huginn, verify_huginn_backend
+        pins=verify_upstream(True)
+        backend_hash=verify_huginn_backend(args.huginn_backend_root,
+            loopspec_commit=pins['loopspec'],copyloop_commit=pins['copyloop'])
+        options.update(coda_depths=geometry['stored_readout_depths'],compact_kv=True,
+                       share_prompt_kv=cell['share_prompt_kv'])
+        if cell['batch']==64 and cell['workload']=='independent':
+            options['mem_fraction_static']=.92
+        backend=args.huginn_backend_root.resolve()
+        load=load_sglang_huginn
+    else:
+        from bench.recurrent.sglang_ouro import load_sglang_ouro
+        verify_upstream(False)
+        backend=UPSTREAM['loopspec']
+        load=load_sglang_ouro
+    sys.path.insert(0,str(backend))
+    try:
+        return load(path,cell['target_depth'],geometry['logical_slots'],geometry['rows'],**options),backend_hash
+    finally:
+        sys.path.pop(0)
+
+
+def configure_execution(executor, cell, spec):
+    """Apply the plan's real common optimization, never just its metadata label."""
+    huginn=cell['model']=='huginn-3.5b'
+    if not huginn and (spec['bulk_execution'] is not None or spec['atomic_cycles'] or spec['quiet_window']!=1):
+        raise ValueError('Ouro does not support the Huginn bulk execution modes')
+    if huginn:
+        executor.use_quiet_execution(spec['bulk_execution'])
+    return Runtime(executor,cell['batch'],cell['arena']['rows'],
+                   quiet_window=spec['quiet_window'],atomic_cycles=spec['atomic_cycles'])
 
 
 def worker(args):
@@ -62,18 +98,11 @@ def worker(args):
         print(f'Forest mixed64 stage: {stage}', flush=True)
         write_json(sibling(args.output, '.progress.json'), dict(stage=stage, pid=os.getpid()))
     progress('model_load')
-    from bench.recurrent.sglang_ouro import load_sglang_ouro
-    verify_upstream(False)
-    sys.path.insert(0, str(UPSTREAM['loopspec']))
-    try:
-        executor = load_sglang_ouro(args.assets / 'models' / MODELS[cell['model']], cell['target_depth'],
-            cell['arena']['logical_slots'], cell['arena']['rows'], deterministic=True, native_packloop=True,
-            seed=plan['seed'], context=plan['context'])
-    finally:
-        sys.path.pop(0)
+    executor, backend_hash = load_executor(args,plan,cell)
     progress('bind_existing_packloop_inputs')
-    identity = engine_identity(executor, cell['model'], cell['model_manifest_sha256'], None)
-    packloop, transfer = bind_costs(values, identity, cell, records, plan['tokens'], read_json(CONFIG))
+    identity = engine_identity(executor, cell['model'], cell['model_manifest_sha256'], backend_hash)
+    packloop, transfer = bind_costs(values, identity, cell, records, plan['tokens'], read_json(CONFIG),
+                                    plan_sha=ORIGINAL_FROZEN_SHA)
     methods = [*BASELINES, 'forest']
     header = dict(kind='forest-frozen-mixed64-cell-v1', plan_sha256=sha256_file(args.plan), cell=cell,
         tokens=plan['tokens'], context=plan['context'], seed=plan['seed'], gpu_uuid=args.gpu_uuid,
@@ -86,11 +115,7 @@ def worker(args):
         scope='Frozen candidate measurement; transferred PackLoop scheduling costs remain approximate')
     def configure(name):
         spec = cell['arms'][name]
-        # Ouro has no Huginn-specific quiet or metadata alias. Each arm uses
-        # its actual native/decode/indexed path on the same physical arena.
-        if spec['bulk_execution'] is not None or spec['atomic_cycles'] or spec['quiet_window'] != 1:
-            raise ValueError('Unexpected execution mode for this qualified Ouro runner')
-        runtime = Runtime(executor, cell['batch'], cell['arena']['rows'])
+        runtime = configure_execution(executor,cell,spec)
         options = dict(loopfill=spec.get('loopfill'), forest=spec.get('config'),
                        cyclic=spec.get('cyclic'), packloop=packloop, target_depth=cell['target_depth'])
         return spec['implementation'], runtime, options
@@ -124,8 +149,8 @@ def main():
     for name in ('assets', 'cohort', 'mixed64-plan', 'plan', 'evidence'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--output', type=project_path, required=True)
-    parser.add_argument('--model', choices=('ouro-1.4b',), required=True)
-    parser.add_argument('--draft', type=int, choices=(1, 2), required=True)
+    parser.add_argument('--model', choices=tuple(MODELS), required=True)
+    parser.add_argument('--draft', type=int, choices=(1, 2, 4, 8), required=True)
     parser.add_argument('--workload', choices=('historical', 'independent'), required=True)
     parser.add_argument('--batch', type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
     parser.add_argument('--gpu', type=int, required=True)

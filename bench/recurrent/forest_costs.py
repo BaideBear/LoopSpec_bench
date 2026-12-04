@@ -44,7 +44,7 @@ def archived_inputs(archive, cell):
     return values, provenance
 
 
-def bind_costs(values, identity, cell, records, tokens, matrix):
+def bind_costs(values, identity, cell, records, tokens, matrix, *, plan_sha=None):
     artifact, width = values['calibration'], values['width']
     source = artifact['identity']
     differences = {k: dict(source=source.get(k), actual=identity.get(k))
@@ -53,13 +53,28 @@ def bind_costs(values, identity, cell, records, tokens, matrix):
         raise ValueError(f'PackLoop reuse changes incompatible fields: {sorted(set(differences) - TRANSFER_FIELDS)}')
     if cell['model'] != source['model']:
         raise ValueError('Cannot transfer a different model cost table')
-    costs = layout_costs(artifact, identity=source, depth=cell['target_depth'],
-                         draft_depth=cell['draft'], block=8, require_measured_layouts=True)
-    lengths = [len(records[k][0]) for case in cell['samples'] for k in case]
-    for cost in costs.values():
-        cost.require_coverage(cell['batch'], min(lengths), max(lengths) + tokens - 1, (3, 8))
+    from .packloop_ragged import RAGGED_AUDIT, load_ragged_costs, ragged_cost_provenance
+    ragged = artifact.get('kind') == RAGGED_AUDIT
+    extra = {}
+    if ragged:
+        if cell['batch'] != 64:
+            raise ValueError('Ragged source requires the original B64 input geometry')
+        # As with homogeneous costs, validate the original bytes against their
+        # source identity. Record all allowed transfer differences separately;
+        # never rewrite that identity to make it appear measured on this card.
+        costs = load_ragged_costs(artifact, identity=source, draft=cell['draft'],
+            workload=cell['workload'], slots=cell['samples'], records=records, tokens=tokens,
+            plan_sha=plan_sha, shared_prompt_kv=cell['share_prompt_kv'], allow_approximation=True)
+        extra['ragged_costs'] = ragged_cost_provenance(artifact, identity)
+    else:
+        costs = layout_costs(artifact, identity=source, depth=cell['target_depth'],
+                             draft_depth=cell['draft'], block=8, require_measured_layouts=True)
+        lengths = [len(records[k][0]) for case in cell['samples'] for k in case]
+        for cost in costs.values():
+            cost.require_coverage(cell['batch'], min(lengths), max(lengths) + tokens - 1, (3, 8))
     narrow = verify_width_artifact(width, source, cell['batch'], matrix)
     return dict(costs=costs, narrow_at=narrow), dict(
         source_identity=source, actual_identity=identity, differing_fields=differences,
-        scheduling_costs_approximate=bool(differences), narrow_at=narrow,
+        scheduling_costs_approximate=bool(differences) or bool(ragged and artifact['missing_indices']),
+        narrow_at=narrow, **extra,
         limitation='Existing measured scheduling costs reused; no new calibration. Actual arm timing is measured on the selected GPU.')

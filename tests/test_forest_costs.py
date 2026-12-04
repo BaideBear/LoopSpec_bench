@@ -35,3 +35,28 @@ class ForestCostTests(TestCase):
                 bind_costs(values, dict(identity, **{field: wrong}), cell, {'a': ((1,)*16, None)}, 128, read_json(CONFIG))
         with self.assertRaises(ValueError):
             bind_costs(values, identity, cell, {'a': ((1,)*2048, None)}, 128, read_json(CONFIG))
+
+    def test_ragged_b64_reuses_source_geometry_and_discloses_transfer_without_mutation(self):
+        from unittest.mock import patch
+        from test_packloop_ragged import RaggedPackloopCostsTests
+        from bench.common import digest
+        from bench.recurrent.runtime import Request
+        artifact,args=RaggedPackloopCostsTests().binding('historical')
+        values=dict(calibration=artifact,width={'source':'existing-width'})
+        identity=dict(args['identity'],gpu_uuid='new-card',native_packloop_sha256='new-source')
+        cell=dict(model='huginn-3.5b',draft=8,target_depth=32,batch=64,workload='historical',
+                  samples=args['slots'],share_prompt_kv=True)
+        before=digest(values)
+        with patch('bench.recurrent.forest_costs.verify_width_artifact',return_value=3) as width:
+            pack,transfer=bind_costs(values,identity,cell,args['records'],5,{},plan_sha='mixed64')
+            width.assert_called_once_with(values['width'],args['identity'],64,{})
+            with self.assertRaises(ValueError):
+                bind_costs(values,identity,cell,args['records'],5,{},plan_sha='different-plan')
+            with self.assertRaisesRegex(ValueError,'incompatible'):
+                bind_costs(values,dict(identity,dtype='different'),cell,args['records'],5,{},plan_sha='mixed64')
+        self.assertEqual(digest(values),before)
+        self.assertTrue(transfer['scheduling_costs_approximate'])
+        self.assertEqual(set(transfer['differing_fields']),{'gpu_uuid','native_packloop_sha256'})
+        self.assertEqual(transfer['ragged_costs']['estimated_points'],0)
+        requests=[Request(str(i),args['records']['short'][0],5) for i in range(64)]
+        self.assertGreater(pack['costs']['packed'].for_requests(requests)((7,)*64,3)[0],0)
