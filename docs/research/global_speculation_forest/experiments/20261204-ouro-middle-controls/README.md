@@ -1,0 +1,9 @@
+# Ouro中间batch：线性执行、窄链与宽树的完整对照
+
+这是开发筛选，使用原冻结Ouro-1.4B/d1/historical在B32/B16/B8/B4的slot0，四次批推理、52个计时臂，不增加或替代正式64次配额。每档13臂：共同SGLang AR、原九个baseline、unit窄链Forest、线性split实现、N16/Q4宽树。所有方法共享原输入token与顺序、128输出、warmup4排除、同卡同arena，原baseline配置不改。PackLoop使用原EOQ成本与原width工件，没有新校准或HF AR。
+
+问题来自此前单路径实现控制：B64线性split虽比同轮M1快2.37%，却没有覆盖中间档最强PackLoop；B1又落后LoopFill。本项先确认中间档损失来自通用树执行开销，还是窄链本身缺少串行进展。三个候选预先固定，不按本轮输入答案调参，也不把各档最快点拼成统一策略。只有机制成立才预声明下一统一候选，并从原64次条目做完整验证。
+
+有限队列计划在GPU6的Huginn d8独立64次自然退出、服务器终态GET备份核验后接续；等待不创建GPU上下文，GPU7已有d4队列保持原样，总并发最多两卡。运行前四档均做CPU输入和旧成本绑定预检。失败按阶段记录原始CUDA OOM、KV拒绝或进程信号，不以0×或较小batch补点。
+
+[测量入口](../../../../../scripts/run_ouro_mid_controls.py) · [启动器](launcher.py) · [有限驱动](driver.py)。当前为准备记录，尚未启动或产生本实验速度。这里只安排依赖齐全的Ouro-1.4B；没有声称Ouro-2.6B已经覆盖。
