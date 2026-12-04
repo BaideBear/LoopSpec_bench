@@ -86,13 +86,13 @@ def main():
             if VERIFY_COSTS:
                 source_cell = None
                 if packet['packloop_costs'].get('borrowed_ragged_geometry') is not None:
-                    assert batch == 32 and WORKLOAD == 'historical'
+                    assert batch == 32
                     original_records, original_cases = paired64.load_cases(
-                        matrix, assets, None, 'huginn-3.5b', 'historical', 64)
+                        matrix, assets, cohort, 'huginn-3.5b', WORKLOAD, 64)
                     original_slots = paired64.frozen_slots((FROZEN, ORIGINAL_FROZEN_SHA), matrix,
-                        'huginn-3.5b', 'historical', 64, original_records, original_cases)
+                        'huginn-3.5b', WORKLOAD, 64, original_records, original_cases)
                     source_cell = dict(cell, batch=64, samples=original_slots)
-                values,provenance=comparison_inputs(ARCHIVE,cell,source_cell=source_cell)
+                values,provenance=comparison_inputs(ARCHIVE,cell,source_cell=source_cell,records=records,tokens=128)
                 _,transfer=bind_costs(values,packet['packloop_costs']['actual_identity'],cell,records,128,matrix,plan_sha=ORIGINAL_FROZEN_SHA)
                 assert digest(dict(provenance,**transfer))==digest(packet['packloop_costs'])
             summary = paired64.summarize(packet['cases'], slots, records, 128, METHODS,

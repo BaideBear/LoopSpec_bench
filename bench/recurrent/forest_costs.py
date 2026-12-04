@@ -12,32 +12,66 @@ from .packloop_width import verify_width_artifact
 TRANSFER_FIELDS = frozenset(('gpu_uuid', 'native_packloop_sha256'))
 
 
-def borrowed_ragged_geometry(cell, source):
-    """The historical B64 surface already covers active counts 1..32.
+def borrowed_ragged_geometry(cell, source, *, records=None, tokens=None):
+    """Qualify a B32 lookup inside the original, unchanged B64 cost domain.
 
-    Require identical original group IDs, order, prompts and decode budget;
-    this is a new, disclosed scheduling-input source, not recovered B32 bytes.
+    Historical groups must keep identical prompts and ordering. Independent
+    groups require every possible live subset/decode-progress envelope to fit;
+    sampling a few context vectors is insufficient. This is explicit source
+    reuse, never recovery of missing B32 measurement bytes.
     """
-    if ((cell.get('model'),cell.get('workload'),cell.get('batch'),cell.get('target_depth'),cell.get('share_prompt_kv'))
-            != ('huginn-3.5b','historical',32,32,True)
+    panel = cell.get('workload')
+    if (cell.get('model')!='huginn-3.5b' or cell.get('batch')!=32 or cell.get('target_depth')!=32
+            or panel not in ('historical','independent') or cell.get('share_prompt_kv') is not (panel=='historical')
             or source.get('batch')!=64 or any(source.get(k)!=cell.get(k)
                 for k in ('model','workload','draft','target_depth','share_prompt_kv'))
-            or not cell.get('samples') or len(cell['samples'])!=len(source.get('samples',()))):
-        raise ValueError('Borrowed ragged costs require the matching Huginn historical B64 source for B32')
-    for requested,original in zip(cell['samples'],source['samples'],strict=True):
-        if (len(requested)!=32 or len(original)!=64 or len(set(requested))!=1
-                or len(set(original))!=1 or requested[0]!=original[0]):
-            raise ValueError('Borrowed ragged costs cannot change original group IDs, order or sharing')
+            or not cell.get('samples') or not source.get('samples')
+            or any(len(group)!=32 for group in cell['samples'])
+            or any(len(group)!=64 for group in source['samples'])):
+        raise ValueError('Borrowed ragged costs require a matching Huginn B64 source for B32')
     from bench.common import digest
-    return dict(requested_batch=32,source_batch=64,source_slots_sha256=digest(source['samples']),
-                requested_slots_sha256=digest(cell['samples']),
-                coverage='Existing source surface includes every active count 1..32 and the same group prompts')
+    base = dict(requested_batch=32,source_batch=64,source_slots_sha256=digest(source['samples']),
+                requested_slots_sha256=digest(cell['samples']))
+    if panel=='historical':
+        if len(cell['samples'])!=len(source['samples']):
+            raise ValueError('Borrowed ragged costs cannot change original group IDs, order or sharing')
+        for requested,original in zip(cell['samples'],source['samples'],strict=True):
+            if (len(set(requested))!=1 or len(set(original))!=1 or requested[0]!=original[0]):
+                raise ValueError('Borrowed ragged costs cannot change original group IDs, order or sharing')
+        return dict(base, coverage='Existing source surface includes every active count 1..32 and the same group prompts')
+    if records is None or type(tokens) is not int or tokens<2:
+        raise ValueError('Borrowed ragged independent costs need actual records and the decode budget')
+    from .packloop_ragged import CostSurface
+    try:
+        original = [tuple(len(records[k][0]) for k in group) for group in source['samples']]
+        requested = [tuple(sorted(len(records[k][0]) for k in group)) for group in cell['samples']]
+    except (KeyError, TypeError):
+        raise ValueError('Borrowed ragged independent costs need every original input record') from None
+    domain = CostSurface('independent', original, tokens-1)
+    witnesses = []
+    for i, lengths in enumerate(requested):
+        for n in range(1,33):
+            e = domain.envelopes[n]
+            bounds = (sum(lengths[:n]), sum(lengths[-n:])+n*(tokens-1),
+                      lengths[n-1], lengths[-1]+tokens-1, lengths[0])
+            covered = (e.low_total<=bounds[0] and e.high_total>=bounds[1]
+                       and e.low_peak<=bounds[2] and e.high_peak>=bounds[3] and e.row_floor<=bounds[4])
+            # Any real vector also obeys ceil(total/n) <= peak and
+            # peak <= total-(n-1)*floor, covering the sloped peak boundary.
+            if not covered:
+                raise ValueError(f'Borrowed ragged independent group {i}, active {n} exceeds the B64 envelope')
+            witnesses.append((i,n,bounds,(e.low_total,e.high_total,e.low_peak,e.high_peak,e.row_floor)))
+    return dict(base, coverage='Every requested live subset and decode progress is inside the original independent B64 surface',
+        containment=dict(rule='independent_envelope_containment_v1', tokens=tokens,
+            requested_groups=len(requested), live_count_domains=len(witnesses),
+            original_prompt_lengths_sha256=digest(original), requested_prompt_lengths_sha256=digest(requested),
+            witness_sha256=digest(witnesses)))
 
 
-def comparison_inputs(archive,cell,*,source_cell=None):
+def comparison_inputs(archive,cell,*,source_cell=None,records=None,tokens=None):
     """Opt in to an existing B64 surface only when the original B32 bytes are absent."""
     if source_cell is not None:
-        borrowed_ragged_geometry(cell,source_cell)
+        borrowed_ragged_geometry(cell,source_cell,records=records,tokens=tokens)
     try:
         return archived_inputs(archive,cell)
     except ValueError as error:
@@ -48,9 +82,43 @@ def comparison_inputs(archive,cell,*,source_cell=None):
     from .packloop_ragged import RAGGED_AUDIT
     if values['calibration'].get('kind')!=RAGGED_AUDIT:
         raise ValueError('Borrowed B64 source is not the original ragged attention surface')
+    if cell['workload']=='independent':
+        if values['calibration'].get('status')!='complete' or values['calibration'].get('missing_indices')!=[]:
+            raise ValueError('Borrowed independent B64 costs require a complete measured surface')
+        # Retain the requested cell's original held-out width artifact, even
+        # though its missing attention table is replaced by a broader surface.
+        width, reference = _requested_width(archive,cell)
+        values = dict(values,width=width)
+        provenance = dict(provenance,width=reference['width'],
+                          requested_original_receipt_sha256=reference['original_receipt_sha256'])
     return dict(values,ragged_source_cell=source_cell),dict(provenance,
         unavailable_original_calibration_sha256=missing,
         reuse_reason='Original B32 bytes unavailable; explicitly reuse existing B64 active-count surface, without calibration')
+
+
+def _requested_width(archive,cell):
+    """Resolve the requested width by its original receipt; do not retune it."""
+    with tarfile.open(archive) as tar:
+        manifest = json.load(tar.extractfile('manifest.json'))
+        matches = []
+        for item in manifest['files']:
+            if not item['path'].endswith('single-pass.json.gz'): continue
+            raw = tar.extractfile(item['path']).read()
+            if sha256(raw).hexdigest()!=item['sha256'] or len(raw)!=item['bytes']:
+                raise ValueError('Archived PackLoop dependency checksum mismatch')
+            packet = decode_json_bytes(item['path'],raw)
+            if all(packet['setup'][k]==cell[k] for k in ('model','draft','workload','batch')):
+                matches.append((item['sha256'],packet['setup']['packloop_adaptive']['width_sweep_sha256']))
+        if len(matches)!=1: raise ValueError('Require one original receipt for this cell')
+        receipt, width_sha = matches[0]
+        entries = [r for r in manifest['files'] if r['sha256']==width_sha and 'frozen-or-tuning-input' in r['roles']]
+        if not entries: raise ValueError(f'Missing original width bytes: {width_sha}')
+        item = entries[-1]
+        raw = tar.extractfile(item['path']).read()
+        if sha256(raw).hexdigest()!=width_sha or len(raw)!=item['bytes']:
+            raise ValueError('Archived PackLoop dependency checksum mismatch')
+        return decode_json_bytes(item['path'],raw),dict(original_receipt_sha256=receipt,
+            width=dict(sha256=width_sha,archive_member=item['path']))
 
 
 def archived_inputs(archive, cell):
@@ -100,7 +168,7 @@ def bind_costs(values, identity, cell, records, tokens, matrix, *, plan_sha=None
     borrowed=values.get('ragged_source_cell')
     if borrowed is not None:
         if not ragged:raise ValueError('Borrowed geometry needs a ragged cost source')
-        extra['borrowed_ragged_geometry']=borrowed_ragged_geometry(cell,borrowed)
+        extra['borrowed_ragged_geometry']=borrowed_ragged_geometry(cell,borrowed,records=records,tokens=tokens)
     cost_cell=borrowed if borrowed is not None else cell
     if ragged:
         if cost_cell['batch'] != 64:

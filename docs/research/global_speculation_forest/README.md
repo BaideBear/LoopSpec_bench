@@ -7,7 +7,7 @@
 前一N16/N3候选的Huginn d8 / independent B32也完成原九组、99臂全部匹配共同AR，285.365 token/s比最强WaveFront 259.871高9.81%；[独立面板报告](experiments/20261204-huginn-independent-high/report.html)。
 该候选B64原0.92预算在计时前触发KV容量拒绝，不是CUDA OOM；相同六组以各方法共同的0.94预算在GPU6重试已全部成功，363.232 token/s比同轮最强WaveFront 341.401高6.39%，66臂全部匹配AR。独立面板当前验收15/64次，其余49次未测。
 两个候选、面板及内存配置分别保存，不能拼成同一条曲线。PackLoop沿用旧成本表，跨卡差异明确记录，没有新校准。
-新N16/N12/N3候选的[独立完整64次](experiments/20261204-huginn-middle12-independent64/README.md)已在GPU6启动，PID3316960；按原七档配额重测全部方法和共同AR，不复用旧候选成绩。计算代码逐字节与历史188c396一致，运行器42cadee支持B64各臂共同0.94预算。23项CPU检查通过；启动包服务器直传并GET校验一致，尚无该面板终态速度。
+新N16/N12/N3候选的[独立完整64次](experiments/20261204-huginn-middle12-independent64/README.md)已在GPU6启动，PID3316960；按原七档配额重测全部方法和共同AR，不复用旧候选成绩。计算代码逐字节与历史188c396一致，运行器42cadee支持B64各臂共同0.94预算。23项CPU检查通过；新候选B64原六次现已完成，66臂全部匹配AR，358.794 token/s比同轮最强WaveFront340.047高5.51%；当前验收6/64次，其余58次继续，旧N16候选成绩不复用。
 GPU7原历史队列已结束；[同候选d4历史64次](experiments/20261204-huginn-middle12-d4-historical64/README.md)在有限Ouro对照结束后自然接续，源42cadee计算代码与188c396逐字节相同，无新校准。独立d8队列仍在GPU6运行。前一候选独立B64的成功终态于2026-12-04 18:38北京时间核实，其成绩不计入新候选。
 
 更早的N3联合候选Huginn d8 / historical完整64次已收齐：5/7档超过同档九个对手，但B4/B8分别落后26.47%/21.69%。
@@ -347,3 +347,8 @@ Forest在B1/2/16/32/64分别相对本轮最强同d8对手高15.98%/3.20%/0.19%/4
 最新[B8完整九组](experiments/20261204-huginn-single-band/report.html)全部正确，Forest124.816 vsCopyLoop130.738，仍落后4.53%。新候选累计18/64次；B8与B4 core同为6496，实际行恰翻倍，下一步按[宽度过渡](huginn_width_transition.md)隔离N=8/12/16。剩余driver在B8计时完成后因漏导入unseal退出，原worker返回0及成功收据、错误、服务器备份分别保存。当前配置不继续扩大剩余46次，已完成点不重跑；GPU6异质输入B32/B64队列继续，全档SOTA目标仍未完成。
 
 [B8宽度单因素](experiments/20261204-huginn-width-factor/report.html)六臂全部正确：N8/N12/N16为151.393/168.398/145.775 token/s，同卡CopyLoop130.860。N12较N16少12.35%计算行、多4.60%core，吞吐高15.52%；它仍只是原slot0观察输入机制。基于此预声明[≤4 N16、5..8 N12、>8 N3的单一策略](huginn_width_transition.md)，24项干净快照与新端CPU检查通过；[完整B8九组全对手确认](experiments/20261204-huginn-middle12-b8/README.md)已在GPU7启动，源码188c396。GPU6的独立高batch确认仍为前一候选，不混记新算法覆盖。整体SOTA目标未完成。
+
+
+已接入有包含证明的独立B32成本面复用：保留请求自己的原width工件，只借用完整B64注意力成本面，记录原缺失SHA与新来源，不生成成本值。40项CPU检查及真实缺项绑定通过，既有历史面板和独立B64报告回归通过。由此准备[Huginn d4独立原64次](experiments/20261204-huginn-middle12-d4-independent64/README.md)在原GPU7历史队列结束后接续，不修改当前运行快照或占第三张卡。
+
+新middle12候选独立面板B32原九组现已完整验收，99臂全部正确、无OOM或重跑；287.802 token/s比同轮WaveFront260.249高10.59%。连同B64共15/64次、165臂，剩余49次继续原队列；原B32注意力成本按原SHA恢复，仍披露跨卡近似，不与旧候选合并。[两档独立图表](experiments/20261204-huginn-middle12-independent64/report.html)。

@@ -45,11 +45,11 @@ def select_cell(args):
                                  args.model, args.workload, args.batch, records, cases)
     source_cell=None
     if getattr(args,'allow_huginn_b64_costs',False):
-        if (cell['model'],cell['workload'],cell['batch'])!=('huginn-3.5b','historical',32):
-            raise ValueError('B64 cost borrowing is restricted to Huginn historical B32')
+        if cell['model']!='huginn-3.5b' or cell['batch']!=32 or cell['workload'] not in ('historical','independent'):
+            raise ValueError('B64 cost borrowing is restricted to Huginn B32 with verified input coverage')
         source_cell,=[c for c in plan['cells'] if (c['model'],c['draft'],c['workload'],c['batch'])==
             (cell['model'],cell['draft'],cell['workload'],64)]
-    values, provenance = comparison_inputs(args.evidence,cell,source_cell=source_cell)
+    values, provenance = comparison_inputs(args.evidence,cell,source_cell=source_cell,records=records,tokens=plan['tokens'])
     return plan, cell, records, slots, values, provenance
 
 
@@ -179,7 +179,7 @@ def main():
     parser.add_argument('--canonical-free-slots', action='store_true',
                         help='Normalize only the idle logical KV free-list order before each timed arm')
     parser.add_argument('--allow-huginn-b64-costs',action='store_true',
-                        help='For missing historical B32 costs only, disclose reuse of the original B64 active-count surface')
+                        help='For missing Huginn B32 costs, disclose B64 reuse only after input-domain containment checks')
     parser.add_argument('--huginn-backend-root', type=Path, default=ROOT / 'local/huginn_backends/loopspec')
     parser.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--gpu-uuid', help=argparse.SUPPRESS)

@@ -10,4 +10,17 @@
 
 代码/小型证据通过Git与SSH同步，权重和环境复用服务器已有内容，不经本机中转。服务器在启动、每档结束和最终结束时直传精简证据包，并GET回读校验SHA。GPU6仅运行此有限真实工作，结束后释放；全任务最多并行两张卡，只有GPU7作为主工作卡。
 
-[冻结执行绑定](launch.json) · [输入与旧成本预检](preflight.json) · [源代码相同证据](source-equivalence.json) · [CPU检查](cpu-validation.log) · [启动备份回读](launch-backup.json) · [有限驱动](driver.py) · [启动器](launcher.py)。当前还没有本候选独立面板的终态速度，不能拼入历史曲线或旧候选的独立成绩。
+[冻结执行绑定](launch.json) · [输入与旧成本预检](preflight.json) · [源代码相同证据](source-equivalence.json) · [CPU检查](cpu-validation.log) · [启动备份回读](launch-backup.json) · [有限驱动](driver.py) · [启动器](launcher.py)。以下终态只属于本候选独立面板，不拼入历史曲线或旧候选的独立成绩。
+
+
+## B64实际终态
+
+新middle12候选的原B64六次已完整结束，66臂全部逐token匹配共同AR，无OOM、中断或重复。Forest358.794 token/s，同轮最强WaveFront340.047，领先5.51%，相对AR1.453×。六次按原独立配额全部保留，未用前一N16候选的363.232成绩补点。当前仅验收6/64次，B32及后续58次继续原队列。
+
+[HTML与图表](report.html) · [完整收据审计](audit.json) · [B64原始压缩结果](b64.json.gz) · [原始终态](b64-terminal.json) · [服务器直传GET校验](b64-backup.json)。所有原成本依赖重新绑定验证，0.94共同预算与跨卡近似在收据保留；这不是独立面板全档完成或全模型SOTA。
+
+## B32完整九组验收
+
+同队列B32九次也已结束，99臂全部匹配共同AR，无OOM、中断或重复。Forest287.802 token/s，同轮最强WaveFront260.249，领先10.59%，相对AR2.196×。加上B64共验收15/64次、165臂；其余49次沿原队列继续。原B32注意力表按原引用SHA精确恢复，本档没有借用B64表；原width、成本跨卡近似和默认共同预算均在审计中核对。
+
+[B32压缩结果](b32.json.gz) · [终态](b32-terminal.json) · [服务器直传GET校验](b32-backup.json) · [队列快照](after-b32.json)。曲线只绘已审计的两档，不补齐未完成档位。
