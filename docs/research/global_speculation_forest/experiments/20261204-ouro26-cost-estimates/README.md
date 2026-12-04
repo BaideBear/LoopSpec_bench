@@ -9,3 +9,11 @@
 来源SHA、原缺失SHA、请求自己的原收据与width、未测活跃数范围、跨卡差异和近似规则分别入账。每个真实计时臂另记录原表与估计查表次数，warmup计数不混入。成本查询仅做内存运算，没有模型调用或I/O。未知context、错误精度/草稿、损坏来源、不完整layout或超出声明batch范围均拒绝。
 
 [CPU可重算资格入口](qualify.py)遍历六档原冻结请求、每种活跃数、0/127解码端点、两种width和两种layout；[资格记录](qualification.json)只证明输入可用，不证明近似准确、PackLoop已调优或新候选达到SOTA。本项不占GPU，不修改现有实验快照、队列或64次配额；尚未启动任何Ouro-2.6B新测速。后续报告必须标出这些档位的PackLoop成本是估计，不能解释成找回原校准或复现同卡最优调度。
+
+## 新集群实际入口资格
+
+源码b226586在独立目录`/root/gs/forest-ouro26-cost-validation-b226586/repo`完成44项CPU检查，无跳过。随后从新集群真实模型manifest、cohort与候选计划调用正式`select_cell`入口验证六档，原请求顺序、输入token、成本来源和width与本地重建一致；19,968次查询通过。模型及精度身份的真实GPU重绑定仍由未来计时worker在加载后检查，本CPU资格不冒充该测量。
+
+有限验证进程于2026-12-04 22:40自然结束，GPU测量和计时臂均为0。精简5269bytes证据包服务器直传并GET回读SHA一致。逐文件SHA与已推送源码重新核对通过；`source_base_commit`仅标记基线，资格代码以逐文件SHA为准。
+
+[A800 44项检查](a800-cpu-validation.log) · [实际入口资格](runtime-qualification.json) · [源文件与输入审计](runtime-audit.json) · [终态](runtime-status.json) · [服务器GET备份](backup.json) · [实际有限验证命令](remote-validation-driver.py)。这项结果仅解除显式近似路径的CPU输入阻碍，不改变六份原文件的缺失状态，不增加新测速成绩。
