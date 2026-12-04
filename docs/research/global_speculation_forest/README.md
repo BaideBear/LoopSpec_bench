@@ -300,3 +300,9 @@ B4/B64全局core增加且吞吐略降，当前不采用该阈值为性能默认�
 [竞争暂停GPU对照](experiments/20261204-competition-pause/report.html)全部正确但未提速：827.64 vs零分暂停899.16。
 行数减少4.45%、core多1和规划多0.051s不能解释全部差距，后续需做执行成本诊断；此策略未推广。
 GPU7旧空闲服务退役后由真实新模型进程3158767承接，GPU6正式队列保持原样，最多两张卡。
+
+[Huginn d8/B64完整九组](experiments/20261204-huginn-frozen64-d8-historical/report.html)已完成99臂，全部匹配共享AR、无OOM。
+候选492.79 token/s（1.735×AR），本轮最强WaveFront484.09，领先1.80%；其他草稿与档位仍待覆盖。
+其余55次已自动进入B32，成本借用范围和缺项SHA写入实际绑定。
+[Ouro仅零分暂停的正式B64九组验证](experiments/20261204-zero-frozen64-start/README.md)已在GPU7启动，
+不推广未胜出的非零margin；全程仍最多两张卡，旧服务在确认无待执行工作且结果已备份后交接。
