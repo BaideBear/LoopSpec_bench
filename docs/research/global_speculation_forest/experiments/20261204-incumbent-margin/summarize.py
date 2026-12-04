@@ -80,16 +80,21 @@ def main():
                 target_chose_new=sum(e['target_token'] == e['new_token'] for e in events),
                 unobserved_target=sum(e['target_token'] is None for e in events), exact=True))
         rates = {n: a['tokens_per_second'] for n, a in packet['arms'].items()}
+        held_events = [e for es in hold['forest']['incumbent_events'].values() for e in es if e['held']]
         comparisons.append(dict(batch=batch, gather_only_same_observed_policy_work=True,
             hold_vs_stock=rates[HOLD] / rates[BASE], hold_vs_gather=rates[HOLD] / rates[GATHER],
             hold_vs_m1=rates[HOLD] / rates['loopcache1'],
             saved_rows_vs_gather=gather['loop_rows'] - hold['loop_rows'],
-            saved_forwards_vs_gather=gather['recurrent_forwards'] - hold['recurrent_forwards']))
+            saved_forwards_vs_gather=gather['recurrent_forwards'] - hold['recurrent_forwards'],
+            held_events=len(held_events),held_target_kept_old=sum(e['target_token']==e['old_token'] for e in held_events),
+            held_target_chose_new=sum(e['target_token']==e['new_token'] for e in held_events),
+            held_target_unobserved=sum(e['target_token'] is None for e in held_events)))
     assert len(rows) == 10
     with (HERE / 'metrics.csv').open('w') as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n'); w.writeheader(); w.writerows(rows)
     report = dict(role='development_only_not_mixed64', formal_groups=0, timed_arms=10, all_exact=True,
-                  goal_complete=False, source_commit=launch['source_commit'], comparisons=comparisons)
+                  goal_complete=False, source_commit=launch['source_commit'], comparisons=comparisons,
+                  decision='No promotion to frozen64: holds occurred but saved no rows or core forwards; B64 remains below M1')
     (HERE / 'audit.json').write_text(json.dumps(report, indent=2) + '\n')
     fig, axes = plt.subplots(1, 3, figsize=(16, 5), layout='constrained')
     for method, label in LABELS.items():

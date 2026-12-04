@@ -45,6 +45,15 @@ def main():
         entry,=[e for e in audit['coverage'] if e['batch']==64]
         entry.update(status='initial_kv_rejected_mem92_retry_mem94_not_terminal',failure=rejected['failure'],
                      timed_groups=0,retry_source_commit=retry['code_commit'])
+    else:
+        final=module.read_json(HERE/'b64-retry-terminal-matrix.json')
+        assert final['stage']=='complete' and final['planned_groups']==final['accepted_groups']==6
+        assert len(final['terminal'])==1 and final['terminal'][0]['accepted']
+        assert final['terminal'][0]['returncode']==0 and final['terminal'][0]['failure'] is None
+        proof=module.read_json(HERE/'b64-retry-full-backup.json')
+        assert proof['readback_verified'] and proof['sha256']==proof['readback_sha256']
+        audit['b64_retry_terminal_verified']=True
+        audit['explicit_memory_configuration_by_batch']={'64':dict(requested=.94,actual=.94,common_to_all_arms=True)}
     audit['cost_dependencies_revalidated_against_original_receipt_hashes']=True
     audit['scope']='Huginn d8 independent high bands only; B32 nine groups and B64 six groups are planned here; remaining49 not queued'
     (HERE/'audit.json').write_text(json.dumps(audit,indent=2)+'\n')
@@ -54,7 +63,11 @@ def main():
     html=html.replace('B64 slot=6部分阶段与GPU7短开发实验并行；',
         '本面板在GPU6执行，GPU7并行运行不同候选的历史面板，结果不互相代用；')
     note='''<section><h2>B64原始容量拒绝与显式预算重试</h2><p>原0.92预算在model_load阶段触发<strong>kv_capacity_rejected</strong>：需要71383572480bytes，可用70598197928bytes；差785374552bytes。不是CUDA OOM，也没有任何成功计时臂。原信号、日志和备份完整保存。</p><p>重试使用相同B64六组、相同输入、同一候选、同一共同arena及全部对手，只把所有方法共用的静态预算设为0.94。B32不重跑。尚无终态的重试不填0×、不降batch代替，容量与速度分别记录。本目录对应独立面板64次中的15次，其余49次尚未排入本队列。</p><p><a href="b64-original-rejection.json">原始拒绝信号</a> · <a href="b64-original-rejection.log">完整原日志</a> · <a href="b64-retry-launch.json">同batch重试绑定</a> · <a href="initial-full-backup.json">原队列备份回读</a></p></section>'''
-    (HERE/'report.html').write_text(html.replace('</body>','') .replace('</html>',note+'</html>'))
+    if (HERE/'b64.json.gz').exists():
+        note=note.replace('尚无终态的重试不填0×、不降batch代替，容量与速度分别记录。',
+            '0.94重试现已完整成功：原六组、66计时臂全部匹配共同AR，无OOM、无中断或重复。原0.92拒绝仍独立保留，不填0×，容量与速度分别记录。B64曲线点的所有方法使用共同0.94预算。')
+        note=note.replace('</section>', '<p><a href="b64-retry-full-backup.json">B64成功终态服务器备份回读</a></p></section>')
+    (HERE/'report.html').write_text(html.replace('</body>','').replace('</html>',note+'</html>'))
     print(json.dumps(dict(completed_groups=audit['completed_groups'],completed_cells=audit['completed_cells'],prior_failure='kv_capacity_rejected',goal_complete=False)))
 
 

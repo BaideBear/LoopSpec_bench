@@ -31,3 +31,10 @@ Ouro-1.4B/d1/historical的原固定64次B32/B64中，Forest core forwards为1398
 诊断保存实际disagreement事件的父子ID、checkpoint、精确gap、旧子Top2排名（不在Top2时为null）、规划/读出时的已有loop数、是否hold以及该父节点最终完整target选择。父节点被提前剪除则标记不能观察其target；不把此类事件当作接受。只gather的gap分桶参考0.125，纯诊断，不改变候选生成。已投入loop数是观测投入量，不是已证明省下的工作。
 
 CPU验证包含真实tiny Ouro权重与全前缀dense target比较、第三名旧子的精确差值反例、0.125边界、hold过期、容量剪枝、target否决、EOS/连续到达、实际KV依赖与工作守恒，以及禁用时与原冻结生产者逐物理Lane/提交/剪除一致。开发入口为`load_joint16_ouro_incumbent_gather`和`load_joint16_ouro_incumbent_hold0125`，沿用原`load_joint16_ouro`的全局预算与其他参数。GPU实验仍须独立验证，不以CPU正确性代替速度结论。
+
+
+## 本次GPU证伪结果
+
+[有限B32/B64对照](experiments/20261204-incumbent-margin/report.html)已完成10臂，全部匹配AR。精确比较/hold分别为3728/8与7412/16，hold真实发生，然而两档相对只gather均没有省实际行或core forward。B64 hold为799.078 token/s，同轮M1为905.596。原型未满足预设扩展门槛，不进入正式64次。B32单次515.577略高于M1的506.758，但原Forest与只gather在完全相同工作量下也有较大时间差，不能将该小幅领先归因于hold。
+
+此结果否定本轮“只暂缓一个检查点即可回收足够计算”的收益假设，不否定所有基于分支投入的策略。下一项需要单独论证：提前在互斥分支产生/继续之前作选择，区分省行与增加串行等待的代价；不能直接改大阈值后反复测原样本择优。

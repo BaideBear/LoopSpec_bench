@@ -7,16 +7,16 @@ Forest 149.250 token/s，相对同轮最强CopyLoop 133.260领先12.00%；[报�
 同一188c396源码、同一候选计划和GPU7正在按B64/B32/B16/B4/B2/B1顺序执行剩余55次，不重跑B8；本候选目前只验收9/64次。
 
 前一N16/N3候选的Huginn d8 / independent B32也完成原九组、99臂全部匹配共同AR，285.365 token/s比最强WaveFront 259.871高9.81%；[独立面板报告](experiments/20261204-huginn-independent-high/report.html)。
-该候选B64原0.92预算在计时前触发KV容量拒绝，不是CUDA OOM；相同六组以各方法共同的0.94预算在GPU6重试，已进入实际计时。
+该候选B64原0.92预算在计时前触发KV容量拒绝，不是CUDA OOM；相同六组以各方法共同的0.94预算在GPU6重试已全部成功，363.232 token/s比同轮最强WaveFront 341.401高6.39%，66臂全部匹配AR。独立面板当前验收15/64次，其余49次未测。
 两个候选、面板及内存配置分别保存，不能拼成同一条曲线。PackLoop沿用旧成本表，跨卡差异明确记录，没有新校准。
-上述在运行状态于2026-12-04 18:16北京时间核实，后续状态以各任务终态收据为准。
+GPU7剩余历史队列继续运行；上述独立B64成功终态于2026-12-04 18:38北京时间核实，证据已服务器直传并GET回读。
 
 更早的N3联合候选Huginn d8 / historical完整64次已收齐：5/7档超过同档九个对手，但B4/B8分别落后26.47%/21.69%。
 Ouro d1 / historical B64仅零分暂停的九组全部输出一致，1099.018 token/s仍落后M1的1207.737约9.00%。
 首轮完整Ouro64次也未达到目标。全模型、全档位SOTA目标保持未完成；后文按轮次保留历史记录。
 
-下一项Ouro假设来自[已有分支精确margin审查](incumbent_margin_review.md)：暂缓弱优势挑战，减少已投入链的浪费。
-原Forest不会仅因赢家变化就立即删除旧链。精确gather旧子logit与只gather控制已通过本地/远端各56项CPU检查；[有限B32/B64对照](experiments/20261204-incumbent-margin/README.md)等待原GPU6任务结束，尚无此原型GPU结论。
+本轮Ouro试验来自[已有分支精确margin审查](incumbent_margin_review.md)：暂缓弱优势挑战，减少已投入链的浪费。
+原Forest不会仅因赢家变化就立即删除旧链。精确gather旧子logit与只gather控制已通过本地/远端各56项CPU检查；[有限B32/B64对照](experiments/20261204-incumbent-margin/README.md)已在原GPU6任务自然结束后完成B32/B64共10个开发臂，全部匹配AR；真实发生8/16次hold，但没有减少行或core forward，B64仍落后M1，不扩大正式64次。GPU6已释放，GPU7继续原历史队列。
 
 轻量活跃链与全局分支缓存已完成三个开发任务、16个计时臂，全部匹配 AR；B64 恢复有效但净提速未成立。
 [短窗口诊断](experiments/20261204-shadow-profile/report.html)已完成，GPU kernel 总时长相近，不能据此把全部差距归因于 Python。
