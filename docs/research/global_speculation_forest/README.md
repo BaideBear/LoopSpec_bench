@@ -231,3 +231,8 @@ CUDA OOM 和 KV 拒绝保留原始异常，不降 batch 或用 0× 填补。
 首次旧计划默认字段不匹配在GPU前被拒，已保留记录；新计划只补默认字段，不改变输入或候选。
 代码a6a17a6的干净快照25项检查中23通过、2项GPU检查跳过；新集群CPU21项通过。
 正式结果尚未汇总，不宣称全档SOTA。
+
+[首个正式终态档位B64](experiments/20261204-frozen64-ouro14-d1-historical/report.html)完成9组、十个方法均匹配AR。
+Forest 1017.129 token/s（AR的2.007倍），落后LoopCache M1的1103.733约7.85%；
+core少1.48%但实际计算行多4.34%，仍未达成高batch SOTA。B32及后续档位继续执行。
+完整B64证据已直传共享存储并回读；[读出算子资格检查](readout_qualification.md)排在整轮之后，不更改当前正式执行。

@@ -1,0 +1,56 @@
+{
+  "status": "verified_terminal_cells",
+  "planned_groups": 64,
+  "completed_groups": 9,
+  "completed_cells": 1,
+  "planned_cells": 7,
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 2,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 4,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 8,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 16,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 32,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "032f7e6ede411f3838ae8d2d81a2d1e370d2140682b30da8762f9e93ad6eb5fb",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "loopcache1",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      }
+    }
+  ],
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "goal_complete": false,
+  "scope": "Ouro-1.4B d1 historical only; missing tiers remain unmeasured here; PackLoop costs transferred"
+}

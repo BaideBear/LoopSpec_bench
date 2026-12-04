@@ -1,0 +1,31 @@
+# Ouro-1.4B / d1 / historical：固定64组完整对照
+
+本目录逐档收集终态收据，尚未完成整轮。每模型/草稿/面板跨七个B合计64组，每方法每组计时一次。
+共享同卡全深度SGLang AR，输出128token；4token预热不计时。源码a6a17a6，候选load_joint16_ouro。
+本轮正式条目已观察，后续据此修改参数须标记探索，使用独立确认输入检验收益。
+
+B64的9组全部完成，覆盖GSM8K/MATH500/HumanEval各3组；所有九基线和Forest均匹配共享AR。
+
+| 方法 | token/s | 相对AR |
+|---|---:|---:|
+| AR |506.842|1.000|
+| LoopCache M1 |1103.733|2.178|
+| LoopSpec双草稿 |1073.162|2.117|
+| PackLoop |1061.173|2.094|
+| Forest |1017.129|2.007|
+| LoopFill N16 |523.783|1.033|
+
+Forest相对最强对手落后7.85%。9组累计core为1398，LoopCache M1为1419（少1.48%）；
+实际loop行329216 vs315520（多4.34%）。单纯减少串行core不足以消除多余行和读出代价。
+这支持继续研究生成前的深度/分支门控与公共读出算子开销，但不证明任何尚未实现的优化已提速。
+
+原始B64收据包含每请求输入/输出hash、首差异、实际工作量、同组AR与所有对手时间；
+重新加载原证据包的canonical输入、冻结组配额和顺序，再逐组核验并重新计算汇总。
+当前PackLoop成本身份仅GPU UUID与来源不同，成本近似标记保留；没有重新校准。
+不将旧卡成本字节改名为新卡成本，也不保证它已达到新卡最优调度。
+当前仅d1/historical，本目录不能证明跨草稿最优、其他模型表现或全部档位SOTA。
+
+[HTML与图表](report.html) · [CSV](metrics.csv) · [逐组结果](per-group.json) · [审计与缺项](audit.json) ·
+[B64原始收据](b64.json.gz) · [B64执行绑定](b64-binding.json) · [B64直传回读备份](b64-backup.json)
+
+重建：`PYTHONPATH=项目根目录 MPLCONFIGDIR=/tmp/forest-mpl python 本目录/summarize.py`。
