@@ -1,0 +1,22 @@
+{
+  "pid": 3158767,
+  "command": [
+    "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+    "-u",
+    "-m",
+    "scripts.run_forest_work_queue",
+    "--plan",
+    "/root/gs/forest-competition-gpu-e06d507/plan.json",
+    "--output",
+    "/root/gs/huginn-frozen64-remaining-e06d507/repo/results/competition-20261204",
+    "--inbox",
+    "/root/gs/huginn-frozen64-remaining-e06d507/repo/results/competition-inbox",
+    "--gpus",
+    "7"
+  ],
+  "source_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+  "output": "/root/gs/huginn-frozen64-remaining-e06d507/repo/results/competition-20261204",
+  "gpu": 7,
+  "permanent_real_worker": true,
+  "concurrent_gpu6_pid": 3151884
+}

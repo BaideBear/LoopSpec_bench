@@ -293,3 +293,10 @@ B4/B64全局core增加且吞吐略降，当前不采用该阈值为性能默认�
 [Huginn历史B32的既有成本复用](experiments/20261204-b32-cost-reuse/README.md)已通过原冻结d4/d8各3456次几何lookup检查。
 两份原B32成本仍缺失；新增显式借用同组B64活跃数成本面，并标注近似输入，不重新校准。
 与05a08f1原生产者的逐物理lane回放确认：新增暂停字段关闭时，原候选工作和提交保持一致。
+
+[Huginn原冻结前四组快照](experiments/20261204-huginn-frozen64-progress/report.html)已审计并直传备份，44臂全部匹配AR；
+候选533.50 vs最强已完成对手WaveFront514.29，暂领先3.74%，不是完整九组或跨草稿SOTA。
+[其余55次固定执行](experiments/20261204-huginn-frozen64-remaining/README.md)已通过新端30项检查并等待当前B64终态，合并仍是原64批。
+[竞争暂停GPU对照](experiments/20261204-competition-pause/report.html)全部正确但未提速：827.64 vs零分暂停899.16。
+行数减少4.45%、core多1和规划多0.051s不能解释全部差距，后续需做执行成本诊断；此策略未推广。
+GPU7旧空闲服务退役后由真实新模型进程3158767承接，GPU6正式队列保持原样，最多两张卡。

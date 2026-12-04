@@ -27,3 +27,10 @@ quiet窗口只有完全未暂停的前沿才可合并；逻辑额外步同时计
 低并发逐lane等价、EOS/到达、固定批quiet、共享Huginn coda、全部KV回收和工作守恒。
 初次测试组合包含Runtime明确不支持的continuous+quiet>1，已将其排除，支持的模式均通过。
 这不是GPU速度或正式64组资格。当前Huginn固定B64九组优先运行，不改其源码、参数或输入。
+
+## GPU终态
+
+[六臂GPU对照](experiments/20261204-competition-pause/report.html)全部匹配共享AR、无OOM。
+全局额外暂停1664个正分node-step，实际行较零分暂停少4.45%，core多1，规划时间多约0.051s；
+但827.64 token/s仍低于零分暂停899.16和LoopCache880.90。上述变化不能解释完整下降，暂不作完整因果归因。
+等分版813.01也没有胜出，当前不推广margin。下一步需要检查真实宽度与执行/调度成本，避免继续只优化行数。

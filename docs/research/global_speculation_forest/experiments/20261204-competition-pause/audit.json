@@ -1,0 +1,112 @@
+{
+  "status": "verified",
+  "source_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+  "all_outputs_match_shared_ar": true,
+  "short_validation_arms": 6,
+  "timed_development_arms": 6,
+  "controls": {
+    "ar": {
+      "tps": 543.3520880148814,
+      "core": 508,
+      "rows": 32512,
+      "rows_per_token": 4.0,
+      "planning_seconds": null,
+      "competition": null,
+      "pause": null
+    },
+    "loopcache1": {
+      "tps": 880.8962211612525,
+      "core": 268,
+      "rows": 35556,
+      "rows_per_token": 4.374507874015748,
+      "planning_seconds": null,
+      "competition": null,
+      "pause": null
+    },
+    "load_joint16_pausegap0125_ouro": {
+      "tps": 827.6350325416898,
+      "core": 257,
+      "rows": 36184,
+      "rows_per_token": 4.451771653543307,
+      "planning_seconds": 0.20008264889474958,
+      "competition": {
+        "margin": 0.125,
+        "passes": 152,
+        "positive_node_steps": 24320,
+        "rejected_positive_node_steps": 1664
+      },
+      "pause": {
+        "minimum_active": 32,
+        "active_steps": 152,
+        "new_pause_events": 2600,
+        "paused_cells": 3876,
+        "resumed_nodes": 184,
+        "resume_progress": 104
+      }
+    },
+    "load_joint16_ouro": {
+      "tps": 792.2333117138003,
+      "core": 256,
+      "rows": 39940,
+      "rows_per_token": 4.9138779527559056,
+      "planning_seconds": 0.11105850373860449,
+      "competition": {},
+      "pause": null
+    },
+    "load_joint16_pausezero_ouro": {
+      "tps": 899.1605633481819,
+      "core": 256,
+      "rows": 37868,
+      "rows_per_token": 4.658956692913386,
+      "planning_seconds": 0.1486627236008644,
+      "competition": {},
+      "pause": {
+        "minimum_active": 32,
+        "active_steps": 152,
+        "new_pause_events": 1536,
+        "paused_cells": 2120,
+        "resumed_nodes": 88,
+        "resume_progress": 56
+      }
+    },
+    "load_joint16local_pausegap0125_ouro": {
+      "tps": 813.0059387236898,
+      "core": 257,
+      "rows": 35868,
+      "rows_per_token": 4.412893700787402,
+      "planning_seconds": 0.18200059817172587,
+      "competition": {
+        "margin": 0.125,
+        "passes": 153,
+        "positive_node_steps": 23592,
+        "rejected_positive_node_steps": 1128
+      },
+      "pause": {
+        "minimum_active": 32,
+        "active_steps": 153,
+        "new_pause_events": 1968,
+        "paused_cells": 2724,
+        "resumed_nodes": 116,
+        "resume_progress": 100
+      }
+    }
+  },
+  "concurrent_gpu6_start": {
+    "slot": 6,
+    "arm": "ar",
+    "stage": "measure"
+  },
+  "concurrent_gpu6_end": {
+    "slot": 6,
+    "arm": "loopcache1",
+    "stage": "measure"
+  },
+  "formal_mixed64_cells": 0,
+  "full_baseline_sota_coverage": false,
+  "goal_complete": false,
+  "interpretation": "Fewer physical rows, one extra core and modest extra planner time do not establish the cause of the full slowdown. Single-run concurrent-card development study.",
+  "sources": {
+    "receipts/000.json.gz": "e888ad5e9f20252d063cc4bca3cf4d50217b19d3f8474e90d53b37739eec4413",
+    "receipts/001.json.gz": "5879465b9cc32f824f07667807db3c23d970b5fd62a1596359ba5f6322b6129c"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "stage": "complete",
+  "worker_pid": 3158767,
+  "resident_worker_alive": true,
+  "completed_tasks": [
+    {
+      "task": 0,
+      "model": "ouro-1.4b",
+      "batch": 32,
+      "receipt": "000.json.gz",
+      "verified_arms": 6,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 1,
+      "model": "ouro-1.4b",
+      "batch": 64,
+      "receipt": "001.json.gz",
+      "verified_arms": 6,
+      "all_outputs_match_shared_ar": true
+    }
+  ],
+  "observed_at": "2026-12-04T05:21:06.330102+00:00",
+  "concurrent_gpu6_progress": {
+    "slot": 6,
+    "arm": "loopcache1",
+    "stage": "measure"
+  }
+}
