@@ -218,7 +218,18 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     audited = {}
     forest_controller = None
     shadow_controller = None
-    if arm in ("shadowcache_zero", "shadowcache_global2", "shadowcache_local2"):
+    narrow_policies = []
+    if arm in ("chain_suffix0", "chain_suffix4"):
+        from .narrow_chain import NarrowSuffixChain
+
+        if target_depth != OURO_DEPTH or history is not None or forest is not None:
+            raise ValueError("Narrow suffix chain is an explicit Ouro research arm")
+        def make_narrow(request):
+            policy = NarrowSuffixChain(request, target_depth, draft, lookahead=4 if arm.endswith('4') else 0)
+            narrow_policies.append(policy)
+            return policy
+        result = runtime.run(requests, make_narrow)
+    elif arm in ("shadowcache_zero", "shadowcache_global2", "shadowcache_local2"):
         from .shadowcache import ShadowCacheController
 
         if target_depth != OURO_DEPTH or history is not None or forest is not None:
@@ -266,6 +277,9 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if narrow_policies:
+        from .narrow_chain import narrow_diagnostics
+        diagnostics["narrow_chain"] = narrow_diagnostics(narrow_policies)
     if shadow_controller is not None:
         diagnostics["shadow_cache"] = shadow_controller.diagnostics()
     if getattr(runtime, 'atomic_cycles', False):

@@ -210,6 +210,50 @@ def audit_shadow_cache(state, depth, batch):
             raise ValueError('Shadow cache trace exceeds actual active-request residency')
 
 
+def audit_narrow_chain(state, depth, batch, decoded, request_rows=None):
+    fields = ('queries','hits','seeded_nodes','completed_targets','discarded_complete_targets',
+              'cascade_passes','cascade_extra_commits','dynamic_replacements','target_replacements','max_commit_burst')
+    if (depth != 4 or state['kind'] != 'narrow-suffix-chain-v1' or state['lookahead'] not in (0,4)
+            or state['target_depth'] != depth or state['draft_depths'] not in ([1,2,3],[2,3])
+            or not 2 <= state['maximum_chain_width'] <= 5 or state['margin'] != .125
+            or state['history'] != 'prompt_and_committed_only'
+            or state['feedback'] != 'argmax_current_child_logit_gap'
+            or state['allocation'] != 'per_request_single_path_not_global'
+            or any(type(state[k]) is not int or state[k] < 0 for k in fields)
+            or not state['hits'] <= state['queries']
+            or not state['hits'] <= state['seeded_nodes'] <= 4*state['hits']
+            or not state['cascade_passes'] <= state['cascade_extra_commits'] <= 4*state['cascade_passes']
+            or state['max_commit_burst'] > state['maximum_chain_width']
+            or len(state['seed_trace']) > 24 or len(state['commit_trace']) > 24):
+        raise ValueError('Invalid narrow-chain counters or execution scope')
+    if state['lookahead']:
+        if state['completed_targets'] != decoded + state['discarded_complete_targets']:
+            raise ValueError('Narrow-chain target readouts do not conserve exact commits and discards')
+        if bool(state['cascade_passes']) != (state['max_commit_burst'] > 1):
+            raise ValueError('Narrow-chain cascade count contradicts its maximum burst')
+    elif any(state[k] for k in fields[:7]) or state['seed_trace'] or state['commit_trace'] or state['max_commit_burst']:
+        raise ValueError('Disabled suffix control contains enabled lookahead evidence')
+    lengths = {r['request_id']: r['input_tokens'] for r in request_rows} if request_rows is not None else None
+    for e in state['seed_trace']:
+        if (not 1 <= len(e['nodes']) == len(e['tokens']) <= 4
+                or len({tuple(key) for key in e['nodes']}) != len(e['nodes'])
+                or any(key[0] != e['request'] for key in e['nodes'])
+                or not len(e['nodes']) < e['width'] <= state['maximum_chain_width']
+                or e['output_length'] < 1
+                or lengths is not None and e['local_history_length'] != lengths[e['request']]+e['output_length']):
+            raise ValueError('Narrow-chain seed trace does not describe local single-path retrieval')
+    for e in state['commit_trace']:
+        nodes=e['verified']
+        if not 2 <= len(nodes) <= state['max_commit_burst'] or len({tuple(n['key']) for n in nodes}) != len(nodes):
+            raise ValueError('Narrow-chain cascade trace has invalid committed keys')
+        for i,node in enumerate(nodes):
+            if (node['key'][0] != e['request'] or node['completed'] != depth
+                    or i and (node['parent'] != nodes[i-1]['key']
+                              or node['input_token'] != nodes[i-1]['token']
+                              or node['position'] != nodes[i-1]['position']+1)):
+                raise ValueError('Narrow-chain cascade violates verified prefix ancestry')
+
+
 def audit(path):
     receipt = read_json(path)
     if (receipt["kind"], receipt["status"], receipt["role"], receipt["stage"]) != (
@@ -263,6 +307,10 @@ def audit(path):
             raise ValueError("Probe did not execute the full batch")
         decoded = batch * (tokens - 1)
         depth = 32 if receipt["model"] == "huginn-3.5b" else 4
+        if base_arm.startswith('chain_suffix'):
+            if 'narrow_chain' not in t:
+                raise ValueError('Narrow-chain diagnostics missing')
+            audit_narrow_chain(t['narrow_chain'], depth, batch, decoded, t['requests'])
         steps, cells = (sum(r[field] for r in t["requests"]) for field in ("loop_steps", "loop_rows"))
         if (decoded, steps, cells) != (t["decoded_tokens"], t["loop_steps"], t["loop_rows"]) or not 0 < steps <= cells:
             raise ValueError("Invalid or inconsistent recurrent work counters")
