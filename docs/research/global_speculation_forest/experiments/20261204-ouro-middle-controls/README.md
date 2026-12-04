@@ -11,3 +11,5 @@
 源码ace6aa7，本地干净快照与A800均通过31项CPU检查。四档原输入、宽树共同arena与PackLoop原成本绑定预检通过；2026-12-04 22:12实测有限驱动PID3355985存活，CPU等待Huginn独立面板PID3316960自然结束，不创建GPU上下文。尚无本实验计时结果；启动与等待记录不代表完成。
 
 [执行绑定](launch.json) · [四档原输入预检](preflight.json) · [A800 CPU检查](cpu-validation.log) · [启动直传备份](launch-backup.json) · [等待快照](after-launch.json)。原始终态、失败信号及最终图表将分别归档。
+
+[终态审计与制图入口](summarize.py)已准备：重新核对原slot0的token与顺序、九基线配置、宽树共同arena、源码SHA、PackLoop原成本绑定和输出hash，逐档保存实际工作量。最强参考同时包含九个baseline与AR；线性和unit的工作量是否相同单独记录，不预设为实现开销收益。当前没有已收取终态，入口只报告缺项，不生成速度图或SOTA结论。

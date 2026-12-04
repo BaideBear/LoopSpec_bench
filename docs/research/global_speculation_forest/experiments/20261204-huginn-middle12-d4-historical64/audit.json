@@ -1,0 +1,75 @@
+{
+  "status": "verified_terminal_cells",
+  "planned_groups": 64,
+  "completed_groups": 9,
+  "completed_cells": 1,
+  "planned_cells": 7,
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 2,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 4,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 8,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 16,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 32,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "affabed20a019adc19c370108dba87af3da2714a78759a6d9edbc97a4eeab0c3",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "wavefront",
+      "code_commit": "42cadee0c60ddec7fa4d6b5ec756328befd36f70",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": {
+        "estimation": "nearest_measured_shape_v1",
+        "measured_points": 461,
+        "estimated_points": 493,
+        "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+        "runtime_gpu_uuid": "58be08bf-a633-ff91-026d-3b66305e451e"
+      }
+    }
+  ],
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "goal_complete": false,
+  "candidate": "load_single16_middle12_copy8_quiet_metadata",
+  "draft": 4,
+  "cost_dependencies_revalidated": true,
+  "scope": "Huginn-3.5B d4 historical only; other drafts/workloads not covered; PackLoop costs transferred",
+  "panel_complete": false,
+  "shared_ar_executions": 9,
+  "total_timed_arm_executions": 99,
+  "candidate_clears_measured_baselines_in_tiers": 1,
+  "candidate_tiers_evaluated": 1
+}

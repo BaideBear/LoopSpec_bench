@@ -356,3 +356,5 @@ Forest在B1/2/16/32/64分别相对本轮最强同d8对手高15.98%/3.20%/0.19%/4
 为判断Ouro的下一个统一候选，新增[中间档完整对照计划](experiments/20261204-ouro-middle-controls/README.md)：原Ouro-1.4B/d1历史slot0，B32/B16/B8/B4，每档共同AR、原九基线、unit窄链、线性split与N16/Q4宽树，共52臂。PackLoop保留真实EOQ和原成本输入；这是开发机制筛选，不替代正式64次，也不把各档最快方法拼成算法。计划在GPU6现有Huginn独立面板自然结束后接续，等待不占额外GPU。
 
 22:14实测接续驱动均存活：d4独立面板PID3354445等待原GPU7历史队列，Ouro中间档PID3355985等待原GPU6独立队列，两者均没有GPU上下文。新卡实际推理仍仅GPU6/7各一条；已归档实时命令、GPU进程清单、远端40/31项CPU检查、冻结输入绑定与服务器GET回读SHA。接续源分别a8bccbf/ace6aa7，启动状态不计作速度或SOTA证据。
+
+Huginn d4历史面板原B64九组现已验收，99臂全部匹配共同AR、无OOM或重跑。Forest492.027 token/s，d4九对手中WaveFront277.572最高，AR为284.546；相对包含AR的最强参考为1.729×。此处Forest自身仍R8/R16/R24，不把对d4对手的77.26%解释成跨草稿SOTA优势。当前9/64次，余55次继续原队列。[原始收据、成本近似及图表](experiments/20261204-huginn-middle12-d4-historical64/report.html)。
