@@ -221,6 +221,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     narrow_policies = []
     narrow_budget = None
     narrow_admission = None
+    gap_readout = None
     if arm in ('ouro_unary_split', 'ouro_unary_packed'):
         from .unary import UnaryChain
         if target_depth != OURO_DEPTH or draft != 1 or history is not None or forest is not None:
@@ -269,6 +270,20 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
         forest_controller = AmbiguityController(target_depth, margin=0.0 if arm == 'ambiguity_zero3' else .125,
             allocation='independent' if arm == 'ambiguity_local3' else 'global', loopfill=loopfill)
         result = runtime.run(requests, forest_controller.make_policy, batch_policy=forest_controller)
+    elif arm == 'forest_gap':
+        from .forest import ForestConfig,ForestController
+        from .readout_gap import relative_gap_readout
+        if forest is None or history is not None or any(r.sampling is not None for r in requests):
+            raise ValueError('Relative gap is an explicit greedy Forest research control')
+        config=ForestConfig(**forest)
+        if config.argmax_winner or config.unit_winner_scores:
+            raise ValueError('Gap Top2 is distinct from argmax-only/unit controls')
+        forest_controller=ForestController(target_depth,(4,8) if target_depth==HUGINN_DEPTH else (1,2),
+            config=config,loopfill=loopfill,batch_capacity=runtime.max_active)
+        with relative_gap_readout(runtime.executor) as gap_readout:
+            result=runtime.run(requests,forest_controller.make_policy,batch_policy=forest_controller)
+        if result.forwards and not gap_readout.calls:
+            raise ValueError('Executor did not exercise the relative-gap readout adapter')
     elif arm in ('forest_feedback_raw','forest_feedback_shared','forest_feedback_request'):
         from .forest import ForestConfig
         from .target_feedback import TargetFeedbackController
@@ -318,6 +333,10 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if gap_readout is not None:
+        diagnostics['relative_gap_readout']=dict(score_kind='two_candidate_relative_logit_gap',
+            full_vocabulary_probability=False,target_selection='unchanged_native',
+            tie_policy='native_argmax_then_native_raw_topk_alternative',calls=gap_readout.calls,rows=gap_readout.rows)
     if arm in ('ouro_unary_split', 'ouro_unary_packed'):
         diagnostics['unary_specialization'] = dict(
             reference='ouro_readout_unit', target_depth=4, readout_depths=[1, 2, 3],

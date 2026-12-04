@@ -357,6 +357,13 @@ ARMS['ouro_readout_top2'] = (_arm, _options, _cfg)
 ARMS['ouro_readout_argmax'] = (_arm, _options, dict(_cfg, argmax_winner=True))
 ARMS['ouro_readout_unit'] = (_arm, _options, dict(_cfg, argmax_winner=True, unit_winner_scores=True))
 
+for _base,_gap_alias in (('load_joint16_ouro','gap_joint16_ouro'),
+                         ('load_single16_middle12_copy8_quiet_metadata','gap_middle12_quiet_metadata')):
+    _,_gap_options,_gap_config=ARMS[_base]
+    ARMS[_gap_alias]=('forest_gap',dict(_gap_options),dict(_gap_config))
+    if not _gap_alias.endswith('_ouro'):
+        QUIET_ARMS.add(_gap_alias);BULK_QUIET_ARMS[_gap_alias]='metadata'
+
 # Research-only causal feedback controls. Keep the current proposal/readout
 # configuration and distinguish feedback sharing from candidate allocation.
 for _base,_suffix in (('load_single16_middle12_copy8_quiet_metadata',''),
@@ -423,6 +430,7 @@ def probe_row_capacity(depth, draft, arms):
 
 
 def run(args):
+    readout_arm_runs(args.arms,getattr(args,'compare_fused_readout',False))
     import torch
     from transformers import AutoTokenizer
 
@@ -467,6 +475,7 @@ def run(args):
                           "bench/recurrent/ambiguity.py",
                           "bench/recurrent/unary.py",
                           "bench/recurrent/target_feedback.py",
+                          "bench/recurrent/readout_gap.py",
                           "bench/recurrent/packloop.py",
                           "bench/recurrent/ouro.py", "bench/readout_probe/fused_chunked.py",
                           "bench/recurrent/readout_fused.py",
@@ -601,6 +610,8 @@ def canonical_free_slot_placement(executor):
 
 def readout_arm_runs(labels, compare_fused):
     """Pair only methods that actually request Top-2; share all other arms."""
+    if compare_fused and any(ARMS[label][0]=='forest_gap' for label in labels):
+        raise ValueError('Relative-gap scoring cannot be relabeled as a legacy/fused-equivalent comparison')
     runs=[]
     for label in labels:
         options=ARMS[label][1]

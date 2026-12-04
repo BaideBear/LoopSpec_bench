@@ -69,7 +69,10 @@ def _readout_batch(logits, lanes, *, intervals=None, draft_top2=None):
     if max_k:
         draft_rows = torch.tensor([i for i, k in enumerate(topks) if k], dtype=torch.long, device=logits.device)
         if max_k == 2 and draft_top2 is not None:
-            ids, values = draft_top2(logits, draft_rows)
+            if getattr(draft_top2,'needs_native_argmax',False) is True:
+                ids, values = draft_top2(logits,draft_rows,choices.index_select(0,draft_rows))
+            else:
+                ids, values = draft_top2(logits, draft_rows)
         else:
             scores = logits.index_select(0, draft_rows).float().softmax(dim=-1)
             values, ids = scores.topk(max_k, dim=-1)
@@ -264,7 +267,7 @@ class OuroExecutor:
         if not rows:
             return {}
         logits = self.model.lm_head(x.index_select(0, self._indices(rows)))
-        return _readout_batch(logits, [batch[i] for i in rows])
+        return _readout_batch(logits,[batch[i] for i in rows],draft_top2=getattr(self,'draft_top2',None))
 
     def retain(self, retention):
         for key in retention.verified:

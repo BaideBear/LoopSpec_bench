@@ -46,22 +46,27 @@ def profiles_for(cell):
     return profiles
 
 
-def run(args):
+def run(args, *, profiles_factory=profiles_for, arena_forest='forest_wide16q4',
+        role='observed_frozen_midtiers_not_full64', kind='ouro-frozen-middle-controls-v1',
+        scope='One already-observed original slot per middle B; no parameter search, full64 or SOTA verdict',
+        definition_path=None):
     if args.output.exists() and not args.resume:
         raise ValueError('Keep completed controls; use a new immutable output or a valid resume')
     plan, original, records, slots, values, provenance = select_cell(args)
-    profiles = profiles_for(original)
+    profiles = profiles_factory(original)
     cell = deepcopy(original)
     geometry_specs = deepcopy(original['arms'])
-    geometry_specs['forest'] = profiles['forest_wide16q4']
+    geometry_specs['forest'] = profiles[arena_forest]
     cell['arena'] = cell_geometry(cell['model'],1,cell['batch'],slots,records,128,False,geometry_specs)
-    preflight = dict(role='observed_frozen_midtiers_not_full64',formal_groups=0,
+    preflight = dict(role=role,formal_groups=0,
         original_frozen_sha256=ORIGINAL_FROZEN_SHA,candidate_plan_sha256=sha256_file(args.plan),
         model=cell['model'],draft=1,workload='historical',batch=cell['batch'],original_slot=0,
         samples=slots[0],input_sha256=[digest(records[k][0]) for k in slots[0]],profiles=profiles,
-        original_arena=original['arena'],arena=cell['arena'],timed_arms=13,tokens=128,
+        original_arena=original['arena'],arena=cell['arena'],timed_arms=len(profiles),tokens=128,
         share_prompt_kv=False,canonical_free_slots=True,
         packloop_input_provenance=provenance,gpu_measurements=0)
+    if definition_path is not None:
+        preflight['control_definition_sha256']=sha256_file(definition_path)
     if args.input_only:
         # Lookup qualification is CPU-only; actual engine identity is checked
         # again after the measured worker loads the model.
@@ -86,12 +91,12 @@ def run(args):
         executor,backend_hash=load_executor(args,plan,cell)
         identity=engine_identity(executor,cell['model'],cell['model_manifest_sha256'],backend_hash)
         packloop,transfer=bind_costs(values,identity,cell,records,128,read_json(CONFIG),plan_sha=ORIGINAL_FROZEN_SHA)
-        header=dict(preflight,kind='ouro-frozen-middle-controls-v1',gpu_uuid=gpu,code_commit=git_revision(ROOT),
+        header=dict(preflight,kind=kind,gpu_uuid=gpu,code_commit=git_revision(ROOT),
             runtime={p:version(p) for p in ('torch','triton','sglang','transformers')},
             sources={str(p.relative_to(ROOT)):sha256_file(p) for p in sorted((ROOT/'bench/recurrent').glob('*.py'))},
             runner_sha256=sha256_file(Path(__file__)),seed=paired64.SEED,context=paired64.CONTEXT,
             timed_executions_per_successful_arm=1,packloop_costs=dict(provenance,**transfer),
-            scope='One already-observed original slot per middle B; no parameter search, full64 or SOTA verdict')
+            scope=scope)
         header.pop('gpu_measurements')
         def configure(name):
             spec=profiles[name]
