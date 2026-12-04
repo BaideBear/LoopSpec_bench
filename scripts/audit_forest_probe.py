@@ -218,7 +218,8 @@ def audit_narrow_chain(state, depth, batch, decoded, request_rows=None):
             or not 2 <= state['maximum_chain_width'] <= 5 or state['margin'] != .125
             or state['history'] != 'prompt_and_committed_only'
             or state['feedback'] != 'argmax_current_child_logit_gap'
-            or state['allocation'] != 'per_request_single_path_not_global'
+            or state['allocation'] not in ('per_request_single_path_not_global',
+                'global_execution_per_request_single_path','independent_execution_per_request_single_path')
             or any(type(state[k]) is not int or state[k] < 0 for k in fields)
             or not state['hits'] <= state['queries']
             or not state['hits'] <= state['seeded_nodes'] <= 4*state['hits']
@@ -252,6 +253,47 @@ def audit_narrow_chain(state, depth, batch, decoded, request_rows=None):
                               or node['input_token'] != nodes[i-1]['token']
                               or node['position'] != nodes[i-1]['position']+1)):
                 raise ValueError('Narrow-chain cascade violates verified prefix ancestry')
+
+
+def audit_narrow_budget(state, timing, depth, batch):
+    fields=('steps','candidate_cells','selected_cells','paused_node_steps','resumed_nodes','resume_progress',
+            'borrowing_passes','max_rows','root_cells','feedback_agreements','feedback_disagreements')
+    if (depth != 4 or state['kind'] != 'narrow-feedback-budget-v1'
+            or state['allocation'] not in ('global','independent') or state['cells_per_request'] != 3
+            or state['mandatory'] != 'one_exact_root_per_request'
+            or state['confidence'] != 'suffix_frequency_and_cross_depth_winner_gap_rank_not_probability'
+            or any(type(state[k]) is not int or state[k] < 0 for k in fields)
+            or state['steps'] != timing['recurrent_forwards']
+            or state['root_cells'] != timing['loop_steps']
+            or state['selected_cells'] != timing['loop_rows']
+            or state['selected_cells']+state['paused_node_steps'] != state['candidate_cells']
+            or not state['root_cells'] <= state['selected_cells'] <= 3*state['root_cells']
+            or state['max_rows'] != timing['max_width'] or state['max_rows'] > 3*batch
+            or state['borrowing_passes'] > state['steps']
+            or state['resumed_nodes'] > state['paused_node_steps']
+            or state['resume_progress'] > (depth-1)*state['resumed_nodes']
+            or state['feedback_agreements']+state['feedback_disagreements'] > state['selected_cells']
+            or len(state['trace']) > 24):
+        raise ValueError('Narrow budget execution or conservation evidence is invalid')
+    if state['allocation']=='independent' and state['borrowing_passes']:
+        raise ValueError('Equal-budget narrow control borrowed another request cells')
+    for e in state['trace']:
+        if (not 1 <= e['step'] <= state['steps'] or not 1 <= e['active'] <= batch
+                or e['budget'] != 3*e['active'] or len(e['per_request']) != e['active']
+                or any(type(n) is not int or not 1 <= n <= 5 for n in e['per_request'].values())
+                or sum(e['per_request'].values()) != e['selected']
+                or not e['active'] <= e['selected'] <= min(e['candidates'],e['budget'])
+                or e['all_exact_roots_selected'] is not True
+                or not math.isfinite(e['min_selected_score']) or not 0 <= e['min_selected_score'] <= 1
+                or not 1 <= len(e['witnesses']) <= 4
+                or state['allocation']=='independent' and any(n>3 for n in e['per_request'].values())):
+            raise ValueError('Narrow budget trace violates shared or reserved resources')
+        for w in e['witnesses']:
+            if (not 0 <= w['loop'] < depth or not math.isfinite(w['score']) or not 0 <= w['score'] <= 1
+                    or not w['exact_root'] and (w['parent_completed'] is None or not (
+                        w['parent_completed'] > w['loop'] or
+                        w['parent_completed'] == w['loop'] and w['parent_selected']))):
+                raise ValueError('Narrow budget selected a node without its exact parent KV')
 
 
 def audit(path):
@@ -307,10 +349,16 @@ def audit(path):
             raise ValueError("Probe did not execute the full batch")
         decoded = batch * (tokens - 1)
         depth = 32 if receipt["model"] == "huginn-3.5b" else 4
-        if base_arm.startswith('chain_suffix'):
+        if base_arm.startswith(('chain_suffix','chain_budget')):
             if 'narrow_chain' not in t:
                 raise ValueError('Narrow-chain diagnostics missing')
             audit_narrow_chain(t['narrow_chain'], depth, batch, decoded, t['requests'])
+        if base_arm.startswith('chain_budget'):
+            if 'narrow_budget' not in t:
+                raise ValueError('Narrow budget diagnostics missing')
+            audit_narrow_budget(t['narrow_budget'], t, depth, batch)
+            if t['narrow_chain']['allocation'] != t['narrow_budget']['allocation']+'_execution_per_request_single_path':
+                raise ValueError('Narrow candidate and execution allocation scopes disagree')
         steps, cells = (sum(r[field] for r in t["requests"]) for field in ("loop_steps", "loop_rows"))
         if (decoded, steps, cells) != (t["decoded_tokens"], t["loop_steps"], t["loop_rows"]) or not 0 < steps <= cells:
             raise ValueError("Invalid or inconsistent recurrent work counters")

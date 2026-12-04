@@ -32,6 +32,8 @@ ARMS = {
     "shadowcache_local2": ("shadowcache_local2", None, None),
     "chain_suffix0": ("chain_suffix0", None, None),
     "chain_suffix4": ("chain_suffix4", None, None),
+    "chain_budget_global3": ("chain_budget_global3", None, None),
+    "chain_budget_local3": ("chain_budget_local3", None, None),
     "tree16": ("forest", OPTIONS, asdict(ForestConfig(17, layout="tree"))),
     "tree8": ("forest", dict(OPTIONS, nodes=8), asdict(ForestConfig(9, layout="tree"))),
     "all16split": ("forest", OPTIONS, asdict(ForestConfig(17))),
@@ -320,7 +322,7 @@ def probe_depths(model, arms):
     depth = 32 if model == "huginn-3.5b" else 4
     if depth != 4 and any(ARMS[label][0].startswith('shadowcache_') for label in arms):
         raise ValueError('Shadow cache currently qualifies only Ouro')
-    if depth != 4 and any(ARMS[label][0].startswith('chain_suffix') for label in arms):
+    if depth != 4 and any(ARMS[label][0].startswith(('chain_suffix','chain_budget')) for label in arms):
         raise ValueError('Narrow suffix chain currently qualifies only Ouro')
     depths = {4, 8} if depth == 32 else {1, 2}
     if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
@@ -402,6 +404,7 @@ def run(args):
                           "bench/recurrent/runtime.py", "bench/recurrent/forest_layout.py",
                           "bench/recurrent/loopcache.py", "bench/recurrent/shadowcache.py",
                           "bench/recurrent/narrow_chain.py",
+                          "bench/recurrent/narrow_budget.py",
                           "bench/recurrent/quiet.py", "bench/recurrent/wavefront.py", "bench/recurrent/loopspec.py",
                           "bench/recurrent/copyloop.py",
                           "bench/recurrent/policies.py", "bench/recurrent/suffix.py",

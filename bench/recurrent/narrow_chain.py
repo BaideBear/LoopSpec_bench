@@ -53,6 +53,7 @@ class NarrowSuffixChain(LoopCacheDynamic):
                 break
             edge = min(choices, key=lambda edge: (-edge.score, edge.path))
             node = self._birth(edge.path[-1], self.frontier[-1])
+            self._seed_weight(node.key, edge.probability)
             self.frontier.append(node)
             added.append(node.key)
             prefix = edge.path
@@ -63,6 +64,9 @@ class NarrowSuffixChain(LoopCacheDynamic):
                 self.seed_trace.append(dict(output_length=len(self.output), nodes=added,
                                             tokens=list(prefix), width=len(self.frontier),
                                             local_history_length=len(self.request.prompt)+len(self.output)))
+
+    def _seed_weight(self, key, probability):
+        pass
 
     def plan(self):
         if not self.lookahead:

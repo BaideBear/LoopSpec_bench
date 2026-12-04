@@ -219,7 +219,16 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     forest_controller = None
     shadow_controller = None
     narrow_policies = []
-    if arm in ("chain_suffix0", "chain_suffix4"):
+    narrow_budget = None
+    if arm in ("chain_budget_global3", "chain_budget_local3"):
+        from .narrow_budget import NarrowBudgetController
+        if target_depth != OURO_DEPTH or history is not None or forest is not None:
+            raise ValueError("Narrow budget is an explicit Ouro research arm")
+        narrow_budget = NarrowBudgetController(target_depth, draft,
+            allocation="global" if arm == "chain_budget_global3" else "independent")
+        result = runtime.run(requests, narrow_budget.make_policy, batch_policy=narrow_budget)
+        narrow_policies = narrow_budget.policies
+    elif arm in ("chain_suffix0", "chain_suffix4"):
         from .narrow_chain import NarrowSuffixChain
 
         if target_depth != OURO_DEPTH or history is not None or forest is not None:
@@ -280,6 +289,9 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     if narrow_policies:
         from .narrow_chain import narrow_diagnostics
         diagnostics["narrow_chain"] = narrow_diagnostics(narrow_policies)
+    if narrow_budget is not None:
+        diagnostics["narrow_budget"] = narrow_budget.diagnostics()
+        diagnostics["narrow_chain"]["allocation"] = narrow_budget.allocation + "_execution_per_request_single_path"
     if shadow_controller is not None:
         diagnostics["shadow_cache"] = shadow_controller.diagnostics()
     if getattr(runtime, 'atomic_cycles', False):
