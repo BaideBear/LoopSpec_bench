@@ -1,0 +1,29 @@
+==PROF== Connected to process 3064928 (/root/gs/LoopSpec_runtime/.local/share/uv/python/cpython-3.11.14-linux-x86_64-gnu/bin/python3.11)
+==PROF== Profiling "vectorized_gather_kernel" - 0 (1/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "unrolled_elementwise_kernel" - 1 (2/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "cunn_SoftMaxForward" - 2 (3/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "fill" - 3 (4/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockDigitCounts" - 4 (5/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeDigitCumSum" - 5 (6/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockwiseWithinKCounts" - 6 (7/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockDigitCounts" - 7 (8/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeDigitCumSum" - 8 (9/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockwiseWithinKCounts" - 9 (10/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockDigitCounts" - 10 (11/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeDigitCumSum" - 11 (12/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockwiseWithinKCounts" - 12 (13/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockDigitCounts" - 13 (14/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeDigitCumSum" - 14 (15/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockwiseWithinKCounts" - 15 (16/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "computeBlockwiseKthCounts" - 16 (17/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "DeviceScanByKeyInitKernel" - 17 (18/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "DeviceScanByKeyKernel" - 18 (19/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "DeviceScanByKeyInitKernel" - 19 (20/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "DeviceScanByKeyKernel" - 20 (21/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "gatherTopK" - 21 (22/128): 0%....50%....100% - 10 passes
+==PROF== Profiling "bitonicSortKVInPlace" - 22 (23/128): 0%....50%....100% - 10 passes
+{"scope": "one_operator_profile_not_model_timing", "R": 192, "V": 49152, "D": 128, "dtype_code": 0}
+==PROF== Disconnected from process 3064928
+==PROF== Report: /root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205/.iterv1-profile-mpew3_s7/best_input.ncu-rep
+
+---STDERR---

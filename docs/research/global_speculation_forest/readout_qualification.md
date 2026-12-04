@@ -27,3 +27,11 @@ NCU单独捕获一次算子，排除随机数据生成和预热；使用全部�
 CPU真实词表扩展发现9/54例原softmax与独立公式概率差异（ID一致），已用FP64进一步核对。
 新增adversarial验证器将“兼容原执行结果”和“独立公式误差”分开记录，不能混为数学恒等验证。
 原GPU门禁保持独立reference；新增验证器不替代其基线、稳定计时或NCU证据。
+
+新typed适配器e0aef46已通过三seed GPU独立参考、运行时ABI、memcheck/racecheck和单批事件计时，
+现有算子平均0.43479ms；不是新算法或模型加速。NCU首命令因launch-count=0无效失败，
+已保留原记录并只重试剖析；完整指标超时后切换basic，尚须以实际终态判定门禁。
+
+完整读出NCU重试已通过：basic采到全部23个kernel，导入成功，36个指标可解析。
+原计时不重跑；缺失DRAM字节/stall保留unknown，不作roofline或模型加速结论。
+[紧凑证据](experiments/20261204-readout-ncu-complete/README.md)及原失败均已保留。

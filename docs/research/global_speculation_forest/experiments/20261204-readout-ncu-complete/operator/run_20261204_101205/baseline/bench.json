@@ -1,0 +1,110 @@
+{
+  "kind": "typed-readout-operator-benchmark-v1",
+  "states": {
+    "compile_pass": "pass",
+    "contract_pass": "pass",
+    "correctness_pass": "pass",
+    "race_safe": "pass",
+    "timing_valid": "pass"
+  },
+  "correctness": {
+    "passed": true,
+    "seeds": [
+      7,
+      19,
+      41
+    ]
+  },
+  "kernel": {
+    "average_ms": 0.43479039072990416,
+    "median_ms": 0.4249599874019623,
+    "min_ms": 0.4249599874019623,
+    "max_ms": 0.4689919948577881,
+    "robust_cv": 0.0,
+    "stability": "stable",
+    "samples_ms": [
+      0.43007999658584595,
+      0.4249599874019623,
+      0.4249599874019623,
+      0.4689919948577881,
+      0.4249599874019623
+    ]
+  },
+  "reference": {
+    "average_ms": 0.5208064079284668,
+    "median_ms": 0.5181440114974976,
+    "min_ms": 0.5171200037002563,
+    "max_ms": 0.5314559936523438,
+    "robust_cv": 0.0029300617714408373,
+    "stability": "stable",
+    "samples_ms": [
+      0.5314559936523438,
+      0.5181440114974976,
+      0.5181440114974976,
+      0.5191680192947388,
+      0.5171200037002563
+    ]
+  },
+  "scope": "Isolated operator, not model throughput or new cost calibration",
+  "dims": {
+    "R": 192,
+    "V": 49152,
+    "D": 128,
+    "dtype_code": 0
+  },
+  "gpu_uuid": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+  "contract": {
+    "checks": [
+      {
+        "seed": 7,
+        "contract_pass": "pass",
+        "correctness_pass": "pass",
+        "ids_exact": true,
+        "inputs_unchanged": true,
+        "max_probability_error": 2.3283064365386963e-10,
+        "input_shape": [
+          192,
+          49152
+        ],
+        "draft_rows": 128,
+        "dtype": "torch.float16"
+      },
+      {
+        "seed": 19,
+        "contract_pass": "pass",
+        "correctness_pass": "pass",
+        "ids_exact": true,
+        "inputs_unchanged": true,
+        "max_probability_error": 1.1641532182693481e-10,
+        "input_shape": [
+          192,
+          49152
+        ],
+        "draft_rows": 128,
+        "dtype": "torch.float16"
+      },
+      {
+        "seed": 41,
+        "contract_pass": "pass",
+        "correctness_pass": "pass",
+        "ids_exact": true,
+        "inputs_unchanged": true,
+        "max_probability_error": 1.1641532182693481e-10,
+        "input_shape": [
+          192,
+          49152
+        ],
+        "draft_rows": 128,
+        "dtype": "torch.float16"
+      }
+    ],
+    "compiled_and_executed_cuda": true
+  },
+  "solution_sha256": "c7b92af47378bde93ccf5dd24405ac04bc8a57ee22b872a5803dfdc116be47e6",
+  "reference_sha256": "c7b67c678ba1a3d4b3f891440e00317b8b7158a285d453297fbe25e9e1392f05",
+  "status": "measured",
+  "kernel_only_ms": 0.43479039072990416,
+  "end_to_end_ms": null,
+  "speedup_vs_reference": 1.1978332986020304,
+  "sanitizer_proof_sha256": "c24c78a77c41488138a9d21bdb99c105b369e345d7edb648a8c5bb558338958d"
+}

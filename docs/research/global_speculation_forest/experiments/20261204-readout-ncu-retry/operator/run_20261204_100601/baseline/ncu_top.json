@@ -1,0 +1,26 @@
+{
+  "degraded": true,
+  "reason": "ncu --import failed rc=1: ",
+  "profile_status": "inconclusive",
+  "profile_outcome": "import_failed",
+  "profile_reason": "ncu_import_failed",
+  "profile_set": "light",
+  "profile_duration_ms": 0.43479039072990416,
+  "profile_attempts": [
+    {
+      "set": "full",
+      "rc": 124
+    },
+    {
+      "set": "light",
+      "rc": 0,
+      "trigger": "timeout"
+    }
+  ],
+  "profiled_file": "/root/gs/forest-readout-ncu-retry-e0aef46/operator/run_20261204_100601/baseline/baseline.py",
+  "backend": "triton",
+  "ncu_rep": "/root/gs/forest-readout-ncu-retry-e0aef46/operator/run_20261204_100601/baseline/baseline.ncu-rep",
+  "compute": [],
+  "memory": [],
+  "latency": []
+}

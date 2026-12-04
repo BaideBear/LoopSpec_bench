@@ -1,0 +1,12 @@
+NCU retry stage: hardware
+NCU retry stage: initialize
+NCU retry stage: bind_existing_timing
+NCU retry stage: baseline_ncu
+Traceback (most recent call last):
+  File "/root/gs/forest-readout-ncu-retry-e0aef46/driver.py", line 36, in <module>
+    stage='baseline_ncu';run([py,str(skill/'profile_ncu.py'),'--state',str(state_path),'--iter','0','--which','baseline','--output-dir',str(run_dir/'baseline'),
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/gs/forest-readout-ncu-retry-e0aef46/driver.py", line 13, in run
+    if p.returncode:raise RuntimeError(f'{name} rc={p.returncode}')
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: baseline_ncu rc=3
