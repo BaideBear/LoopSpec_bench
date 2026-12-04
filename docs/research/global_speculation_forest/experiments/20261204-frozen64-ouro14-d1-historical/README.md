@@ -44,3 +44,7 @@ PackLoop 253.757（3.347倍AR），Forest落后14.97%。[B8收据](b8.json.gz)�
 [逐组预算触发分析](load-activation.json)发现B8/16/32/64的活跃数始终等于初始B，
 复制开关从未触发，九个对应组的core、首请求计算行和输出hash均相同。
 [后续算法假设](../../steady_load_budget.md)据此要求稳定负载下也能调整整体行预算；尚无新规则速度。
+
+B4完成，累计45/64组。Forest为113.379 token/s（3.011倍AR），
+PackLoop为137.774（3.659倍AR），Forest落后17.71%；计算行更少但core约多27.2%。
+所有方法匹配共享AR，无OOM。[B4收据](b4.json.gz)与[服务器备份](b4-backup.json)已保存。
