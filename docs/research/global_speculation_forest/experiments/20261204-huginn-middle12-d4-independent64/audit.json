@@ -1,8 +1,8 @@
 {
   "status": "verified_terminal_cells",
   "planned_groups": 64,
-  "completed_groups": 10,
-  "completed_cells": 1,
+  "completed_groups": 54,
+  "completed_cells": 6,
   "planned_cells": 7,
   "coverage": [
     {
@@ -12,13 +12,41 @@
     },
     {
       "batch": 2,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 10,
+      "source_sha256": "c1a0e673b7759d975f28cc5f0005fe2b28dc9a77e125ce1615a19e77f11cfb41",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "loopfill",
+      "code_commit": "a8bccbfc651db71c1f412b8dcad566a2867a8e79",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
     },
     {
       "batch": 4,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 10,
+      "source_sha256": "13246d0098604387ace5f0486e34a484c5ad27a67925d5bcd51cc4adf652481a",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "loopfill",
+      "code_commit": "a8bccbfc651db71c1f412b8dcad566a2867a8e79",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
     },
     {
       "batch": 8,
@@ -41,18 +69,87 @@
     },
     {
       "batch": 16,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "1c02a64c55e41619141d883edc2a1a4611f6e66ca17cbcdab8893d0d6c03e571",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "loopspec_dual",
+      "code_commit": "a8bccbfc651db71c1f412b8dcad566a2867a8e79",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
     },
     {
       "batch": 32,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "cadeedb1b0db5b45fdccd9c0c70919468abbb61059ba5f3033cc0de026ce599e",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "wavefront",
+      "code_commit": "a8bccbfc651db71c1f412b8dcad566a2867a8e79",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": {
+        "requested_batch": 32,
+        "source_batch": 64,
+        "source_slots_sha256": "8f159674d22d7a9cdcf27488d5526c67960ce158b2abb6c070f7530709bd15f5",
+        "requested_slots_sha256": "61866a224d23fecfbd2fd084735832fc4697fb83ba6a3d1478a2fe10961f71a8",
+        "coverage": "Every requested live subset and decode progress is inside the original independent B64 surface",
+        "containment": {
+          "rule": "independent_envelope_containment_v1",
+          "tokens": 128,
+          "requested_groups": 9,
+          "live_count_domains": 288,
+          "original_prompt_lengths_sha256": "7b3384c3c3065ba112d3796da8c69fc1a4451289c0d4f5be1f45cfb0e213524e",
+          "requested_prompt_lengths_sha256": "a1bc0d72fcd3df67d7ce6eb6c91d848d3f4c899449d28ea64e7e25d73c064bee",
+          "witness_sha256": "6893961739b4795ec1edde3115a8726cbf5ceb3060225deec6e01d8cd4d02f02"
+        }
+      },
+      "ragged_costs": {
+        "estimation": null,
+        "measured_points": 568,
+        "estimated_points": 0,
+        "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+        "runtime_gpu_uuid": "58be08bf-a633-ff91-026d-3b66305e451e"
+      }
     },
     {
       "batch": 64,
-      "status": "not_collected",
-      "groups": 0
+      "status": "ok",
+      "groups": 6,
+      "source_sha256": "0bcf99a02627c389c2b5640441b4a12926fb0d035121d31bf2bc84992a9b61dc",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "wavefront",
+      "code_commit": "a8bccbfc651db71c1f412b8dcad566a2867a8e79",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": {
+        "estimation": null,
+        "measured_points": 568,
+        "estimated_points": 0,
+        "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+        "runtime_gpu_uuid": "58be08bf-a633-ff91-026d-3b66305e451e"
+      }
     }
   ],
   "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
@@ -62,8 +159,8 @@
   "cost_dependencies_revalidated": true,
   "scope": "Huginn-3.5B d4 independent only; other drafts/workloads not covered; PackLoop costs transferred",
   "panel_complete": false,
-  "shared_ar_executions": 10,
-  "total_timed_arm_executions": 110,
-  "candidate_clears_measured_baselines_in_tiers": 1,
-  "candidate_tiers_evaluated": 1
+  "shared_ar_executions": 54,
+  "total_timed_arm_executions": 594,
+  "candidate_clears_measured_baselines_in_tiers": 6,
+  "candidate_tiers_evaluated": 6
 }

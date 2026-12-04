@@ -2,7 +2,7 @@
 
 [近期算法与实验审查报告](agent_review_report_20261205.md)汇总当前实现、正负结果、证据边界和交给其他 Agent 的审查问题。
 
-最新终态：Huginn d8 historical、Huginn d8 independent、Huginn d4 historical 三个候选面板均已完成各自 64 次冻结批推理；其中 d8 historical 和 d8 independent 的候选分别在 7/7 档超过同轮最强基线，d4 historical 也在 7/7 档超过同轮最强基线。d4 independent 已完成 B8 的 10 组，Forest 114.587 token/s、相对同轮最强 LoopSpec dual 为 1.257×，其余 54 组仍在 GPU7 运行。Ouro 主面板仍未达到全档最强，Ouro gap 候选尚未做 A800 测速，整体目标尚未完成。
+最新终态：Huginn d8 historical、Huginn d8 independent、Huginn d4 historical 三个候选面板均已完成各自 64 次冻结批推理；其中 d8 historical 和 d8 independent 的候选分别在 7/7 档超过同轮最强基线，d4 historical 也在 7/7 档超过同轮最强基线。d4 independent 已完成 54/64 组：B2/B4/B8/B16/B32/B64 全部超过同轮最强基线，B1 的 10 组仍在 GPU7 运行。Ouro 主面板仍未达到全档最强，Ouro gap 候选尚未做 A800 测速，整体目标尚未完成。
 
 [全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
 
