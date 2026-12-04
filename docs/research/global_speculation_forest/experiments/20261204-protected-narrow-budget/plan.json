@@ -1,0 +1,37 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-protected-budget-0ff2ddf/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "loopfill16",
+      "chain_suffix0",
+      "chain_suffix4",
+      "chain_budget_local3",
+      "chain_budget_global3",
+      "chain_budget_protected_local3",
+      "chain_budget_protected_global3"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 32,
+      "tokens": 16
+    },
+    {
+      "batch": 64
+    },
+    {
+      "batch": 1
+    }
+  ],
+  "study_context": "Compare strict three-cell cap against protected invested/unit-ranked prefix with a matched soft envelope in global/local modes. Expanded budgets and physical rows explicitly recorded; unit ranking is not calibrated probability. Same frozen development inputs/card/arena, each arm once. No new calibration or formal64 resampling. Original Huginn queue remains on GPU6."
+}
