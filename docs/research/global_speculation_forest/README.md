@@ -270,3 +270,7 @@ B1 Forest为36.103 token/s（3.711倍AR），距LoopFill约3.63%；当前七档�
 [正阈值剪枝GPU消融](experiments/20261204-positive-confidence/report.html)完成24个测速臂与8个短验证臂，
 累计762个开发测速臂。全部匹配AR，无OOM；B1行数约减少23%但吞吐基本不变，
 B4/B64全局core增加且吞吐略降，当前不采用该阈值为性能默认值。steady_rows任务已接手GPU6。
+
+[steady_rows独立开发实验](experiments/20261204-steady-row-budget/report.html)完成30个测速臂与10个短验证臂，
+累计792个开发测速臂，全部匹配AR、无OOM。B8全局/等分分别提高约3.6%/6.3%，
+但B64退化、B1未改善；未达到全部档位目标，不设为默认。GPU6有限任务结束后已释放。
