@@ -1,0 +1,82 @@
+{
+  "status": "verified",
+  "timed_development_arms": 24,
+  "short_validation_arms": 8,
+  "all_outputs_match_shared_ar": true,
+  "same_physical_arena": true,
+  "changes": [
+    {
+      "batch": 64,
+      "allocation": "global",
+      "before_tokens_per_second": 501.9540293098084,
+      "after_tokens_per_second": 499.3868413236876,
+      "throughput_ratio": 0.9948856113583734,
+      "before_core": 1240,
+      "after_core": 1256,
+      "before_rows_per_token": 34.59055118110236,
+      "after_rows_per_token": 34.3503937007874
+    },
+    {
+      "batch": 64,
+      "allocation": "independent",
+      "before_tokens_per_second": 511.9909745592941,
+      "after_tokens_per_second": 511.7598663412801,
+      "throughput_ratio": 0.9995486088046514,
+      "before_core": 1248,
+      "after_core": 1248,
+      "before_rows_per_token": 33.996062992125985,
+      "after_rows_per_token": 33.71653543307087
+    },
+    {
+      "batch": 4,
+      "allocation": "global",
+      "before_tokens_per_second": 53.039308358295386,
+      "after_tokens_per_second": 52.88382359225683,
+      "throughput_ratio": 0.9970684993667676,
+      "before_core": 1120,
+      "after_core": 1128,
+      "before_rows_per_token": 34.99212598425197,
+      "after_rows_per_token": 34.31496062992126
+    },
+    {
+      "batch": 4,
+      "allocation": "independent",
+      "before_tokens_per_second": 53.035651117898894,
+      "after_tokens_per_second": 52.39147880084827,
+      "throughput_ratio": 0.9878539755150998,
+      "before_core": 1128,
+      "after_core": 1144,
+      "before_rows_per_token": 34.44094488188976,
+      "after_rows_per_token": 34.01574803149607
+    },
+    {
+      "batch": 1,
+      "allocation": "global",
+      "before_tokens_per_second": 27.106969130711672,
+      "after_tokens_per_second": 27.12570139360521,
+      "throughput_ratio": 1.0006910497002894,
+      "before_core": 536,
+      "after_core": 536,
+      "before_rows_per_token": 49.32283464566929,
+      "after_rows_per_token": 37.85826771653543
+    },
+    {
+      "batch": 1,
+      "allocation": "independent",
+      "before_tokens_per_second": 27.111181640467965,
+      "after_tokens_per_second": 26.934120887433185,
+      "throughput_ratio": 0.9934690875749035,
+      "before_core": 536,
+      "after_core": 536,
+      "before_rows_per_token": 49.32283464566929,
+      "after_rows_per_token": 37.85826771653543
+    }
+  ],
+  "sources": {
+    "000.json.gz": "c5f9277c74b8ce9130ef856135d8dacb42072d84e0cbcecde8973be0cd17eeec",
+    "001.json.gz": "8ece67e4b72b9978148f85c7cfc2938efb1bf4430b21555f1270ce2a8cb396c0",
+    "002.json.gz": "a626e9a3a5bd1919c066a3b87b042317af2b9ef072a20679413337f67cb84d0b",
+    "003.json.gz": "a2cf12e9edd5e2f230e4837417c755e6cd24af1500b35b3e2b6375a63da403cc"
+  },
+  "scope": "Independent Diverse16 development controls; no formal mixed64 or full SOTA coverage"
+}
