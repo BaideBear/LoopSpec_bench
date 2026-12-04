@@ -1,0 +1,63 @@
+{
+  "status": "verified_terminal_cells",
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 2,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 4,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 8,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 16,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 32,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "groups": 9,
+      "strongest_baseline": "loopcache1",
+      "source_sha256": "b273e17389d945680dbd8324522eda32d4532e1633f6301ae3d516509416f15e"
+    }
+  ],
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "completed_groups": 9,
+  "planned_panel_groups": 64,
+  "candidate": "load_joint16_pausezero_ouro",
+  "full_panel_complete": false,
+  "candidate_tiers_clearing_controls": 0,
+  "allocator_signatures": [
+    {
+      "slots": 40064,
+      "sha256": "13101d34ad5ef1ad68db75d44140b1df93a60900f3ddf3da66e7bc84f5625688"
+    }
+  ],
+  "pause_counters": {
+    "pause/active_steps": 1400,
+    "pause/new_pause_events": 4800,
+    "pause/paused_cells": 6336,
+    "pause/resumed_nodes": 576,
+    "pause/resume_progress": 512
+  },
+  "goal_complete": false,
+  "scope": "Observed historical frozen inputs: exploratory candidate confirmation; other tiers remain missing; PackLoop costs transferred"
+}

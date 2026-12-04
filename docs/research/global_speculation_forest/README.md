@@ -2,9 +2,11 @@
 
 [全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
 
-最新开发确认：Huginn B1四条预选输入的总吞吐为23.2 token/s，比本轮最强固定对照高约8.3%；
-B2/B4仍落后LoopFill。Ouro两模型B64仍落后LoopCache M1约3%–5%，B1仍落后LoopFill约8%–10%。
-在线切换已经实现和实测，但完整SOTA目标尚未完成，正式候选mixed64验收仍未开始。
+最新正式确认：Huginn d8 / historical B64 的原九组、全部九个对照已经完成，Forest 492.791 token/s，
+最强同档 WaveFront 484.094，领先 1.80%；这不证明跨草稿或全档位 SOTA。剩余原 55 组正在运行。
+Ouro d1 / historical B64 仅零分暂停的九组确认全部输出一致，但 1099.018 token/s 落后 LoopCache M1 的
+1207.737 约 9.00%。开发单点收益未迁移，当前转向轻量活跃链与全局可恢复分支缓存的研究。
+首轮完整 Ouro64 组已完成且未达到目标；后文旧轮次状态按当时记录保留。
 
 用户于 2026-12-03 提交的[原始思路](Loop_Global_Speculation_Forest.md)按字节原样归档。
 SHA-256 为 `7bf3689f45c92edf44a1d9717b79894b516b99c480a2a45fd9880f0e1cab66e2`。
