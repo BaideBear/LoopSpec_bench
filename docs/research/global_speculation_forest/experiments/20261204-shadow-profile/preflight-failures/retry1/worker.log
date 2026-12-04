@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/root/gs/forest-shadow-profile-bf71d30.retry1/driver.py", line 19, in <module>
+    save('starting');trace_root.mkdir()
+                     ^^^^^^^^^^^^^^^^^^
+  File "/data0/bjh/LoopSpec_bench/.local/share/uv/python/cpython-3.11.14-linux-x86_64-gnu/lib/python3.11/pathlib.py", line 1116, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/root/gs/forest-shadow-profile-bf71d30.retry1/repo/results/shadow-profile-diagnostic'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/root/gs/forest-shadow-profile-bf71d30.retry1/driver.py", line 32, in <module>
+    try:backup()
+        ^^^^^^^^
+  File "/root/gs/forest-shadow-profile-bf71d30.retry1/driver.py", line 12, in backup
+    tar.add(trace_root,arcname='traces')
+  File "/data0/bjh/LoopSpec_bench/.local/share/uv/python/cpython-3.11.14-linux-x86_64-gnu/lib/python3.11/tarfile.py", line 2214, in add
+    tarinfo = self.gettarinfo(name, arcname)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data0/bjh/LoopSpec_bench/.local/share/uv/python/cpython-3.11.14-linux-x86_64-gnu/lib/python3.11/tarfile.py", line 2087, in gettarinfo
+    statres = os.lstat(name)
+              ^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/root/gs/forest-shadow-profile-bf71d30.retry1/repo/results/shadow-profile-diagnostic'
+Traceback (most recent call last):
+  File "/root/gs/forest-shadow-profile-bf71d30.retry1/driver.py", line 19, in <module>
+    save('starting');trace_root.mkdir()
+                     ^^^^^^^^^^^^^^^^^^
+  File "/data0/bjh/LoopSpec_bench/.local/share/uv/python/cpython-3.11.14-linux-x86_64-gnu/lib/python3.11/pathlib.py", line 1116, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/root/gs/forest-shadow-profile-bf71d30.retry1/repo/results/shadow-profile-diagnostic'

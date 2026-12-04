@@ -1,0 +1,18 @@
+{
+  "source_commit": "bf71d30a1c68cde33303130e990b1ebaa8c7ad93",
+  "role": "diagnostic_trace_not_timing",
+  "predecessor_failed_root": "/root/gs/forest-shadow-profile-bf71d30",
+  "retry_reason": "Output must be inside immutable code checkout; predecessor failed before measurement",
+  "gpu": 7,
+  "concurrent_huginn_pid": 3157810,
+  "nsys": "/usr/local/cuda/bin/nsys",
+  "capture_start": 32,
+  "capture_steps": 128,
+  "arms": [
+    "loopcache1",
+    "shadowcache_zero",
+    "shadowcache_global2"
+  ],
+  "sequential": true,
+  "profile_once_per_arm": true
+}

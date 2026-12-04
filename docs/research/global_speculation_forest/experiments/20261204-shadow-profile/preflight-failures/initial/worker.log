@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/root/gs/forest-shadow-profile-bf71d30/driver.py", line 24, in <module>
+    if r.returncode:raise RuntimeError(f'{arm} profiling failed, exit={r.returncode}')
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: loopcache1 profiling failed, exit=1

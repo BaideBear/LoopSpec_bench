@@ -1,0 +1,30 @@
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Traceback (most recent call last):
+  File "/root/gs/forest-shadow-profile-bf71d30/repo/scripts/profile_forest.py", line 63, in inherited_lease
+    flock(stream, LOCK_EX | LOCK_NB)
+BlockingIOError: [Errno 11] Resource temporarily unavailable
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/gs/forest-shadow-profile-bf71d30/repo/scripts/profile_forest.py", line 177, in <module>
+    main()
+  File "/root/gs/forest-shadow-profile-bf71d30/repo/scripts/profile_forest.py", line 158, in main
+    probe_forest.main()
+  File "/root/gs/forest-shadow-profile-bf71d30/repo/scripts/probe_forest.py", line 557, in main
+    run(args)
+  File "/root/gs/forest-shadow-profile-bf71d30/repo/scripts/probe_forest.py", line 412, in run
+    write_json(args.output, packet)
+  File "/root/gs/forest-shadow-profile-bf71d30/repo/bench/common.py", line 41, in write_json
+    path = project_path(path)
+           ^^^^^^^^^^^^^^^^^^
+  File "/root/gs/forest-shadow-profile-bf71d30/repo/bench/common.py", line 23, in project_path
+    raise ValueError(f"Path must be inside project root {ROOT}: {path}")
+ValueError: Path must be inside project root /root/gs/forest-shadow-profile-bf71d30/repo: /root/gs/forest-shadow-profile-bf71d30/traces/loopcache1/profile.json.gz
+Processing events...
+Generated:

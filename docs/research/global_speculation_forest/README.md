@@ -8,6 +8,10 @@ Ouro d1 / historical B64 仅零分暂停的九组确认全部输出一致，但 
 1207.737 约 9.00%。开发单点收益未迁移，当前转向轻量活跃链与全局可恢复分支缓存的研究。
 首轮完整 Ouro64 组已完成且未达到目标；后文旧轮次状态按当时记录保留。
 
+轻量活跃链与全局分支缓存已完成三个开发任务、16个计时臂，全部匹配 AR；B64 恢复有效但净提速未成立。
+[短窗口诊断](experiments/20261204-shadow-profile/report.html)已完成，GPU kernel 总时长相近，不能据此把全部差距归因于 Python。
+下一项是[窄链增加后缀前瞻](narrow_chain_horizon.md)，目前为待实现假设；整体 SOTA 目标仍未达到。
+
 用户于 2026-12-03 提交的[原始思路](Loop_Global_Speculation_Forest.md)按字节原样归档。
 SHA-256 为 `7bf3689f45c92edf44a1d9717b79894b516b99c480a2a45fd9880f0e1cab66e2`。
 原文的算法、公式和 Go/No-Go 门槛属于研究假设，尚不是已验证结论。

@@ -1,0 +1,39 @@
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: load
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Failed to load generation config for /root/gs/LoopSpec_runtime/models/Ouro-1.4B: /root/gs/LoopSpec_runtime/models/Ouro-1.4B does not appear to have a file named generation_config.json. Checkout 'https://huggingface.co//root/gs/LoopSpec_runtime/models/Ouro-1.4B/tree/main' for available files.. Proceeding without generation config.
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/1 [00:00<?, ?it/s]Multi-thread loading shards: 100% Completed | 1/1 [00:01<00:00,  1.83s/it]Multi-thread loading shards: 100% Completed | 1/1 [00:01<00:00,  1.83s/it]
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+max_total_num_tokens=54448
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/transformers/modeling_rope_utils.py:1034: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+[transformers] `layer_type_validation` is deprecated and will be removed in v5.20. Use `PreTrainedConfig.validate_layer_type` instead
+Forest stage: warmup ar
+Forest stage: measure ar
+ar: 568.803 token/s, speedup=1.0000, exact=True, rows/token=4.000
+Forest stage: warmup shadowcache_global2
+Forest stage: measure shadowcache_global2
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-report-0385.qdstrm'
+[1/1] [0%                          ] shadowcache_global2.nsys-repProcessing events...
+[1/1] [0%                          ] shadowcache_global2.nsys-rep[1/1] [=========43%                ] shadowcache_global2.nsys-rep[1/1] [=====================86%    ] shadowcache_global2.nsys-rep[1/1] [10%                         ] shadowcache_global2.nsys-rep[1/1] [5%                          ] shadowcache_global2.nsys-rep[1/1] [6%                          ] shadowcache_global2.nsys-rep[1/1] [12%                         ] shadowcache_global2.nsys-rep[1/1] [10%                         ] shadowcache_global2.nsys-rep[1/1] [8%                          ] shadowcache_global2.nsys-rep[1/1] [7%                          ] shadowcache_global2.nsys-rep[1/1] [6%                          ] shadowcache_global2.nsys-rep[1/1] [5%                          ] shadowcache_global2.nsys-rep[1/1] [10%                         ] shadowcache_global2.nsys-rep[1/1] [=16%                        ] shadowcache_global2.nsys-rep[1/1] [===23%                      ] shadowcache_global2.nsys-rep[1/1] [=====29%                    ] shadowcache_global2.nsys-rep[1/1] [======35%                   ] shadowcache_global2.nsys-rep[1/1] [========40%                 ] shadowcache_global2.nsys-rep[1/1] [=========45%                ] shadowcache_global2.nsys-rep[1/1] [===========51%              ] shadowcache_global2.nsys-rep[1/1] [============57%             ] shadowcache_global2.nsys-rep[1/1] [==============64%           ] shadowcache_global2.nsys-rep[1/1] [================70%         ] shadowcache_global2.nsys-rep[1/1] [==================75%       ] shadowcache_global2.nsys-rep[1/1] [===================79%      ] shadowcache_global2.nsys-rep[1/1] [========================100%] shadowcache_global2.nsys-rep[1/1] [========================100%] shadowcache_global2.nsys-rep
+shadowcache_global2: 341.109 token/s, speedup=0.5997, exact=True, rows/token=4.356
+[rank0]:[W1204 14:33:54.028408550 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+Generated:
+    /root/gs/forest-shadow-profile-bf71d30.retry2/repo/results/shadow-profile-diagnostic/shadowcache_global2/shadowcache_global2.nsys-rep
