@@ -320,9 +320,10 @@ def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048,
 
 
 def load_sglang_ouro(path, depth, capacity, max_rows, *, deterministic=False, mem_fraction_static=None,
-                     unified_decode=False, native_packloop=False):
+                     unified_decode=False, native_packloop=False, seed=0, context=2048):
     runner, make_state = load_recurrent_runner(path, depth * capacity, max_rows,
                                                dtype="float16", deterministic=deterministic,
                                                mem_fraction_static=mem_fraction_static,
-                                               unified_decode=unified_decode, native_packloop=native_packloop)
+                                               unified_decode=unified_decode, native_packloop=native_packloop,
+                                               seed=seed, context=context)
     return SGLangOuroExecutor(runner, depth, capacity, max_rows, make_state)

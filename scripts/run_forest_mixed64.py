@@ -1,0 +1,158 @@
+"""Run one immutable candidate cell, all nine baselines and one shared SGLang AR."""
+import argparse
+from importlib.metadata import version
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from bench.common import MODELS, ROOT, UPSTREAM, digest, git_revision, project_path, read_json, write_json
+from bench.recurrent import paired64
+from bench.recurrent.benchmark import measure_fixed_arm, run_arm
+from bench.recurrent.forest_costs import archived_inputs, bind_costs
+from bench.recurrent.forest_evaluation import execute_cell
+from bench.recurrent.matrix import CONFIG, sha256_file
+from bench.recurrent.packloop_calibrate import engine_identity
+from bench.recurrent.runtime import Request, Runtime
+from scripts.plan_forest_mixed64 import BASELINES, ORIGINAL_FROZEN_SHA, build_plan
+from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, stage_failure, verify_upstream
+
+
+def sibling(path, suffix):
+    return path.with_name(path.name + suffix)
+
+
+def select_cell(args):
+    plan = read_json(args.plan)
+    if sha256_file(args.mixed64_plan) != ORIGINAL_FROZEN_SHA:
+        raise ValueError('Use the original frozen64 input bytes')
+    actual = build_plan(args.assets, args.cohort, (args.mixed64_plan, ORIGINAL_FROZEN_SHA), plan['candidates'])
+    for key in ('kind', 'matrix_sha256', 'mixed64_plan_sha256', 'tokens', 'context', 'seed', 'cells',
+                'timed_executions_per_arm_per_slot', 'total_cells', 'total_batch_groups'):
+        if digest(actual[key]) != digest(plan[key]):
+            raise ValueError(f'Candidate plan no longer matches frozen inputs/configuration: {key}')
+    found = [c for c in plan['cells'] if (c['model'], c['draft'], c['workload'], c['batch']) ==
+             (args.model, args.draft, args.workload, args.batch)]
+    if len(found) != 1:
+        raise ValueError('Expected exactly one original mixed64 cell')
+    cell = found[0]
+    # First integration is deliberately limited to the model with complete
+    # archived costs. Other models must not silently omit a baseline.
+    if cell['model'] != 'ouro-1.4b':
+        raise ValueError('This first full-comparison runner is qualified only for Ouro-1.4B')
+    matrix = read_json(CONFIG)
+    records, cases = paired64.load_cases(matrix, args.assets,
+        args.cohort if args.workload == 'independent' else None, args.model, args.workload, args.batch)
+    slots = paired64.frozen_slots((args.mixed64_plan, ORIGINAL_FROZEN_SHA), matrix,
+                                 args.model, args.workload, args.batch, records, cases)
+    values, provenance = archived_inputs(args.evidence, cell)
+    return plan, cell, records, slots, values, provenance
+
+
+def worker(args):
+    plan, cell, records, slots, values, provenance = select_cell(args)
+    import torch
+    if torch.cuda.device_count() != 1:
+        raise ValueError('Pin one leased physical device')
+    device = torch.cuda.get_device_properties(0)
+    if str(device.uuid) != args.gpu_uuid.removeprefix('GPU-'):
+        raise ValueError('Worker device differs from the leased GPU')
+    def progress(stage):
+        print(f'Forest mixed64 stage: {stage}', flush=True)
+        write_json(sibling(args.output, '.progress.json'), dict(stage=stage, pid=os.getpid()))
+    progress('model_load')
+    from bench.recurrent.sglang_ouro import load_sglang_ouro
+    verify_upstream(False)
+    sys.path.insert(0, str(UPSTREAM['loopspec']))
+    try:
+        executor = load_sglang_ouro(args.assets / 'models' / MODELS[cell['model']], cell['target_depth'],
+            cell['arena']['logical_slots'], cell['arena']['rows'], deterministic=True, native_packloop=True,
+            seed=plan['seed'], context=plan['context'])
+    finally:
+        sys.path.pop(0)
+    progress('bind_existing_packloop_inputs')
+    identity = engine_identity(executor, cell['model'], cell['model_manifest_sha256'], None)
+    packloop, transfer = bind_costs(values, identity, cell, records, plan['tokens'], read_json(CONFIG))
+    methods = [*BASELINES, 'forest']
+    header = dict(kind='forest-frozen-mixed64-cell-v1', plan_sha256=sha256_file(args.plan), cell=cell,
+        tokens=plan['tokens'], context=plan['context'], seed=plan['seed'], gpu_uuid=args.gpu_uuid,
+        code_commit=git_revision(ROOT), runtime={p: version(p) for p in ('torch', 'triton', 'sglang', 'transformers')},
+        sources={str(p.relative_to(ROOT)): sha256_file(p) for p in sorted((ROOT / 'bench/recurrent').glob('*.py'))},
+        runner_sha256=sha256_file(Path(__file__)), original_frozen_sha256=ORIGINAL_FROZEN_SHA,
+        packloop_costs=dict(provenance, **transfer), reference='same_gpu_sglang_ar',
+        timed_executions_per_successful_arm=1, original_inputs_unchanged=True,
+        scope='Frozen candidate measurement; transferred PackLoop scheduling costs remain approximate')
+    def configure(name):
+        spec = cell['arms'][name]
+        # Ouro has no Huginn-specific quiet or metadata alias. Each arm uses
+        # its actual native/decode/indexed path on the same physical arena.
+        if spec['bulk_execution'] is not None or spec['atomic_cycles'] or spec['quiet_window'] != 1:
+            raise ValueError('Unexpected execution mode for this qualified Ouro runner')
+        runtime = Runtime(executor, cell['batch'], cell['arena']['rows'])
+        options = dict(loopfill=spec.get('loopfill'), forest=spec.get('config'),
+                       cyclic=spec.get('cyclic'), packloop=packloop, target_depth=cell['target_depth'])
+        return spec['implementation'], runtime, options
+    progress('warmup')
+    warm = [Request(f'warmup/{i}', records[k][0], 4) for i, k in enumerate(slots[0])]
+    for name in ('ar', *methods):
+        arm, runtime, options = configure(name)
+        run_arm(runtime, warm, arm, cell['draft'], trace_admissions=False, **options)
+    torch.cuda.synchronize()
+    def measure(requests, name):
+        arm, runtime, options = configure(name)
+        progress(f'measure/{requests[0].request_id.split("/")[0]}/{name}')
+        before = dict(executor.readout_work) if hasattr(executor, 'readout_work') else None
+        timing, ids = measure_fixed_arm(runtime, requests, None, arm, cell['draft'], torch.cuda.synchronize,
+            torch.cuda.max_memory_allocated, torch.cuda.reset_peak_memory_stats,
+            require_full_batch=True, formal=True, shared_ar_only=True, **options)
+        if before is not None:
+            timing['physical_readout'] = {k: executor.readout_work[k] - v for k, v in before.items()}
+        return timing, ids
+    result = execute_cell(args.output, header, slots, records, plan['tokens'], methods, measure,
+                          share_prompt_kv=cell['share_prompt_kv'], resume=args.resume)
+    progress('complete')
+    return 0 if result['status'] == 'ok' else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('assets', 'cohort', 'mixed64-plan', 'plan', 'evidence'):
+        parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--output', type=project_path, required=True)
+    parser.add_argument('--model', choices=('ouro-1.4b',), required=True)
+    parser.add_argument('--draft', type=int, choices=(1, 2), required=True)
+    parser.add_argument('--workload', choices=('historical', 'independent'), required=True)
+    parser.add_argument('--batch', type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
+    parser.add_argument('--gpu', type=int, required=True)
+    parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--huginn-backend-root', type=Path, default=ROOT / 'local/huginn_backends/loopspec')
+    parser.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--gpu-uuid', help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.worker:
+        return worker(args)
+    if (args.output / 'result.json.gz').exists():
+        parser.error('This cell is already terminal; keep its evidence')
+    if (args.output / 'binding.json').exists() != args.resume:
+        parser.error('Use --resume only for an interrupted cell with an existing binding')
+    select_cell(args)  # Verify dependencies before GPU admission; no calibration.
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with lease_directory(sibling(args.output, '.lease')), lease_idle_gpu(args.gpu, wait_seconds=60) as (gpu, fd):
+        logs = sorted(args.output.parent.glob(args.output.name + '.attempt-*.log'))
+        log = sibling(args.output, f'.attempt-{len(logs):03d}.log')
+        command = [sys.executable, '-u', '-m', 'scripts.run_forest_mixed64', *sys.argv[1:], '--worker', '--gpu-uuid', gpu]
+        with log.open('x') as stream:
+            process = subprocess.run(command, env=dict(os.environ, CUDA_VISIBLE_DEVICES=gpu),
+                                     stdout=stream, stderr=subprocess.STDOUT, pass_fds=(fd,))
+        status = dict(returncode=process.returncode, gpu_uuid=gpu, log=log.name, log_sha256=sha256_file(log),
+                      failure=stage_failure(log, 0, process.returncode) if process.returncode not in (0, 1) else None)
+        # Exit 1 can be a valid token-mismatch receipt or an uncaught exception.
+        if process.returncode == 1 and not (args.output / 'result.json.gz').exists():
+            status['failure'] = stage_failure(log, 0, 1)
+        write_json(log.with_suffix('.terminal.json'), status)
+        print(status, flush=True)
+        return process.returncode
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
