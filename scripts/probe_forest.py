@@ -197,6 +197,16 @@ for _label, _depths, _branching in (
     LOW_LOAD_DEPTH_ARMS.append(_label)
     ARMS[_label] = (_arm, _options, dict(_cfg, readout_depths=_depths, branching=_branching))
 
+POSITIVE_LOAD_ARMS = []
+for _base in ('load_joint16','load_joint16local'):
+    for _suffix in ('','_ouro'):
+        _source = _base + _suffix
+        _arm, _options, _cfg = ARMS[_source]
+        _label = _base + '_positive' + _suffix
+        ARMS[_label] = (_arm, _options, dict(_cfg, min_confidence=1e-12))
+        if not _suffix:
+            POSITIVE_LOAD_ARMS.append(_label)
+
 ACTIVE_BAND_ARMS = []
 _arm, _options, _cfg = ARMS['load_joint16']
 for _allocation in ('global','independent'):
@@ -223,7 +233,7 @@ for _label in ('ar', 'wavefront', 'loopfill8', 'loopfill16', 'feedback3r816raw_s
                'feedback3r816raw_shared_events_borrow_positive',
                'feedback3r816raw_shared_events_borrow_lagging',
                'feedback3r816raw_shared_events_borrow_lagging_positive',
-               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS):
+               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS):
     QUIET_ARMS.add(_label + '_quiet')
     ARMS[_label + '_quiet'] = ARMS[_label]
 
@@ -233,7 +243,7 @@ for _label in ('ar', 'wavefront', 'loopfill8', 'loopfill16', 'feedback3r816raw_s
                'feedback3r816raw_shared_events_borrow_positive',
                'feedback3r816raw_shared_events_borrow_lagging',
                'feedback3r816raw_shared_events_borrow_lagging_positive',
-               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS):
+               'feedback3r81624raw_shared_events','feedback3r81624rawlocal_shared_events', *LOW_LOAD_COPY_ARMS, *LOW_LOAD_DEPTH_ARMS, *ACTIVE_BAND_ARMS, *POSITIVE_LOAD_ARMS):
     for _mode in ('serial', 'metadata'):
         _name = _label + '_quiet_' + _mode
         BULK_QUIET_ARMS[_name] = _mode

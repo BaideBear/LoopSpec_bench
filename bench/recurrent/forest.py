@@ -569,7 +569,7 @@ class ForestController:
                     # work remain inside the measured prepare boundary.
                     p._retrieve(p.nodes[p.root])
         self._record_load(active, budget)
-        if self.config.fast_prepare and self.config.min_confidence == 0:
+        if self.config.fast_prepare:
             # Trees are ancestor-closed by construction/retention. If every
             # live candidate fits, sorting and rebuilding those same trees
             # cannot change selection. Preserve the sampled cutoff evidence.
@@ -577,7 +577,7 @@ class ForestController:
             total = sum(sizes)
             fits = (total <= budget if self.config.allocation == "global"
                     else all(size <= limit for size, limit in zip(sizes, limits)))
-            if fits and self._borrow_allows_all(policies, sizes):
+            if fits and self._passes_floor(policies) and self._borrow_allows_all(policies, sizes):
                 self.proposed_node_steps += total
                 self.kept_node_steps += total
                 self.max_request_candidates = max(self.max_request_candidates, *sizes)
@@ -788,8 +788,10 @@ class ForestController:
     def quiet_horizon(self, policies, groups, limit):
         cfg = self.config
         # Repeated fast prepares would keep exactly these same nodes. Exclude
-        # rotating capacity quotas, positive thresholds and paused frontiers.
-        if (cfg.prune_nodes is None or not cfg.fast_prepare or cfg.min_confidence
+        # rotating capacity quotas and paused frontiers. A positive floor is
+        # safe only when every current path passes it: policy quiet_horizon
+        # independently stops before feedback, commit or any tree mutation.
+        if (cfg.prune_nodes is None or not cfg.fast_prepare
                 or cfg.budget_scope != 'active' or cfg.residency_priority != 'probability'
                 or any(len(g) != len(p.nodes) for p, g in zip(policies, groups))):
             return 1
@@ -799,7 +801,12 @@ class ForestController:
         # every tree also fits its smallest quota throughout the window.
         fits = (sum(sizes) <= budget if cfg.allocation == 'global'
                 else all(n <= budget//len(policies) for n in sizes))
-        return limit if fits and self._borrow_allows_all(policies,sizes) else 1
+        return limit if fits and self._passes_floor(policies) and self._borrow_allows_all(policies,sizes) else 1
+
+    def _passes_floor(self, policies):
+        floor = self.config.min_confidence
+        return not floor or all(score >= floor for p in policies for node, _, score in p._walk()
+                                if node.key != p.root)
 
     def account_quiet(self, policies, groups, extra):
         """Conserve logical per-loop work/trace without rerunning the planner."""
