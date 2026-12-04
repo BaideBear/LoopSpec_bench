@@ -37,3 +37,6 @@ B32随后完成9组，累计18/64组，所有方法匹配AR、无OOM。Forest为
 B16完成9组，累计27/64组。Forest 398.426 token/s（AR的2.721倍），
 PackLoop 454.795（3.106倍），Forest落后12.39%；所有输出匹配AR，无OOM。
 [B16原始收据](b16.json.gz)及[服务器备份](b16-backup.json)已保存。当前固定候选在B16/32/64均未达最优。
+
+B8完成后累计36/64组，所有方法匹配AR，无OOM。Forest 215.774 token/s（2.846倍AR），
+PackLoop 253.757（3.347倍AR），Forest落后14.97%。[B8收据](b8.json.gz)与[直传备份](b8-backup.json)已保存。

@@ -245,3 +245,7 @@ B16完成后，Ouro-1.4B/d1/historical累计27/64组、3/7档，全部匹配共�
 B16 Forest为398.426 token/s（2.721倍AR），落后PackLoop约12.39%。
 [正阈值剪枝的连续执行支持](positive_confidence_quiet.md)已实现：干净快照与远端CPU各34项通过，
 不改变给定阈值算法的物理计算；新候选GPU消融排在当前正式队列及算子资格检查之后。
+
+B8完成，Ouro-1.4B/d1/historical累计36/64组、4/7档，全部输出一致、无OOM。
+B8 Forest为215.774 token/s（2.846倍AR），落后PackLoop约14.97%；正式图表已包含B8/16/32/64。
+读出算子新增54个人工CPU用例，7项验证器测试通过；独立公式与旧softmax的数值差异单列，不冒充GPU或算法结论。
