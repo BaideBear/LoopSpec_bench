@@ -16,7 +16,7 @@ Ouro d1 / historical B64仅零分暂停的九组全部输出一致，1099.018 to
 首轮完整Ouro64次也未达到目标。全模型、全档位SOTA目标保持未完成；后文按轮次保留历史记录。
 
 下一项Ouro假设来自[已有分支精确margin审查](incumbent_margin_review.md)：暂缓弱优势挑战，减少已投入链的浪费。
-原Forest不会仅因赢家变化就立即删除旧链；需要精确gather旧子logit与只gather控制，尚无此原型GPU结论。
+原Forest不会仅因赢家变化就立即删除旧链。精确gather旧子logit与只gather控制已通过本地/远端各56项CPU检查；[有限B32/B64对照](experiments/20261204-incumbent-margin/README.md)等待原GPU6任务结束，尚无此原型GPU结论。
 
 轻量活跃链与全局分支缓存已完成三个开发任务、16个计时臂，全部匹配 AR；B64 恢复有效但净提速未成立。
 [短窗口诊断](experiments/20261204-shadow-profile/report.html)已完成，GPU kernel 总时长相近，不能据此把全部差距归因于 Python。

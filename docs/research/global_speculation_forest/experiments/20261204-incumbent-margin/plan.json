@@ -1,0 +1,29 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-incumbent-margin-1725035/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "load_joint16_ouro",
+      "load_joint16_ouro_incumbent_gather",
+      "load_joint16_ouro_incumbent_hold0125"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 32
+    },
+    {
+      "batch": 64
+    }
+  ],
+  "study_context": "Exact old-child gather cost versus one-checkpoint hold; one execution per arm; common AR; no calibration"
+}

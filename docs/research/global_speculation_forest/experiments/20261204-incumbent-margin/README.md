@@ -7,3 +7,8 @@
 [launch.py](launch.py)在服务器复用现有模型/环境，只同步代码与小证据；先重新运行同56项CPU检查并备份启动证据。[driver.py](driver.py)等待原GPU6独立B64进程结束及该卡空闲，等待期间不持有GPU。之后仅使用GPU6执行有限真实工作，不占第三张卡，不改GPU7正式队列，也不停止任何现有进程。每组每臂只执行一次；终态连同失败信号由服务器直接上传共享存储并GET回读。
 
 本轮使用既有开发输入`validation-prompts-v1.json`，它们此前已被其他候选观测，属于机制迭代，不能称作盲测。只gather控制应与原Forest物理行、提交及丢弃轨迹一致，gap收集成本单独比较；hold必须付清该成本后净提速才继续扩展。已有子缺失或未投入、多个子节点、target阶段均不hold。旧子rank3反例与margin等值边界已覆盖。
+
+
+准备已完成：源码1725035，驱动PID3276495，根目录`/root/gs/forest-incumbent-margin-1725035`。2026-12-04 18:31北京时间实测该驱动存活、状态为`waiting_existing_actual_work`、未出现在GPU计算进程中；GPU6仍由原B64工作使用，GPU7仍由新候选历史队列使用。该快照不代表新实验已开始GPU测量。
+
+[实际计划](plan.json) · [启动绑定](launch.json) · [本地干净快照56项检查](local-clean-cpu-validation.log) · [远端56项检查](cpu-validation.log) · [未占GPU的等待快照](waiting-snapshot.json) · [精简启动包](launch-evidence.tar.gz) · [共享存储GET回读](launch-backup.json)。启动包4157bytes，SHA `2fbbf84d61427a6392b5159da76e9dcc9dd35863304b34f5012ac0b353c2a991`。
