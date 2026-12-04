@@ -45,11 +45,16 @@ class ForestConfig:
     suffix_max_active: int | None = None
     incumbent_compare: bool = False
     incumbent_margin: float | None = None
+    incumbent_min_completed: int = 1
     # Ordered (maximum active requests, candidates per request, branching).
     # Fall back to prune_nodes/branching above the final active-count band.
     active_bands: tuple[tuple[int, int, str], ...] = ()
 
     def __post_init__(self):
+        if (type(self.incumbent_min_completed) is not int or self.incumbent_min_completed not in (0, 1)
+                or self.incumbent_min_completed == 0 and (
+                    not self.incumbent_compare or not self.winner_only_feedback)):
+            raise ValueError('Early incumbent comparison needs an explicit exclusive-branch control')
         if type(self.incumbent_compare) is not bool or self.incumbent_margin is not None and (
             type(self.incumbent_margin) not in (int, float) or not isfinite(self.incumbent_margin)
             or self.incumbent_margin < 0 or not self.incumbent_compare
@@ -57,7 +62,7 @@ class ForestConfig:
             raise ValueError('Incumbent margin needs an explicit exact comparison and a finite nonnegative gap')
         if self.incumbent_compare and (
             self.branching != 'single' or self.prune_nodes is None or self.active_bands
-            or self.feedback_decay is not None or self.winner_only_feedback
+            or self.feedback_decay is not None
             or self.skip_feedback_confidence is not None or self.wait_top1
         ):
             raise ValueError('Incumbent comparison requires an otherwise ungated bounded single branch')
@@ -264,6 +269,7 @@ class ForestTree(LoopFill):
         if threshold is None and not compare:
             return lanes
         self._incumbent_comparisons.clear()
+        advancing = {lane.key for lane in lanes} if compare and self.generation.incumbent_min_completed == 0 else ()
         selected = []
         for lane in lanes:
             previous = self._draft_feedback.get(lane.key)
@@ -277,9 +283,11 @@ class ForestTree(LoopFill):
                 node = self.nodes[lane.key]
                 if len(node.children) == 1:
                     child = self.nodes[next(iter(node.children.values()))]
-                    # Eligibility is captured before this forward, not after
-                    # an uninvested child happens to run in the same batch.
-                    if child.completed > 0:
+                    # The original control requires prior work. The explicit
+                    # early control may compare a child scheduled to run its
+                    # first loop now; feedback must confirm it actually ran.
+                    if (child.completed >= self.generation.incumbent_min_completed
+                            and (child.completed > 0 or child.key in advancing)):
                         lane = replace(lane, compare_token=child.token)
                         self._incumbent_comparisons[lane.key] = (child.key, lane.loop + 1, child.completed)
             selected.append(lane)
@@ -349,7 +357,8 @@ class ForestTree(LoopFill):
             stats['reads'] += 1
             key, checkpoint, invested = comparison
             if (node.completed != checkpoint or len(node.children) != 1
-                    or next(iter(node.children.values())) != key or key not in self.nodes):
+                    or next(iter(node.children.values())) != key or key not in self.nodes
+                    or self.nodes[key].completed < 1):
                 stats['stale'] += 1
             else:
                 child = self.nodes[key]

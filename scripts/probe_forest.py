@@ -334,6 +334,19 @@ for _base in ('load_joint16_ouro',):
         _label = _base + '_incumbent_' + _variant
         ARMS[_label] = (_arm, _options, dict(_cfg, incumbent_compare=True, incumbent_margin=_margin))
 
+# Isolate exclusivity and move its margin decision before the next forward.
+# No suffix branches in this mechanism experiment; all controls share that
+# choice. The early comparison must see an actual first-loop execution before
+# it can hold a branch, and complete target verification is unchanged.
+_arm, _options, _cfg = ARMS['load_joint16_ouro']
+_options = dict(_options, suffix_budget=0)
+ARMS['ouro_exclusive_stock'] = (_arm, _options, _cfg)
+_cfg = dict(_cfg, winner_only_feedback=True, min_confidence=1e-12)
+ARMS['ouro_exclusive'] = (_arm, _options, _cfg)
+for _variant, _margin in (('gather', None), ('hold0125', .125)):
+    ARMS['ouro_exclusive_' + _variant] = (_arm, _options,
+        dict(_cfg, incumbent_compare=True, incumbent_margin=_margin, incumbent_min_completed=0))
+
 
 def probe_depths(model, arms):
     """Allocate all requested coda timelines before timing any arm."""
@@ -346,6 +359,8 @@ def probe_depths(model, arms):
     if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
         depths.add(16)
     for label in arms:
+        if label.startswith('ouro_exclusive') and depth != 4:
+            raise ValueError('Exclusive branch controls require Ouro T4')
         if label.endswith('_ouro') and depth != 4:
             raise ValueError('Ouro load-control aliases require a four-loop target')
         cfg = ARMS[label][2]

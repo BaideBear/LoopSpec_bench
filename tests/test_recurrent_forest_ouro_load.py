@@ -24,9 +24,12 @@ class OuroLoadTests(TestCase):
                     hidden, _ = dense_recurrent(model, r.prompt + tuple(tokens), 4)
                     tokens.append(int(model.lm_head(hidden[-1][-1]).argmax()))
                 expected[r.request_id] = tuple(tokens)
-            for margin in (None, .125):
+            for exclusive, minimum, margin in ((False, 1, None), (False, 1, .125),
+                                               (True, 0, None), (True, 0, .125)):
                 cfg = ForestConfig(4, prune_nodes=3, branching='single', readout_depths=(1, 2, 3),
-                                   incumbent_compare=True, incumbent_margin=margin)
+                                   incumbent_compare=True, incumbent_margin=margin,
+                                   incumbent_min_completed=minimum, winner_only_feedback=exclusive,
+                                   min_confidence=1e-12 if exclusive else 0)
                 c = ForestController(4, (1, 2), config=cfg, loopfill=dict(suffix_budget=0))
                 e = OuroExecutor(model, 4, capacity=160)
                 actual = Runtime(e, 2, 8).run(requests, c.make_policy, batch_policy=c)
