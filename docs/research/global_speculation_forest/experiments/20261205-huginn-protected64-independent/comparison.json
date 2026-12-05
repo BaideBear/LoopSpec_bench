@@ -1,7 +1,7 @@
 {
   "source": "88d3015e9bb858174444a5c767659dae48c266ec",
   "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
-  "verified_completed_groups": 44,
+  "verified_completed_groups": 62,
   "planned_groups": 64,
   "panel_complete": false,
   "goal_complete": false,
@@ -117,6 +117,156 @@
     "do_not_interpret_as_a_kernel_difference": true
   },
   "batches": [
+    {
+      "batch": 1,
+      "completed_groups": 8,
+      "planned_groups": 10,
+      "complete": false,
+      "tokens_per_second": {
+        "ar": 4.3970656227232645,
+        "wavefront": 12.315852433893921,
+        "loopspec": 12.151281025921195,
+        "loopspec_dual": 13.209858918871413,
+        "copyloop": 21.143450983025755,
+        "loopcache1": 7.947698025721597,
+        "loopcache2": 9.196865152578848,
+        "loopcache3": 9.548703491053944,
+        "loopfill": 19.36575436573273,
+        "packloop": 19.75134353348781,
+        "forest_full": 23.96359892171543,
+        "forest": 23.89021240641512
+      },
+      "strongest_original_reference": "copyloop",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.996937583726883,
+          "paired_ratios": [
+            1.0000401423726826,
+            0.9933473388833988,
+            0.998213916181346,
+            0.9942854562698111,
+            0.9894383701480018,
+            1.005635320130989,
+            0.9916548545313272,
+            1.0017077608009706
+          ],
+          "faster_slots": 3,
+          "compared_slots": 8
+        },
+        "copyloop": {
+          "ratio": 1.129910742839213,
+          "paired_ratios": [
+            1.3203660204175816,
+            1.108323511843061,
+            1.05963443902041,
+            1.1073333042431401,
+            1.1033629540356678,
+            0.9528147875460774,
+            1.0673029245062573,
+            1.5136914800476293
+          ],
+          "faster_slots": 7,
+          "compared_slots": 8
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 63496.0,
+          "core_forwards": 4928.0,
+          "coda_rows": 7937.0,
+          "loop_steps": 4928.0,
+          "decoded_tokens": 1016.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 63496.0,
+          "core_forwards": 4928.0,
+          "coda_rows": 7937.0,
+          "loop_steps": 4928.0,
+          "decoded_tokens": 1016.0,
+          "execution_selection_seconds": 0.005807418841868639
+        }
+      },
+      "potentially_concurrent_host_work_slots": []
+    },
+    {
+      "batch": 2,
+      "completed_groups": 10,
+      "planned_groups": 10,
+      "complete": true,
+      "tokens_per_second": {
+        "ar": 8.584386900699476,
+        "wavefront": 23.11078261170733,
+        "loopspec": 22.556987575872558,
+        "loopspec_dual": 25.205239401964104,
+        "copyloop": 34.73809793822792,
+        "loopcache1": 14.635527339453922,
+        "loopcache2": 16.4118608856456,
+        "loopcache3": 17.474794698378364,
+        "loopfill": 33.84858485762232,
+        "packloop": 31.76852583020255,
+        "forest_full": 41.63341340945615,
+        "forest": 41.35836846625246
+      },
+      "strongest_original_reference": "copyloop",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.9933936489785575,
+          "paired_ratios": [
+            0.97520026264681,
+            0.9864170530636226,
+            0.9896905740096055,
+            1.0069351888004485,
+            0.9964267584267569,
+            0.987825757528643,
+            0.9965602170201784,
+            0.9978840668745532,
+            0.9942545665987729,
+            1.0068559741980216
+          ],
+          "faster_slots": 2,
+          "compared_slots": 10
+        },
+        "copyloop": {
+          "ratio": 1.1905766556302784,
+          "paired_ratios": [
+            1.2882757753368264,
+            1.1334134915898062,
+            1.0276093791943042,
+            1.1026094368804737,
+            1.5022627937092563,
+            1.0277293620069023,
+            1.2829684899897729,
+            1.2547218770405304,
+            1.0487623599102314,
+            1.2592510915891868
+          ],
+          "faster_slots": 10,
+          "compared_slots": 10
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 165064.0,
+          "core_forwards": 7096.0,
+          "coda_rows": 20633.0,
+          "loop_steps": 12440.0,
+          "decoded_tokens": 2540.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 165064.0,
+          "core_forwards": 7096.0,
+          "coda_rows": 20633.0,
+          "loop_steps": 12440.0,
+          "decoded_tokens": 2540.0,
+          "execution_selection_seconds": 0.009153220220468938
+        }
+      },
+      "potentially_concurrent_host_work_slots": [
+        0
+      ]
+    },
     {
       "batch": 4,
       "completed_groups": 10,

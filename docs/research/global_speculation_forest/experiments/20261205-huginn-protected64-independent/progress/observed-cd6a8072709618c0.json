@@ -1,0 +1,528 @@
+{
+  "observed_at": "2026-12-05T14:29:44.516902+00:00",
+  "driver_pid": 3732710,
+  "driver_live": true,
+  "processes": [
+    {
+      "pid": 3732710,
+      "cmdline": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python /root/gs/huginn-protected64-independent-88d3015/resume_after.py /root/gs/huginn-protected64-independent-88d3015 3726417 ",
+      "stat": "S"
+    },
+    {
+      "pid": 3807260,
+      "cmdline": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python -u -m scripts.run_forest_mixed64 --assets /root/gs/LoopSpec_runtime --cohort /root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json --mixed64-plan /root/gs/huginn-protected64-independent-88d3015/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz --plan /root/gs/huginn-protected64-independent-88d3015/repo/results/candidate-plan.json.gz --evidence /root/gs/huginn-protected64-independent-88d3015/repo/results/exact-input-closure.tar.gz --model huginn-3.5b --draft 8 --workload independent --batch 1 --gpu 7 --output /root/gs/huginn-protected64-independent-88d3015/repo/results/protected64/independent-b1 --huginn-backend-root /root/gs/LoopSpec_runtime/local/huginn_backends/loopspec --canonical-free-slots --mem-fraction-static 0.94 --protected-min-active 64 ",
+      "stat": "S"
+    },
+    {
+      "pid": 3807320,
+      "cmdline": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python -u -m scripts.run_forest_mixed64 --assets /root/gs/LoopSpec_runtime --cohort /root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json --mixed64-plan /root/gs/huginn-protected64-independent-88d3015/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz --plan /root/gs/huginn-protected64-independent-88d3015/repo/results/candidate-plan.json.gz --evidence /root/gs/huginn-protected64-independent-88d3015/repo/results/exact-input-closure.tar.gz --model huginn-3.5b --draft 8 --workload independent --batch 1 --gpu 7 --output /root/gs/huginn-protected64-independent-88d3015/repo/results/protected64/independent-b1 --huginn-backend-root /root/gs/LoopSpec_runtime/local/huginn_backends/loopspec --canonical-free-slots --mem-fraction-static 0.94 --protected-min-active 64 --worker --gpu-uuid GPU-58be08bf-a633-ff91-026d-3b66305e451e ",
+      "stat": "R"
+    }
+  ],
+  "state": {
+    "stage": "actual_inference",
+    "pid": 3732710,
+    "terminal": [
+      {
+        "key": "independent-b64",
+        "batch": 64,
+        "returncode": 0,
+        "accepted": true,
+        "complete": true,
+        "reused_existing_terminal": true,
+        "groups": 6,
+        "partial_complete_groups": 6,
+        "result_sha256": "94a1751565da6e7df5fbaee22d5eda9e9af5b7e5e3fe9f4fc3f28dfafaaf26a7",
+        "log_sha256": "d16e10d6db1bc0fc3b39060c58b25ade81a8d68310c2660107238c9384d812ae",
+        "failure": null,
+        "raw_terminal": {
+          "returncode": 0,
+          "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+          "log": "independent-b64.attempt-000.log",
+          "log_sha256": "175e1b1cbef7b1110786bc1defc74928856ce6c34fb82100e52f6775334c392f",
+          "failure": null
+        }
+      },
+      {
+        "key": "independent-b32",
+        "batch": 32,
+        "returncode": 0,
+        "accepted": true,
+        "complete": true,
+        "reused_existing_terminal": false,
+        "groups": 9,
+        "partial_complete_groups": 9,
+        "result_sha256": "a935ba5a9a6be69f499e363649cf324afb3c613f421a2d6980fbe446688b0bb5",
+        "log_sha256": "193a86f155b8936e373d1e297de49c6382de09bc47f1b836667023d298bf2ee2",
+        "failure": null,
+        "raw_terminal": {
+          "returncode": 0,
+          "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+          "log": "independent-b32.attempt-000.log",
+          "log_sha256": "57a2cba0d7f44573cc70baf3f2024b623c6786d6f78dea1fd2d891b9b109dee6",
+          "failure": null
+        }
+      },
+      {
+        "key": "independent-b16",
+        "batch": 16,
+        "returncode": 0,
+        "accepted": true,
+        "complete": true,
+        "reused_existing_terminal": false,
+        "groups": 9,
+        "partial_complete_groups": 9,
+        "result_sha256": "188281cf03f7b957810ccb51053b25357958f50907d16a42b7fbb1bc3ec53633",
+        "log_sha256": "5692838b976f151dd5b3b284d49052f86f0f739729116e4c61051727f00fa062",
+        "failure": null,
+        "raw_terminal": {
+          "returncode": 0,
+          "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+          "log": "independent-b16.attempt-000.log",
+          "log_sha256": "34d9ad0ffc28545cc069de2f26232da6c896b71a5ada29574e39ff3815a9d98f",
+          "failure": null
+        }
+      },
+      {
+        "key": "independent-b8",
+        "batch": 8,
+        "returncode": 0,
+        "accepted": true,
+        "complete": true,
+        "reused_existing_terminal": false,
+        "groups": 10,
+        "partial_complete_groups": 10,
+        "result_sha256": "d60e56ad5adbadde7aee1d30a8b33a3c007c2f1c332c8b0145a0cc1fe104137a",
+        "log_sha256": "bb78cdb526a24c74bbb4f41f5aec6db69ba53c483c5f28f5df555be452389343",
+        "failure": null,
+        "raw_terminal": {
+          "returncode": 0,
+          "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+          "log": "independent-b8.attempt-000.log",
+          "log_sha256": "064c01f4172c726c3ba009e717e98682df159a2d190329f32041fb96a65773a2",
+          "failure": null
+        }
+      },
+      {
+        "key": "independent-b4",
+        "batch": 4,
+        "returncode": 0,
+        "accepted": true,
+        "complete": true,
+        "reused_existing_terminal": false,
+        "groups": 10,
+        "partial_complete_groups": 10,
+        "result_sha256": "87c6d3af91a5245a8035f1dac2af48fa4294fc6798fc84622a4bbf73c74d87c5",
+        "log_sha256": "73adabf8eaddfbbb1f906ffa808782f849aedbfd41ba9eece082417b65497b8f",
+        "failure": null,
+        "raw_terminal": {
+          "returncode": 0,
+          "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+          "log": "independent-b4.attempt-000.log",
+          "log_sha256": "4c78d53e5349d89cd3cf87565a133ec128d1da3b063a1964c4af2607e7bd818c",
+          "failure": null
+        }
+      },
+      {
+        "key": "independent-b2",
+        "batch": 2,
+        "returncode": 0,
+        "accepted": true,
+        "complete": true,
+        "reused_existing_terminal": false,
+        "groups": 10,
+        "partial_complete_groups": 10,
+        "result_sha256": "09f0d12748a51fb3c6f1dacf3201e240274db11a7e0d6d174298c67fe8009679",
+        "log_sha256": "f231d760a6c164001d4af2693e3ae3f57905ff25a862c6679aafa24b74cf29f1",
+        "failure": null,
+        "raw_terminal": {
+          "returncode": 0,
+          "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+          "log": "independent-b2.attempt-000.log",
+          "log_sha256": "0c2189989c5eebd9120c8117630cb573d8e05b4b00b058644163ad1345e61b78",
+          "failure": null
+        }
+      }
+    ],
+    "updated": "2026-12-05T14:10:53.489397+00:00",
+    "completed_groups": 54,
+    "resumed_controller": true,
+    "key": "independent-b1",
+    "batch": 1
+  },
+  "worker_progress": {
+    "stage": "measure/slot-08/ar",
+    "pid": 3807320
+  },
+  "arm_progress": {
+    "slot": 8,
+    "arm": "ar",
+    "stage": "measure"
+  },
+  "gpu": "7, GPU-58be08bf-a633-ff91-026d-3b66305e451e, 8401 MiB, 98 %\n",
+  "policy": {
+    "max_concurrent_gpus": 2,
+    "allowed_gpu_indices": [
+      7,
+      6
+    ],
+    "allowed_gpu_uuids": [
+      "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+    ],
+    "require_idle_and_lease": true,
+    "workdir": "/root/gs",
+    "source_port": 22628,
+    "destination_port": 22384,
+    "selection": "Finite Huginn protected64 independent panel",
+    "active_work_pid": 3732710,
+    "max_resident_gpus": 1,
+    "resident_gpu_index": 7,
+    "temporary_gpu_index": 6,
+    "temporary_purpose": "Finite native MFH model/graph load qualification; no speed sample",
+    "temporary_work_pid": null,
+    "temporary_pid": null
+  },
+  "bindings": [
+    {
+      "key": "independent-b64",
+      "source": "repo/results/protected64/independent-b64/binding.json"
+    },
+    {
+      "key": "independent-b32",
+      "source": "repo/results/protected64/independent-b32/binding.json"
+    },
+    {
+      "key": "independent-b16",
+      "source": "repo/results/protected64/independent-b16/binding.json"
+    },
+    {
+      "key": "independent-b8",
+      "source": "repo/results/protected64/independent-b8/binding.json"
+    },
+    {
+      "key": "independent-b4",
+      "source": "repo/results/protected64/independent-b4/binding.json"
+    },
+    {
+      "key": "independent-b2",
+      "source": "repo/results/protected64/independent-b2/binding.json"
+    },
+    {
+      "key": "independent-b1",
+      "source": "repo/results/protected64/independent-b1/binding.json"
+    }
+  ],
+  "completed_slots": [
+    {
+      "key": "independent-b64",
+      "slot": "slot-00",
+      "source": "repo/results/protected64/independent-b64/slot-00/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-01",
+      "source": "repo/results/protected64/independent-b64/slot-01/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-02",
+      "source": "repo/results/protected64/independent-b64/slot-02/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-03",
+      "source": "repo/results/protected64/independent-b64/slot-03/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-04",
+      "source": "repo/results/protected64/independent-b64/slot-04/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-05",
+      "source": "repo/results/protected64/independent-b64/slot-05/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-00",
+      "source": "repo/results/protected64/independent-b32/slot-00/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-01",
+      "source": "repo/results/protected64/independent-b32/slot-01/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-02",
+      "source": "repo/results/protected64/independent-b32/slot-02/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-03",
+      "source": "repo/results/protected64/independent-b32/slot-03/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-04",
+      "source": "repo/results/protected64/independent-b32/slot-04/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-05",
+      "source": "repo/results/protected64/independent-b32/slot-05/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-06",
+      "source": "repo/results/protected64/independent-b32/slot-06/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-07",
+      "source": "repo/results/protected64/independent-b32/slot-07/complete.json.gz"
+    },
+    {
+      "key": "independent-b32",
+      "slot": "slot-08",
+      "source": "repo/results/protected64/independent-b32/slot-08/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-00",
+      "source": "repo/results/protected64/independent-b16/slot-00/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-01",
+      "source": "repo/results/protected64/independent-b16/slot-01/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-02",
+      "source": "repo/results/protected64/independent-b16/slot-02/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-03",
+      "source": "repo/results/protected64/independent-b16/slot-03/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-04",
+      "source": "repo/results/protected64/independent-b16/slot-04/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-05",
+      "source": "repo/results/protected64/independent-b16/slot-05/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-06",
+      "source": "repo/results/protected64/independent-b16/slot-06/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-07",
+      "source": "repo/results/protected64/independent-b16/slot-07/complete.json.gz"
+    },
+    {
+      "key": "independent-b16",
+      "slot": "slot-08",
+      "source": "repo/results/protected64/independent-b16/slot-08/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-00",
+      "source": "repo/results/protected64/independent-b8/slot-00/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-01",
+      "source": "repo/results/protected64/independent-b8/slot-01/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-02",
+      "source": "repo/results/protected64/independent-b8/slot-02/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-03",
+      "source": "repo/results/protected64/independent-b8/slot-03/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-04",
+      "source": "repo/results/protected64/independent-b8/slot-04/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-05",
+      "source": "repo/results/protected64/independent-b8/slot-05/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-06",
+      "source": "repo/results/protected64/independent-b8/slot-06/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-07",
+      "source": "repo/results/protected64/independent-b8/slot-07/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-08",
+      "source": "repo/results/protected64/independent-b8/slot-08/complete.json.gz"
+    },
+    {
+      "key": "independent-b8",
+      "slot": "slot-09",
+      "source": "repo/results/protected64/independent-b8/slot-09/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-00",
+      "source": "repo/results/protected64/independent-b4/slot-00/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-01",
+      "source": "repo/results/protected64/independent-b4/slot-01/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-02",
+      "source": "repo/results/protected64/independent-b4/slot-02/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-03",
+      "source": "repo/results/protected64/independent-b4/slot-03/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-04",
+      "source": "repo/results/protected64/independent-b4/slot-04/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-05",
+      "source": "repo/results/protected64/independent-b4/slot-05/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-06",
+      "source": "repo/results/protected64/independent-b4/slot-06/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-07",
+      "source": "repo/results/protected64/independent-b4/slot-07/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-08",
+      "source": "repo/results/protected64/independent-b4/slot-08/complete.json.gz"
+    },
+    {
+      "key": "independent-b4",
+      "slot": "slot-09",
+      "source": "repo/results/protected64/independent-b4/slot-09/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-00",
+      "source": "repo/results/protected64/independent-b2/slot-00/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-01",
+      "source": "repo/results/protected64/independent-b2/slot-01/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-02",
+      "source": "repo/results/protected64/independent-b2/slot-02/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-03",
+      "source": "repo/results/protected64/independent-b2/slot-03/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-04",
+      "source": "repo/results/protected64/independent-b2/slot-04/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-05",
+      "source": "repo/results/protected64/independent-b2/slot-05/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-06",
+      "source": "repo/results/protected64/independent-b2/slot-06/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-07",
+      "source": "repo/results/protected64/independent-b2/slot-07/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-08",
+      "source": "repo/results/protected64/independent-b2/slot-08/complete.json.gz"
+    },
+    {
+      "key": "independent-b2",
+      "slot": "slot-09",
+      "source": "repo/results/protected64/independent-b2/slot-09/complete.json.gz"
+    },
+    {
+      "key": "independent-b1",
+      "slot": "slot-00",
+      "source": "repo/results/protected64/independent-b1/slot-00/complete.json.gz"
+    },
+    {
+      "key": "independent-b1",
+      "slot": "slot-01",
+      "source": "repo/results/protected64/independent-b1/slot-01/complete.json.gz"
+    },
+    {
+      "key": "independent-b1",
+      "slot": "slot-02",
+      "source": "repo/results/protected64/independent-b1/slot-02/complete.json.gz"
+    },
+    {
+      "key": "independent-b1",
+      "slot": "slot-03",
+      "source": "repo/results/protected64/independent-b1/slot-03/complete.json.gz"
+    },
+    {
+      "key": "independent-b1",
+      "slot": "slot-04",
+      "source": "repo/results/protected64/independent-b1/slot-04/complete.json.gz"
+    },
+    {
+      "key": "independent-b1",
+      "slot": "slot-05",
+      "source": "repo/results/protected64/independent-b1/slot-05/complete.json.gz"
+    },
+    {
+      "key": "independent-b1",
+      "slot": "slot-06",
+      "source": "repo/results/protected64/independent-b1/slot-06/complete.json.gz"
+    },
+    {
+      "key": "independent-b1",
+      "slot": "slot-07",
+      "source": "repo/results/protected64/independent-b1/slot-07/complete.json.gz"
+    }
+  ]
+}
