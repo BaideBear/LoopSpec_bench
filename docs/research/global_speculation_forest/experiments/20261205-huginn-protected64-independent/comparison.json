@@ -1,0 +1,77 @@
+{
+  "source": "88d3015e9bb858174444a5c767659dae48c266ec",
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "verified_completed_groups": 5,
+  "planned_groups": 64,
+  "panel_complete": false,
+  "goal_complete": false,
+  "aggregation": "sum(output_tokens)/sum(inclusive_batch_seconds)",
+  "scope": "audited completed slots only; incomplete tiers are provisional",
+  "batches": [
+    {
+      "batch": 64,
+      "completed_groups": 5,
+      "planned_groups": 6,
+      "complete": false,
+      "tokens_per_second": {
+        "ar": 253.8257500305745,
+        "wavefront": 348.7786881500435,
+        "loopspec": 344.56463446045774,
+        "loopspec_dual": 322.4107121808288,
+        "copyloop": 267.106525440053,
+        "loopcache1": 148.05706416845516,
+        "loopcache2": 148.25014275092576,
+        "loopcache3": 109.86769351005475,
+        "loopfill": 173.65347794429368,
+        "packloop": 246.05797474179758,
+        "forest_full": 382.45722906981416,
+        "forest": 372.3611547726116
+      },
+      "strongest_original_reference": "wavefront",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.9736020827171772,
+          "paired_ratios": [
+            0.9715514762647115,
+            0.9523628649517827,
+            0.9918847903654402,
+            0.9735814727655991,
+            0.978167361284577
+          ],
+          "faster_slots": 0,
+          "compared_slots": 5
+        },
+        "wavefront": {
+          "ratio": 1.067614414021831,
+          "paired_ratios": [
+            1.140681061658792,
+            1.0138079592946736,
+            1.0302617132202818,
+            1.1056673960600003,
+            1.0556966109512758
+          ],
+          "faster_slots": 5,
+          "compared_slots": 5
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 1410728.0,
+          "core_forwards": 6688.0,
+          "coda_rows": 176341.0,
+          "loop_steps": 374808.0,
+          "decoded_tokens": 40640.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 1367936.0,
+          "core_forwards": 6760.0,
+          "coda_rows": 170992.0,
+          "loop_steps": 376984.0,
+          "decoded_tokens": 40640.0,
+          "execution_selection_seconds": 0.5267069457331672
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,384 @@
+{
+  "scope": "Matched original states only; no simulated trajectory, time or causal speedup",
+  "future_labels_used_by_selection": false,
+  "gpu_executions": 0,
+  "timed_executions": 0,
+  "new_calibration": false,
+  "actual_gpu_candidate_changed": false,
+  "source_manifest_sha256": "68187c344b91b399362bd08ff5552b7c9d28fbd3ec355f148410b2088a5dd034",
+  "analysis_sources": {
+    "docs/research/global_speculation_forest/experiments/20261205-huginn-commit-horizon/diagnose.py": "030ee99451f832cf60bfee8b6aef94f9389a6c8a2ec31a42438efddde2aa1837",
+    "bench/recurrent/forest_opportunity.py": "39bde5207a558af6cdda15fb08c9dc162168ab1ae75af1a2ed73604251a2f279",
+    "bench/recurrent/forest_stage_budget.py": "562e5227e1e9cb37a7bb7ddd70d31cc7273715fba3dbd2ae68a1d86200cdc418"
+  },
+  "draft_depth": 8,
+  "budget_per_request": 3,
+  "results": [
+    {
+      "file": "independent-b64-separate.jsonl.gz",
+      "sha256": "3f79579746b4321b983e59d4f3f43ed9ac573d0ab49dddc9f7d5b887ae7c0b34",
+      "actual_committed_nodes": 8128,
+      "choices": {
+        "none": {
+          "observed_steps": 1416,
+          "actual_full_rows": 293432,
+          "hypothetical_selected_rows": 277288,
+          "original_committed_rows": 260096,
+          "hypothetical_selected_original_committed_rows": 258736,
+          "hypothetical_omitted_rows": 16144,
+          "hypothetical_omitted_original_committed_rows": 1360,
+          "additional_rows_over_protected": 0,
+          "additional_original_committed_rows": 0,
+          "lost_original_committed_rows_vs_protected": 0
+        },
+        "stage8": {
+          "observed_steps": 1416,
+          "actual_full_rows": 293432,
+          "hypothetical_selected_rows": 282368,
+          "original_committed_rows": 260096,
+          "hypothetical_selected_original_committed_rows": 258864,
+          "hypothetical_omitted_rows": 11064,
+          "hypothetical_omitted_original_committed_rows": 1232,
+          "additional_rows_over_protected": 5096,
+          "additional_original_committed_rows": 144,
+          "lost_original_committed_rows_vs_protected": 16
+        },
+        "position_all": {
+          "observed_steps": 1416,
+          "actual_full_rows": 293432,
+          "hypothetical_selected_rows": 283384,
+          "original_committed_rows": 260096,
+          "hypothetical_selected_original_committed_rows": 259072,
+          "hypothetical_omitted_rows": 10048,
+          "hypothetical_omitted_original_committed_rows": 1024,
+          "additional_rows_over_protected": 6096,
+          "additional_original_committed_rows": 336,
+          "lost_original_committed_rows_vs_protected": 0
+        }
+      },
+      "protected_omission_bins": [
+        {
+          "position_distance": "1",
+          "root_lead_loops": "0",
+          "hindsight_label": "not_committed",
+          "rows": 16
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "eventually_committed",
+          "rows": 144
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "not_committed",
+          "rows": 4936
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "eventually_committed",
+          "rows": 88
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 640
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": ">16",
+          "hindsight_label": "eventually_committed",
+          "rows": 104
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 168
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": "0",
+          "hindsight_label": "not_committed",
+          "rows": 16
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "not_committed",
+          "rows": 32
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "eventually_committed",
+          "rows": 752
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 6944
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": ">16",
+          "hindsight_label": "eventually_committed",
+          "rows": 272
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 1696
+        },
+        {
+          "position_distance": "3",
+          "root_lead_loops": "0",
+          "hindsight_label": "not_committed",
+          "rows": 16
+        },
+        {
+          "position_distance": "3",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "not_committed",
+          "rows": 48
+        },
+        {
+          "position_distance": "3",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 48
+        },
+        {
+          "position_distance": "3",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 16
+        },
+        {
+          "position_distance": "4",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "not_committed",
+          "rows": 16
+        },
+        {
+          "position_distance": "4",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 56
+        },
+        {
+          "position_distance": "4",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 32
+        },
+        {
+          "position_distance": "5",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 24
+        },
+        {
+          "position_distance": "5",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 24
+        },
+        {
+          "position_distance": "6",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 32
+        },
+        {
+          "position_distance": "7",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 8
+        },
+        {
+          "position_distance": "8",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 8
+        },
+        {
+          "position_distance": "9",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 8
+        }
+      ]
+    },
+    {
+      "file": "independent-b64-shared.jsonl.gz",
+      "sha256": "c2294c13cfff6712c68b1312b8f568791e8ebac63d65e90e60181c2f4bd7961f",
+      "actual_committed_nodes": 8128,
+      "choices": {
+        "none": {
+          "observed_steps": 1384,
+          "actual_full_rows": 291896,
+          "hypothetical_selected_rows": 276360,
+          "original_committed_rows": 260096,
+          "hypothetical_selected_original_committed_rows": 258648,
+          "hypothetical_omitted_rows": 15536,
+          "hypothetical_omitted_original_committed_rows": 1448,
+          "additional_rows_over_protected": 0,
+          "additional_original_committed_rows": 0,
+          "lost_original_committed_rows_vs_protected": 0
+        },
+        "stage8": {
+          "observed_steps": 1384,
+          "actual_full_rows": 291896,
+          "hypothetical_selected_rows": 281184,
+          "original_committed_rows": 260096,
+          "hypothetical_selected_original_committed_rows": 258736,
+          "hypothetical_omitted_rows": 10712,
+          "hypothetical_omitted_original_committed_rows": 1360,
+          "additional_rows_over_protected": 4840,
+          "additional_original_committed_rows": 104,
+          "lost_original_committed_rows_vs_protected": 16
+        },
+        "position_all": {
+          "observed_steps": 1384,
+          "actual_full_rows": 291896,
+          "hypothetical_selected_rows": 282360,
+          "original_committed_rows": 260096,
+          "hypothetical_selected_original_committed_rows": 259040,
+          "hypothetical_omitted_rows": 9536,
+          "hypothetical_omitted_original_committed_rows": 1056,
+          "additional_rows_over_protected": 6000,
+          "additional_original_committed_rows": 392,
+          "lost_original_committed_rows_vs_protected": 0
+        }
+      },
+      "protected_omission_bins": [
+        {
+          "position_distance": "1",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "eventually_committed",
+          "rows": 104
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "not_committed",
+          "rows": 4736
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "eventually_committed",
+          "rows": 192
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 696
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": ">16",
+          "hindsight_label": "eventually_committed",
+          "rows": 96
+        },
+        {
+          "position_distance": "1",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 176
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": "0",
+          "hindsight_label": "not_committed",
+          "rows": 8
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "eventually_committed",
+          "rows": 816
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 6616
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": ">16",
+          "hindsight_label": "eventually_committed",
+          "rows": 232
+        },
+        {
+          "position_distance": "2",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 1712
+        },
+        {
+          "position_distance": "3",
+          "root_lead_loops": "0",
+          "hindsight_label": "not_committed",
+          "rows": 8
+        },
+        {
+          "position_distance": "3",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "eventually_committed",
+          "rows": 8
+        },
+        {
+          "position_distance": "3",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 64
+        },
+        {
+          "position_distance": "4",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "not_committed",
+          "rows": 16
+        },
+        {
+          "position_distance": "4",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 16
+        },
+        {
+          "position_distance": "5",
+          "root_lead_loops": "1..8",
+          "hindsight_label": "not_committed",
+          "rows": 8
+        },
+        {
+          "position_distance": "5",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 8
+        },
+        {
+          "position_distance": "6",
+          "root_lead_loops": "9..16",
+          "hindsight_label": "not_committed",
+          "rows": 16
+        },
+        {
+          "position_distance": "7",
+          "root_lead_loops": ">16",
+          "hindsight_label": "not_committed",
+          "rows": 8
+        }
+      ]
+    }
+  ]
+}

@@ -73,10 +73,15 @@ def main():
                 (f"repo/results/protected64/{key}/result.json.gz", key + ".json.gz"),
                 (f"repo/results/protected64/{key}/binding.json", key + "-binding.json")])
     if state["stage"] in ("complete", "complete_with_failures", "failed"):
-        pairs.extend([("status.json", "terminal-matrix.json"),
+        status_target = ("resume-failed-status.json" if backup_prefix else
+                         "first-driver-failed-status.json") if state["stage"] == "failed" else "terminal-matrix.json"
+        pairs.extend([("status.json", status_target),
                       (backup_prefix + "terminal-backup.json", backup_prefix + "terminal-backup.json")])
     if state["stage"] == "failed":
-        pairs.extend([("failure.txt", "failure.txt"), ("worker.log", "failed-worker.log")])
+        pairs.extend([("resume-failure.txt", "resume-failure.txt"),
+                      ("resume-worker.log", "resume-failed-worker.log")] if backup_prefix else
+                     [("failure.txt", "first-driver-failure.txt"),
+                      ("worker.log", "first-driver-failed-worker.log")])
     with ThreadPoolExecutor(max_workers=4) as pool:
         receipts = list(pool.map(copy, pairs))
     report = dict(stage=state["stage"], terminal_groups=len(state["terminal"]),
