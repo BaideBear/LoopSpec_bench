@@ -13,6 +13,7 @@ from bench.common import ROOT, digest, git_revision, read_json
 from bench.recurrent.forest_evaluation import unseal
 from scripts.plan_forest_mixed64 import BASELINES, ORIGINAL_FROZEN_SHA
 from scripts.run_forest_mixed64 import protected_execution_cell, select_cell
+from scripts.prepare_h800_toolchain import qualify
 
 BATCHES = (64, 32, 16, 8, 4, 2, 1)
 SOURCE = ROOT / "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent"
@@ -38,6 +39,11 @@ def main():
     release = re.search(r"release (\d+)\.(\d+)", nvcc)
     if release is None or tuple(map(int, release.groups())) < (12, 9):
         raise ValueError("H800 DeepGEMM requires the available NVCC >=12.9 before GPU admission")
+    # A modern compiler can still reject mismatched CUDA runtime/CCCL headers.
+    # Catch this before seven model loads and keep the generated cubin/log.
+    compiler_qualification = qualify(root, toolkit)
+    if environment.get("SGLANG_DG_CACHE_DIR") != str(root / "cache/deep_gemm"):
+        raise ValueError("SGLang DeepGEMM must use the private project cache")
     frozen = ROOT / "docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz"
     plan, archive = ROOT / "results/candidate-plan.json.gz", ROOT / "results/exact-input-closure.tar.gz"
     old = read_json(SOURCE / "launch.json")
@@ -87,6 +93,7 @@ def main():
         frozen_plan_sha256=ORIGINAL_FROZEN_SHA,
         runner_sha256=sha256((ROOT / "scripts/run_forest_mixed64.py").read_bytes()).hexdigest(),
         execution_environment=environment, nvcc_version=nvcc,
+        cpu_compiler_qualification=compiler_qualification,
         execution_environment_sha256=sha256((root / "execution-environment.json").read_bytes()).hexdigest(),
         backup_prefix="http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/n33-h800/",
         comparison_scope="Same frozen cells on H800; retain per-GPU rows, no two-GPU aggregate throughput",

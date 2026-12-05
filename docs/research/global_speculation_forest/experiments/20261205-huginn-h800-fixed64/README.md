@@ -30,3 +30,13 @@ Ouro只复制重建全局冻结计划所需的元数据，不转移或运行其�
 每个完成组保存原始token见证、共同AR对照、源码/输入/设备绑定、
 原始失败与OOM分类，再通过n32转存并GET/SHA核验，持续提交线上main。
 容量拒绝、CUDA OOM、进程信号和数值不一致分别保留，不用0×或缩小batch替代。
+
+CUDA工具链单独存入`toolchains/cuda-13.0.88`。源环境内的NVCC 13.2与
+CUDA 13.0头文件不匹配，系统NVCC 12.6也不能编译当前DeepGEMM；
+两次真实warmup失败均保留，不计作速度结果。
+私有工具链使用固定版本和SHA256的官方NVIDIA wheel，
+不改venv内的199个依赖版本；在GPU接纳前通过CPU编译SM90a+CCCL小程序。
+`HOME`、SGLang的`SGLANG_DG_CACHE_DIR`及通用缓存变量显式指向新目录，
+避免SGLang覆盖`DG_JIT_CACHE_DIR`后写到用户家目录。
+原权重位于另一文件系统，不能硬链接的文件仅在n33本机复制到新目录并重新校验，
+源文件保持原样；环境和模型不经本机中转。
