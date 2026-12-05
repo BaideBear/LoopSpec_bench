@@ -1,5 +1,9 @@
 # Ouro中间batch：线性执行、窄链与宽树的完整对照
 
+**最新终态（2026-12-05）：**四档全部完成，52个计时臂输出均匹配共同AR；`summarize.py`已独立重算输入、配置、arena、成本来源、KV槽位与输出见证，并核对终态和GET备份收据。linear split在B4/B8/B16/B32分别为129.223/246.236/468.116/925.456 token/s，相对同轮最强PackLoop分别为0.8320/0.8427/0.8683/0.9244倍，四档均未胜出。unit与linear的总工作量相同；仅据此不能证明逐pass完全相同或差距全来自Python。以下启动段落为历史记录。
+
+[完整结果图](report.html) · [CSV](metrics.csv) · [审计](audit.json) · [终态](terminal-matrix.json) · [终态备份](terminal-backup.json)
+
 这是开发筛选，使用原冻结Ouro-1.4B/d1/historical在B32/B16/B8/B4的slot0，四次批推理、52个计时臂，不增加或替代正式64次配额。每档13臂：共同SGLang AR、原九个baseline、unit窄链Forest、线性split实现、N16/Q4宽树。所有方法共享原输入token与顺序、128输出、warmup4排除、同卡同arena，原baseline配置不改。PackLoop使用原EOQ成本与原width工件，没有新校准或HF AR。
 
 问题来自此前单路径实现控制：B64线性split虽比同轮M1快2.37%，却没有覆盖中间档最强PackLoop；B1又落后LoopFill。本项先确认中间档损失来自通用树执行开销，还是窄链本身缺少串行进展。三个候选预先固定，不按本轮输入答案调参，也不把各档最快点拼成统一策略。只有机制成立才预声明下一统一候选，并从原64次条目做完整验证。

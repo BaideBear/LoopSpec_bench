@@ -1,193 +1,275 @@
-# Global Speculation Forest：近期算法与实验审查报告
+# Global Speculation Forest：近期实验思路与结果审查报告
 
-**报告时间：** 2026-12-05 00:25（Asia/Shanghai）
-**用途：** 交给其他 Agent 独立复核算法是否合理、结果是否可以归因，以及下一步是否值得进入固定 64 次验收。
-**当前结论：** Huginn 的动态负载候选已经在部分面板和 batch 档位超过同轮基线；Ouro 尚未超过强基线；“全模型、全档位 SOTA”目标仍未完成。
+**更新时间：2026-12-05 13:10（Asia/Shanghai）**
 
-## 1. 固定测试契约
+**用途：**供其他 Agent 审查机制、实现、实验公平性、证据完整性与下一步取舍。
 
-所有正式候选都基于同一份冻结输入和执行计划：
+**结论：**Huginn 当前候选在 d4/d8 × historical/independent 四个固定 64 次面板中，均观察到七档领先同轮九个投机基线；Ouro-1.4B 首轮完整面板七档均未胜出，新增中间档和相对 gap 对照也未解决这一问题。全模型、全档位目标仍未完成。这里的领先是项目内已测配置的结果，不是外部 SOTA 或跨 draft 最强的证明。
 
-- 冻结输入 SHA：`1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc`。
-- 每个模型、草稿深度、面板在 B=1/2/4/8/16/32/64 合计 64 次批推理，而不是每个 batch 64 道题。
-- 历史面板配额为 `10/9/9/9/9/9/9`，独立面板配额为 `10/10/10/10/9/9/6`。
-- 每个请求输出 128 token；每个方法和每组只计时一次；warmup 4 次不计入。
-- 所有方法共享同卡、同输入、同物理 arena 的全深度 SGLang AR；不额外跑 HuggingFace AR。
-- 正式候选与九个统一基线比较：WaveFront、LoopSpec、LoopSpec dual、CopyLoop、LoopCache M1/M2/M3、LoopFill、PackLoop。
-- 输出必须逐 token 与同轮 AR 核对。失败必须保留原始信号，区分 CUDA OOM、KV 容量拒绝、预检拒绝、进程信号和输入缺失；失败档不填 0×，也不降低 batch 替代。
+## 1. 研究目标、输入思路和测试契约
 
-因此报告中的“超过基线”默认只表示：同一模型、草稿标签、面板、输入计划、GPU 和执行配置下，候选相对同轮最强九基线超过。不能把不同 draft、不同 GPU、不同候选或不同输入开发集拼成一条曲线。
+用户的核心判断是：大 batch 时，即便将 LoopFill 的 N 降到 8，额外投机工作仍可能抵消收益。研究要联合处理各请求的置信度、候选预算、循环进度与执行形状，使高 batch 超过现有强基线，B1 达到或尽量接近最强。
 
-## 2. 主算法：Global Speculation Forest
+原始材料已归档：[Global Speculation Forest](Loop_Global_Speculation_Forest.md)、
+[Depth–Breadth Forest](Loop_Depth_Breadth_Forest_Research.md)。它们是研究思路材料；以下分别记录已实现内容、观测结果和待验证假设。
 
-原始思路归档在 [Loop_Global_Speculation_Forest.md](Loop_Global_Speculation_Forest.md)，深度和宽度扩展归档在 [Loop_Depth_Breadth_Forest_Research.md](Loop_Depth_Breadth_Forest_Research.md)。算法把每个请求的投机树放入一个逻辑 Forest，在每个调度窗口联合决定：
+- 冻结计划 SHA256：`1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc`。
+- **每模型 × draft 标签 × 面板，总共 64 次 batch 推理**，分配到 B=1/2/4/8/16/32/64。historical 配额 `10/9/9/9/9/9/9`；independent 配额 `10/10/10/10/9/9/6`。
+- 每组每方法计时一次；每请求输出 128 token；**warmup 是生成 4 个输出 token，排除在计时外，并非重复测速 4 次**。
+- 每组共用一次同卡全深度 SGLang AR。正式比较包含九个投机基线：WaveFront、LoopSpec、LoopSpec dual、CopyLoop、LoopCache M1/M2/M3、LoopFill、PackLoop。
+- token/s = 总输出 token / 总 batch 时间，采用汇总时间加权；不能平均各组速度或把 decode-only 指标混入。
+- 辅助指标 γ = T × prefill 后输出 token 数 / 请求串行解码 loop steps 总和（Ouro T=4，Huginn T=32）；实际 loop rows / decoded token 包含执行后被剪掉的行。γ、逻辑 steps 和物理 GPU 行不能互相替代。
+- 每个计时臂核验输入、顺序、配置、arena、规范化空闲 KV 槽位及输出见证。历史面板的确定性复制请求限制了异质预算分配的可解释性；独立面板更适合检查请求间差异。
+- 失败区分 CUDA OOM、KV admission、容量预检、进程信号和缺失依赖。不填 0×、不降 batch 补点、不将开发 slot0 当作正式 64 次。
+- 同一条候选曲线不能拼接不同配置、GPU、draft 或面板。图中的“最强参考包络线”明确是比较用包络线，不能冒充一个已部署方法。
 
-1. 每个请求保留多少候选；
-2. 哪些候选继续推进、暂停、恢复或释放；
-3. 后缀分支是否值得继续物化；
-4. 在全局候选预算、KV 容量和物理执行形状下，如何把候选映射到 SGLang 的共享执行批次。
+## 2. 当前到底实现了什么
 
-实现入口复用现有 SGLang `ModelRunner` 兼容路径和 `Runtime.BatchPolicy`，保留 LoopFill 的候选生成、浅层读出、后缀检索和精确提交语义。Forest 只改变候选驻留和执行分配，完整 target 仍然负责最终提交。
+### 2.1 共享执行底座
 
-当前主要候选 `load_single16_middle12_copy8_quiet_metadata` 的逻辑是：
+入口复用 LoopSpec 兼容的 SGLang `ModelRunner` 和 `Runtime.BatchPolicy` 路径，
+在 `bench/recurrent/` 中管理循环状态、候选与 KV。完整 target 决定提交 token，Forest 改变候选生成、驻留和推进顺序。
+“使用 SGLang”不表示其服务调度、CUDA Graph、前缀复用等所有优化均已自动启用；每项能力需要以实际运行路径证明。
 
-- 活跃请求数较低时保留 N16/Q4；
-- 中等活跃数时使用 N12/Q4；
-- 高负载时收缩到 N3、单分支并关闭后缀检索；
-- Forest 的读出检查点保持 Huginn 的 R8/R16/R24；
-- 在已验证的 Huginn 共享 coda 路径上使用 metadata/quiet 执行，减少重复构建执行映射的主机开销。
+关键代码：[ForestController](../../../bench/recurrent/forest.py)、
+[基准执行](../../../bench/recurrent/benchmark.py)、
+[候选配置](../../../scripts/probe_forest.py)、
+[固定64计划](../../../scripts/plan_forest_mixed64.py)。
 
-这里的 N16/N12/N3 是一个在线负载策略，不是把 LoopFill 的 N=8/16/32/64 消融结果直接拼接。动态策略真正改变的是活跃 batch 中的候选预算和执行模式。
+本轮新集群为 A800-SXM4-80GB，Python 3.11.14、Torch 2.11 cu130、
+Triton 3.6、SGLang 0.5.14；详细运行绑定以各 sealed 结果的 `runtime` 和 `sources` 为准。
+实验使用 GPU6/GPU7，同一组的所有方法共用同一张卡；不同面板不是同一物理卡上的交叉随机实验。
 
-## 3. 已有 GPU 结果
+### 2.2 跨 batch 联合剪枝
 
-### 3.1 Huginn-3.5B，d8，historical：完整 64 次
+把同一个活跃 batch 中每个请求的树视为逻辑 Forest。先保障每请求精确根的推进，再在全局预算内按路径分数选择可执行候选；
+祖先依赖、循环深度和 KV 可见性限制合法推进。暂停候选保留已有进度；恢复、淘汰和后续废弃工作均计入实际成本。
+这里的“跨 batch 联合”主要指**同一执行 batch 的跨请求分配**，没有证明跨独立历史 batch 搬运未来信息的收益。
 
-报告目录：[20261204-huginn-middle12-b8](experiments/20261204-huginn-middle12-b8/README.md)。704 个计时臂全部匹配共同 AR，无 OOM、中断或重复。候选相对同轮最强基线如下：
+当前成功候选为 `load_single16_middle12_copy8_quiet_metadata`：
 
-| Batch | Forest token/s | 相对同轮最强基线 | 相对 AR |
-|---:|---:|---:|---:|
-| 1 | 19.923 | +16.25% | 4.554× |
-| 2 | 40.523 | +13.97% | 4.732× |
-| 4 | 79.898 | +13.59% | 4.637× |
-| 8 | 149.250 | +12.00% | 4.299× |
-| 16 | 203.594 | +0.45% | 2.900× |
-| 32 | 372.357 | +4.86% | 2.649× |
-| 64 | 494.001 | +2.12% | 1.742× |
+| 实际活跃请求数 A | 候选上限 / 后缀预算 | 其他行为 |
+| --- | --- | --- |
+| A≤4 | N16 / Q4 | single 分支；固定 R8/R16/R24 |
+| 5≤A≤8 | N12 / Q4 | 同上 |
+| A>8 | N3 / Q0 | 关闭后缀查询；保留完整 target |
 
-B16 的优势接近单次测速噪声，不能单独称为稳定领先。该表只证明 d8 historical 面板中的这一候选表现，不能外推到 d4、独立面板或其他模型。
+这是在线按活跃数切换的统一候选，不是事后按 B 挑最优点。但收益包含负载规则、共享 coda 缓存、quiet metadata 执行和候选管理，**不能全部归因于置信度跨请求分配**。同样没有完成完整 Depth–Breadth Forest：当前 Huginn 仍固定三个读出深度，没有在线选择 R4。
 
-### 3.2 Huginn-3.5B，d8，independent：完整 64 次
+### 2.3 新相对 gap 读出
 
-本报告生成时远端状态已经是 `complete`，64/64 组接受，GPU6 进程已退出。完整 HTML、CSV、逐组数据和收据在 [independent64](experiments/20261204-huginn-middle12-independent64/README.md)。结果为：
+`RelativeGapTop2` 取 native argmax 与 logits 上的另一个 Top2 候选，用 `sigmoid(logit1−logit2)` 形成相对分数，减少完整词表 softmax。
+它不等于全词表概率，会改变路径排序，属于明确的算法变体。完整 target argmax 不变；回调只在研究臂启用并在退出时恢复。
 
-| Batch | 组数 | Forest token/s | 相对同轮最强基线 | 相对 AR |
-|---:|---:|---:|---:|---:|
-| 1 | 10 | 23.325 | +9.58% | 5.315× |
-| 2 | 10 | 41.746 | +20.20% | 4.870× |
-| 4 | 10 | 63.816 | +19.74% | 3.702× |
-| 8 | 10 | 114.011 | +14.96% | 3.389× |
-| 16 | 9 | 178.507 | +4.60% | 2.660× |
-| 32 | 9 | 287.802 | +10.59% | 2.196× |
-| 64 | 6 | 358.794 | +5.51% | 1.453× |
+代码：[readout_gap.py](../../../bench/recurrent/readout_gap.py)、
+[开发测量入口](../../../scripts/run_ouro_gap_controls.py)。47 项本地干净快照检查通过，远端运行前 7 项针对性 CPU 检查通过；
+测试覆盖真实 tiny Ouro KV、并列、极值、旧 callback、异常恢复。测试通过只说明这些行为域通过检查，速度结论见后文。
 
-B1 已在完整终态索引中审计；最强基线为 CopyLoop，Forest 相对其为 1.0958×。
+## 3. Huginn 正式固定64结果：四个面板已完成
 
-### 3.3 Huginn-3.5B，d4，historical：完整 64 次
+每面板 64 组 ×（共同 AR + 九基线 + Forest）=704 个计时臂。四面板合计 256 组、2816 个臂，
+输出全部逐 token 匹配各自共同 AR；最终成功面板无推理 OOM、计时中断或重复。此前开发候选的失败另有记录，不能据此称整个研究从未失败。
 
-报告目录：[d4 historical](experiments/20261204-huginn-middle12-d4-historical64/README.md)。远端终态已经确认 64/64 组、704 个计时臂全部接受，逐 token 匹配共同 AR，无 OOM、中断或重复：
+### 3.1 Forest 吞吐（输出 token/s）
 
-| Batch | 组数 | Forest token/s | 相对同轮最强基线 | 相对 AR |
-|---:|---:|---:|---:|---:|
-| 1 | 10 | 19.907 | +21.39% | 4.550× |
-| 2 | 9 | 40.372 | +21.98% | 4.714× |
-| 4 | 9 | 80.085 | +26.44% | 4.646× |
-| 8 | 9 | 148.062 | +44.61% | 4.242× |
-| 16 | 9 | 204.943 | +31.01% | 2.915× |
-| 32 | 9 | 375.241 | +65.64% | 2.648× |
-| 64 | 9 | 492.027 | +77.26% | 1.729× |
+| Batch | d8 historical | d8 independent | d4 historical | d4 independent |
+| --- | --- | --- | --- | --- |
+| 1 | 19.923 | 23.325 | 19.907 | 23.318 |
+| 2 | 40.523 | 41.746 | 40.372 | 41.745 |
+| 4 | 79.898 | 63.816 | 80.085 | 63.601 |
+| 8 | 149.250 | 114.011 | 148.062 | 114.587 |
+| 16 | 203.594 | 178.507 | 204.943 | 177.547 |
+| 32 | 372.357 | 287.802 | 375.241 | 287.038 |
+| 64 | 494.001 | 358.794 | 492.027 | 361.769 |
 
-这些优势只是在 d4 对手配置下的同标签比较；Forest 自身仍使用 R8/R16/R24。d8 historical 同候选 B64 只有 +2.12%，所以不能把 d4 的 +77.26% 当成跨 draft 算法提升。d4 independent 仍在 GPU7 继续，不能用 historical 结果替代它。
+![四个面板的吞吐与共同 AR](agent_review_huginn_throughput.png)
 
-### 3.4 Ouro-1.4B，d1，historical：完整主面板但 Forest 未胜出
+### 3.2 相对同轮最强九个投机基线
 
-报告目录：[Ouro 主面板](experiments/20261204-frozen64-ouro14-d1-historical/README.md)。Forest 在七档都低于同轮最强基线：
+| Batch | d8 historical | d8 independent | d4 historical | d4 independent |
+| --- | --- | --- | --- | --- |
+| 1 | +16.25% | +9.58% | +21.39% | +20.49% |
+| 2 | +13.97% | +20.20% | +21.98% | +23.42% |
+| 4 | +13.59% | +19.74% | +26.44% | +23.79% |
+| 8 | +12.00% | +14.96% | +44.61% | +25.66% |
+| 16 | +0.45% | +4.60% | +31.01% | +36.81% |
+| 32 | +4.86% | +10.59% | +65.64% | +66.51% |
+| 64 | +2.12% | +5.51% | +77.26% | +64.98% |
 
-| Batch | Forest token/s | 相对同轮最强基线 |
-|---:|---:|---:|
-| 1 | 36.103 | 0.964× |
-| 2 | 69.118 | 0.953× |
-| 4 | 113.379 | 0.823× |
-| 8 | 215.774 | 0.850× |
-| 16 | 398.426 | 0.876× |
-| 32 | 692.265 | 0.932× |
-| 64 | 1017.129 | 0.922× |
+![同时考虑 AR 后的相对表现](agent_review_huginn_relative.png)
 
-这组结果是当前最重要的反证：仅有全局置信度剪枝和 Forest 管理，无法在 Ouro 上同时解决树管理、读出和物理执行布局成本。
+d8 historical 的 B16 只有 +0.45%，B64 为 +2.12%；按约定每组仅执行一次，没有估计置信区间，不能宣称稳定领先。
+四个面板均为已反复用于开发的冻结计划，**完整64验证不等于未见输入上的盲测**。
 
-## 4. 已尝试方向与结论
+### 3.3 大 batch：将 AR 也纳入最强参考
 
-### 4.1 固定 N 缩小或活跃数分档
+| 面板 | B | 相对最强九基线 | 相对共同 AR | 相对 max(AR, 九基线) |
+| --- | --- | --- | --- | --- |
+| d8 historical | 16 | 1.0045× | 2.8998× | 1.0045× |
+| d8 historical | 32 | 1.0486× | 2.6491× | 1.0486× |
+| d8 historical | 64 | 1.0212× | 1.7423× | 1.0212× |
+| d8 independent | 16 | 1.0460× | 2.6604× | 1.0460× |
+| d8 independent | 32 | 1.1059× | 2.1965× | 1.1059× |
+| d8 independent | 64 | 1.0551× | 1.4530× | 1.0551× |
+| d4 historical | 16 | 1.3101× | 2.9152× | 1.3101× |
+| d4 historical | 32 | 1.6564× | 2.6482× | 1.6564× |
+| d4 historical | 64 | 1.7726× | 1.7292× | 1.7292× |
+| d4 independent | 16 | 1.3681× | 2.6143× | 1.3681× |
+| d4 independent | 32 | 1.6651× | 2.1919× | 1.6651× |
+| d4 independent | 64 | 1.6498× | 1.4644× | 1.4644× |
 
-LoopFill 已经显示高 batch 下增大 N 会恶化吞吐，因此尝试了 N16/N12/N3 的活跃数分档。Huginn d8 两个面板的高 batch 结果支持该方向，但 Ouro 主面板没有支持。早期 active-band 开发集也显示 B64 只从 498.98 提升到 500.16，仍未超过 LoopFill 或强基线；B1 新策略 27.13，低于 CopyLoop 29.50。
+例如 d4 historical B64 相对九基线为 1.7726×，但相对 AR 约 1.729×；
+d4 independent B64 相对九基线为 1.6498×，相对 AR 仅 1.4644×。
+当投机基线比 AR 更慢时，应以包含 AR 的比较评估实际价值。
 
-结论：负载分档是必要的候选机制，但固定阈值不能作为普适算法；必须和模型、draft 深度、coda 缓存和执行布局一起验证。
+### 3.4 draft、代码与运行配置边界
 
-### 4.2 跨请求 target 反馈排序
+d4/d8 是对手的草稿标签；**Forest 四个面板自身均为 R8/R16/R24**。因此 d4 的大优势不是把相同 Forest 相对跨 draft 最强提高了同样幅度。
+同一面板内所有方法同卡、同输入，但不同面板分配到不同物理卡，不能直接用跨卡基线结果拼出最终最强结论。
 
-实现了按检查点、Top-2 排名和分数区间共享 target 命中统计的反馈控制，并做了 raw/shared/request/equal-quota 对照。CPU 共 30 种合成场景，真实 tiny Ouro 也做了 KV 和输出检查。共享反馈在六类场景都没有减少 core，暂未进入 GPU。
+| 面板 | 运行源码 | 物理卡 | 候选计划 SHA256 |
+| --- | --- | --- | --- |
+| d8 historical | `188c396` | GPU7 | `ab4d6796d281dbfe0206aa89be3ada56b1e5aed6ba84cd0b47f277cf45664ef4` |
+| d8 independent | `42cadee0c60ddec7fa4d6b5ec756328befd36f70` | GPU6 | 同上 |
+| d4 historical | `42cadee0c60ddec7fa4d6b5ec756328befd36f70` | GPU7 | 同上 |
+| d4 independent | `a8bccbfc651db71c1f412b8dcad566a2867a8e79` | GPU7 | `ef2a3bdf6643aeb6a33714c059726506764672623796cde9a1d874c38020dd27` |
 
-证据：[target feedback CPU 报告](experiments/20261204-target-feedback-cpu/README.md)。
+Huginn 成功候选计算代码已在各面板审计中核对；运行器支持不同配额和内存边界，所以计划摘要并非全部相同。
+independent B64 所有方法共同使用 memory fraction 0.94；此前 0.92 的 KV 容量拒绝属于旧配置开发记录。
 
-结论：反馈统计的因果边界和冲突处理是正确的，但“统计更准确”没有转化为执行量或端到端速度收益。
+PackLoop 按用户要求没有做新校准，使用原成本/width 工件。跨 GPU 转移成本、
+部分 B32 绑定 B64 成本形状包络及估计条目均在每面板 `audit.json` 披露。
+这会影响 PackLoop 调度决策，仍是**近似成本输入**，不应称为对论文最优调度的完全公平证明。
 
-### 4.3 正置信度阈值、条件读出、延后窗口
+## 4. Ouro：完整负结果和新增机制对照
 
-正阈值在 B1 减少了计算行，但 core 不变；B4/B64 反而有轻微回退。条件读出省掉了策略层 Top-K 请求，但 coda 和 LM head 为保留后代仍然执行，吞吐没有提升。CPU cadence 控制在完全正确的 draft 下也没有减少 core，出现拒绝时还会增加工作。
+### 4.1 Ouro-1.4B / d1 / historical：完整64，七档未胜出
 
-证据：[positive confidence](experiments/20261204-positive-confidence/README.md)、[conditional feedback](experiments/20261204-conditional-feedback/README.md)、[window cadence](experiments/20261204-window-cadence-cpu/README.md)。
+| B | Forest token/s | 相对同轮最强九基线 |
+| --- | --- | --- |
+| 1 | 36.103 | 0.9637× |
+| 2 | 69.118 | 0.9531× |
+| 4 | 113.379 | 0.8229× |
+| 8 | 215.774 | 0.8503× |
+| 16 | 398.426 | 0.8761× |
+| 32 | 692.265 | 0.9322× |
+| 64 | 1017.129 | 0.9215× |
 
-结论：不能把“少请求读出”“少候选”“少逻辑行”直接等同于少 GPU 时间。
+这否定了“把 Huginn 当前配置直接迁移到 Ouro 就能全档领先”的预期。Huginn 的共享 coda 优势不能直接套用到 Ouro。
 
-### 4.4 单路径和归一化读出控制
+### 4.2 中间档：同输入的窄链、宽树与线性执行
 
-Ouro 的单路径控制隔离了 Forest 管理成本与读出成本：
+来源：[Ouro middle controls](experiments/20261204-ouro-middle-controls/report.html)。
+原冻结 slot0，B4/B8/B16/B32 各一组；每组共同 AR、九基线和三个候选，共 52 个臂。源码 `ace6aa7`、GPU6；全部匹配 AR，已独立复核输入、配置、arena、成本绑定、分配器与终态备份。
 
-- unit readout 在 B32 为 520.826 token/s，相对 M1 高 6.20%；在 B64 为 878.402，相对 M1 低 4.27%。
-- linear split 在 B64 为 953.141，相对同轮 M1 高 2.37%；但 B1 只有 25.365，低于 LoopFill16 的 37.853。
-- 互斥分支在 B64 少 11.59% 计算行，但 core 增加，吞吐仍比 M1 低 8.31%。
+| B | PackLoop token/s（本轮最强参考） | unit Forest | wide N16/Q4 | linear split | linear / 最强参考 |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 155.318 | 125.520 | 125.018 | 129.223 | 0.8320× |
+| 8 | 292.187 | 243.359 | 239.780 | 246.236 | 0.8427× |
+| 16 | 539.132 | 465.525 | 348.138 | 468.116 | 0.8683× |
+| 32 | 1001.141 | 882.600 | 486.921 | 925.456 | 0.9244× |
 
-证据：[unit readout](experiments/20261204-unit-readout/README.md)、[unary specialization](experiments/20261204-unary-specialization/README.md)、[exclusive early](experiments/20261204-exclusive-early/README.md)。
+linear split 与 unit Forest 的 core、loop rows、loop steps、decoded tokens 相同，linear 在这些槽位更快，
+但四档仍低于 PackLoop。相同总工作量不等于逐 pass 完全等价，也不能仅据此把全部差距归因于 Python。
+N16/Q4 宽树在 B16/B32 明显更差，继续简单加宽没有得到支持。
 
-结论：高 batch 的主要机会很可能在物理执行和读出路径；单路径特化有价值，但不能直接替代跨 batch 算法，低 batch 还会明显落后 LoopFill。
+### 4.3 最新相对 gap：三档均未加速
 
-### 4.5 融合读出 kernel 与相对 logit gap
+来源：[Ouro gap controls](experiments/20261205-ouro-gap-controls/report.html)。
+源码 `17d195500e744a6f382d9e13de1f8b2abcff4a7a`、GPU7；原 historical slot0 的 B1/B16/B64，
+每档共同 AR、LoopCache M1、LoopFill、PackLoop、原 Forest、gap Forest、unit Forest、linear split，
+总计 24 个计时臂，全部匹配 AR。
 
-完整词表融合读出 microbenchmark 约 3.30×，但真实模型开发对照在 B1/B8/B64 分别为 −1.50%/+0.48%/−3.32%，且后续 18 个边界条件中 10 个出现 ID/概率契约差异，6 个整块 `-inf` 条件产生非法概率。因此不能当作通用 legacy 替换。
+| B | 原 Forest | gap Forest | gap / 原 Forest | 最强所选参考 | linear split |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 36.983 | 36.468 | -1.39% | packloop / 38.117 | 31.066 |
+| 16 | 462.600 | 449.087 | -2.92% | packloop / 538.410 | 467.960 |
+| 64 | 1357.185 | 1295.300 | -4.56% | loopcache1 / 1452.446 | 1467.975 |
 
-当前新增的 `RelativeGapTop2` 是另一种明确的新算法：用 native argmax 作为第一候选，在原始 logits 上选第二候选，以两候选 logit 差的 sigmoid 作为相对分数，跳过完整词表 softmax。它不改变 target 选择，但会改变 Forest 候选排序，特别是在下溢和并列条件下；这属于算法行为变化，不能归咎为 kernel 数值漂移。
+gap 相对原 Forest 在三个槽位均退化，实际 loop rows 也增加；省掉全词表 softmax 的预期没有转化为端到端收益。
+**当前不应将 gap 推广到完整64。**
+B64 linear split 为 1467.975 token/s，比同轮 M1 的 1452.446 高约 1.07%，但这里只测了所选参考和一个组，不能称全基线或正式 SOTA；
+B1/B16 仍未胜过同轮 PackLoop。
 
-当前状态：
+本次 gap 独立审计重算输出见证、规范 KV 槽位、原输入与配置、arena、源文件 SHA 和成本来源。
+三个 sealed 结果齐全，但原外层 driver 退出码/终态收据未保存，早期启动配置错误日志也未完整保留。
+现有事后清单和 GET 备份不会补造这些信息。这是该开发实验的证据缺口。
 
-- 代码提交：`ef8ebb267ab172f240a24e716d774b22f08e633d`（本报告提交后继续推送）；
-- 47 项干净快照测试通过；覆盖 CPU executor、真实 tiny Ouro KV、并列/极值、旧两参数 callback 兼容、异常恢复和研究入口拒绝；
-- 尚无 A800 速度结果，因此不能称为加速或 SOTA；
-- 计划只在 Ouro-1.4B/d1/historical 的原 slot0、B1/B16/B64 做有限对照，排在现有 d4 队列之后。
+## 5. 其他近期尝试：保留失败与机制限制
 
-实现文件：[readout_gap.py](../../../../bench/recurrent/readout_gap.py)、[run_ouro_gap_controls.py](../../../../scripts/run_ouro_gap_controls.py)。
+| 方向 | 已有证据 | 当前取舍 |
+| --- | --- | --- |
+| 全局候选驻留、路径置信度重分配 | [confidence pruning](experiments/20261203-confidence-pruning/README.md)：真实配额转移，但无一致速度收益 | 分配有效不代表吞吐领先 |
+| 生成前分叉/等待门控、suffix 门控 | [generation gates](experiments/20261203-generation-gates/README.md)、[suffix gates](experiments/20261203-suffix-gates/README.md)：减少部分无效工作 | 单分支可用；更多检索并非总有益 |
+| target 反馈分桶、跨请求共享命中统计 | [CPU 对照](experiments/20261204-target-feedback-cpu/README.md)：30 配置，六类场景中共享反馈未减少 core | 未推广 GPU |
+| 暂停、恢复、保护已投入链、剩余工作优先 | [shadow](experiments/20261204-shadow-chain-cache/README.md)、[protected budget](experiments/20261204-protected-narrow-budget/README.md)、[incumbent](experiments/20261204-incumbent-margin/README.md) | 有真实恢复/hold，尚无一致端到端领先 |
+| 正置信度阈值、条件读出、quiet window | [positive confidence](experiments/20261204-positive-confidence/README.md)、[row cap](experiments/20261204-rowcap-selective/README.md) | 降低策略计数未必减少实际 head/coda 行 |
+| Huginn shared-coda 与 metadata quiet | [shared coda](experiments/20261204-shared-coda/README.md)及四个完整64面板 | 当前最有效组合；公共执行优化与算法贡献尚未拆净 |
+| 单路径/原生 argmax 特化 | [unit readout](experiments/20261204-unit-readout/README.md)、新增 middle/gap | 大 batch 有局部收益，中间档和 B1 不够 |
+| 全词表融合读出 kernel | [regressions](experiments/20261204-readout-regressions/README.md)：microbench约3.30×；实际 B1/B8/B64 为 −1.50%/+0.48%/−3.32%，边界反例违反 ID/概率契约 | 未作为通用等价替换 |
+| 相对 logit gap | 本报告三槽位负结果，排序是算法变化 | 停止直接扩大测量 |
 
-## 5. 当前最可信的解释
+这些开发组来自已知冻结输入，不能累计成“额外正式64”，也不能把各方向最快点拼成最终策略。
 
-现有证据支持以下分解，但还没有完整 kernel 归因：
+## 6. 正确性、数值漂移与归因审查
 
-1. 高 batch 时，固定 N 的投机树会为低价值分支支付大量行和 KV 成本；跨请求预算分配能改善 Huginn 的执行形状。
-2. Huginn 的共享 coda、metadata quiet 执行和 N16/N12/N3 负载规则共同贡献了当前优势，不能把全部收益归因于 Forest 排序。
-3. Ouro 没有同样的共享 coda 路径，且单路径、读出和树管理成本更显著，所以 Huginn 结果不能直接迁移。
-4. 降低候选数量或策略层 readout 次数，若没有减少实际 coda/LM-head/attention 行，就不一定减少端到端时间。
-5. B1 需要保持完整候选质量和低管理开销；高 batch 需要优先减少无效行和物理打包成本。这是同一个静态 N 难以同时满足两端的原因。
+1. **已测行为证据：**本报告成功计时臂的输出均精确匹配共同 SGLang AR；这不等于证明所有输入的算法等价。
+2. **kernel 精度误差：**用户允许有依据的 token 漂移，但应保留相同算法条件下的 logits/argmax 与算子对照。不能将任何差异自动解释成精度误差。
+3. **算法变更：**gap 分数、分叉门控、N/Q 策略本身改变候选顺序或计算路径，必须独立命名、计时和核验 target 提交。
+4. **共享优化混杂：**目前 Huginn 最好结果包含 shared-coda、metadata quiet、宽度/检索策略。缺少严格正交消融，不能宣称纯全局置信度贡献。
+5. **统计限制：**按要求单遍测速，不额外重复/校准；小优势按观察值报告，不能凭空添加误差条。
+6. **SOTA 范围：**当前只相对本项目的统一实现与指定配置；LoopFill/PackLoop 复刻及近似成本仍需审查，不是论文原报告加速比已复现的证明。
 
-## 6. 给审查 Agent 的重点问题
+## 7. 下一步实验建议（尚未执行的内容）
 
-请独立检查以下问题，并将结论分为“代码等价”“数值差异”“算法行为变化”“尚无证据”：
+**优先 Ouro 的深度—宽度联动。**先检查低活跃数 R1/R2、N16/Top2/Q4，
+高负载保持 R1/R2/R3 窄链，能否同时缓解 B1 候选质量损失和中高 batch 管理成本。
+必须证明跳过 R3 时物理 head/coda 工作真的减少，完整 R4 和 KV 因果不变。
+不要默认继续叠加本轮失败的 gap 评分。
 
-1. `ForestController.prepare()` 的全局预算是否保持祖先闭包、每请求根节点推进和 target 精确提交？
-2. N16/N12/N3 切换是否真的改变了 GPU 物理工作，还是只改变 Python 侧 metadata/策略计数？
-3. Huginn 的 shared-coda 和 metadata quiet 路径是否让对照包含了公共执行优化；若是，应把算法收益与底座收益分开报告。
-4. d4 与 d8 的比较是否被错误拼接？d4 大幅领先是否只是同 draft 标签下基线变慢？
-5. PackLoop 的部分成本跨 GPU 转移或使用近似时，报告是否明确标注了“调度输入近似”，而没有把它称为新卡校准？
-6. `RelativeGapTop2` 在 native argmax、Top-2 并列、下溢、`-inf` 和 BF16/FP16 条件下是否有清晰的行为域；是否应该在排序歧义时回退 legacy？
-7. 现有开发实验是否错误地把“少计算行”“少策略读出”“gamma 变大”当成端到端加速？
-8. 是否还有任何失败档被填成 0×、降 batch 替代、或把旧候选数据拼入新候选曲线？
-9. 在推进新的 64 次确认前，Ouro gap 候选是否必须先通过 B1/B16/B64 的同卡对照，并与 LoopFill、M1、PackLoop 同时测量？
+**Huginn 先拆归因，再探索动态深度。**保留当前成功候选，
+分别固定共享执行路径，比较全局预算与逐请求预算、固定宽度与在线宽度；
+对 R4 需先证明 shared-coda 路由和8步相位边界足以避免前缀补写，不能仅改配置数字。
 
-## 7. 审查入口和当前缺项
+**晋级条件。**先做预声明的有限开发对照，保留所有失败；机制和速度均有支持后，
+冻结一个候选配置，再运行原跨 batch 64 次、共同 SGLang AR 和九基线。Ouro-2.6B 新候选、
+Ouro 其他 draft/独立面板、跨 draft 最强比较和外部评估仍未覆盖。
+完整计划见 [next depth/breadth](next_depth_breadth_candidate.md)。
 
-- 总索引：[experiments/index.html](experiments/index.html)
-- 统一研究记录：[README.md](README.md)
-- Huginn d8 historical 完整结果：[middle12-b8](experiments/20261204-huginn-middle12-b8/report.html)
-- Huginn d8 independent 完整结果：[independent64](experiments/20261204-huginn-middle12-independent64/report.html)
-- Huginn d4 historical 当前部分结果：[d4 historical](experiments/20261204-huginn-middle12-d4-historical64/report.html)
-- Ouro 完整主面板：[Ouro d1 historical](experiments/20261204-frozen64-ouro14-d1-historical/report.html)
-- 机制负结果入口：[target feedback](experiments/20261204-target-feedback-cpu/report.html)、[positive confidence](experiments/20261204-positive-confidence/report.html)、[unit readout](experiments/20261204-unit-readout/report.html)、[readout regressions](experiments/20261204-readout-regressions/README.md)
+## 8. 提交给审查 Agent 的问题
 
-尚未完成的要求是：Ouro-2.6B 和 Huginn 其他 draft/面板的全量候选确认；Ouro gap 候选的 A800 对照；以及在所有模型和所有档位都超过当前强基线。当前报告是审查材料，不是目标完成声明。
+请按“已证实 / 有反例 / 证据不足”给出结论，并引用文件、函数、收据和必要的反例。
+
+1. Forest 是否始终保证每请求根推进、祖先闭包、合法循环深度、KV 所属和精确 target 提交？暂停/恢复是否存在陈旧状态？
+2. 真正跨请求的置信预算分配是否带来独立收益？historical 同质复制请求是否让所谓联合分配退化为等配额？
+3. N/Q 变化和跳读出是否减少实际 GPU 工作，还是只减少主机策略计数？实际行是否包含后来废弃工作？
+4. shared-coda/quiet 优化是否也应提供给基线作为公共底座能力？如何做最少必要的正交消融？
+5. d4/d8 标签和 Forest 固定 R8/R16/R24 是否造成误读？包含 AR 的参考与跨 draft 最强应该如何公示？
+6. PackLoop 跨卡成本转移、B32 成本包络和估计项是否影响结论？无需重新校准的前提下，哪些比较应降级为有限证据？
+7. gap 负结果是否已足以停止该方向？相对分数改变累计路径尺度、native Top2 和额外读出成本分别可能造成什么影响？
+8. linear split 工作量相同但速度不同，能否定位真正差异？不能仅用总计数断言纯主机优化。
+9. 当前64计划已被多轮用于开发，是否需要在目标达成后做额外的未见输入泛化确认？这应独立于用户约定的主验收。
+10. 对下一深度—宽度方案，最小能证伪的机制测试和晋级门槛是什么？
+
+## 9. 证据与复核入口
+
+每个完整面板目录包含 `metrics.csv`、`audit.json`、逐组结果、sealed 原始结果/绑定、
+源码与计划摘要、终态/备份收据、`summarize.py` 和独立 HTML 图。
+
+- [d8 historical](experiments/20261204-huginn-middle12-b8/report.html) · [CSV](experiments/20261204-huginn-middle12-b8/metrics.csv) · [审计](experiments/20261204-huginn-middle12-b8/audit.json)
+- [d8 independent](experiments/20261204-huginn-middle12-independent64/report.html) · [CSV](experiments/20261204-huginn-middle12-independent64/metrics.csv) · [审计](experiments/20261204-huginn-middle12-independent64/audit.json)
+- [d4 historical](experiments/20261204-huginn-middle12-d4-historical64/report.html) · [CSV](experiments/20261204-huginn-middle12-d4-historical64/metrics.csv) · [审计](experiments/20261204-huginn-middle12-d4-historical64/audit.json)
+- [d4 independent](experiments/20261204-huginn-middle12-d4-independent64/report.html) · [CSV](experiments/20261204-huginn-middle12-d4-independent64/metrics.csv) · [审计](experiments/20261204-huginn-middle12-d4-independent64/audit.json)
+- [Ouro 首轮完整64](experiments/20261204-frozen64-ouro14-d1-historical/report.html)
+- [Ouro 四个中间档](experiments/20261204-ouro-middle-controls/report.html) · [终态](experiments/20261204-ouro-middle-controls/terminal-matrix.json)
+- [Ouro gap 三槽位](experiments/20261205-ouro-gap-controls/report.html) · [独立审计](experiments/20261205-ouro-gap-controls/audit.json) · [事后备份校验](experiments/20261205-ouro-gap-controls/backup.json)
+- [全部实验索引](experiments/index.html) · [按时间保留的研究记录](README.md)
+
+原始输入与已有正式基线证据位于 `docs/benchmarks/shared_a800_mixed64_20261202/`。
+gap 最新精简远端包 589254 bytes，GET 回读 SHA256：
+`46bf5b8b8a121ce46146afe9726184e8a73fe7d0184e8536d89490fe1db33b58`。
+该包保留运行脚本、日志、候选计划、逐臂结果和事后清单，明确没有原外层退出码。
+
+复核时从仓库根设置 `PYTHONPATH="$PWD/tests:$PWD"`，使用 Python≥3.10 和所需依赖运行各目录 `summarize.py`；
+不要重新运行 GPU 计时入口来“修复”结果。本文和汇总图由
+`docs/research/global_speculation_forest/build_agent_review_report.py` 从已审计 CSV 生成，没有新增计时。

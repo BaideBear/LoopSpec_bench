@@ -1,0 +1,515 @@
+{
+  "role": "observed_frozen_midtiers_not_full64",
+  "formal_groups": 0,
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "c8f36a68c42d0f75dbcd15bc507a6cfaf8343debf4f42111450b16c3f93dd438",
+  "model": "ouro-1.4b",
+  "draft": 1,
+  "workload": "historical",
+  "batch": 8,
+  "original_slot": 0,
+  "samples": [
+    "gsm8k:3",
+    "gsm8k:3",
+    "gsm8k:3",
+    "gsm8k:3",
+    "gsm8k:3",
+    "gsm8k:3",
+    "gsm8k:3",
+    "gsm8k:3"
+  ],
+  "input_sha256": [
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710",
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710",
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710",
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710",
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710",
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710",
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710",
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710"
+  ],
+  "profiles": {
+    "ar": {
+      "implementation": "ar",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    },
+    "wavefront": {
+      "implementation": "wavefront",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    },
+    "loopspec": {
+      "implementation": "loopspec",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    },
+    "loopspec_dual": {
+      "implementation": "loopspec_dual",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    },
+    "copyloop": {
+      "implementation": "copyloop",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    },
+    "loopcache1": {
+      "implementation": "loopcache1",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    },
+    "loopcache2": {
+      "implementation": "loopcache2",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "cyclic_indexed",
+      "cyclic": {
+        "draft_depth": 1,
+        "width": 5,
+        "interval": 1,
+        "policy": "confidence",
+        "margin": 0.125,
+        "work_penalty": 0.0,
+        "draft_gates": []
+      }
+    },
+    "loopcache3": {
+      "implementation": "loopcache3",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "cyclic_indexed",
+      "cyclic": {
+        "draft_depth": 1,
+        "width": 5,
+        "interval": 1,
+        "policy": "confidence",
+        "margin": 0.125,
+        "work_penalty": 0.0,
+        "draft_gates": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    "loopfill": {
+      "implementation": "loopfill",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      }
+    },
+    "packloop": {
+      "implementation": "packloop_adaptive_packed",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "native_extend"
+    },
+    "forest_unit": {
+      "implementation": "forest",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 0,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "ouro_readout_unit",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 1e-300,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": true,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 0,
+        "suffix_max_active": null,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": true,
+        "unit_winner_scores": true,
+        "active_bands": []
+      },
+      "draft_depths": [
+        1,
+        2,
+        3
+      ]
+    },
+    "forest_wide16q4": {
+      "implementation": "forest",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "lowload_n16q4_ouro",
+      "config": {
+        "cells_per_request": 17,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 16,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 0,
+        "suffix_max_active": null,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": []
+      },
+      "draft_depths": [
+        1,
+        2,
+        3
+      ]
+    },
+    "linear_split": {
+      "implementation": "ouro_unary_split",
+      "alias": "ouro_unary_split",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    }
+  },
+  "original_arena": {
+    "rows": 640,
+    "logical_slots": 5008,
+    "kv_bytes": null,
+    "stored_readout_depths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "actual_readout_depths": {
+      "wavefront": [
+        1
+      ],
+      "loopspec": [
+        1
+      ],
+      "loopspec_dual": [
+        1,
+        2
+      ],
+      "copyloop": [
+        1
+      ],
+      "loopcache1": [
+        1,
+        2,
+        3
+      ],
+      "loopcache2": [],
+      "loopcache3": [],
+      "loopfill": [
+        1,
+        2
+      ],
+      "packloop_adaptive_packed": [
+        1,
+        2,
+        3
+      ],
+      "forest": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "arena": {
+    "rows": 640,
+    "logical_slots": 5008,
+    "kv_bytes": null,
+    "stored_readout_depths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "actual_readout_depths": {
+      "wavefront": [
+        1
+      ],
+      "loopspec": [
+        1
+      ],
+      "loopspec_dual": [
+        1,
+        2
+      ],
+      "copyloop": [
+        1
+      ],
+      "loopcache1": [
+        1,
+        2,
+        3
+      ],
+      "loopcache2": [],
+      "loopcache3": [],
+      "loopfill": [
+        1,
+        2
+      ],
+      "packloop_adaptive_packed": [
+        1,
+        2,
+        3
+      ],
+      "forest": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "timed_arms": 13,
+  "tokens": 128,
+  "share_prompt_kv": false,
+  "canonical_free_slots": true,
+  "packloop_input_provenance": {
+    "original_receipt_sha256": "d4868e2a774667f61ba39ca80a4fd7551e8f5378a1548c4457fc4493d37941a2",
+    "calibration": {
+      "sha256": "1d4c6a062188997fe3572eb8da19a8c070107024e6fd55162211684f8db46a79",
+      "archive_member": "files/gx/LoopSpec_bench_main_dd151b5.lOcmgCi2/repo/results/native_ouro14_historical_b8_pipeline.wi3kNiep/calibration.json"
+    },
+    "width": {
+      "sha256": "89eefcd7ababdcd4ed67aecb7e7b465c555e3754aeca6102f62dea2d9851be08",
+      "archive_member": "files/gx/LoopSpec_bench_main_dd151b5.lOcmgCi2/repo/results/native_ouro14_historical_b8_pipeline.wi3kNiep/width.json"
+    }
+  },
+  "kind": "ouro-frozen-middle-controls-v1",
+  "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+  "code_commit": "ace6aa7adc70d962a0fd15afbf0b2955237d236f",
+  "runtime": {
+    "torch": "2.11.0",
+    "triton": "3.6.0",
+    "sglang": "0.5.14",
+    "transformers": "5.8.1"
+  },
+  "sources": {
+    "bench/recurrent/__init__.py": "3dea7c3f2cd4503deb78192d5245551169057d553a9b5414bcc9bda140ea697e",
+    "bench/recurrent/a800_summary.py": "94f3e9ba36057da4df5ce6063443361ab41310c66391cbe4082d6dbce3a3ac25",
+    "bench/recurrent/acceptance.py": "7de0e45b18fdfb563f7dc9ae1cb81257634dd17565cd1092bfd07c29f695c843",
+    "bench/recurrent/ambiguity.py": "7d66afcb54ec89ee765672552333b2e3279872744de1aea8cb9a001ef165cecb",
+    "bench/recurrent/benchmark.py": "9f7a99cad6ab6156659774838c7b6212980b43f35333c7bde863aecc9e97a68b",
+    "bench/recurrent/cell_checkpoint.py": "9d7e81356a87794ef186af29a304ab87384b7284ae45bd9e38a373304f089b34",
+    "bench/recurrent/copyloop.py": "7a49379925e81069adf7c4696c7fe7648b40d6a589f38b63bfd3e0d9bd2e8bf7",
+    "bench/recurrent/forest.py": "6153ea47203b1157f925682ed106f68defc8ca738966e0042e404fa92e29228e",
+    "bench/recurrent/forest_costs.py": "05bd7e661eb55c9a7e2fb28aa0c1ec682edf813e92d39c3ea2e90af5d40832e2",
+    "bench/recurrent/forest_evaluation.py": "bdcd92a441d33e595e62728f965c7ebb6edea5275cd2b3690040075961085b20",
+    "bench/recurrent/forest_layout.py": "d063ca7f053f71f141539f4d27a1002c7438ee241b82dcb249908120c7b38cd9",
+    "bench/recurrent/huginn_ar_probe.py": "b89a4789b474d67cfdbeb1ee6891631741ab9c4131bb45108f6e1a64988aac2c",
+    "bench/recurrent/huginn_stage_trace.py": "d082917f00a584fe6fe435b4a005edce0dd8d870ef2eee8d52376dacf13178f2",
+    "bench/recurrent/logit_audit.py": "17b4de8c1a18e5d4c17be5e2a206aee4214a53ccb52878c4c9484cbf1d4ee992",
+    "bench/recurrent/loopcache.py": "a6140d34cc96599e402f5fde2c775b9f80a53d51d6dda48a74c1c5ea6ea76057",
+    "bench/recurrent/loopcache_cyclic.py": "53a845b993e311605f139d5ab55d79a804d512b00109ef9eafe74cc5ba0c8fae",
+    "bench/recurrent/loopspec.py": "5cdd9cbefaa462a38dd8eb95ae2a62e6465b4595db4ddf8731108c7d4fdb72c0",
+    "bench/recurrent/matrix.py": "1faf61a64002720c8af2ea60afef8fd48c246624a7400d9cb6ce960ba8ec1694",
+    "bench/recurrent/narrow_admission.py": "855cd05a0ba5774f508618f922e010cb89a530d4232a395544749a4732f6287d",
+    "bench/recurrent/narrow_budget.py": "92b76610facc153096adb88704cf9f6e489cd9776ee5b0b174879fa6550285f8",
+    "bench/recurrent/narrow_chain.py": "989bba2ad72cb7ced789ab02571e43b9eebcff4fac9b72af67b98549cdd9b689",
+    "bench/recurrent/ouro.py": "9bf51da2d290e5fce65149d61bef0781b8e6f995774137bc6443b2c72b6d6fa9",
+    "bench/recurrent/packloop.py": "903bc52d6d8dec9a5e32006d98eee50a819254cd2dcbf50a5dc679832bcedea4",
+    "bench/recurrent/packloop_attention_replay.py": "a30fadb1d23534684a49b0c801212bceb78dcc791ac47fdc8668a0c7fda2a98b",
+    "bench/recurrent/packloop_calibrate.py": "58e343b8402172f21168aa5e108852a9cd2ae4a04c30f7031f972f4406ac0ac0",
+    "bench/recurrent/packloop_calibration.py": "add1231db50d9433c159f921aaea71826586854690e9ee91ffca51b047b7519b",
+    "bench/recurrent/packloop_controls.py": "5d248a1f0a7fc21ffc4a5f188edee27afa9887129848f588cfb57a42df360041",
+    "bench/recurrent/packloop_ragged.py": "43d98f1f96389ec25456956d192ab17bec6b968daba5fd15418c24403164b615",
+    "bench/recurrent/packloop_timing.py": "393fee0adb75c7ecf0d1b1c29cedd4c51b4e4e93a03a381a08d77ec5a215fcaf",
+    "bench/recurrent/packloop_width.py": "f2c4316d435f33128b796195843ed289735907d1f4a6314e5992b45cb3b85d5f",
+    "bench/recurrent/paired64.py": "bf2efd9dd50ce8bd7fe809e46c79415ad0a8991f0b0910be9943b46b5a59fdeb",
+    "bench/recurrent/policies.py": "35036123e0caa898dfa0bc0636cf30fd3cfceb8f28c8b62ebe94a023f5beebc4",
+    "bench/recurrent/quiet.py": "0073a6b998b7c0ce7dac13b6267b3803be70134cd5cf5252f33fed6df03a95f5",
+    "bench/recurrent/readout_fused.py": "0fb7c831638614c806a65b30131622750805f9b28b99dc434502e78a592f1e96",
+    "bench/recurrent/runtime.py": "d125d6be4a3ecee83b0d5ed9f3ef0101bb54abfeec1d11522f8f8b29954ee43b",
+    "bench/recurrent/sampling.py": "c89f9d1f5b78ed5c9c38f2d5c818b0e8c4e3c0ed72e373cc6063ad221f9de9d9",
+    "bench/recurrent/sglang_attention.py": "aa0210982d7893cafac8b6e9197fba6b724fbaeadcf94cacf5257ea30d1575e0",
+    "bench/recurrent/sglang_compact_kv.py": "2829c9400d6bea82cbd4bf130b81dc4afb807faa41e6debced1ae38ff2438f17",
+    "bench/recurrent/sglang_compat.py": "d003d95be0fa470adf05bd00b27ab9bec6a3da313d979478654d6e8fd623a972",
+    "bench/recurrent/sglang_cyclic.py": "c19213bbeffcd96c91060788ed8fa23c220fe18f8f4bffbd9e840adf53e1e34c",
+    "bench/recurrent/sglang_frontier_state.py": "54653c0e496ad647c248d98e8a54a9bebc1a80d2ea1403e67c7dd7e806872d00",
+    "bench/recurrent/sglang_huginn.py": "c8254b4b342f6646ddebcf6ab6d7ccbaab864fed8793f51740f71a75f0a7d144",
+    "bench/recurrent/sglang_loopcache.py": "e01f783b969e48eb0a0673b22b91f4dd54d42cb00debfdbadde364f8383ef1e1",
+    "bench/recurrent/sglang_native_packloop.py": "388d660b8d04d4df176a6693189fd31bd8806da5db8c453c3f9ca25a4fe0ce28",
+    "bench/recurrent/sglang_native_packloop_kernel.py": "2ae174c098d17a93f2dfad3cef645edb0d17ca5bddd931d3d97a6c265ef8f3fd",
+    "bench/recurrent/sglang_ouro.py": "6670352dbf2bb61a29775a0676c755c7e690a93f59d4da208a9e1522dd0d850c",
+    "bench/recurrent/sglang_selective_logits.py": "33d838858d7e24025283f71b4b8f60a5fd281e2848707ea6cdd49ff2ace0122d",
+    "bench/recurrent/sglang_state_bank.py": "dd616b3533201e29500c23f6f59395815ac2137e15abe7360f6086a679e41e6d",
+    "bench/recurrent/sglang_unified_decode.py": "50fc792c8efb3da623967ee260742f897caf7ea9d5b0b270e3a35e315fa61722",
+    "bench/recurrent/shadowcache.py": "6851844aa20168d21f3155388f1892e433815c47f94059dee932ae89b92f301b",
+    "bench/recurrent/suffix.py": "36fdd67d7f7ff98c2fcbb3b1ef2a1217f3d10f40081043dcf8aeebd865207725",
+    "bench/recurrent/unary.py": "a10809c35f922e78de98dde726212f5b9b9621f4516c19f6ca7f8047736e2d92",
+    "bench/recurrent/wavefront.py": "8cc99e9adf19eeb09b51fd1b4a803361135c83f65587d9904c561969e8fc9b4e"
+  },
+  "runner_sha256": "b432b06e6f2eada260fb29fccefb5638fd145f09d8e23eff1cf157e527527deb",
+  "seed": 20261125,
+  "context": 2048,
+  "timed_executions_per_successful_arm": 1,
+  "packloop_costs": {
+    "original_receipt_sha256": "d4868e2a774667f61ba39ca80a4fd7551e8f5378a1548c4457fc4493d37941a2",
+    "calibration": {
+      "sha256": "1d4c6a062188997fe3572eb8da19a8c070107024e6fd55162211684f8db46a79",
+      "archive_member": "files/gx/LoopSpec_bench_main_dd151b5.lOcmgCi2/repo/results/native_ouro14_historical_b8_pipeline.wi3kNiep/calibration.json"
+    },
+    "width": {
+      "sha256": "89eefcd7ababdcd4ed67aecb7e7b465c555e3754aeca6102f62dea2d9851be08",
+      "archive_member": "files/gx/LoopSpec_bench_main_dd151b5.lOcmgCi2/repo/results/native_ouro14_historical_b8_pipeline.wi3kNiep/width.json"
+    },
+    "source_identity": {
+      "model": "ouro-1.4b",
+      "model_manifest_sha256": "ca13bf26ee68fffce462fd2340fcf1cd22d5310be8aa8bffa8341f01cd8666c4",
+      "gpu": "NVIDIA A800-SXM4-80GB",
+      "gpu_uuid": "608770c1-ce99-323c-07a5-ab197153dd32",
+      "capability": [
+        8,
+        0
+      ],
+      "dtype": "torch.float16",
+      "cuda": "13.0",
+      "torch": "2.11.0",
+      "triton": "3.6.0",
+      "sglang": "0.5.14",
+      "attention_backend": "triton",
+      "page_size": 1,
+      "deterministic": true,
+      "backend_sha256": "b6ba56705fecf6165387205e9f8b851d77f2625adab7656ae37f74a027dd3b14",
+      "loopspec_commit": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+      "huginn_backend_sha256": null,
+      "native_packloop_sha256": "accc5a9ee6f9f5cc4cc912e0760f3793be106c3e963f1abb6fe7bcd06f302e25"
+    },
+    "actual_identity": {
+      "model": "ouro-1.4b",
+      "model_manifest_sha256": "ca13bf26ee68fffce462fd2340fcf1cd22d5310be8aa8bffa8341f01cd8666c4",
+      "gpu": "NVIDIA A800-SXM4-80GB",
+      "gpu_uuid": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "capability": [
+        8,
+        0
+      ],
+      "dtype": "torch.float16",
+      "cuda": "13.0",
+      "torch": "2.11.0",
+      "triton": "3.6.0",
+      "sglang": "0.5.14",
+      "attention_backend": "triton",
+      "page_size": 1,
+      "deterministic": true,
+      "backend_sha256": "b6ba56705fecf6165387205e9f8b851d77f2625adab7656ae37f74a027dd3b14",
+      "loopspec_commit": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+      "huginn_backend_sha256": null,
+      "native_packloop_sha256": "accc5a9ee6f9f5cc4cc912e0760f3793be106c3e963f1abb6fe7bcd06f302e25"
+    },
+    "differing_fields": {
+      "gpu_uuid": {
+        "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+        "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+      }
+    },
+    "scheduling_costs_approximate": true,
+    "narrow_at": 8,
+    "limitation": "Existing measured scheduling costs reused; no new calibration. Actual arm timing is measured on the selected GPU."
+  },
+  "scope": "One already-observed original slot per middle B; no parameter search, full64 or SOTA verdict",
+  "payload_sha256": "c2075cf347574ba749da12259760061c1f8f91361b1bc992035089c69a92ed1e"
+}

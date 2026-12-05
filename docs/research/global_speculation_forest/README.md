@@ -1,8 +1,8 @@
 # Global Speculation Forest 研究记录
 
-[近期算法与实验审查报告](agent_review_report_20261205.md)汇总当前实现、正负结果、证据边界和交给其他 Agent 的审查问题。
+[近期算法与实验审查报告](agent_review_report_20261205.md)（[HTML及汇总图](agent_review_report_20261205.html)）汇总当前实现、正负结果、证据边界和交给其他 Agent 的审查问题。
 
-最新终态：Huginn d8 historical、Huginn d8 independent、Huginn d4 historical、Huginn d4 independent 四个候选面板均已完成各自 64 次冻结批推理；四个面板的候选均在 7/7 档超过同轮最强基线。Ouro 主面板仍未达到全档最强，Ouro gap 候选尚未做 A800 测速，整体目标尚未完成。
+最新终态：Huginn d8 historical、Huginn d8 independent、Huginn d4 historical、Huginn d4 independent 四个候选面板均已完成各自 64 次冻结批推理；四个面板的候选均在 7/7 档观察超过同轮九个投机基线。B16的0.45%小优势不能声称稳定。Ouro 主面板仍未达到全档最强；Ouro中间四档52臂已收回，linear仍低于PackLoop；gap三档24臂已收回，均慢于原Forest。整体目标尚未完成。下文保留各阶段历史状态，不代表当前仍在运行。
 
 [全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
 

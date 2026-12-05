@@ -1,0 +1,356 @@
+"""Build the review report from committed per-study aggregates, without new timings."""
+import base64
+import csv
+from datetime import datetime
+from html import escape
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import markdown
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import re
+
+HERE = Path(__file__).resolve().parent
+EXPERIMENTS = HERE/"experiments"
+BATCHES = (1, 2, 4, 8, 16, 32, 64)
+STUDIES = (
+    ("d8 historical", "20261204-huginn-middle12-b8"),
+    ("d8 independent", "20261204-huginn-middle12-independent64"),
+    ("d4 historical", "20261204-huginn-middle12-d4-historical64"),
+    ("d4 independent", "20261204-huginn-middle12-d4-independent64"),
+)
+
+
+def load(study):
+    with (EXPERIMENTS/study/"metrics.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    return {(int(r["batch"]), r["method"]): r for r in rows}
+
+
+def number(rows, batch, method, field="tokens_per_second"):
+    return float(rows[batch, method][field])
+
+
+def table(headers, rows):
+    return "\n".join(["| "+" | ".join(headers)+" |",
+        "| "+" | ".join("---" for _ in headers)+" |",
+        *["| "+" | ".join(str(v) for v in row)+" |" for row in rows]])
+
+
+def main():
+    data = [(name, study, load(study)) for name, study in STUDIES]
+    for _, _, rows in data:
+        assert sum(int(rows[b, "forest"]["groups"]) for b in BATCHES) == 64
+        assert len(rows) == 77 and all(r["exact"] == "True" for r in rows.values())
+    throughput = table(["Batch", *[n for n, _, _ in data]], [
+        [b, *[f"{number(rows,b,'forest'):.3f}" for _, _, rows in data]] for b in BATCHES])
+    relative = table(["Batch", *[n for n, _, _ in data]], [
+        [b, *[f"{100*(number(rows,b,'forest','relative_to_strongest_baseline')-1):+.2f}%"
+                for _, _, rows in data]] for b in BATCHES])
+    high = table(["面板", "B", "相对最强九基线", "相对共同 AR", "相对 max(AR, 九基线)"], [
+        [name, b, f"{number(rows,b,'forest','relative_to_strongest_baseline'):.4f}×",
+            f"{number(rows,b,'forest','speedup_vs_ar'):.4f}×",
+            f"{min(number(rows,b,'forest','relative_to_strongest_baseline'),number(rows,b,'forest','speedup_vs_ar')):.4f}×"]
+        for name, _, rows in data for b in (16, 32, 64)])
+    fig, axes = plt.subplots(2, 2, figsize=(13, 9), layout="constrained")
+    for ax, (name, _, rows) in zip(axes.flat, data):
+        for label, values in (
+            ("Forest candidate", [number(rows,b,"forest") for b in BATCHES]),
+            ("Strongest of 9 references (envelope)", [
+                number(rows,b,"forest")/number(rows,b,"forest","relative_to_strongest_baseline") for b in BATCHES]),
+            ("Shared SGLang AR", [number(rows,b,"ar") for b in BATCHES])):
+            ax.plot(BATCHES, values, "o-", label=label)
+        ax.set(title=name, xlabel="Batch size", ylabel="Output tokens / second")
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(BATCHES, [str(b) for b in BATCHES])
+        ax.grid(alpha=.2)
+        ax.legend(fontsize=8)
+    fig.suptitle("Huginn: four separate complete64 panels; Forest R8/R16/R24 in all panels")
+    fig.savefig(HERE/"agent_review_huginn_throughput.png", dpi=150)
+    plt.close(fig)
+    fig, axes = plt.subplots(2, 2, figsize=(13, 9), layout="constrained")
+    for ax, (name, _, rows) in zip(axes.flat, data):
+        ax.plot(BATCHES, [number(rows,b,"forest","relative_to_strongest_baseline") for b in BATCHES],
+            "o-", label="vs strongest 9 references")
+        ax.plot(BATCHES, [min(number(rows,b,"forest","relative_to_strongest_baseline"),
+            number(rows,b,"forest","speedup_vs_ar")) for b in BATCHES], "s--", label="vs max(AR, references)")
+        ax.axhline(1, color="black", lw=1)
+        ax.set(title=name, xlabel="Batch size", ylabel="Speed ratio")
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(BATCHES, [str(b) for b in BATCHES])
+        ax.grid(alpha=.2)
+        ax.legend(fontsize=8)
+    fig.suptitle("Single-pass observed ratios; no confidence intervals or cross-draft SOTA claim")
+    fig.savefig(HERE/"agent_review_huginn_relative.png", dpi=150)
+    plt.close(fig)
+    ouro = load("20261204-frozen64-ouro14-d1-historical")
+    ouro_table = table(["B", "Forest token/s", "相对同轮最强九基线"], [
+        [b, f"{number(ouro,b,'forest'):.3f}", f"{number(ouro,b,'forest','relative_to_strongest_baseline'):.4f}×"]
+        for b in BATCHES])
+    middle = load("20261204-ouro-middle-controls")
+    middle_table = table(["B", "PackLoop token/s（本轮最强参考）", "unit Forest", "wide N16/Q4", "linear split", "linear / 最强参考"], [
+        [b, *[f"{number(middle,b,n):.3f}" for n in ("packloop","forest_unit","forest_wide16q4","linear_split")],
+            f"{number(middle,b,'linear_split','relative_to_strongest_reference'):.4f}×"] for b in (4,8,16,32)])
+    gap = load("20261205-ouro-gap-controls")
+    gap_table = table(["B", "原 Forest", "gap Forest", "gap / 原 Forest", "最强所选参考", "linear split"], [
+        [b, f"{number(gap,b,'forest'):.3f}", f"{number(gap,b,'forest_gap'):.3f}",
+            f"{100*(number(gap,b,'forest_gap','relative_to_original_forest')-1):+.2f}%",
+            f"{gap[b,'forest_gap']['selected_reference']} / "
+            f"{number(gap,b,gap[b,'forest_gap']['selected_reference']):.3f}",
+            f"{number(gap,b,'linear_split'):.3f}"] for b in (1,16,64)])
+    now = datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d %H:%M")
+    text = f"""# Global Speculation Forest：近期实验思路与结果审查报告
+
+**更新时间：{now}（Asia/Shanghai）**
+
+**用途：**供其他 Agent 审查机制、实现、实验公平性、证据完整性与下一步取舍。
+
+**结论：**Huginn 当前候选在 d4/d8 × historical/independent 四个固定 64 次面板中，均观察到七档领先同轮九个投机基线；Ouro-1.4B 首轮完整面板七档均未胜出，新增中间档和相对 gap 对照也未解决这一问题。全模型、全档位目标仍未完成。这里的领先是项目内已测配置的结果，不是外部 SOTA 或跨 draft 最强的证明。
+
+## 1. 研究目标、输入思路和测试契约
+
+用户的核心判断是：大 batch 时，即便将 LoopFill 的 N 降到 8，额外投机工作仍可能抵消收益。研究要联合处理各请求的置信度、候选预算、循环进度与执行形状，使高 batch 超过现有强基线，B1 达到或尽量接近最强。
+
+原始材料已归档：[Global Speculation Forest](Loop_Global_Speculation_Forest.md)、
+[Depth–Breadth Forest](Loop_Depth_Breadth_Forest_Research.md)。它们是研究思路材料；以下分别记录已实现内容、观测结果和待验证假设。
+
+- 冻结计划 SHA256：`1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc`。
+- **每模型 × draft 标签 × 面板，总共 64 次 batch 推理**，分配到 B=1/2/4/8/16/32/64。historical 配额 `10/9/9/9/9/9/9`；independent 配额 `10/10/10/10/9/9/6`。
+- 每组每方法计时一次；每请求输出 128 token；**warmup 是生成 4 个输出 token，排除在计时外，并非重复测速 4 次**。
+- 每组共用一次同卡全深度 SGLang AR。正式比较包含九个投机基线：WaveFront、LoopSpec、LoopSpec dual、CopyLoop、LoopCache M1/M2/M3、LoopFill、PackLoop。
+- token/s = 总输出 token / 总 batch 时间，采用汇总时间加权；不能平均各组速度或把 decode-only 指标混入。
+- 辅助指标 γ = T × prefill 后输出 token 数 / 请求串行解码 loop steps 总和（Ouro T=4，Huginn T=32）；实际 loop rows / decoded token 包含执行后被剪掉的行。γ、逻辑 steps 和物理 GPU 行不能互相替代。
+- 每个计时臂核验输入、顺序、配置、arena、规范化空闲 KV 槽位及输出见证。历史面板的确定性复制请求限制了异质预算分配的可解释性；独立面板更适合检查请求间差异。
+- 失败区分 CUDA OOM、KV admission、容量预检、进程信号和缺失依赖。不填 0×、不降 batch 补点、不将开发 slot0 当作正式 64 次。
+- 同一条候选曲线不能拼接不同配置、GPU、draft 或面板。图中的“最强参考包络线”明确是比较用包络线，不能冒充一个已部署方法。
+
+## 2. 当前到底实现了什么
+
+### 2.1 共享执行底座
+
+入口复用 LoopSpec 兼容的 SGLang `ModelRunner` 和 `Runtime.BatchPolicy` 路径，
+在 `bench/recurrent/` 中管理循环状态、候选与 KV。完整 target 决定提交 token，Forest 改变候选生成、驻留和推进顺序。
+“使用 SGLang”不表示其服务调度、CUDA Graph、前缀复用等所有优化均已自动启用；每项能力需要以实际运行路径证明。
+
+关键代码：[ForestController](../../../bench/recurrent/forest.py)、
+[基准执行](../../../bench/recurrent/benchmark.py)、
+[候选配置](../../../scripts/probe_forest.py)、
+[固定64计划](../../../scripts/plan_forest_mixed64.py)。
+
+本轮新集群为 A800-SXM4-80GB，Python 3.11.14、Torch 2.11 cu130、
+Triton 3.6、SGLang 0.5.14；详细运行绑定以各 sealed 结果的 `runtime` 和 `sources` 为准。
+实验使用 GPU6/GPU7，同一组的所有方法共用同一张卡；不同面板不是同一物理卡上的交叉随机实验。
+
+### 2.2 跨 batch 联合剪枝
+
+把同一个活跃 batch 中每个请求的树视为逻辑 Forest。先保障每请求精确根的推进，再在全局预算内按路径分数选择可执行候选；
+祖先依赖、循环深度和 KV 可见性限制合法推进。暂停候选保留已有进度；恢复、淘汰和后续废弃工作均计入实际成本。
+这里的“跨 batch 联合”主要指**同一执行 batch 的跨请求分配**，没有证明跨独立历史 batch 搬运未来信息的收益。
+
+当前成功候选为 `load_single16_middle12_copy8_quiet_metadata`：
+
+| 实际活跃请求数 A | 候选上限 / 后缀预算 | 其他行为 |
+| --- | --- | --- |
+| A≤4 | N16 / Q4 | single 分支；固定 R8/R16/R24 |
+| 5≤A≤8 | N12 / Q4 | 同上 |
+| A>8 | N3 / Q0 | 关闭后缀查询；保留完整 target |
+
+这是在线按活跃数切换的统一候选，不是事后按 B 挑最优点。但收益包含负载规则、共享 coda 缓存、quiet metadata 执行和候选管理，**不能全部归因于置信度跨请求分配**。同样没有完成完整 Depth–Breadth Forest：当前 Huginn 仍固定三个读出深度，没有在线选择 R4。
+
+### 2.3 新相对 gap 读出
+
+`RelativeGapTop2` 取 native argmax 与 logits 上的另一个 Top2 候选，用 `sigmoid(logit1−logit2)` 形成相对分数，减少完整词表 softmax。
+它不等于全词表概率，会改变路径排序，属于明确的算法变体。完整 target argmax 不变；回调只在研究臂启用并在退出时恢复。
+
+代码：[readout_gap.py](../../../bench/recurrent/readout_gap.py)、
+[开发测量入口](../../../scripts/run_ouro_gap_controls.py)。47 项本地干净快照检查通过，远端运行前 7 项针对性 CPU 检查通过；
+测试覆盖真实 tiny Ouro KV、并列、极值、旧 callback、异常恢复。测试通过只说明这些行为域通过检查，速度结论见后文。
+
+## 3. Huginn 正式固定64结果：四个面板已完成
+
+每面板 64 组 ×（共同 AR + 九基线 + Forest）=704 个计时臂。四面板合计 256 组、2816 个臂，
+输出全部逐 token 匹配各自共同 AR；最终成功面板无推理 OOM、计时中断或重复。此前开发候选的失败另有记录，不能据此称整个研究从未失败。
+
+### 3.1 Forest 吞吐（输出 token/s）
+
+{throughput}
+
+![四个面板的吞吐与共同 AR](agent_review_huginn_throughput.png)
+
+### 3.2 相对同轮最强九个投机基线
+
+{relative}
+
+![同时考虑 AR 后的相对表现](agent_review_huginn_relative.png)
+
+d8 historical 的 B16 只有 +0.45%，B64 为 +2.12%；按约定每组仅执行一次，没有估计置信区间，不能宣称稳定领先。
+四个面板均为已反复用于开发的冻结计划，**完整64验证不等于未见输入上的盲测**。
+
+### 3.3 大 batch：将 AR 也纳入最强参考
+
+{high}
+
+例如 d4 historical B64 相对九基线为 1.7726×，但相对 AR 约 1.729×；
+d4 independent B64 相对九基线为 1.6498×，相对 AR 仅 1.4644×。
+当投机基线比 AR 更慢时，应以包含 AR 的比较评估实际价值。
+
+### 3.4 draft、代码与运行配置边界
+
+d4/d8 是对手的草稿标签；**Forest 四个面板自身均为 R8/R16/R24**。因此 d4 的大优势不是把相同 Forest 相对跨 draft 最强提高了同样幅度。
+同一面板内所有方法同卡、同输入，但不同面板分配到不同物理卡，不能直接用跨卡基线结果拼出最终最强结论。
+
+| 面板 | 运行源码 | 物理卡 | 候选计划 SHA256 |
+| --- | --- | --- | --- |
+| d8 historical | `188c396` | GPU7 | `ab4d6796d281dbfe0206aa89be3ada56b1e5aed6ba84cd0b47f277cf45664ef4` |
+| d8 independent | `42cadee0c60ddec7fa4d6b5ec756328befd36f70` | GPU6 | 同上 |
+| d4 historical | `42cadee0c60ddec7fa4d6b5ec756328befd36f70` | GPU7 | 同上 |
+| d4 independent | `a8bccbfc651db71c1f412b8dcad566a2867a8e79` | GPU7 | `ef2a3bdf6643aeb6a33714c059726506764672623796cde9a1d874c38020dd27` |
+
+Huginn 成功候选计算代码已在各面板审计中核对；运行器支持不同配额和内存边界，所以计划摘要并非全部相同。
+independent B64 所有方法共同使用 memory fraction 0.94；此前 0.92 的 KV 容量拒绝属于旧配置开发记录。
+
+PackLoop 按用户要求没有做新校准，使用原成本/width 工件。跨 GPU 转移成本、
+部分 B32 绑定 B64 成本形状包络及估计条目均在每面板 `audit.json` 披露。
+这会影响 PackLoop 调度决策，仍是**近似成本输入**，不应称为对论文最优调度的完全公平证明。
+
+## 4. Ouro：完整负结果和新增机制对照
+
+### 4.1 Ouro-1.4B / d1 / historical：完整64，七档未胜出
+
+{ouro_table}
+
+这否定了“把 Huginn 当前配置直接迁移到 Ouro 就能全档领先”的预期。Huginn 的共享 coda 优势不能直接套用到 Ouro。
+
+### 4.2 中间档：同输入的窄链、宽树与线性执行
+
+来源：[Ouro middle controls](experiments/20261204-ouro-middle-controls/report.html)。
+原冻结 slot0，B4/B8/B16/B32 各一组；每组共同 AR、九基线和三个候选，共 52 个臂。源码 `ace6aa7`、GPU6；全部匹配 AR，已独立复核输入、配置、arena、成本绑定、分配器与终态备份。
+
+{middle_table}
+
+linear split 与 unit Forest 的 core、loop rows、loop steps、decoded tokens 相同，linear 在这些槽位更快，
+但四档仍低于 PackLoop。相同总工作量不等于逐 pass 完全等价，也不能仅据此把全部差距归因于 Python。
+N16/Q4 宽树在 B16/B32 明显更差，继续简单加宽没有得到支持。
+
+### 4.3 最新相对 gap：三档均未加速
+
+来源：[Ouro gap controls](experiments/20261205-ouro-gap-controls/report.html)。
+源码 `17d195500e744a6f382d9e13de1f8b2abcff4a7a`、GPU7；原 historical slot0 的 B1/B16/B64，
+每档共同 AR、LoopCache M1、LoopFill、PackLoop、原 Forest、gap Forest、unit Forest、linear split，
+总计 24 个计时臂，全部匹配 AR。
+
+{gap_table}
+
+gap 相对原 Forest 在三个槽位均退化，实际 loop rows 也增加；省掉全词表 softmax 的预期没有转化为端到端收益。
+**当前不应将 gap 推广到完整64。**
+B64 linear split 为 1467.975 token/s，比同轮 M1 的 1452.446 高约 1.07%，但这里只测了所选参考和一个组，不能称全基线或正式 SOTA；
+B1/B16 仍未胜过同轮 PackLoop。
+
+本次 gap 独立审计重算输出见证、规范 KV 槽位、原输入与配置、arena、源文件 SHA 和成本来源。
+三个 sealed 结果齐全，但原外层 driver 退出码/终态收据未保存，早期启动配置错误日志也未完整保留。
+现有事后清单和 GET 备份不会补造这些信息。这是该开发实验的证据缺口。
+
+## 5. 其他近期尝试：保留失败与机制限制
+
+| 方向 | 已有证据 | 当前取舍 |
+| --- | --- | --- |
+| 全局候选驻留、路径置信度重分配 | [confidence pruning](experiments/20261203-confidence-pruning/README.md)：真实配额转移，但无一致速度收益 | 分配有效不代表吞吐领先 |
+| 生成前分叉/等待门控、suffix 门控 | [generation gates](experiments/20261203-generation-gates/README.md)、[suffix gates](experiments/20261203-suffix-gates/README.md)：减少部分无效工作 | 单分支可用；更多检索并非总有益 |
+| target 反馈分桶、跨请求共享命中统计 | [CPU 对照](experiments/20261204-target-feedback-cpu/README.md)：30 配置，六类场景中共享反馈未减少 core | 未推广 GPU |
+| 暂停、恢复、保护已投入链、剩余工作优先 | [shadow](experiments/20261204-shadow-chain-cache/README.md)、[protected budget](experiments/20261204-protected-narrow-budget/README.md)、[incumbent](experiments/20261204-incumbent-margin/README.md) | 有真实恢复/hold，尚无一致端到端领先 |
+| 正置信度阈值、条件读出、quiet window | [positive confidence](experiments/20261204-positive-confidence/README.md)、[row cap](experiments/20261204-rowcap-selective/README.md) | 降低策略计数未必减少实际 head/coda 行 |
+| Huginn shared-coda 与 metadata quiet | [shared coda](experiments/20261204-shared-coda/README.md)及四个完整64面板 | 当前最有效组合；公共执行优化与算法贡献尚未拆净 |
+| 单路径/原生 argmax 特化 | [unit readout](experiments/20261204-unit-readout/README.md)、新增 middle/gap | 大 batch 有局部收益，中间档和 B1 不够 |
+| 全词表融合读出 kernel | [regressions](experiments/20261204-readout-regressions/README.md)：microbench约3.30×；实际 B1/B8/B64 为 −1.50%/+0.48%/−3.32%，边界反例违反 ID/概率契约 | 未作为通用等价替换 |
+| 相对 logit gap | 本报告三槽位负结果，排序是算法变化 | 停止直接扩大测量 |
+
+这些开发组来自已知冻结输入，不能累计成“额外正式64”，也不能把各方向最快点拼成最终策略。
+
+## 6. 正确性、数值漂移与归因审查
+
+1. **已测行为证据：**本报告成功计时臂的输出均精确匹配共同 SGLang AR；这不等于证明所有输入的算法等价。
+2. **kernel 精度误差：**用户允许有依据的 token 漂移，但应保留相同算法条件下的 logits/argmax 与算子对照。不能将任何差异自动解释成精度误差。
+3. **算法变更：**gap 分数、分叉门控、N/Q 策略本身改变候选顺序或计算路径，必须独立命名、计时和核验 target 提交。
+4. **共享优化混杂：**目前 Huginn 最好结果包含 shared-coda、metadata quiet、宽度/检索策略。缺少严格正交消融，不能宣称纯全局置信度贡献。
+5. **统计限制：**按要求单遍测速，不额外重复/校准；小优势按观察值报告，不能凭空添加误差条。
+6. **SOTA 范围：**当前只相对本项目的统一实现与指定配置；LoopFill/PackLoop 复刻及近似成本仍需审查，不是论文原报告加速比已复现的证明。
+
+## 7. 下一步实验建议（尚未执行的内容）
+
+**优先 Ouro 的深度—宽度联动。**先检查低活跃数 R1/R2、N16/Top2/Q4，
+高负载保持 R1/R2/R3 窄链，能否同时缓解 B1 候选质量损失和中高 batch 管理成本。
+必须证明跳过 R3 时物理 head/coda 工作真的减少，完整 R4 和 KV 因果不变。
+不要默认继续叠加本轮失败的 gap 评分。
+
+**Huginn 先拆归因，再探索动态深度。**保留当前成功候选，
+分别固定共享执行路径，比较全局预算与逐请求预算、固定宽度与在线宽度；
+对 R4 需先证明 shared-coda 路由和8步相位边界足以避免前缀补写，不能仅改配置数字。
+
+**晋级条件。**先做预声明的有限开发对照，保留所有失败；机制和速度均有支持后，
+冻结一个候选配置，再运行原跨 batch 64 次、共同 SGLang AR 和九基线。Ouro-2.6B 新候选、
+Ouro 其他 draft/独立面板、跨 draft 最强比较和外部评估仍未覆盖。
+完整计划见 [next depth/breadth](next_depth_breadth_candidate.md)。
+
+## 8. 提交给审查 Agent 的问题
+
+请按“已证实 / 有反例 / 证据不足”给出结论，并引用文件、函数、收据和必要的反例。
+
+1. Forest 是否始终保证每请求根推进、祖先闭包、合法循环深度、KV 所属和精确 target 提交？暂停/恢复是否存在陈旧状态？
+2. 真正跨请求的置信预算分配是否带来独立收益？historical 同质复制请求是否让所谓联合分配退化为等配额？
+3. N/Q 变化和跳读出是否减少实际 GPU 工作，还是只减少主机策略计数？实际行是否包含后来废弃工作？
+4. shared-coda/quiet 优化是否也应提供给基线作为公共底座能力？如何做最少必要的正交消融？
+5. d4/d8 标签和 Forest 固定 R8/R16/R24 是否造成误读？包含 AR 的参考与跨 draft 最强应该如何公示？
+6. PackLoop 跨卡成本转移、B32 成本包络和估计项是否影响结论？无需重新校准的前提下，哪些比较应降级为有限证据？
+7. gap 负结果是否已足以停止该方向？相对分数改变累计路径尺度、native Top2 和额外读出成本分别可能造成什么影响？
+8. linear split 工作量相同但速度不同，能否定位真正差异？不能仅用总计数断言纯主机优化。
+9. 当前64计划已被多轮用于开发，是否需要在目标达成后做额外的未见输入泛化确认？这应独立于用户约定的主验收。
+10. 对下一深度—宽度方案，最小能证伪的机制测试和晋级门槛是什么？
+
+## 9. 证据与复核入口
+
+每个完整面板目录包含 `metrics.csv`、`audit.json`、逐组结果、sealed 原始结果/绑定、
+源码与计划摘要、终态/备份收据、`summarize.py` 和独立 HTML 图。
+
+"""+ "\n".join(f"- [{name}](experiments/{study}/report.html) · [CSV](experiments/{study}/metrics.csv) · [审计](experiments/{study}/audit.json)" for name, study, _ in data)+"""
+- [Ouro 首轮完整64](experiments/20261204-frozen64-ouro14-d1-historical/report.html)
+- [Ouro 四个中间档](experiments/20261204-ouro-middle-controls/report.html) · [终态](experiments/20261204-ouro-middle-controls/terminal-matrix.json)
+- [Ouro gap 三槽位](experiments/20261205-ouro-gap-controls/report.html) · [独立审计](experiments/20261205-ouro-gap-controls/audit.json) · [事后备份校验](experiments/20261205-ouro-gap-controls/backup.json)
+- [全部实验索引](experiments/index.html) · [按时间保留的研究记录](README.md)
+
+原始输入与已有正式基线证据位于 `docs/benchmarks/shared_a800_mixed64_20261202/`。
+gap 最新精简远端包 589254 bytes，GET 回读 SHA256：
+`46bf5b8b8a121ce46146afe9726184e8a73fe7d0184e8536d89490fe1db33b58`。
+该包保留运行脚本、日志、候选计划、逐臂结果和事后清单，明确没有原外层退出码。
+
+复核时从仓库根设置 `PYTHONPATH="$PWD/tests:$PWD"`，使用 Python≥3.10 和所需依赖运行各目录 `summarize.py`；
+不要重新运行 GPU 计时入口来“修复”结果。本文和汇总图由
+`docs/research/global_speculation_forest/build_agent_review_report.py` 从已审计 CSV 生成，没有新增计时。
+"""
+    path = HERE/"agent_review_report_20261205.md"
+    path.write_text(text)
+    body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"])
+    (HERE/"agent_review_report_20261205.html").write_text(
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>Forest 近期算法与实验审查报告</title><style>'
+        'body{font:16px system-ui;line-height:1.7;max-width:1300px;margin:40px auto;padding:0 24px;color:#1f2937}'
+        'h1,h2,h3{line-height:1.3}h2{margin-top:2em;border-bottom:1px solid #ddd;padding-bottom:12px}'
+        'table{display:block;overflow:auto;border-collapse:collapse;max-width:100%;font-size:14px}'
+        'td,th{padding:9px 12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}'
+        'th{background:#eef4fb}img{max-width:100%;height:auto}a{color:#1755b0}'
+        'code{background:#f1f5f9;padding:2px 4px;overflow-wrap:anywhere}pre{overflow:auto}'
+        '@media print{body{font-size:11px}h2{break-after:avoid}img,table{break-inside:avoid}}</style>'
+        '<p><a href="agent_review_report_20261205.md">Markdown 原文</a> · '
+        '<a href="experiments/index.html">实验索引</a></p>'+body+"</html>")
+    standalone = (HERE/"agent_review_report_20261205.html").read_text()
+    for src in re.findall(r'<img[^>]+src="([^"]+)"', standalone):
+        encoded = base64.b64encode((HERE/src).read_bytes()).decode()
+        standalone = standalone.replace(f'src="{src}"', f'src="data:image/png;base64,{encoded}"')
+    (HERE/"agent_review_report_20261205_standalone.html").write_text(standalone)
+    print(escape(str(path)))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,82 @@
+{
+  "role": "observed_original_slot_development_controls",
+  "formal_groups": 0,
+  "goal_complete": false,
+  "planned_groups": 4,
+  "completed_groups": 4,
+  "timed_arms": 52,
+  "coverage": [
+    {
+      "batch": 4,
+      "status": "ok",
+      "source_sha256": "ee8db133455101a25d3910e8b1ae01a2860b7b20f7227a6fb7155e732d6896d4",
+      "packloop_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "shared_ar_executions": 1,
+      "timed_arms": 13
+    },
+    {
+      "batch": 8,
+      "status": "ok",
+      "source_sha256": "94318f9c10af01cb1aea20ca3c4e06006e24ef09e6804e1eb55994d482eff64e",
+      "packloop_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "shared_ar_executions": 1,
+      "timed_arms": 13
+    },
+    {
+      "batch": 16,
+      "status": "ok",
+      "source_sha256": "e70290e3b709a16f678011b5b71ab3eb61cb4453cde2a40776da2b0dfdcac05a",
+      "packloop_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "shared_ar_executions": 1,
+      "timed_arms": 13
+    },
+    {
+      "batch": 32,
+      "status": "ok",
+      "source_sha256": "c7542670196cd5b1284b0eda1bc260ef783d1e94a91c665b8cf2b939ed4e78fe",
+      "packloop_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "shared_ar_executions": 1,
+      "timed_arms": 13
+    }
+  ],
+  "work_controls": [
+    {
+      "batch": 4,
+      "linear_work_matches_unit": true
+    },
+    {
+      "batch": 8,
+      "linear_work_matches_unit": true
+    },
+    {
+      "batch": 16,
+      "linear_work_matches_unit": true
+    },
+    {
+      "batch": 32,
+      "linear_work_matches_unit": true
+    }
+  ],
+  "missing_batches": [],
+  "scope": "One original slot per middle tier; endpoint speeds and full64 performance are not combined"
+}
