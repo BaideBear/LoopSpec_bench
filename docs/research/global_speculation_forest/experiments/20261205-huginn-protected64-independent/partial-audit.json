@@ -11,10 +11,10 @@
     "independent-b2",
     "independent-b1"
   ],
-  "verified_completed_groups": 62,
+  "verified_completed_groups": 64,
   "planned_groups": 64,
   "counts_by_batch": {
-    "1": 8,
+    "1": 10,
     "2": 10,
     "4": 10,
     "8": 10,
@@ -22,7 +22,7 @@
     "32": 9,
     "64": 6
   },
-  "matched_groups": 62,
+  "matched_groups": 64,
   "all_recorded_slots_match": true,
   "binding_verification_scope": "available_bindings_only",
   "witness_verification_scope": "completed_slots_only",
@@ -35,11 +35,12 @@
     "independent-b16",
     "independent-b8",
     "independent-b4",
-    "independent-b2"
+    "independent-b2",
+    "independent-b1"
   ],
-  "terminal_controller_verified": false,
+  "terminal_controller_verified": true,
   "observed_terminal_failures": [],
-  "panel_complete": false,
+  "panel_complete": true,
   "goal_complete": false,
   "checked_slots": [
     {
@@ -413,6 +414,18 @@
       "slot": 7,
       "matched": true,
       "sha256": "0e2258e7c6861ae85b3c3a1906114c36007afca7ca408ec6cf0eebd5a93eaa78"
+    },
+    {
+      "batch": 1,
+      "slot": 8,
+      "matched": true,
+      "sha256": "204b514f0aae230d6a069d15db4db228562f96f8dc6a283890c3228bab2b1455"
+    },
+    {
+      "batch": 1,
+      "slot": 9,
+      "matched": true,
+      "sha256": "a5e54432c6fa5e5ae0db6552ffb6a151d92ac1db814dafaad35e27fdec552fbe"
     }
   ]
 }
