@@ -9,12 +9,14 @@ import sys
 
 
 def main(revision, bundle):
+    if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
+        raise ValueError("Use the full source revision")
     root = Path("/root/gs/forest-huginn-opportunity-" + revision[:7])
     root.mkdir()
     repo = root / "repo"
-    subprocess.run(["git", "clone", "--shared", "--no-checkout",
-                    "/root/gs/forest-huginn-attribution-c5cbf42/repo", str(repo)], check=True)
-    subprocess.run(["git", "-C", str(repo), "fetch", bundle, "HEAD"], check=True)
+    # A complete source bundle avoids another layer in the old remote
+    # alternate-object chain. Models/environments stay on the cluster.
+    subprocess.run(["git", "clone", "--no-checkout", bundle, str(repo)], check=True)
     subprocess.run(["git", "-C", str(repo), "checkout", "--detach", revision], check=True)
     assert subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip() == revision
     for name in ("loopspec", "copyloop"):
