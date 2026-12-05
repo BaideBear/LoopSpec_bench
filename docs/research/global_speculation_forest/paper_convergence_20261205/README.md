@@ -1,5 +1,9 @@
 # 论文方向收敛记录 · 2026-12-05
 
+最新用户范围已收敛为**Huginn主模型、扩大各batch优势、面向HPDC、Raven后续迁移**。
+见[HPDC/Huginn研究计划](hpdc_huginn_plan.md)，其范围覆盖本目录旧的全模型要求。
+最新执行预算9臂已全正确完成但均未胜过完整执行，不把该机制扩大至正式64。
+
 这次调整将主线收窄为：**共享循环执行器中，利用部分循环状态与依赖闭包进行跨请求工作推进，以形成近期有序提交**。
 英文工作标题：**Commitment-Aware Speculative Work Scheduling for Recurrent Serving**。
 这是待验证的研究假设，不是已完成的新算法或论文结论。

@@ -1,12 +1,21 @@
 # Global Speculation Forest 研究记录
 
+**当前范围（2026-12-05最新用户调整）：**以Huginn为主模型，扩大各batch优势并面向HPDC收敛论文；
+Raven作为后续结构迁移，Ouro旧结果保留、不再分配新搜索算力。
+见[HPDC研究计划与贡献门槛](paper_convergence_20261205/hpdc_huginn_plan.md)。
+这项范围调整覆盖下文旧的全模型目标表述；Huginn全档稳健领先及论文机制仍未完成。
+
+**最新实验终态：**[执行预算B64九臂](experiments/20261205-huginn-stage-budget/report.html)
+全部匹配共同AR，无OOM、中断或重跑。cap3少算约5%–6%却增加约16%–21%的core调用，
+shared吞吐相对完整执行下降约9%–12%；不推广为正式64，也不宣称跨batch分配有效。
+
 **后续状态机会诊断：**[独立B8/B64四条真实轨迹](experiments/20261205-huginn-state-opportunity/report.html)
 已完成并匹配原控制与共同AR；B64约95%的执行步有root进度差异，但祖先多行闭包只占约0.2%，
 简单剩余工作加权也没有改善事后提交行指标。没有新速度结论。
-下一轮[驻留/执行预算分离对照](experiments/20261205-huginn-stage-budget/README.md)已实现并通过CPU资格检查，
-实际GPU计时状态以独立实验收据为准。
+后续[驻留/执行预算分离对照](experiments/20261205-huginn-stage-budget/README.md)已完成GPU筛选，
+结果见上；负结果与原始工作量证据保留。
 
-**最新实验终态：**[Huginn上下文/执行/分配归因](experiments/20261205-huginn-attribution-controls/findings.md)
+**上一轮归因终态：**[Huginn上下文/执行/分配归因](experiments/20261205-huginn-attribution-controls/findings.md)
 完成六个开发组、54臂，全部匹配共同AR，无OOM/容量失败。metadata的24对控制工作计数相同，
 观察提速5.07%–42.52%；当前纯global path-score分配没有独立净收益证据，不扩大该配置正式64。
 [结果图](experiments/20261205-huginn-attribution-controls/report.html)保留源输入、共同arena、审计与GET备份。

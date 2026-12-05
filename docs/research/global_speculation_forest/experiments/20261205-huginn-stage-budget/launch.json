@@ -1,0 +1,47 @@
+{
+  "code_commit": "5bd81644f06a1180496f79c89be07854cb431ff1",
+  "gpu": 7,
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "model": "huginn-3.5b",
+  "draft": 8,
+  "formal_groups": 0,
+  "development_groups": 1,
+  "timed_arms": 9,
+  "jobs": [
+    {
+      "key": "independent-b64",
+      "batch": 64,
+      "workload": "independent",
+      "output": "/root/gs/forest-huginn-stage-budget-5bd8164/repo/results/stage-budget/independent-b64",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_huginn_stage_budget_controls",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/forest-huginn-stage-budget-5bd8164/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/forest-huginn-stage-budget-5bd8164/repo/results/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/forest-huginn-stage-budget-5bd8164/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+        "--huginn-backend-root",
+        "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+        "--gpu",
+        "7",
+        "--output",
+        "/root/gs/forest-huginn-stage-budget-5bd8164/repo/results/stage-budget/independent-b64"
+      ],
+      "preflight": "/root/gs/forest-huginn-stage-budget-5bd8164/repo/results/stage-budget/independent-b64.input.json",
+      "preflight_sha256": "7bab7096234a1f010b16495577b903c64af5f383df173e8f5f47dd0b9673edf8"
+    }
+  ],
+  "order": [
+    "independent-b64"
+  ],
+  "new_calibration": false,
+  "backup_prefix": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/"
+}
