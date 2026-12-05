@@ -1,5 +1,8 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>论文方向收敛与历史归档 · 2026-12-05</title><style>body{font:16px/1.8 system-ui,-apple-system,sans-serif;color:#203046;max-width:1120px;margin:40px auto;padding:0 24px;background:#fcfcfd}h1,h2,h3{line-height:1.4;color:#102843}h2{margin-top:2em}section{border-bottom:2px solid #d5deea;padding-bottom:32px;margin-bottom:40px}table{border-collapse:collapse;display:block;overflow:auto;font-size:14px}th,td{border:1px solid #d5deea;padding:9px 12px;vertical-align:top}th{background:#edf3fa}img{max-width:100%;height:auto}code{overflow-wrap:anywhere;background:#eef2f7}a{color:#135db3}nav{position:sticky;top:0;background:#fcfcfdf2;padding:10px;border-bottom:1px solid #ddd;font-size:14px}pre{overflow:auto}</style></head><body><nav><a href="#tree_free_pivot_20261206.md">脱离森林依赖的研究建议</a> · <a href="#hpdc_huginn_plan.md">HPDC与Huginn主线</a> · <a href="#coda_prefix_contribution.md">coda前缀共享单独归因</a> · <a href="#paper_plan.md">论文方案</a> · <a href="#primary_work_audit.md">原论文/代码核查</a> · <a href="#history_and_claims.md">历史与证据台账</a></nav><section id="README.md"><h1>论文方向收敛记录 · 2026-12-05</h1>
 <p>最新用户范围已收敛为<strong>Huginn主模型、扩大各batch优势、面向HPDC、Raven后续迁移</strong>。
+2026-12-06补充：保留原七档领先的组合作为重要正面原型；
+剪枝的独立收益未成立不撤销组合结果。优先完成n33 H800 baseline与A800到期交接，
+随后在H800扩大优势，见<a href="../experiments/20261205-huginn-h800-fixed64/handoff_20261206.md">交接记录</a>。
 见<a href="hpdc_huginn_plan.md">HPDC/Huginn研究计划</a>，其范围覆盖本目录旧的全模型要求。
 2026-12-06用户进一步质疑跨请求置信度剪枝的净收益与LoopFill依赖。
 新的<a href="tree_free_pivot_20261206.md">研究转向建议</a>明确不再将未成立的全局剪枝包装为主贡献，
@@ -74,6 +77,16 @@ MFH 最小源码快照及逐文件 SHA/blob 见 <a href="primary/mfh/manifest.js
 <p>日期：2026-12-06（Asia/Shanghai）。本页归档用户对当前创新性的质疑及据此提出的研究建议。
 这是待验证的转向假设，不是完成的实现，不改写已有实验结果或固定64批合同。
 目标保持Huginn为主、扩大高batch优势、B1最强或逼近最强、面向HPDC，后续验证Raven。</p>
+<h2>保留正面原型，继续扩大优势</h2>
+<p>用户进一步明确：之前的加速比值得肯定，应作为重要的思路原型保留。
+正式64批的七档候选相对同面板最强原参考分别为
+1.1050×、1.1906×、1.1948×、1.1488×、1.0392×、1.1010×、1.0529×。
+这是已有系统组合的正面结果，也是接下来H800迁移和优化的起点。
+对剪枝归因的否定不撤销该结果，不丢弃已有效的上下文与执行机制。
+后续新增机制先以同工作量对照验证，再与保留原型组合比较；
+论文需要解释优势的来源与适用范围，而不是为替换名称从头重做。</p>
+<p>当前最高执行优先级为完成n33 H800 baseline和独立归档交接，
+然后用H800继续同一64批实验。A800到期为2026-12-06 14:35:04（北京时间）。</p>
 <h2>当前判断：不能继续把全局置信度剪枝当作主贡献</h2>
 <ul>
 <li>正式protected64面板完成64/64，组合候选在已复现参考面板中观察到全档领先，
