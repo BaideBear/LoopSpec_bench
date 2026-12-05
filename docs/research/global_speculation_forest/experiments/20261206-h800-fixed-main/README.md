@@ -43,6 +43,10 @@ PackLoop 不重新校准：保留原深度 4 调度成本与宽度文件，
 
 本文是执行协议；只有原始结果与终态审计能证明完成。
 
+当前实际启用的 SGLang 开关与比较范围见
+[运行范围说明](RUNTIME_SCOPE.md)。共同 ModelRunner 路径不等于全部
+原生服务优化都已启用；该说明不改变主矩阵或新增 GPU 任务。
+
 首次启动的序列化路径错误发生在模型加载前，计时数为零，原日志保留。
 修正后，深度 2 的 CopyLoop 真实推理触发原生 80 行接纳上限：
 `RuntimeError: no room for mandatory CopyLoop draft row`。
