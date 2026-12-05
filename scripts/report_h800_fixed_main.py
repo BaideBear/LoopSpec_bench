@@ -501,6 +501,9 @@ PackLoop 调度成本沿用 A800→H800；深度 2 另沿用 D4→D2，实际推
 空列表仅说明这两个采样时刻没有观测到其他进程，不能证明整段执行完全无干扰；缺失见证会在 audit.json 中列出。固定条目不会因并发风险被静默删掉或重复计时。</div>
 <div class="box">执行完成与方法成功分别核对：全部冻结批次及各方法的成功、token 漂移、已分类失败或容量预检均有记录，
 且完整结果与进程终态一致，才算该档测速完成。失败档位不会因此获得正式加速点；论文目标仍单独判定。</div>
+<div class="box"><b>全部面板进度</b><p class="muted">每面板跨七档合计 64 批。点击一行查看对应曲线；
+“测速档已核验”允许保留明确失败，“完整成功 baseline 档”只计九个 baseline 的完整成功结果。</p>
+<div class="scroll"><table><thead><tr><th>模型</th><th>面板深度标签</th><th>负载</th><th>已归档批</th><th>测速档已核验</th><th>完整成功 baseline 档</th><th>执行状态</th></tr></thead><tbody id="panelOverview"></tbody></table></div></div>
 <div class="box"><label>模型 <select id="model"><option value="huginn-3.5b">Huginn-3.5B</option><option value="ouro-1.4b">Ouro-1.4B</option></select></label>
 <label>草稿深度 <select id="draft"><option>2</option><option>4</option><option>8</option><option>1</option></select></label>
 <label>面板 <select id="panel"><option value="independent">独立</option><option value="historical">历史</option></select></label>
@@ -516,6 +519,16 @@ const colors=['#45556c','#1479c9','#d17613','#8a52bf','#159277','#b14a69','#5e7f
 const hidden=new Set(),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=m=>m==='forest_full'?'组合原型 full（含 shared coda）':m==='forest'?'组合原型 forest（含 shared coda）':m;
 const fmt=n=>Number.isFinite(n)?n.toFixed(3):'—';
+function showOverview(){let panels=new Map();
+for(let c of D.cells){let key=JSON.stringify([c.model,c.draft,c.workload]);
+if(!panels.has(key))panels.set(key,{model:c.model,draft:c.draft,workload:c.workload,cells:[]});panels.get(key).cells.push(c);}
+let ordered=[...panels.values()].sort((a,b)=>a.model.localeCompare(b.model)||a.draft-b.draft||(a.workload==='independent'?0:1)-(b.workload==='independent'?0:1));
+$('panelOverview').innerHTML=ordered.map(p=>{let cells=p.cells,groups=cells.reduce((s,c)=>s+c.groups,0),expected=cells.reduce((s,c)=>s+c.expected_groups,0);
+let measured=cells.filter(c=>c.execution_coverage?.measurements_complete===true).length;
+let successful=cells.reduce((s,c)=>s+names.slice(1,10).filter(m=>c.methods[m]?.tier_complete===true).length,0);
+let state=measured===7&&cells.length===7?'全部测速执行完成':cells.some(c=>c.terminal_status==='failed_before_full_result'||c.preparation_stage==='input_blocked')?'含未完成失败，详见逐档状态':groups?'已有结果，仍有未完成档位':'尚无完整批结果';
+return `<tr data-model="${esc(p.model)}" data-draft="${p.draft}" data-panel="${esc(p.workload)}" style="cursor:pointer"><td>${esc(p.model)}</td><td>${p.draft}</td><td>${p.workload==='independent'?'独立':'历史'}</td><td>${groups}/${expected}</td><td>${measured}/${cells.length}</td><td>${successful}/${cells.length*9}</td><td>${state}</td></tr>`;}).join('');
+for(let row of $('panelOverview').querySelectorAll('tr'))row.onclick=()=>{$('model').value=row.dataset.model;$('draft').value=row.dataset.draft;$('panel').value=row.dataset.panel;update();};}
 function chart(id,cells,ratio){let svg=$(id),out=[],maximum=ratio?1:0,series=[];
 for(let m of names){if(hidden.has(m))continue;let points=cells.map(c=>({c,v:c.methods[m]})).filter(p=>p.v&&p.v.tokens_per_second!==null&&p.v.matched_groups===p.v.completed_groups&&(p.v.tier_complete||$('partial').checked));
 points=points.map(p=>({...p,y:ratio?p.v.provisional_speedup:p.v.tokens_per_second}));if(points.length){maximum=Math.max(maximum,...points.map(p=>p.y));series.push({m,points});}}
@@ -537,7 +550,7 @@ if(v.contention_risk)status+='；外部 GPU 并发风险';
 let rate=v.tier_complete||$('partial').checked?v.tokens_per_second:null,speed=v.tier_complete?v.speedup:$('partial').checked?v.provisional_speedup:null;
 rows.push(`<tr><td>${c.batch}${c.contention_risk?'*':''}</td><td>${c.groups}/${c.expected_groups}</td><td>${esc(label(m))}</td><td>${esc(status)}</td><td>${v.completed_groups}/${v.matched_groups}</td><td>${fmt(rate)}</td><td>${fmt(speed)}${speed!==null&&!v.tier_complete?'（临时）':''}</td></tr>`);}
 $('rows').innerHTML=rows.join('');chart('throughput',cells,false);chart('speedup',cells,true);}
-for(let id of ['model','draft','panel','partial'])$(id).onchange=update;update();</script></html>'''
+for(let id of ['model','draft','panel','partial'])$(id).onchange=update;showOverview();update();</script></html>'''
     page = page.replace("@@TOTAL@@", str(total)).replace("@@NEW@@", str(report["verified_published_new_groups"]))
     page = page.replace("@@TIERS@@", str(report["completed_measurement_tiers"]))
     page = page.replace("@@TIME@@", html.escape(report["observed_at"])).replace("@@DATA@@", data)
