@@ -22,7 +22,7 @@ def main():
     if "--output" not in arguments or "--gpu" not in arguments:
         raise ValueError("Choose a finite output directory and one explicit idle GPU")
     output = Path(arguments[arguments.index("--output") + 1]).resolve()
-    if not output.is_relative_to(root / "research/results") or output.exists():
+    if not output.is_relative_to(ROOT / "results") or output.exists():
         raise ValueError("Preserve previous results and keep new evidence inside the research root")
     write_json(output.with_name(output.name + ".launch.json"), dict(
         research_source=git_revision(ROOT),
