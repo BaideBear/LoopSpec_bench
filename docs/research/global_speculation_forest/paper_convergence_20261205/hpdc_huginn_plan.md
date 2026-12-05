@@ -69,6 +69,12 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
     还挤掉16行原提交计算。多数遗漏原提交行位于root之后第二个位置，而非最近位置。
     这是相同观测状态上的单步选择，不重放新轨迹、不能推导速度；暂不把该守卫投入GPU。
     此负结果保留，避免只给更多近前沿分支增加计算就声称stage-aware收益。
+12. 正式B64全部6组完成并审计：AR246.749、WaveFront340.016、
+    forest_full365.712、forest358.006 token/s。forest/最强原参考1.0529，
+    forest/full0.9789；逐组只有1/6比full快，且这组差距仅约0.04%。
+    计算行少2.95%，core调用多0.91%，新增剪枝仍未扩大优势。
+    这是完整B64档位结果，其余六档继续冻结测试；不能替代整面板结论。
+    19:28北京时间完成校验控制器衔接，B64 GPU源码、输入与计时未改，已转入B32。
 
 证据：
 [归因](../experiments/20261205-huginn-attribution-controls/report.html)、
@@ -76,7 +82,13 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
 [预算负结果](../experiments/20261205-huginn-stage-budget/report.html)、
 [保护路径筛选](../experiments/20261205-huginn-path-budget/report.html)、
 [等行为选择器](../experiments/20261205-huginn-direct-selector/report.html)、
-[B16/B32边界](../experiments/20261205-huginn-direct-load/report.html)。
+[B16/B32边界](../experiments/20261205-huginn-direct-load/report.html)、
+[正式64进度](../experiments/20261205-huginn-protected64-independent/report.html)、
+[提交前沿守卫诊断](../experiments/20261205-huginn-commit-horizon/findings.md)。
+
+本轮冻结策略当前已完成B64，其他档位继续执行；未测点留空。
+
+![本轮固定64的已审计吞吐与共同AR对比](../experiments/20261205-huginn-protected64-independent/batch-progress.png)
 
 ## 下一轮机制：先保护提交进度，再讨论跨batch少算
 

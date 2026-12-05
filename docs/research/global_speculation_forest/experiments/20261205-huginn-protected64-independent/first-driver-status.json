@@ -1,0 +1,8 @@
+{
+  "stage": "failed",
+  "pid": 3726417,
+  "terminal": [],
+  "updated": "2026-12-05T11:27:55.268487+00:00",
+  "completed_groups": 0,
+  "exception": "Traceback (most recent call last):\n  File \"/root/gs/huginn-protected64-independent-88d3015/driver.py\", line 117, in main\n    accepted = verify(packet, job, launch) if packet is not None else False\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/gs/huginn-protected64-independent-88d3015/driver.py\", line 38, in verify\n    recomputed = paired64.summarize(packet[\"cases\"], packet[\"cell\"][\"samples\"], records, 128,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/gs/huginn-protected64-independent-88d3015/repo/bench/recurrent/paired64.py\", line 215, in summarize\n    if not 0 < n <= MAX_CASES or len(rows) != n or len(set(slots)) != n or not methods:\n                                                       ^^^^^^^^^^\nTypeError: unhashable type: 'list'\n"
+}

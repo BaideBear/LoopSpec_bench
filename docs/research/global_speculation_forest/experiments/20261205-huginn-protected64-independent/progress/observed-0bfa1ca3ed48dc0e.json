@@ -1,0 +1,128 @@
+{
+  "observed_at": "2026-12-05T11:30:34.491173+00:00",
+  "driver_pid": 3732710,
+  "driver_live": true,
+  "processes": [
+    {
+      "pid": 3732710,
+      "cmdline": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python /root/gs/huginn-protected64-independent-88d3015/resume_after.py /root/gs/huginn-protected64-independent-88d3015 3726417 ",
+      "stat": "S"
+    },
+    {
+      "pid": 3736802,
+      "cmdline": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python -u -m scripts.run_forest_mixed64 --assets /root/gs/LoopSpec_runtime --cohort /root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json --mixed64-plan /root/gs/huginn-protected64-independent-88d3015/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz --plan /root/gs/huginn-protected64-independent-88d3015/repo/results/candidate-plan.json.gz --evidence /root/gs/huginn-protected64-independent-88d3015/repo/results/exact-input-closure.tar.gz --model huginn-3.5b --draft 8 --workload independent --batch 32 --gpu 7 --output /root/gs/huginn-protected64-independent-88d3015/repo/results/protected64/independent-b32 --huginn-backend-root /root/gs/LoopSpec_runtime/local/huginn_backends/loopspec --canonical-free-slots --mem-fraction-static 0.94 --protected-min-active 64 ",
+      "stat": "S"
+    },
+    {
+      "pid": 3736867,
+      "cmdline": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python -u -m scripts.run_forest_mixed64 --assets /root/gs/LoopSpec_runtime --cohort /root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json --mixed64-plan /root/gs/huginn-protected64-independent-88d3015/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz --plan /root/gs/huginn-protected64-independent-88d3015/repo/results/candidate-plan.json.gz --evidence /root/gs/huginn-protected64-independent-88d3015/repo/results/exact-input-closure.tar.gz --model huginn-3.5b --draft 8 --workload independent --batch 32 --gpu 7 --output /root/gs/huginn-protected64-independent-88d3015/repo/results/protected64/independent-b32 --huginn-backend-root /root/gs/LoopSpec_runtime/local/huginn_backends/loopspec --canonical-free-slots --mem-fraction-static 0.94 --protected-min-active 64 --worker --gpu-uuid GPU-58be08bf-a633-ff91-026d-3b66305e451e ",
+      "stat": "R"
+    }
+  ],
+  "state": {
+    "stage": "actual_inference",
+    "pid": 3732710,
+    "terminal": [
+      {
+        "key": "independent-b64",
+        "batch": 64,
+        "returncode": 0,
+        "accepted": true,
+        "complete": true,
+        "reused_existing_terminal": true,
+        "groups": 6,
+        "partial_complete_groups": 6,
+        "result_sha256": "94a1751565da6e7df5fbaee22d5eda9e9af5b7e5e3fe9f4fc3f28dfafaaf26a7",
+        "log_sha256": "d16e10d6db1bc0fc3b39060c58b25ade81a8d68310c2660107238c9384d812ae",
+        "failure": null,
+        "raw_terminal": {
+          "returncode": 0,
+          "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+          "log": "independent-b64.attempt-000.log",
+          "log_sha256": "175e1b1cbef7b1110786bc1defc74928856ce6c34fb82100e52f6775334c392f",
+          "failure": null
+        }
+      }
+    ],
+    "updated": "2026-12-05T11:28:03.073089+00:00",
+    "completed_groups": 6,
+    "resumed_controller": true,
+    "key": "independent-b32",
+    "batch": 32
+  },
+  "worker_progress": {
+    "stage": "measure/slot-00/copyloop",
+    "pid": 3736867
+  },
+  "arm_progress": {
+    "slot": 0,
+    "arm": "copyloop",
+    "stage": "measure"
+  },
+  "gpu": "7, GPU-58be08bf-a633-ff91-026d-3b66305e451e, 42795 MiB, 83 %\n",
+  "policy": {
+    "max_concurrent_gpus": 2,
+    "allowed_gpu_indices": [
+      7,
+      6
+    ],
+    "allowed_gpu_uuids": [
+      "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+    ],
+    "require_idle_and_lease": true,
+    "workdir": "/root/gs",
+    "source_port": 22628,
+    "destination_port": 22384,
+    "selection": "Finite Huginn protected64 independent panel",
+    "active_work_pid": 3732710,
+    "max_resident_gpus": 1,
+    "resident_gpu_index": 7,
+    "temporary_gpu_index": 6,
+    "temporary_purpose": "Finite Ouro frozen middle-slot all-baseline controls",
+    "temporary_work_pid": null,
+    "temporary_pid": null
+  },
+  "bindings": [
+    {
+      "key": "independent-b64",
+      "source": "repo/results/protected64/independent-b64/binding.json"
+    },
+    {
+      "key": "independent-b32",
+      "source": "repo/results/protected64/independent-b32/binding.json"
+    }
+  ],
+  "completed_slots": [
+    {
+      "key": "independent-b64",
+      "slot": "slot-00",
+      "source": "repo/results/protected64/independent-b64/slot-00/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-01",
+      "source": "repo/results/protected64/independent-b64/slot-01/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-02",
+      "source": "repo/results/protected64/independent-b64/slot-02/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-03",
+      "source": "repo/results/protected64/independent-b64/slot-03/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-04",
+      "source": "repo/results/protected64/independent-b64/slot-04/complete.json.gz"
+    },
+    {
+      "key": "independent-b64",
+      "slot": "slot-05",
+      "source": "repo/results/protected64/independent-b64/slot-05/complete.json.gz"
+    }
+  ]
+}
