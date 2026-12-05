@@ -4,9 +4,10 @@
   "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
   "verified_bindings": [
     "independent-b64",
-    "independent-b32"
+    "independent-b32",
+    "independent-b16"
   ],
-  "verified_completed_groups": 13,
+  "verified_completed_groups": 15,
   "planned_groups": 64,
   "counts_by_batch": {
     "1": 0,
@@ -14,10 +15,10 @@
     "4": 0,
     "8": 0,
     "16": 0,
-    "32": 7,
+    "32": 9,
     "64": 6
   },
-  "matched_groups": 13,
+  "matched_groups": 15,
   "all_recorded_slots_match": true,
   "binding_verification_scope": "available_bindings_only",
   "witness_verification_scope": "completed_slots_only",
@@ -25,7 +26,8 @@
   "shared_ar_witnesses_recomputed": true,
   "resume_controller_sources_verified": true,
   "verified_completed_cells": [
-    "independent-b64"
+    "independent-b64",
+    "independent-b32"
   ],
   "terminal_controller_verified": false,
   "observed_terminal_failures": [],
@@ -109,6 +111,18 @@
       "slot": 6,
       "matched": true,
       "sha256": "c2f8b42737bc34848e0478db6c01b2b242f40c7de7d8efc013ca3d8a35eb057b"
+    },
+    {
+      "batch": 32,
+      "slot": 7,
+      "matched": true,
+      "sha256": "031796ed56ab458856b1101e9c171ed497a794c0e79031c57d157941b6f6e43b"
+    },
+    {
+      "batch": 32,
+      "slot": 8,
+      "matched": true,
+      "sha256": "5d6698c1fa0c58e09fd0c207b2098064a8880d14fbd427b32d28dc7a3c095fc7"
     }
   ]
 }

@@ -1,0 +1,51 @@
+{
+  "stage": "actual_inference",
+  "pid": 3732710,
+  "terminal": [
+    {
+      "key": "independent-b64",
+      "batch": 64,
+      "returncode": 0,
+      "accepted": true,
+      "complete": true,
+      "reused_existing_terminal": true,
+      "groups": 6,
+      "partial_complete_groups": 6,
+      "result_sha256": "94a1751565da6e7df5fbaee22d5eda9e9af5b7e5e3fe9f4fc3f28dfafaaf26a7",
+      "log_sha256": "d16e10d6db1bc0fc3b39060c58b25ade81a8d68310c2660107238c9384d812ae",
+      "failure": null,
+      "raw_terminal": {
+        "returncode": 0,
+        "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+        "log": "independent-b64.attempt-000.log",
+        "log_sha256": "175e1b1cbef7b1110786bc1defc74928856ce6c34fb82100e52f6775334c392f",
+        "failure": null
+      }
+    },
+    {
+      "key": "independent-b32",
+      "batch": 32,
+      "returncode": 0,
+      "accepted": true,
+      "complete": true,
+      "reused_existing_terminal": false,
+      "groups": 9,
+      "partial_complete_groups": 9,
+      "result_sha256": "a935ba5a9a6be69f499e363649cf324afb3c613f421a2d6980fbe446688b0bb5",
+      "log_sha256": "193a86f155b8936e373d1e297de49c6382de09bc47f1b836667023d298bf2ee2",
+      "failure": null,
+      "raw_terminal": {
+        "returncode": 0,
+        "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+        "log": "independent-b32.attempt-000.log",
+        "log_sha256": "57a2cba0d7f44573cc70baf3f2024b623c6786d6f78dea1fd2d891b9b109dee6",
+        "failure": null
+      }
+    }
+  ],
+  "updated": "2026-12-05T12:12:49.155387+00:00",
+  "completed_groups": 15,
+  "resumed_controller": true,
+  "key": "independent-b16",
+  "batch": 16
+}

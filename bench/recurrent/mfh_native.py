@@ -1,0 +1,137 @@
+"""Qualification helpers for the pinned native MFH implementation.
+
+This is an external single-request control. It is not a shared-batch port.
+Only the initializer is adapted to the benchmark's fixed target definition.
+"""
+from contextlib import contextmanager
+from dataclasses import asdict
+from hashlib import sha256
+import importlib
+import inspect
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+
+from bench.common import ROOT
+
+UPSTREAM = ROOT / "third_party/loopahead"
+REVISION = "d0b01f7386d3b1856845f5ab41798783db2c27cf"
+INITIALIZER = "position_bank_fp32_truncated_then_cast"
+
+
+def source_identity(root=UPSTREAM):
+    root = Path(root).resolve()
+    manifest_path = ROOT / "configs/mfh_upstream_source.json"
+    manifest = json.loads(manifest_path.read_text())
+    if manifest["revision"] != REVISION:
+        raise ValueError("MFH manifest must use the pinned revision")
+    git_checkout = (root / ".git").exists()
+    if git_checkout:
+        revision = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        if revision != REVISION:
+            raise ValueError("MFH source must use the pinned revision")
+        if subprocess.check_output(
+                ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"], text=True):
+            raise ValueError("Native MFH tracked source changed")
+    files = {}
+    for name, checksum in manifest["files_sha256"].items():
+        path = (root / name).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError("MFH source escapes its checkout")
+        files[name] = sha256(path.read_bytes()).hexdigest()
+        if files[name] != checksum:
+            raise ValueError("Native MFH source differs: " + name)
+    return dict(repository=manifest["repository"], revision=REVISION,
+                tracked_source_unmodified=True, source_mode="git_checkout" if git_checkout else "verified_tree_archive",
+                manifest_sha256=sha256(manifest_path.read_bytes()).hexdigest(),
+                files_sha256=files)
+
+
+def import_native(name, root=UPSTREAM):
+    root = Path(root).resolve()
+    sys.path.insert(0, str(root))
+    try:
+        module = importlib.import_module(name)
+    finally:
+        sys.path.pop(0)
+    if not Path(module.__file__).resolve().is_relative_to(root):
+        raise ValueError("An installed MFH package shadowed the pinned checkout")
+    return module
+
+
+def huginn_profile(*, paper=True, root=UPSTREAM):
+    """Use the author's profile and, explicitly, the author's paper overrides."""
+    native = import_native("loopahead.config", root)
+    profile = native.load_profile("huginn")
+    if paper:
+        overrides = json.loads((Path(root) / "benchmarks/paper_overrides.json").read_text())["huginn"]
+        values = dict(overrides)
+        environment = dict(profile.environment)
+        environment.update(values.pop("environment", {}))
+        profile = profile.override(**values, environment=environment)
+    return profile
+
+
+def bind_common_initializer(pre, *, context, seed):
+    """Bind the exact benchmark GPU/CPU draw, dtype order and tensor shape."""
+    from bench.huginn_state import state_bank
+
+    if (type(context) is not int or context < 1 or type(seed) is not int
+            or seed < 0 or pre.init_std is None or not math.isfinite(pre.init_std)
+            or not math.isfinite(pre.embed_scale)):
+        raise ValueError("Common Huginn initialization needs a finite recurrent initializer and fixed context/seed")
+    weight = pre.embed_tokens.weight
+    bank = state_bank(context, pre.embed_tokens.embedding_dim, pre.init_std,
+                      pre.embed_scale, seed, weight.device, weight.dtype)[0]
+    # This is already a registered, nonpersistent upstream buffer. Binding
+    # before ModelRunner constructs CUDA graphs keeps replay pointers valid.
+    pre.initial_hidden_by_position = bank
+    pre.initial_state_seed = seed
+    return bank
+
+
+@contextmanager
+def common_initializer(pre_class, *, context, seed, receipts=None):
+    """Adapt target initialization before upstream graph construction."""
+    original = pre_class.__init__
+
+    def initialize(pre, *args, **kwargs):
+        # Avoid the upstream CPU/embedding-dtype draw. It differs from the
+        # benchmark device/FP32 draw even when both have the same seed.
+        options = dict(kwargs, initial_state_seed=None)
+        original(pre, *args, **options)
+        bank = bind_common_initializer(pre, context=context, seed=seed)
+        if receipts is not None:
+            receipts.append(dict(recipe=INITIALIZER, seed=seed, context=context,
+                shape=list(bank.shape), dtype=str(bank.dtype), device=str(bank.device),
+                source_device_draw=True, fp32_draw_then_scale_then_cast=True,
+                adapted_from_upstream=True, bound_before_cuda_graph_capture=True))
+
+    pre_class.__init__ = initialize
+    try:
+        yield
+    finally:
+        pre_class.__init__ = original
+
+
+def profile_record(profile, *, paper):
+    return dict(profile=asdict(profile), paper_overrides_applied=paper,
+                external_request_batch=1, shared_batch_port=False,
+                new_cost_calibration=False,
+                target_initializer_adapter=INITIALIZER,
+                performance_scope="External native qualification only; no shared-batch SOTA claim")
+
+
+def generation_options(runner, generate):
+    """Forward the native runner settings exactly as the upstream scheduler."""
+    parameters = inspect.signature(generate).parameters
+    required = ("draft_ngram", "draft_max_breadth", "draft_q1_tree_nodes",
+                "draft_q1_tree_depth", "draft_q1_tree_warmup_tokens")
+    if any(not hasattr(runner, name) for name in required):
+        raise ValueError("Native MFH runner is missing its configured decoding settings")
+    return {name: getattr(runner, name) for name in parameters
+            if name not in ("runner", "prompt_ids", "max_new_tokens", "sampling",
+                            "generator", "should_stop") and hasattr(runner, name)}
