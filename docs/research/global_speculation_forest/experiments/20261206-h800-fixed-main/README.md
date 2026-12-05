@@ -91,3 +91,8 @@ CopyLoop 成功路径尚未导出逐步截断/接纳上限计数，不能用这�
 [Huginn 深度 2 独立面板汇总](HUGINN_D2_INDEPENDENT.md) 已覆盖完整 64 批；
 [结构化汇总](huginn-d2-independent-summary.json) 保存七档成功数、原生容量失败、
 预检排除、原始吞吐和同组 AR 倍率。该面板完成不代表其余主矩阵或研究目标完成。
+
+[已完成深度的观测比较](available-depths.html) 将各档完整成功的 D2/D8 参考与 AR
+一并纳入选择，并保留组合原型中的 shared coda、设备差异和 B2/B8 外部并发风险。
+可用 `python -m scripts.report_h800_available_depths` 从原始归档重新核验和重建，
+不启动 GPU 任务。D4 未完成时明确列为待补，不声称全局 SOTA。
