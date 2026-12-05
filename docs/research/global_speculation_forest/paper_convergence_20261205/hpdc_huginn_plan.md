@@ -90,6 +90,19 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
     forest176.168 token/s。组合候选对该参考约1.0392倍；
     本档未启用active≥64的执行剪枝，full/treatment相差约0.04%，不作机制收益解释。
     这些组合候选包含shared coda，不能从总体领先推出coda或跨请求分配的独立收益。
+16. 正式B8十组已完成并审计：AR33.726、CopyLoop98.877、
+    forest_full115.310、forest113.594 token/s。组合候选比本档最强原参考高14.88%，
+    逐组9/10更快；相对full为0.9851，逐组只有4/10更快。
+    两臂的618360实际loop行、9712 core调用、77295解码coda行完全相同，
+    本档没有启用active≥64的预算限制。0.0121秒累计选择开销不足以单独解释约1.5%的差距；
+    不将该差距归因于未发生的剪枝，也不从单遍数据建立显著性结论。
+    当前报告快照审计35/64组，其中B4只有1组，不能提前宣称B4档位通过。
+17. 已单独部署[coda-only原64次消融](../experiments/20261205-huginn-coda-only-fixed64/README.md)：
+    shared/separate固定metadata路径、逐请求预算、R8/R16/R24、共同arena，
+    原64组每组共同SGLang AR和两因子臂各计时一次。
+    执行源码455424c，CPU输入资格与测试通过，先真实GPU同前缀target审计再测速；
+    当前排在正式面板和原生MFH资格检查之后，尚无GPU结果。
+    普通bridge的逐状态诊断也不替代metadata/图执行路径的完整等价证明。
 
 证据：
 [归因](../experiments/20261205-huginn-attribution-controls/report.html)、
@@ -101,7 +114,7 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
 [正式64进度](../experiments/20261205-huginn-protected64-independent/report.html)、
 [提交前沿守卫诊断](../experiments/20261205-huginn-commit-horizon/findings.md)。
 
-本轮冻结策略当前已完成B64、B32与B16，其他档位继续执行；未测点留空。
+本轮冻结策略当前已完成B64、B32、B16与B8，其他档位继续执行；未测点留空。
 
 ![本轮固定64的已审计吞吐与共同AR对比](../experiments/20261205-huginn-protected64-independent/batch-progress.png)
 

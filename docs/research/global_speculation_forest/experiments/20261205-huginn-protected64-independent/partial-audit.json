@@ -6,20 +6,21 @@
     "independent-b64",
     "independent-b32",
     "independent-b16",
-    "independent-b8"
+    "independent-b8",
+    "independent-b4"
   ],
-  "verified_completed_groups": 31,
+  "verified_completed_groups": 35,
   "planned_groups": 64,
   "counts_by_batch": {
     "1": 0,
     "2": 0,
-    "4": 0,
-    "8": 7,
+    "4": 1,
+    "8": 10,
     "16": 9,
     "32": 9,
     "64": 6
   },
-  "matched_groups": 31,
+  "matched_groups": 35,
   "all_recorded_slots_match": true,
   "binding_verification_scope": "available_bindings_only",
   "witness_verification_scope": "completed_slots_only",
@@ -29,7 +30,8 @@
   "verified_completed_cells": [
     "independent-b64",
     "independent-b32",
-    "independent-b16"
+    "independent-b16",
+    "independent-b8"
   ],
   "terminal_controller_verified": false,
   "observed_terminal_failures": [],
@@ -221,6 +223,30 @@
       "slot": 6,
       "matched": true,
       "sha256": "7a7d29c4a276ebe2f3548ee6b5dccac7ac64eabfecc352fa0f9db7d99d9a41a0"
+    },
+    {
+      "batch": 8,
+      "slot": 7,
+      "matched": true,
+      "sha256": "01fb66a124bac77eb6c46cd760d86a1ef465984349914ae6ba55538134f14a91"
+    },
+    {
+      "batch": 8,
+      "slot": 8,
+      "matched": true,
+      "sha256": "afc5cbf8b17bf70dd93228ae12a972a8ac44023e1b085d41a189d67a2cd5ccae"
+    },
+    {
+      "batch": 8,
+      "slot": 9,
+      "matched": true,
+      "sha256": "48ed8fea4a67ad0961ca33b8034ebf031e7f8ac6b213970a75cefe0625f3688a"
+    },
+    {
+      "batch": 4,
+      "slot": 0,
+      "matched": true,
+      "sha256": "fa3df0702d2127ca58c1845b7f990829da8b16e517d551e3e48957e69cf66be1"
     }
   ]
 }
