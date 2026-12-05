@@ -47,3 +47,26 @@ place in addition to this per-group protection. Five CPU regression tests
 cover idempotence, failed readback/retry, mismatched/unsealed bindings,
 corrupt/unsafe copied archives and changed local evidence. These tests do
 not claim the inference experiment is complete.
+
+## December 6 source-to-online inventory
+
+At 05:30–05:32 Asia/Shanghai, the four registered A800 runs were terminal
+and their recorded controller PIDs were absent. All 126 catalogued archive
+packets were freshly checked against the source archive bytes, member
+manifests, local receipts, and Git objects on fetched online `main`.
+The detailed inventory is
+[expiry-group-readiness-20261206.json](expiry-group-readiness-20261206.json).
+
+These packets include 122 fixed-batch measurement groups (64 protected
+groups and 58 coda-control groups), one untimed target diagnostic, one
+failure bundle, one external native qualification, and one native-load
+probe. They are not 126 successful timed inference batches. The coda B64
+failure remains a failure; this inventory neither restarts it nor fills in
+its missing speed points.
+
+This check reused the recorded persistent-storage readback receipts and
+freshly compared source and online Git bytes. It did not perform a new
+persistent-storage GET, transfer a model/environment, or start a GPU job.
+It covers the registered packets, rather than an exhaustive inventory of
+every file on the expiring instance. Current H800 main experiments and
+their independent n32 backups are outside this A800 inventory.
