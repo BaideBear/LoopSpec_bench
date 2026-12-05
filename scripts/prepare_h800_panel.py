@@ -5,6 +5,8 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
 from types import SimpleNamespace
 
 from bench.common import ROOT, digest, git_revision, read_json
@@ -28,6 +30,14 @@ def main():
         raise ValueError("Finish CPU environment verification first")
     runtime = root / "runtime"
     py = runtime / ".venvs/loopspec/bin/python"
+    environment = read_json(root / "execution-environment.json")
+    toolkit = Path(environment.get("CUDA_HOME", "")).resolve()
+    if not toolkit.is_relative_to(root):
+        raise ValueError("Use the copied CUDA toolkit inside the owned H800 directory")
+    nvcc = subprocess.check_output([str(toolkit / "bin/nvcc"), "--version"], text=True)
+    release = re.search(r"release (\d+)\.(\d+)", nvcc)
+    if release is None or tuple(map(int, release.groups())) < (12, 9):
+        raise ValueError("H800 DeepGEMM requires the available NVCC >=12.9 before GPU admission")
     frozen = ROOT / "docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz"
     plan, archive = ROOT / "results/candidate-plan.json.gz", ROOT / "results/exact-input-closure.tar.gz"
     old = read_json(SOURCE / "launch.json")
@@ -76,6 +86,8 @@ def main():
         evidence_archive_sha256=old["evidence_archive_sha256"],
         frozen_plan_sha256=ORIGINAL_FROZEN_SHA,
         runner_sha256=sha256((ROOT / "scripts/run_forest_mixed64.py").read_bytes()).hexdigest(),
+        execution_environment=environment, nvcc_version=nvcc,
+        execution_environment_sha256=sha256((root / "execution-environment.json").read_bytes()).hexdigest(),
         backup_prefix="http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/n33-h800/",
         comparison_scope="Same frozen cells on H800; retain per-GPU rows, no two-GPU aggregate throughput",
         created=datetime.now(timezone.utc).isoformat())
