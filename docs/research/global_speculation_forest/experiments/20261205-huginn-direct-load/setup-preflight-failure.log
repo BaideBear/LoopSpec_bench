@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/gs/forest-huginn-direct-load-18888c3/repo/scripts/run_huginn_stage_budget_controls.py", line 161, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/root/gs/forest-huginn-direct-load-18888c3/repo/scripts/run_huginn_stage_budget_controls.py", line 157, in main
+    return run(args)
+           ^^^^^^^^^
+  File "/root/gs/forest-huginn-direct-load-18888c3/repo/scripts/run_huginn_stage_budget_controls.py", line 67, in run
+    plan, original, records, slots, _, provenance = select_cell(args)
+                                                    ^^^^^^^^^^^^^^^^^
+  File "/root/gs/forest-huginn-direct-load-18888c3/repo/scripts/run_forest_mixed64.py", line 61, in select_cell
+    values, provenance = comparison_inputs(args.evidence,cell,source_cell=source_cell,records=records,tokens=plan['tokens'])
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/gs/forest-huginn-direct-load-18888c3/repo/bench/recurrent/forest_costs.py", line 76, in comparison_inputs
+    return archived_inputs(archive,cell)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/gs/forest-huginn-direct-load-18888c3/repo/bench/recurrent/forest_costs.py", line 149, in archived_inputs
+    raise ValueError(f'Missing original {name} bytes: {setup[field]}')
+ValueError: Missing original calibration bytes: 470ba6790b1c0870e8ea9ca870be518bd47f3d194826a5a771cf541b9198fa14

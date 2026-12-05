@@ -79,6 +79,7 @@ def run(args):
         formal_groups=0, original_slot=0, samples=slots[0],
         input_sha256=[digest(records[k][0]) for k in slots[0]], tokens=128,
         original_frozen_sha256=ORIGINAL_FROZEN_SHA, candidate_plan_sha256=sha256_file(args.plan),
+        evidence_archive_sha256=sha256_file(args.evidence),
         profiles=profiles, arena=cell["arena"], order=list(profiles), timed_arms=len(profiles),
         warmup_tokens=4, timed_executions_per_arm=1, new_calibration=False,
         share_prompt_kv=False, common_shared_ar=True, canonical_free_slots=True,

@@ -31,7 +31,7 @@ def main(directory):
         archive = root / (phase + "-evidence.tar.gz")
         with tarfile.open(archive, "w:gz") as tar:
             for name in ("launch.json", "preflight.json", "cpu-validation.log", "candidate-selection.json",
-                         "launcher.py", "driver.py", "status.json", "worker.log", "failure.txt"):
+                         "launcher.py", "driver.py", "status.json", "worker.log", "failure.txt", "closure.json"):
                 if (root / name).is_file():
                     tar.add(root / name, arcname=name)
             tar.add(root / "repo/results/candidate-plan.json.gz", arcname="candidate-plan.json.gz")
