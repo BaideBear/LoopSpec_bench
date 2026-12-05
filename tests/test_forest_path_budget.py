@@ -25,6 +25,20 @@ class ProtectedPathTests(TestCase):
             spec.update(alias="shared_full", implementation="forest")
             self.assertEqual(spec, profiles["shared_full"])
 
+    def test_only_explicit_direct_study_can_extend_the_batch_qualification(self):
+        from scripts.run_huginn_stage_budget_controls import execution_profiles
+        from scripts.run_huginn_attribution_controls import profiles_for
+        from test_huginn_attribution_controls import cell
+        for batch in (16, 32):
+            with self.assertRaises(ValueError):
+                profiles_for(cell(batch, "independent"))
+            with self.assertRaises(ValueError):
+                execution_profiles(cell(batch, "independent"), protect_paths=True)
+            profiles = execution_profiles(
+                cell(batch, "independent"), protect_paths=True, direct=True)
+            self.assertEqual(len(profiles), 5)
+            self.assertEqual(profiles["shared_path_local_direct"]["stage_budget"]["min_active"], 16)
+
     def test_direct_selector_matches_reference_on_irregular_partial_trees(self):
         import random
         from bench.recurrent.policies import _Node

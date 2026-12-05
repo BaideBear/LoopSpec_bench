@@ -29,10 +29,11 @@ FACTORS = tuple((cache, execution, allocation)
 ORDER = ("ar", *(f"{c}_{e}_{a}" for c, e, a in FACTORS))
 
 
-def profiles_for(cell):
+def profiles_for(cell, *, stage_extension=False):
     if (cell["model"], cell["target_depth"], cell["draft"]) != (MODEL, 32, 8):
         raise ValueError("Attribution requires the fixed Huginn target32/d8 panel")
-    if cell["workload"] not in ("historical", "independent") or cell["batch"] not in (1, 8, 64):
+    batches = (1, 8, 16, 32, 64) if stage_extension else (1, 8, 64)
+    if cell["workload"] not in ("historical", "independent") or cell["batch"] not in batches:
         raise ValueError("Only the six predeclared development cells are supported")
     original = cell["arms"]["forest"]
     if original["alias"] != CANDIDATE:

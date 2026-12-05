@@ -18,8 +18,9 @@ from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu
 
 
 def execution_profiles(original, *, protect_paths=False, direct=False):
-    base = profiles_for(original)
-    if (original["batch"], original["workload"]) != (64, "independent"):
+    base = profiles_for(original, stage_extension=direct)
+    allowed = (16, 32, 64) if direct else (64,)
+    if original["batch"] not in allowed or original["workload"] != "independent":
         raise ValueError("First execution-budget screen is only original independent B64 slot0")
     profiles = dict(ar=deepcopy(base["ar"]))
     if direct and not protect_paths:
@@ -68,12 +69,13 @@ def run(args):
     direct = getattr(args, "direct_selector", False)
     profiles = execution_profiles(original, protect_paths=protect_paths, direct=direct)
     cell = deepcopy(original)
-    cell["arena"] = common_geometry(original, profiles_for(original), slots, records)
+    cell["arena"] = common_geometry(
+        original, profiles_for(original, stage_extension=direct), slots, records)
     preflight = dict(role="huginn-direct-selector-development" if direct else
                           "huginn-protected-path-development" if protect_paths else
                           "huginn-execution-only-stage-budget-development",
         profile_family="direct" if direct else "protected" if protect_paths else "cap",
-        model="huginn-3.5b", draft=8, target_depth=32, batch=64, workload="independent",
+        model="huginn-3.5b", draft=8, target_depth=32, batch=args.batch, workload="independent",
         formal_groups=0, original_slot=0, samples=slots[0],
         input_sha256=[digest(records[k][0]) for k in slots[0]], tokens=128,
         original_frozen_sha256=ORIGINAL_FROZEN_SHA, candidate_plan_sha256=sha256_file(args.plan),
@@ -148,8 +150,9 @@ def main():
     parser.add_argument("--input-only", action="store_true")
     parser.add_argument("--protect-paths", action="store_true")
     parser.add_argument("--direct-selector", action="store_true")
+    parser.add_argument("--batch", type=int, choices=(16, 32, 64), default=64)
     args = parser.parse_args()
-    args.model, args.draft, args.workload, args.batch = "huginn-3.5b", 8, "independent", 64
+    args.model, args.draft, args.workload = "huginn-3.5b", 8, "independent"
     args.mem_fraction_static = .94
     return run(args)
 
