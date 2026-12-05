@@ -1,0 +1,52 @@
+# 无树循环片段图：真实GPU资格与首次负结果
+
+2026-12-06，Huginn-3.5B，A800 GPU6。
+此开发实验独立于运行中的H800正式64批，不更新原baseline结果。
+
+## 真实资格检查
+
+源码`0ca99aa4003d5563678eacaa59055d9404b923a5`，
+首个原冻结B8组，每请求4输出token，无计时速度结论。
+WaveFront候选、quiet horizon、KV arena、coda上下文和目标32循环不变。
+图直接调用原SGLang recurrent模型与原Triton attention；
+不使用LoopFill、树候选、作者单请求图allocator或新prefix overlay。
+
+首个片段的行身份、长度一致；输入hidden、输出hidden和四层recurrent K/V
+均逐元素一致、有限，最大绝对差为0。
+完整四token诊断的输出、调度工作计数一致。
+捕获7张图、重放9次，无容量回退。
+这只覆盖本诊断，不证明所有slot生命周期或所有batch的普遍等价。
+
+原始张量证据7,785,649字节已直接从A800传到n32，n33独立GET/SHA回读通过。
+Git中保存3,525字节精简包，包含输入、输出、资格JSON与日志；
+大张量副本保留在n32，完整与精简包SHA见收据。
+
+## 首个128-token组：负结果
+
+源码`51c05af`，同一个冻结B8首组。
+诊断4token作为warmup，随后metadata、graph、同卡共同AR各计时一次。
+未增加校准或重复测速，不当作正式64组结论。
+
+| 路径 | inclusive token/s | 墙钟秒 | 调度loop rows |
+| --- | ---: | ---: | ---: |
+| WaveFront + metadata | 67.040645 | 15.274316 | 39,808 |
+| WaveFront + segment graph | 41.722725 | 24.542980 | 39,808 |
+| 共同SGLang AR | 29.375813 | 34.858610 | 32,512 |
+
+两条WaveFront路径全部token匹配共同AR。
+图臂计时期间新捕获9张图，重放167次，缓存容量回退41次；
+新增捕获和回退成本全部在墙钟内，没有挑选稳态片段替代。
+图缓存上限16，键包含精确行数与片段长度，动态形状组合导致容量压力。
+当前版本没有给出各阶段独立设备耗时，因此不能把全部退化精确归因于捕获。
+
+精简原始包为`core-graph-b8-speed1-compact.tar.gz`，
+SHA256 `7e2b1a86351da950aba900401b1ad987c64b224b8ee92f58c441366a475d1417`。
+资格与速度包均保存在n32独立证据目录。
+
+## 下一次迭代
+
+保留上述失败版本，验证one-step rolling graph：
+图内推进路径、write slot与hidden状态，重复重放相同步数，
+将片段长度从图缓存键移除。返回状态仍clone，避免后续重放覆盖存活节点。
+显式记录图预热的额外forward/rows和容量fallback，不将它们隐入算法工作量。
+它是待测的执行机制，尚无SOTA或论文创新性结论。

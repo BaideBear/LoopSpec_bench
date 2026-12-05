@@ -11,7 +11,7 @@ import torch
 
 
 class CoreSegmentGraphs:
-    def __init__(self, bridge, *, max_entries=16):
+    def __init__(self, bridge, *, max_entries=16, replay_span="segment"):
         runner = bridge.runner
         backend = runner.attn_backend
         if (runner.model.spec.block_layout != "huginn_sandwich"
@@ -20,13 +20,17 @@ class CoreSegmentGraphs:
                 or hasattr(backend, "unified_decode")
                 or backend.use_mla or backend.use_sliding_window_kv_pool
                 or (backend.sliding_window_size or -1) > 0
-                or type(max_entries) is not int or max_entries < 1):
+                or type(max_entries) is not int or max_entries < 1
+                or replay_span not in ("segment", "single")):
             raise ValueError("Core segment graphs require ordinary eager Huginn Triton attention")
         self.bridge = bridge
         self.entries = {}
         self.max_entries = max_entries
+        self.replay_span = replay_span
         self.work = dict(captures=0, replays=0, core_rows=0, core_forwards=0,
-                         capacity_fallbacks=0, output_clones=0)
+                         capacity_fallbacks=0, fallback_core_rows=0,
+                         capture_warmup_forwards=0, capture_warmup_rows=0,
+                         output_clones=0)
 
     @torch.inference_mode()
     def run(self, rows, hidden, injected, iterations, stride):
@@ -35,20 +39,27 @@ class CoreSegmentGraphs:
             raise ValueError("Huginn segment graphs require CUDA hidden and injected state")
         # _stage validates ownership, causal reads, mapping capacity and writes.
         batch = self.bridge._stage(rows)
-        key = (len(rows), iterations, stride, tuple(hidden.shape), hidden.dtype)
+        captured_steps = iterations if self.replay_span == "segment" else 1
+        key = (len(rows), captured_steps, stride, tuple(hidden.shape), hidden.dtype)
         entry = self.entries.get(key)
         if entry is None:
             if len(self.entries) >= self.max_entries:
                 self.work["capacity_fallbacks"] += 1
+                self.work["fallback_core_rows"] += len(rows) * iterations
                 return self.bridge.core_quiet(rows, hidden, injected, iterations,
                                               stride, reuse_metadata=True)
-            entry = _Segment(self.bridge, batch, hidden, injected, iterations, stride)
+            factory = _Segment if self.replay_span == "segment" else _RollingSegment
+            entry = factory(self.bridge, batch, hidden, injected, captured_steps, stride)
             self.entries[key] = entry
             self.work["captures"] += 1
+            self.work["capture_warmup_forwards"] += 2 * captured_steps
+            self.work["capture_warmup_rows"] += 2 * len(rows) * captured_steps
             batch = self.bridge._stage(rows)  # Warmup wrote later loop timelines.
         entry.upload(batch, hidden, injected)
-        entry.graph.replay()
-        self.work["replays"] += 1
+        replay_count = 1 if self.replay_span == "segment" else iterations
+        for _ in range(replay_count):
+            entry.graph.replay()
+        self.work["replays"] += replay_count
         self.work["core_rows"] += len(rows) * iterations
         self.work["core_forwards"] += iterations
         self.work["output_clones"] += 1
@@ -79,6 +90,7 @@ class _Segment:
         self.paths = torch.empty((len(hidden), self.width), device=hidden.device,
                                  dtype=bridge.mapping.dtype)
         self.upload(batch, hidden, injected)
+        initial_paths = self.paths.clone()
         side = torch.cuda.Stream(device=hidden.device)
         side.wait_stream(torch.cuda.current_stream(hidden.device))
         with torch.cuda.stream(side):
@@ -87,6 +99,7 @@ class _Segment:
         torch.cuda.current_stream(hidden.device).wait_stream(side)
         torch.cuda.synchronize(hidden.device)
         self.upload(batch, hidden, injected, paths=False)
+        self.paths.copy_(initial_paths)
         self.graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(self.graph, stream=side):
             self.output = self._execute(forward_context, ForwardContext)
@@ -119,4 +132,15 @@ class _Segment:
                 bridge.runner.attn_backend.init_forward_metadata(current)
                 result = bridge.runner.model(current.input_ids, current.positions, current)
                 hidden = result.hidden.contiguous()
+        return result
+
+
+class _RollingSegment(_Segment):
+    def _execute(self, forward_context, context_type):
+        result = super()._execute(forward_context, context_type)
+        # These updates are inside the one-step graph. Replaying it advances
+        # exactly one physical recurrent timeline, with no host metadata edit.
+        self.paths.add_(self.paths.ne(0).to(self.paths.dtype) * self.stride)
+        self.batch.out_cache_loc.add_(self.stride)
+        self.hidden.copy_(result.hidden)
         return result
