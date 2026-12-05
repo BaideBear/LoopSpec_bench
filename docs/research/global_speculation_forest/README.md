@@ -10,7 +10,9 @@ Raven作为后续结构迁移，Ouro旧结果保留、不再分配新搜索算�
 shared吞吐相对完整执行下降约9%–12%；不推广为正式64，也不宣称跨batch分配有效。
 已有轨迹的[一步路径诊断](experiments/20261205-huginn-stage-budget/path-diagnostic.json)
 提示硬上限会暂停大量原轨迹最终提交的行；已实现[保护路径的四臂对照](experiments/20261205-huginn-path-budget/README.md)，
-通过43项CPU检查，GPU状态以新实验收据为准，不把诊断当成加速证据。
+通过43项CPU检查。[GPU四臂已全部正确完成](experiments/20261205-huginn-path-budget/report.html)，
+完整执行392.439 token/s，保护路径local/global为389.707/386.658；core增幅约2%，
+但没有建立净加速，不扩正式64。local约−0.70%的单遍差异不能建立稳定排序。
 
 **后续状态机会诊断：**[独立B8/B64四条真实轨迹](experiments/20261205-huginn-state-opportunity/report.html)
 已完成并匹配原控制与共同AR；B64约95%的执行步有root进度差异，但祖先多行闭包只占约0.2%，
