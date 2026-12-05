@@ -172,17 +172,25 @@ def apps(uuid):
     return [int(p.split(",")[1]) for p in raw.splitlines() if p.split(",")[0].strip() == uuid]
 
 
+def prepared_inputs(job):
+    path = Path(job["input"])
+    if sha256_file(path) != job["input_sha256"]:
+        raise ValueError("Prepared input bytes changed")
+    packet = read_json(path)
+    records = {key: (tuple(value[0]), None if value[1] is None else tuple(value[1]))
+               for key, value in packet["records"].items()}
+    slots = tuple(tuple(case) for case in packet["slots"])
+    return packet, records, slots
+
+
 def worker(args):
     import torch
     launch = read_json(args.study / "launch.json")
     job, = [j for j in launch["jobs"] if j["key"] == args.key]
-    if git_revision(ROOT) != launch["code_commit"] or sha256_file(job["input"]) != job["input_sha256"]:
-        raise ValueError("Prepared source or inputs changed")
-    packet = read_json(job["input"])
+    if git_revision(ROOT) != launch["code_commit"]:
+        raise ValueError("Prepared source changed")
+    packet, records, slots = prepared_inputs(job)
     cell = packet["cell"]
-    records = {key: (tuple(value[0]), None if value[1] is None else tuple(value[1]))
-               for key, value in packet["records"].items()}
-    slots = tuple(tuple(case) for case in packet["slots"])
     methods = [name for name in BASELINES if name not in packet["blocked_methods"]]
     if torch.cuda.device_count() != 1 or str(torch.cuda.get_device_properties(0).uuid) != args.gpu_uuid.removeprefix("GPU-"):
         raise ValueError("Expected exactly the admitted physical device")

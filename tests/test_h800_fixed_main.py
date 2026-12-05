@@ -1,4 +1,8 @@
 from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from bench.common import ROOT, digest, read_json
@@ -7,10 +11,22 @@ from bench.recurrent.forest_costs import archived_inputs, bind_costs
 from bench.recurrent.matrix import CONFIG
 from bench.recurrent.runtime import Request
 from scripts.plan_forest_mixed64 import arm_specs
-from scripts.run_h800_fixed_main import BASELINES, PANELS, baseline_cell
+from scripts.run_h800_fixed_main import BASELINES, PANELS, baseline_cell, prepared_inputs
 
 
 class FixedMainTests(TestCase):
+    def test_worker_restores_real_json_manifest_paths_and_hashable_prompts_and_slots(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "input.json"
+            path.write_text(json.dumps(dict(records={"r": [[1, 2, 3], None]}, slots=[["r"]])))
+            job = dict(input=str(path), input_sha256=sha256(path.read_bytes()).hexdigest())
+            _, records, slots = prepared_inputs(job)
+            self.assertEqual(records, {"r": ((1, 2, 3), None)})
+            self.assertEqual(set(slots), {("r",)})
+            path.write_text("{}")
+            with self.assertRaisesRegex(ValueError, "bytes changed"):
+                prepared_inputs(job)
+
     def test_final_scope_starts_with_d2_and_excludes_cancelled_ouro(self):
         self.assertEqual(PANELS[:2], (("huginn-3.5b", 2, "independent"),
                                      ("huginn-3.5b", 2, "historical")))
