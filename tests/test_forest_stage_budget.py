@@ -91,7 +91,10 @@ class StageBudgetTests(TestCase):
             for allocation, priority in (("independent", "probability"), ("global", "remaining"),
                                          ("independent", "protected"), ("global", "protected")):
                 results = []
-                for mode in ("plain", "metadata"):
+                implementations = [("reference", "plain"), ("reference", "metadata")]
+                if priority == "protected":
+                    implementations.extend([("direct", "plain"), ("direct", "metadata")])
+                for backend, mode in implementations:
                     spec = profiles_for(cell(8))[f"{cache}_{mode}_independent"]
                     bridge = PhysicalBridge(self, capacity=4096)
                     bridge.native.mapping = torch.full((256, 128), -1, dtype=torch.int32)
@@ -103,10 +106,12 @@ class StageBudgetTests(TestCase):
                     result, diagnostics = run_arm(runtime, requests, "forest_stage_budget", 8,
                         target_depth=32, forest=spec["config"], loopfill=spec["loopfill"],
                         stage_budget=dict(rows_per_request=3, allocation=allocation,
-                                          priority=priority, min_active=1))
+                                          priority=priority, min_active=1,
+                                          selection_backend=backend))
                     results.append((work(result), bridge.core_trace, bridge.coda_decode,
                                     diagnostics["forest"]["work"]))
                     self.assertGreater(diagnostics["forest"]["stage_budget"]["counters"]["paused_row_steps"], 0)
                     self.assertFalse(executor.sequences or executor.request_coda_groups)
                     self.assertEqual(sorted(executor.free), list(range(4096)))
-                self.assertEqual(results[0], results[1])
+                for result in results[1:]:
+                    self.assertEqual(results[0], result)

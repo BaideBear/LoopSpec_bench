@@ -48,12 +48,94 @@ def protected_choices(rows, runnable, rows_per_request=3):
     return chosen, protected
 
 
+def protected_node_choices(nodes, roots, runnable, rows_per_request=3, *, allocation="global"):
+    """Same protected-path rule, reading live nodes without diagnostic snapshots."""
+    runnable = set(runnable)
+    roots = tuple(roots)
+    if allocation not in ("global", "independent"):
+        raise ValueError("Unknown execution allocation")
+    if (not set(roots) <= runnable or len(roots) != len({k[0] for k in runnable})
+            or len(roots) != len({k[0] for k in roots})):
+        raise ValueError("Every request needs its runnable exact root")
+
+    def bundle(candidate):
+        chosen, current = set(), candidate
+        while True:
+            if current in chosen:
+                raise ValueError("Cyclic predicted continuation")
+            if current not in runnable:
+                return None
+            chosen.add(current)
+            node = nodes[current]
+            parent = nodes.get(node.parent)
+            if parent is None:
+                return chosen
+            gap = parent.completed - node.completed
+            if gap < 0:
+                return None
+            if gap > 0:
+                return chosen
+            current = parent.key
+
+    protected_by_request = {}
+    for root in roots:
+        current, score, visited, protected = root, 1., set(), set()
+        while current is not None:
+            if current in visited:
+                raise ValueError("Cyclic predicted continuation")
+            visited.add(current)
+            node = nodes[current]
+            if current in runnable:
+                required = bundle(current)
+                if required is not None:
+                    protected.update(required)
+            children = node.children.values()
+            next_key = min(children, key=lambda k: (-score * nodes[k].weight, k), default=None)
+            if next_key is not None:
+                score *= nodes[next_key].weight
+            current = next_key
+        protected_by_request[root[0]] = protected
+    protected = set().union(*protected_by_request.values())
+
+    def fill(chosen, candidates, scope_roots):
+        chosen = set(chosen)
+        budget = max(rows_per_request * len(scope_roots), len(chosen))
+        if len(chosen) == budget:
+            return chosen
+        # Confidence traversal is needed only when the protected path leaves
+        # spare capacity. Multiplication order matches GreedyPipeline._walk.
+        scores = {}
+        pending = [(root, 1.) for root in scope_roots]
+        while pending:
+            current, score = pending.pop()
+            scores[current] = score
+            pending.extend((child, score * nodes[child].weight)
+                           for child in nodes[current].children.values())
+        for current in sorted(candidates - chosen,
+                              key=lambda k: (-scores[k], nodes[k].position, k)):
+            required = bundle(current)
+            if required is not None and len(chosen | required) <= budget:
+                chosen.update(required)
+        return chosen
+
+    if allocation == "global":
+        return fill(protected, runnable, roots), protected
+    by_request = defaultdict(set)
+    for current in runnable:
+        by_request[current[0]].add(current)
+    chosen = set()
+    for root in roots:
+        chosen.update(fill(protected_by_request[root[0]], by_request[root[0]], (root,)))
+    return chosen, protected
+
+
 @dataclass(frozen=True)
 class StageBudget:
     rows_per_request: int = 3
     allocation: str = "global"
     priority: str = "probability"
     min_active: int = 16
+    selection_backend: str = "reference"
 
     def __post_init__(self):
         if type(self.rows_per_request) is not int or self.rows_per_request < 1:
@@ -64,6 +146,10 @@ class StageBudget:
             raise ValueError("Unknown execution priority")
         if type(self.min_active) is not int or self.min_active < 1:
             raise ValueError("Positive active threshold required")
+        if self.selection_backend not in ("reference", "direct"):
+            raise ValueError("Unknown selection implementation")
+        if self.selection_backend == "direct" and self.priority != "protected":
+            raise ValueError("Direct selection only qualifies the protected-path rule")
 
 
 class StageBudgetController(ForestController):
@@ -112,7 +198,6 @@ class StageBudgetController(ForestController):
                         break
         if (self._epoch_keys is None or roots != self._epoch_roots
                 or not epoch_ready):
-            rows = snapshot(policies)
             protected = set()
 
             def select(current_rows, current_lanes):
@@ -123,13 +208,21 @@ class StageBudgetController(ForestController):
                 return matched_choices(current_rows, current_lanes, cfg.rows_per_request - 1,
                                        remaining=cfg.priority == "remaining")
 
-            if cfg.allocation == "global":
+            if cfg.selection_backend == "direct":
+                chosen, protected = protected_node_choices(
+                    states, roots, lanes, cfg.rows_per_request, allocation=cfg.allocation)
+            elif cfg.allocation == "global":
+                rows = snapshot(policies)
                 chosen = select(rows, lanes)
             else:
+                # Group once, rather than scanning every request's rows B times.
+                rows_by_request = defaultdict(list)
+                for row in snapshot(policies):
+                    rows_by_request[row["key"][0]].append(row)
                 chosen = set()
                 for p, group in zip(policies, groups, strict=True):
-                    local = [r for r in rows if r["key"][0] == p.request.request_id]
-                    chosen.update(select(local, [lane.key for lane in group]))
+                    chosen.update(select(rows_by_request[p.request.request_id],
+                                         [lane.key for lane in group]))
             self.stage_counts["protected_rows_at_decisions"] += len(protected)
             self.stage_counts["soft_budget_excess_rows_at_decisions"] += max(
                 0, len(chosen) - cfg.rows_per_request * len(policies))

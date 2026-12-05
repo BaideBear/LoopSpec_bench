@@ -1,7 +1,9 @@
 from unittest import TestCase
 
 from bench.recurrent.forest import ForestConfig
-from bench.recurrent.forest_stage_budget import StageBudgetController, protected_choices
+from bench.recurrent.forest_stage_budget import (
+    StageBudgetController, protected_choices, protected_node_choices,
+)
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Request, Runtime
 from test_recurrent_forest import prediction
@@ -9,6 +11,61 @@ from test_recurrent_runtime import OracleExecutor
 
 
 class ProtectedPathTests(TestCase):
+    def test_direct_profiles_keep_reference_and_physical_configuration(self):
+        from copy import deepcopy
+        from scripts.run_huginn_stage_budget_controls import execution_profiles
+        from test_huginn_attribution_controls import cell
+        profiles = execution_profiles(cell(64, "independent"), protect_paths=True, direct=True)
+        self.assertEqual(len(profiles), 5)
+        for name in ("shared_path_local_reference", "shared_path_local_direct",
+                     "shared_path_global_direct"):
+            spec = deepcopy(profiles[name])
+            cfg = spec.pop("stage_budget")
+            self.assertEqual(cfg["selection_backend"], "reference" if "reference" in name else "direct")
+            spec.update(alias="shared_full", implementation="forest")
+            self.assertEqual(spec, profiles["shared_full"])
+
+    def test_direct_selector_matches_reference_on_irregular_partial_trees(self):
+        import random
+        from bench.recurrent.policies import _Node
+        from bench.recurrent.forest_opportunity import snapshot
+        rng = random.Random(20261205)
+        for _ in range(200):
+            policies, nodes, groups = [], {}, []
+            for request in range(rng.randint(1, 8)):
+                name = str(request)
+                root = _Node((name, 0), None, 9, 7, completed=rng.randrange(32))
+                live = {root.key: root}
+                for i in range(1, rng.randrange(2, 15)):
+                    parent = rng.choice(list(live.values()))
+                    node = _Node((name, i), parent.key, parent.position + 1, i,
+                        completed=rng.randrange(32),
+                        weight=rng.choice((0., .1, .5, 1., 1e-100, rng.random())))
+                    live[node.key] = node
+                    parent.children[i] = node.key
+                policy = GreedyPipeline(Request(name, (1,), 32), 32)
+                policy.nodes, policy.root = live, root.key
+                policies.append(policy)
+                nodes.update(live)
+                groups.append({k for k in live if k == root.key or rng.random() < .8})
+            rows = snapshot(policies)
+            runnable = set().union(*groups)
+            for cap in (1, 3, 7):
+                expected_global = protected_choices(rows, runnable, cap)
+                self.assertEqual(
+                    protected_node_choices(nodes, [p.root for p in policies], runnable, cap),
+                    expected_global)
+                local_chosen, local_protected = set(), set()
+                for policy, group in zip(policies, groups):
+                    chosen, protected = protected_choices(
+                        snapshot([policy]), group, cap)
+                    local_chosen.update(chosen)
+                    local_protected.update(protected)
+                self.assertEqual(
+                    protected_node_choices(nodes, [p.root for p in policies], runnable,
+                                           cap, allocation="independent"),
+                    (local_chosen, local_protected))
+
     def test_profiles_change_only_execution_control_and_keep_strong_local(self):
         from copy import deepcopy
         from scripts.run_huginn_stage_budget_controls import execution_profiles
@@ -53,12 +110,14 @@ class ProtectedPathTests(TestCase):
             requests, lambda r: GreedyPipeline(r, 16))
         for allocation in ("independent", "global"):
             traces = []
-            for quiet in (1, 8):
+            for backend, quiet in (("reference", 1), ("reference", 8),
+                                   ("direct", 1), ("direct", 8)):
                 cfg = ForestConfig(cells_per_request=6, prune_nodes=5,
                     allocation="independent", fast_prepare=True, event_accounting=True)
                 controller = StageBudgetController(16, (4, 8, 12), config=cfg,
                     loopfill=dict(indexed=True),
-                    stage_budget=dict(priority="protected", allocation=allocation, min_active=1))
+                    stage_budget=dict(priority="protected", allocation=allocation, min_active=1,
+                                      selection_backend=backend))
                 executor = OracleExecutor(prediction)
                 result = Runtime(executor, 3, 18, quiet_window=quiet).run(
                     requests, controller.make_policy, batch_policy=controller)
@@ -73,4 +132,5 @@ class ProtectedPathTests(TestCase):
                     self.assertEqual(work["executed"], work["committed"] + work["discarded"])
                 self.assertFalse(executor.nodes or executor.prompts)
                 traces.append((executor.batches, diagnostics["work"]))
-            self.assertEqual(traces[0], traces[1])
+            for trace in traces[1:]:
+                self.assertEqual(traces[0], trace)

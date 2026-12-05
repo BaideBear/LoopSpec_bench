@@ -17,21 +17,30 @@ from scripts.run_huginn_attribution_controls import common_geometry, profiles_fo
 from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu
 
 
-def execution_profiles(original, *, protect_paths=False):
+def execution_profiles(original, *, protect_paths=False, direct=False):
     base = profiles_for(original)
     if (original["batch"], original["workload"]) != (64, "independent"):
         raise ValueError("First execution-budget screen is only original independent B64 slot0")
     profiles = dict(ar=deepcopy(base["ar"]))
+    if direct and not protect_paths:
+        raise ValueError("Direct selector qualification requires protected paths")
     if protect_paths:
         spec = deepcopy(base["shared_metadata_independent"])
         spec["alias"] = "shared_full"
         profiles[spec["alias"]] = spec
-        for name, allocation in (("shared_path_local3", "independent"),
-                                 ("shared_path_global3", "global")):
+        variants = (("shared_path_local3", "independent", None),
+                    ("shared_path_global3", "global", None))
+        if direct:
+            variants = (("shared_path_local_reference", "independent", "reference"),
+                        ("shared_path_local_direct", "independent", "direct"),
+                        ("shared_path_global_direct", "global", "direct"))
+        for name, allocation, backend in variants:
             candidate = deepcopy(spec)
             candidate.update(alias=name, implementation="forest_stage_budget",
                 stage_budget=dict(rows_per_request=3, allocation=allocation,
                                   priority="protected", min_active=16))
+            if backend is not None:
+                candidate["stage_budget"]["selection_backend"] = backend
             profiles[name] = candidate
         return profiles
     for cache in ("separate", "shared"):
@@ -56,12 +65,14 @@ def run(args):
         raise ValueError("Never replace or re-time an existing development cell")
     plan, original, records, slots, _, provenance = select_cell(args)
     protect_paths = getattr(args, "protect_paths", False)
-    profiles = execution_profiles(original, protect_paths=protect_paths)
+    direct = getattr(args, "direct_selector", False)
+    profiles = execution_profiles(original, protect_paths=protect_paths, direct=direct)
     cell = deepcopy(original)
     cell["arena"] = common_geometry(original, profiles_for(original), slots, records)
-    preflight = dict(role="huginn-protected-path-development" if protect_paths else
+    preflight = dict(role="huginn-direct-selector-development" if direct else
+                          "huginn-protected-path-development" if protect_paths else
                           "huginn-execution-only-stage-budget-development",
-        profile_family="protected" if protect_paths else "cap",
+        profile_family="direct" if direct else "protected" if protect_paths else "cap",
         model="huginn-3.5b", draft=8, target_depth=32, batch=64, workload="independent",
         formal_groups=0, original_slot=0, samples=slots[0],
         input_sha256=[digest(records[k][0]) for k in slots[0]], tokens=128,
@@ -136,6 +147,7 @@ def main():
     parser.add_argument("--gpu", type=int, choices=range(8))
     parser.add_argument("--input-only", action="store_true")
     parser.add_argument("--protect-paths", action="store_true")
+    parser.add_argument("--direct-selector", action="store_true")
     args = parser.parse_args()
     args.model, args.draft, args.workload, args.batch = "huginn-3.5b", 8, "independent", 64
     args.mem_fraction_static = .94
