@@ -1,6 +1,6 @@
 {
   "kind": "published-h800-fixed-main-audit-v1",
-  "observed_at": "2026-12-05T21:39:03.975345+00:00",
+  "observed_at": "2026-12-05T21:39:51.068636+00:00",
   "source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
   "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
   "requested_new_groups": 448,
@@ -8002,7 +8002,7 @@
       "groups": 9,
       "preparation_stage": "ready",
       "input_failure": null,
-      "terminal_published": false,
+      "terminal_published": true,
       "scheduling_caveats": [
         "调度成本沿用 A800→H800",
         "调度成本沿用 D4→D2"
@@ -8381,9 +8381,20 @@
         }
       },
       "contention_risk": false,
+      "terminal_receipt": {
+        "key": "huginn-3.5b-d2-historical-b2",
+        "returncode": 0,
+        "gpu_uuid": "GPU-d3c9d272-1f6e-169f-0dc6-f23dfcf78ef0",
+        "groups": 9,
+        "blocked_methods": {},
+        "failure": null,
+        "status": "complete_with_failures"
+      },
+      "last_phase": "complete",
+      "terminal_status": "complete_with_failures",
       "execution_coverage": {
-        "status": "awaiting_terminal_receipt",
-        "measurements_complete": false,
+        "status": "complete_with_declared_failures",
+        "measurements_complete": true,
         "all_planned_arm_outcomes_recorded": true,
         "arm_groups": {
           "successful": 85,
@@ -21361,7 +21372,7 @@
   ],
   "all_groups_published": false,
   "all_scheduled_measurements_complete": false,
-  "completed_measurement_tiers": 11,
+  "completed_measurement_tiers": 12,
   "all_method_tiers_complete": false,
   "whole_study_complete": false,
   "goal_complete": false,
