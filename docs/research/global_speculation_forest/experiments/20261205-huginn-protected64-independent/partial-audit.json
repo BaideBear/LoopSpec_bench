@@ -7,18 +7,18 @@
     "independent-b32",
     "independent-b16"
   ],
-  "verified_completed_groups": 15,
+  "verified_completed_groups": 17,
   "planned_groups": 64,
   "counts_by_batch": {
     "1": 0,
     "2": 0,
     "4": 0,
     "8": 0,
-    "16": 0,
+    "16": 2,
     "32": 9,
     "64": 6
   },
-  "matched_groups": 15,
+  "matched_groups": 17,
   "all_recorded_slots_match": true,
   "binding_verification_scope": "available_bindings_only",
   "witness_verification_scope": "completed_slots_only",
@@ -123,6 +123,18 @@
       "slot": 8,
       "matched": true,
       "sha256": "5d6698c1fa0c58e09fd0c207b2098064a8880d14fbd427b32d28dc7a3c095fc7"
+    },
+    {
+      "batch": 16,
+      "slot": 0,
+      "matched": true,
+      "sha256": "0d95294e6007b046a934f00cda934139ce9fbe15a23d4c1e52af2a323d9908a8"
+    },
+    {
+      "batch": 16,
+      "slot": 1,
+      "matched": true,
+      "sha256": "c45183fa1f33d48a48e27b221f81abaa9a626e0fd2c022256cf19d1fa894d478"
     }
   ]
 }

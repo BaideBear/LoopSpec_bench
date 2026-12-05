@@ -1,0 +1,420 @@
+{
+  "observed_at": "2026-12-05T12:22:50.997137+00:00",
+  "deadline": "2026-12-06T14:35:04+08:00",
+  "instance": "xjw_group",
+  "archiver_source_sha256": "2eebf0ab0b28e8fda6ae2711214cb503538769b9f22779e8e5b1fb95048d1385",
+  "source_readback_matches": true,
+  "storage_catalog": {
+    "kind": "forest-group-backup-catalog-v1",
+    "run": "huginn-protected64-independent-88d3015",
+    "observed_at": "2026-12-05T12:22:39.860881+00:00",
+    "deadline": "2026-12-06T14:35:04+08:00",
+    "gpu_work_unchanged": true,
+    "controller_stage": "actual_inference",
+    "groups": [
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b64",
+          "slot": "slot-00",
+          "batch": 64,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b64-slot-00-4a45b8b57d562ddf.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b64-slot-00-4a45b8b57d562ddf.tar.gz",
+        "sha256": "4a45b8b57d562ddfed0f1602b2a81430453a37abe96491741478582f72a18c6b",
+        "bytes": 871481,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:37.310464+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b64",
+          "slot": "slot-01",
+          "batch": 64,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b64-slot-01-7ffa6e5d761f5797.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b64-slot-01-7ffa6e5d761f5797.tar.gz",
+        "sha256": "7ffa6e5d761f5797f1aee09e96d20affa27c4c8a4c65a4dc7ca03359972fb9b9",
+        "bytes": 847384,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:37.433784+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b64",
+          "slot": "slot-02",
+          "batch": 64,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b64-slot-02-896adecbfa450104.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b64-slot-02-896adecbfa450104.tar.gz",
+        "sha256": "896adecbfa4501042c073106ce88402597d5dde994b4b743e79fbaeea0875abc",
+        "bytes": 844520,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:37.555648+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b64",
+          "slot": "slot-03",
+          "batch": 64,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b64-slot-03-a7d0c8b17390a675.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b64-slot-03-a7d0c8b17390a675.tar.gz",
+        "sha256": "a7d0c8b17390a675f047044374df7daa2f156397b142dc49cd10f8684628f7c5",
+        "bytes": 869726,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:37.681515+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b64",
+          "slot": "slot-04",
+          "batch": 64,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b64-slot-04-9d5512f728ed44f3.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b64-slot-04-9d5512f728ed44f3.tar.gz",
+        "sha256": "9d5512f728ed44f3efbcc5cc30174a53ce41f26145c975d98120f33acbd0590d",
+        "bytes": 847925,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:37.806915+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b64",
+          "slot": "slot-05",
+          "batch": 64,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b64-slot-05-6560e5ab62dfea90.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b64-slot-05-6560e5ab62dfea90.tar.gz",
+        "sha256": "6560e5ab62dfea90297c2783df96eb7f192236bb290e972d9406a711e55b8fcb",
+        "bytes": 851038,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:37.932154+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-00",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-00-8499c2552ebb867b.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-00-8499c2552ebb867b.tar.gz",
+        "sha256": "8499c2552ebb867b6d6cf8be9fdfa1a34ee8c826e6d8130e66c7d0ec4ca66ad1",
+        "bytes": 578015,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:38.020599+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-01",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-01-cc41f5c5166c27b6.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-01-cc41f5c5166c27b6.tar.gz",
+        "sha256": "cc41f5c5166c27b63427b8c82a3d30b6596b4e8d337873f12fe94ccedfb69aa2",
+        "bytes": 566360,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:38.105529+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-02",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-02-cfa16eec5ccbd0fa.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-02-cfa16eec5ccbd0fa.tar.gz",
+        "sha256": "cfa16eec5ccbd0fa4e8754aca884a84ebfa2a7701ceca735e5efb13033f80e05",
+        "bytes": 563233,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:38.194007+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-03",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-03-5db9636e1f568e29.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-03-5db9636e1f568e29.tar.gz",
+        "sha256": "5db9636e1f568e299dd5474c6010cb6eed74db211027494252680499ebe41d06",
+        "bytes": 584287,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:38.286807+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-04",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-04-c565949b23b6a472.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-04-c565949b23b6a472.tar.gz",
+        "sha256": "c565949b23b6a472542097ccaa03eb11462a52bdc21a42967e9f191471b0255d",
+        "bytes": 572566,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:38.375579+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-05",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-05-85ff7b14b353a34e.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-05-85ff7b14b353a34e.tar.gz",
+        "sha256": "85ff7b14b353a34e94c18cc92f348631c7fef894ad043a6bde730b020aaf80ee",
+        "bytes": 568542,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:38.460019+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-06",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-06-d230601ebfe1ee40.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-06-d230601ebfe1ee40.tar.gz",
+        "sha256": "d230601ebfe1ee401aad221a25e7da7512ee5df44d5bb2935e971137d03642ec",
+        "bytes": 582011,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:38.548155+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-07",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-07-7a1d4381cf45e3b0.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-07-7a1d4381cf45e3b0.tar.gz",
+        "sha256": "7a1d4381cf45e3b0f47bf95a8f9d812f1f9debc3e82d7afe9a01ae4691c9fcf0",
+        "bytes": 568820,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:11:38.635895+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b32",
+          "slot": "slot-08",
+          "batch": 32,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b32-slot-08-333d50b1b089cdc6.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b32-slot-08-333d50b1b089cdc6.tar.gz",
+        "sha256": "333d50b1b089cdc6b82baa79b662c4c7f2b461be7bdd384d1a6533b5d8d19057",
+        "bytes": 568785,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:12:53.822761+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b16",
+          "slot": "slot-00",
+          "batch": 16,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b16-slot-00-a6b7e2851cc848f1.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b16-slot-00-a6b7e2851cc848f1.tar.gz",
+        "sha256": "a6b7e2851cc848f173e82c39b0459c16bc6b23d6d7a82aeada56cf7e20eccce8",
+        "bytes": 463745,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:17:39.331465+00:00"
+      },
+      {
+        "identity": {
+          "run": "huginn-protected64-independent-88d3015",
+          "key": "independent-b16",
+          "slot": "slot-01",
+          "batch": 16,
+          "execution_source": "88d3015e9bb858174444a5c767659dae48c266ec",
+          "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+        },
+        "archive": "independent-b16-slot-01-e45ea164bcd06d8d.tar.gz",
+        "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-protected64-independent-88d3015-independent-b16-slot-01-e45ea164bcd06d8d.tar.gz",
+        "sha256": "e45ea164bcd06d8d41b8d64d704e972994c5ac64815686dd67c831a301ae3753",
+        "bytes": 454078,
+        "readback_verified": true,
+        "verified_at": "2026-12-05T12:20:54.691816+00:00"
+      }
+    ],
+    "errors": []
+  },
+  "github_publications": {
+    "huginn-protected64-independent-88d3015/independent-b64/slot-00": {
+      "sha256": "4a45b8b57d562ddfed0f1602b2a81430453a37abe96491741478582f72a18c6b",
+      "commit": "ae754f888e0a1eb8723d2fb82cc1e7d60aa6874a",
+      "observed_main": "ae754f888e0a1eb8723d2fb82cc1e7d60aa6874a",
+      "verified_at": "2026-12-05T12:14:01.347882+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b64/slot-01": {
+      "sha256": "7ffa6e5d761f5797f1aee09e96d20affa27c4c8a4c65a4dc7ca03359972fb9b9",
+      "commit": "a9c62f5f65a38a3d11cedfb01c9402a6fa7b9ab8",
+      "observed_main": "a9c62f5f65a38a3d11cedfb01c9402a6fa7b9ab8",
+      "verified_at": "2026-12-05T12:14:19.674269+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b64/slot-02": {
+      "sha256": "896adecbfa4501042c073106ce88402597d5dde994b4b743e79fbaeea0875abc",
+      "commit": "b8b994622a567ee9eae489f3696ad2b12161bb86",
+      "observed_main": "b8b994622a567ee9eae489f3696ad2b12161bb86",
+      "verified_at": "2026-12-05T12:14:37.868545+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b64/slot-03": {
+      "sha256": "a7d0c8b17390a675f047044374df7daa2f156397b142dc49cd10f8684628f7c5",
+      "commit": "4e368e689f650bf034cd0f505c908520562fdc00",
+      "observed_main": "4e368e689f650bf034cd0f505c908520562fdc00",
+      "verified_at": "2026-12-05T12:14:58.368743+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b64/slot-04": {
+      "sha256": "9d5512f728ed44f3efbcc5cc30174a53ce41f26145c975d98120f33acbd0590d",
+      "commit": "2098031d36aa270de78a3940c77eaec71c76a12e",
+      "observed_main": "2098031d36aa270de78a3940c77eaec71c76a12e",
+      "verified_at": "2026-12-05T12:15:26.017114+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b64/slot-05": {
+      "sha256": "6560e5ab62dfea90297c2783df96eb7f192236bb290e972d9406a711e55b8fcb",
+      "commit": "3ee1570d0e26774c507e2e2913c0d66830fc65a7",
+      "observed_main": "3ee1570d0e26774c507e2e2913c0d66830fc65a7",
+      "verified_at": "2026-12-05T12:15:45.987173+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-00": {
+      "sha256": "8499c2552ebb867b6d6cf8be9fdfa1a34ee8c826e6d8130e66c7d0ec4ca66ad1",
+      "commit": "d8d9c3cd9ce98ad1fd8bbf2f6fb69878a0b64fa0",
+      "observed_main": "d8d9c3cd9ce98ad1fd8bbf2f6fb69878a0b64fa0",
+      "verified_at": "2026-12-05T12:16:04.612010+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-01": {
+      "sha256": "cc41f5c5166c27b63427b8c82a3d30b6596b4e8d337873f12fe94ccedfb69aa2",
+      "commit": "4c8396f310370db384223b1ce0942bc1109a56f3",
+      "observed_main": "4c8396f310370db384223b1ce0942bc1109a56f3",
+      "verified_at": "2026-12-05T12:16:23.376841+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-02": {
+      "sha256": "cfa16eec5ccbd0fa4e8754aca884a84ebfa2a7701ceca735e5efb13033f80e05",
+      "commit": "e6a1dc51c35177ab8bfaddb70cf5b082db11818d",
+      "observed_main": "e6a1dc51c35177ab8bfaddb70cf5b082db11818d",
+      "verified_at": "2026-12-05T12:16:42.351239+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-03": {
+      "sha256": "5db9636e1f568e299dd5474c6010cb6eed74db211027494252680499ebe41d06",
+      "commit": "bcecb3da7de2664c5a6fbcb5f9f02590368ac938",
+      "observed_main": "bcecb3da7de2664c5a6fbcb5f9f02590368ac938",
+      "verified_at": "2026-12-05T12:17:02.875881+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-04": {
+      "sha256": "c565949b23b6a472542097ccaa03eb11462a52bdc21a42967e9f191471b0255d",
+      "commit": "67873b1273a11f8dcafd0f6cb49afd2c091fe731",
+      "observed_main": "67873b1273a11f8dcafd0f6cb49afd2c091fe731",
+      "verified_at": "2026-12-05T12:17:28.373735+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-05": {
+      "sha256": "85ff7b14b353a34e94c18cc92f348631c7fef894ad043a6bde730b020aaf80ee",
+      "commit": "776d2a017a00860ce58ea632b41e02d83997ebdb",
+      "observed_main": "776d2a017a00860ce58ea632b41e02d83997ebdb",
+      "verified_at": "2026-12-05T12:17:54.069346+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-06": {
+      "sha256": "d230601ebfe1ee401aad221a25e7da7512ee5df44d5bb2935e971137d03642ec",
+      "commit": "6bc11118bfed61ee32d1db97492391ae42c81f12",
+      "observed_main": "6bc11118bfed61ee32d1db97492391ae42c81f12",
+      "verified_at": "2026-12-05T12:18:19.445412+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-07": {
+      "sha256": "7a1d4381cf45e3b0f47bf95a8f9d812f1f9debc3e82d7afe9a01ae4691c9fcf0",
+      "commit": "c5139e9c97d35671e72ad62421418b0b0e3eccfe",
+      "observed_main": "c5139e9c97d35671e72ad62421418b0b0e3eccfe",
+      "verified_at": "2026-12-05T12:18:45.007366+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b32/slot-08": {
+      "sha256": "333d50b1b089cdc6b82baa79b662c4c7f2b461be7bdd384d1a6533b5d8d19057",
+      "commit": "5794b4cabd139b4fbb2b144690bb1087a74ab055",
+      "observed_main": "5794b4cabd139b4fbb2b144690bb1087a74ab055",
+      "verified_at": "2026-12-05T12:19:10.892763+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b16/slot-00": {
+      "sha256": "a6b7e2851cc848f173e82c39b0459c16bc6b23d6d7a82aeada56cf7e20eccce8",
+      "commit": "002cedc606e8ec358d99b2987861fc90162046f8",
+      "observed_main": "002cedc606e8ec358d99b2987861fc90162046f8",
+      "verified_at": "2026-12-05T12:19:45.746439+00:00"
+    },
+    "huginn-protected64-independent-88d3015/independent-b16/slot-01": {
+      "sha256": "e45ea164bcd06d8d41b8d64d704e972994c5ac64815686dd67c831a301ae3753",
+      "commit": "f99da3bfc579516cdca640097314664632833e09",
+      "observed_main": "f99da3bfc579516cdca640097314664632833e09",
+      "verified_at": "2026-12-05T12:21:25.017392+00:00"
+    }
+  },
+  "github_blob_checks": [
+    "huginn-protected64-independent-88d3015/independent-b64/slot-00",
+    "huginn-protected64-independent-88d3015/independent-b64/slot-01",
+    "huginn-protected64-independent-88d3015/independent-b64/slot-02",
+    "huginn-protected64-independent-88d3015/independent-b64/slot-03",
+    "huginn-protected64-independent-88d3015/independent-b64/slot-04",
+    "huginn-protected64-independent-88d3015/independent-b64/slot-05",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-00",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-01",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-02",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-03",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-04",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-05",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-06",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-07",
+    "huginn-protected64-independent-88d3015/independent-b32/slot-08",
+    "huginn-protected64-independent-88d3015/independent-b16/slot-00",
+    "huginn-protected64-independent-88d3015/independent-b16/slot-01"
+  ],
+  "github_verified_groups": 17,
+  "storage_verified_groups": 17,
+  "remote_acknowledged_groups": 17,
+  "publication_process": 32363,
+  "archiver_process": 3748253,
+  "scope": "Completed groups only; inference panel remains active",
+  "gpu_execution_source_unchanged": "88d3015e9bb858174444a5c767659dae48c266ec"
+}
