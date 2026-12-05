@@ -10,12 +10,20 @@ import sys
 import tarfile
 import traceback
 import urllib.request
+import shutil
 
 from bench.common import digest, read_json
 from bench.recurrent import paired64
 from bench.recurrent.forest_evaluation import unseal
 from bench.recurrent.matrix import CONFIG
 from scripts.run_shared_a800_cell import stage_failure
+
+
+def recompute_summary(packet, records, methods):
+    # Sealed JSON restores case lists, while summarize requires hashable cases.
+    slots = tuple(tuple(case) for case in packet["cell"]["samples"])
+    return paired64.summarize(packet["cases"], slots, records, 128, methods,
+        share_prompt_kv=False, require_witnesses=True)
 
 
 def verify(packet, job, launch):
@@ -35,8 +43,7 @@ def verify(packet, job, launch):
     records, _ = paired64.load_cases(read_json(CONFIG), Path("/root/gs/LoopSpec_runtime"),
         Path("/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json"),
         "huginn-3.5b", "independent", job["batch"])
-    recomputed = paired64.summarize(packet["cases"], packet["cell"]["samples"], records, 128,
-        launch["methods"], share_prompt_kv=False, require_witnesses=True)
+    recomputed = recompute_summary(packet, records, launch["methods"])
     assert digest(recomputed) == digest(packet["summary"])
     for case in packet["cases"]:
         arms = case["arms"]
@@ -52,22 +59,37 @@ def verify(packet, job, launch):
     return accepted
 
 
-def main(directory):
+def main(directory, *, resume_verified=False):
     root = Path(directory)
     launch = read_json(root / "launch.json")
     policy_path = Path("/root/gs/cluster-policy.json")
     terminal = []
+    if resume_verified:
+        for name in ("status.json", "failure.txt", "worker.log", "terminal-backup.json"):
+            path = root / name
+            if path.exists():
+                target = root / ("first-driver-" + name)
+                if target.exists():
+                    assert target.read_bytes() == path.read_bytes()
+                else:
+                    shutil.copyfile(path, target)
 
     def save(stage, **fields):
         (root / "status.json").write_text(json.dumps(dict(stage=stage, pid=os.getpid(),
             terminal=terminal, updated=datetime.now(timezone.utc).isoformat(),
-            completed_groups=sum(r["groups"] for r in terminal), **fields), indent=2) + "\n")
+            completed_groups=sum(r["groups"] for r in terminal),
+            resumed_controller=resume_verified, **fields), indent=2) + "\n")
 
     def backup(phase):
+        if resume_verified:
+            phase = "verified-resume-" + phase
         archive = root / (phase + "-evidence.tar.gz")
         with tarfile.open(archive, "w:gz") as tar:
             for name in ("launch.json", "preflight.json", "cpu-validation.log", "closure.json",
-                         "launcher.py", "driver.py", "status.json", "worker.log", "failure.txt"):
+                         "launcher.py", "driver.py", "status.json", "worker.log", "failure.txt",
+                         "driver_verified_resume.py", "resume_after.py", "resume-worker.log", "handoff.json",
+                         "first-driver-status.json", "first-driver-failure.txt",
+                         "first-driver-terminal-backup.json", "resume-failure.txt"):
                 if (root / name).is_file():
                     tar.add(root / name, arcname=name)
             tar.add(root / "repo/results/candidate-plan.json.gz", arcname="candidate-plan.json.gz")
@@ -103,13 +125,18 @@ def main(directory):
         for job in launch["jobs"]:
             out = Path(job["output"])
             result = out / "result.json.gz"
-            if result.exists() or (out / "binding.json").exists():
+            reused = result.exists()
+            if reused and not resume_verified or (out / "binding.json").exists() and not reused:
                 raise ValueError("Keep existing evidence; do not repeat or implicitly resume")
             log = out.with_name(out.name + ".log")
-            save("actual_inference", key=job["key"], batch=job["batch"])
-            with log.open("x") as stream:
-                process = subprocess.run(job["command"], cwd=root / "repo",
-                    stdout=stream, stderr=subprocess.STDOUT)
+            save("reuse_terminal" if reused else "actual_inference", key=job["key"], batch=job["batch"])
+            if reused:
+                returncode = 0
+            else:
+                with log.open("x") as stream:
+                    process = subprocess.run(job["command"], cwd=root / "repo",
+                        stdout=stream, stderr=subprocess.STDOUT)
+                returncode = process.returncode
             packet = unseal(result) if result.exists() else None
             if packet is not None:
                 binding = unseal(out / "binding.json")
@@ -118,15 +145,26 @@ def main(directory):
             raw_files = sorted(out.parent.glob(out.name + ".attempt-*.terminal.json"))
             raw_terminal = read_json(raw_files[-1]) if raw_files else None
             failure = None if packet is not None else (
-                raw_terminal["failure"] if raw_terminal else stage_failure(log, 0, process.returncode))
-            record = dict(key=job["key"], batch=job["batch"], returncode=process.returncode,
-                accepted=accepted and process.returncode == 0, complete=packet is not None,
+                raw_terminal["failure"] if raw_terminal else stage_failure(log, 0, returncode))
+            if reused:
+                assert raw_terminal is not None
+                returncode = raw_terminal["returncode"]
+            record = dict(key=job["key"], batch=job["batch"], returncode=returncode,
+                accepted=accepted and returncode == 0, complete=packet is not None,
+                reused_existing_terminal=reused,
                 groups=len(packet["cases"]) if packet is not None else 0,
                 partial_complete_groups=len(list(out.glob("slot-*/complete.json.gz"))),
                 result_sha256=hashlib.sha256(result.read_bytes()).hexdigest() if result.exists() else None,
                 log_sha256=hashlib.sha256(log.read_bytes()).hexdigest(),
                 failure=failure, raw_terminal=raw_terminal)
-            out.with_name(out.name + ".terminal.json").write_text(json.dumps(record, indent=2) + "\n")
+            terminal_path = out.with_name(out.name + ".terminal.json")
+            if terminal_path.exists():
+                original = read_json(terminal_path)
+                assert original["result_sha256"] == record["result_sha256"]
+                assert original["accepted"] == record["accepted"]
+                record = original
+            else:
+                terminal_path.write_text(json.dumps(record, indent=2) + "\n")
             terminal.append(record)
             save("cell_terminal", key=job["key"], batch=job["batch"])
             backup("cell-" + job["key"])
@@ -134,7 +172,7 @@ def main(directory):
         backup("terminal")
     except BaseException:
         error = traceback.format_exc()
-        (root / "failure.txt").write_text(error)
+        (root / ("resume-failure.txt" if resume_verified else "failure.txt")).write_text(error)
         save("failed", exception=error)
         try:
             backup("terminal")
@@ -151,4 +189,4 @@ def main(directory):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], resume_verified="--resume-verified" in sys.argv[2:])
