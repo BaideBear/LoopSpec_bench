@@ -357,6 +357,14 @@ ARMS['ouro_readout_top2'] = (_arm, _options, _cfg)
 ARMS['ouro_readout_argmax'] = (_arm, _options, dict(_cfg, argmax_winner=True))
 ARMS['ouro_readout_unit'] = (_arm, _options, dict(_cfg, argmax_winner=True, unit_winner_scores=True))
 
+# Explicit research factor: physical R3 omission, Top-2 breadth, then an online
+# low-load R1/R2 / N16 / Top-2 rule with the original high-load fallback.
+_arm, _options, _cfg = ARMS['load_joint16_ouro']
+ARMS['ouro_depth_r12_single'] = (_arm, dict(_options), dict(_cfg, readout_depths=(1, 2)))
+ARMS['ouro_depth_r12_all'] = (_arm, dict(_options), dict(_cfg, readout_depths=(1, 2), branching='all'))
+ARMS['ouro_depth_breadth_online'] = (_arm, dict(_options), dict(_cfg,
+    readout_bands=((2, (1, 2)),), active_bands=((2, 16, 'all'),)))
+
 for _base,_gap_alias in (('load_joint16_ouro','gap_joint16_ouro'),
                          ('load_single16_middle12_copy8_quiet_metadata','gap_middle12_quiet_metadata')):
     _,_gap_options,_gap_config=ARMS[_base]
@@ -396,8 +404,11 @@ def probe_depths(model, arms):
     if depth == 32 and any(ARMS[label][0] == 'loopspec_dual' for label in arms):
         depths.add(16)
     for label in arms:
-        if label.startswith(('ouro_exclusive', 'ouro_readout')) and depth != 4:
+        if label.startswith(('ouro_exclusive', 'ouro_readout', 'ouro_depth')) and depth != 4:
             raise ValueError('Exclusive branch controls require Ouro T4')
+        if cfg := ARMS[label][2]:
+            if cfg.get('readout_bands') and depth != 4:
+                raise ValueError('Readout bands currently qualify only Ouro T4')
         if label.endswith('_ouro') and depth != 4:
             raise ValueError('Ouro load-control aliases require a four-loop target')
         cfg = ARMS[label][2]

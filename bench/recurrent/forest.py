@@ -51,6 +51,9 @@ class ForestConfig:
     # Ordered (maximum active requests, candidates per request, branching).
     # Fall back to prune_nodes/branching above the final active-count band.
     active_bands: tuple[tuple[int, int, str], ...] = ()
+    # Ouro-only first qualification: (maximum active requests, draft depths).
+    # The default readout_depths remains the allocated superset and fallback.
+    readout_bands: tuple[tuple[int, tuple[int, ...]], ...] = ()
 
     def __post_init__(self):
         if (type(self.argmax_winner) is not bool or type(self.unit_winner_scores) is not bool
@@ -88,6 +91,20 @@ class ForestConfig:
                 or [b[0] for b in bands]!=sorted({b[0] for b in bands})):
             raise ValueError('Active bands require ordered positive limits and explicit node/branch budgets')
         object.__setattr__(self,'active_bands',tuple(tuple(b) for b in bands))
+        depths = self.readout_bands
+        if (not isinstance(depths, (tuple, list)) or any(
+                not isinstance(b, (tuple, list)) or len(b) != 2
+                or type(b[0]) is not int or b[0] < 1
+                or not isinstance(b[1], (tuple, list)) or not b[1]
+                or any(type(d) is not int or d < 1 for d in b[1])
+                or tuple(sorted(set(b[1]))) != tuple(b[1]) for b in depths)
+                or [b[0] for b in depths] != sorted({b[0] for b in depths})):
+            raise ValueError('Readout bands require ordered active limits and ordered draft checkpoints')
+        object.__setattr__(self, 'readout_bands', tuple((b[0], tuple(b[1])) for b in depths))
+        if depths and (self.prune_nodes is None or self.checkpoints != 'all'
+                or self.share_readout_cache or self.incumbent_compare or self.argmax_winner
+                or self.skip_feedback_confidence is not None or self.wait_top1):
+            raise ValueError('Readout bands require bounded ungated Ouro checkpoints without shared coda')
         if bands and (self.branching!='single' or self.wait_top1 or self.feedback_decay is not None
                       or self.winner_only_feedback or self.skip_feedback_confidence is not None
                       or self.suffix_trigger!='always' or self.residency_priority!='probability'):
@@ -571,6 +588,9 @@ class ForestController:
         if (not self.draft_depths or tuple(sorted(set(self.draft_depths))) != self.draft_depths
                 or any(type(d) is not int or not 0 < d < depth for d in self.draft_depths)):
             raise ValueError("Forest readout checkpoints must be strictly inside the target depth")
+        if self.config.readout_bands and (depth != 4 or any(
+                not set(ds) <= set(self.draft_depths) for _, ds in self.config.readout_bands)):
+            raise ValueError('Readout bands currently require Ouro T4 and allocated checkpoint subsets')
         if self.config.incumbent_compare and (depth != 4 or self.draft_depths != (1, 2, 3)
                                               or self.config.checkpoints != 'all'):
             raise ValueError('Incumbent comparison is an Ouro T4 R1/R2/R3 experiment')
@@ -611,6 +631,7 @@ class ForestController:
         if self.config.residency_priority == 'lagging_ties':
             self.lagging_priority['zero_rank_candidates'] = 0
         self.load_control = dict(logical_prepares=0, suffix_enabled_prepares=0, transitions=[])
+        self.depth_control = dict(logical_prepares=0, transitions=[])
         self._band_generations = {branch: replace(self.config,branching=branch,active_bands=())
                                   for branch in {b[2] for b in self.config.active_bands}}
 
@@ -697,6 +718,17 @@ class ForestController:
             raise ValueError("Confidence pruning needs a live exact root for every request")
         active = len(policies)
         budget, limits = self._budget(active)
+        if self.config.readout_bands:
+            depths = next((ds for maximum, ds in self.config.readout_bands if active <= maximum),
+                          self.draft_depths)
+            # Only future lanes change. Existing nodes retain hidden/KV and
+            # completed depth; neither replay nor synthetic draft feedback.
+            for p in policies:
+                p.draft_depths = depths
+            trace = self.depth_control['transitions']
+            if not trace or trace[-1]['active'] != active or trace[-1]['draft_depths'] != depths:
+                trace.append(dict(step=self.steps, active=active, draft_depths=depths))
+            self.depth_control['logical_prepares'] += 1
         if self.config.active_bands:
             branching = self._active_rule(active)[1]
             generation = self._band_generations.get(branching,self.generation)
@@ -1035,6 +1067,8 @@ class ForestController:
         total = sum(sizes)
         budget, _ = self._budget(len(policies))
         self._record_load(len(policies), budget, extra)
+        if self.config.readout_bands:
+            self.depth_control['logical_prepares'] += extra
         self.selected_cells += sum(map(len, groups)) * extra
         self.eligible_cells += sum(map(len, groups)) * extra
         if self.config.pause_zero_min_active is not None and len(policies) >= self.config.pause_zero_min_active:
@@ -1073,6 +1107,7 @@ class ForestController:
                 raise RuntimeError("Suffix cell accounting did not conserve executed work")
             suffix[key] = row
         return dict(config=asdict(self.config), candidate_options=self.loopfill,
+                    **(dict(depth_control=self.depth_control) if self.config.readout_bands else {}),
                     **(dict(draft_score_kind='unit_structural_marker' if self.config.unit_winner_scores
                             else 'normalized_probability_argmax_winner') if self.config.argmax_winner else {}),
                     **(dict(load_control=self.load_control) if self.config.minimum_candidates
