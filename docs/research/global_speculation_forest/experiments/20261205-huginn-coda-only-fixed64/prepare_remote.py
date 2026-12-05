@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 
 ROOT = Path("/root/gs/huginn-coda-only-fixed64")
@@ -88,8 +89,11 @@ def main():
         sha256=sha256(raw).hexdigest(), readback_verified=True))
     with (ROOT / "archive-watcher.log").open("xb") as log:
         watcher = subprocess.Popen([PYTHON, str(repo / "scripts/archive_forest_groups.py"),
-            "--root", str(ROOT), "--watch"], cwd=repo, env=env, stdin=subprocess.DEVNULL,
+            str(ROOT), "--watch"], cwd=repo, env=env, stdin=subprocess.DEVNULL,
             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    time.sleep(1)
+    if watcher.poll() is not None:
+        raise ValueError("Archive watcher failed before GPU queue start; inspect archive-watcher.log")
     with (ROOT / "driver.log").open("xb") as log:
         worker = subprocess.Popen([PYTHON, str(driver)], cwd=repo, env=env,
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
