@@ -1,0 +1,32 @@
+{
+  "key": "independent-b32",
+  "batch": 32,
+  "replica": 1,
+  "gpu_uuid": "GPU-d3c9d272-1f6e-169f-0dc6-f23dfcf78ef0",
+  "returncode": -9,
+  "groups": 1,
+  "failure": {
+    "kind": "process_signal",
+    "signal": "SIGKILL"
+  },
+  "worker_pid": 359693,
+  "kernel_oom_lines": [],
+  "host_oom_kill_confirmed": false,
+  "cuda_oom_observed": false,
+  "host_global_oom_events_near_failure": [
+    "2026-12-05T23:55:17,558493+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:17,563163+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:17,802197+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:17,806766+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:17,811428+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:17,816051+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:17,821984+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:26,167165+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=975b8ee269bad1782a633e18f2c1a94c2e4d77cde65aa1daa32eb5fa0832dfe0,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:26,171346+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:30,063543+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:30,439673+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:30,444445+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom",
+    "2026-12-05T23:55:30,451085+08:00 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0-1,global_oom"
+  ],
+  "oom_attribution": "SIGKILL unresolved; host OOM events nearby do not prove this worker was OOM-killed"
+}

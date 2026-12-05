@@ -2,11 +2,17 @@
 
 最新用户范围已收敛为**Huginn主模型、扩大各batch优势、面向HPDC、Raven后续迁移**。
 见[HPDC/Huginn研究计划](hpdc_huginn_plan.md)，其范围覆盖本目录旧的全模型要求。
+2026-12-06用户进一步质疑跨请求置信度剪枝的净收益与LoopFill依赖。
+新的[研究转向建议](tree_free_pivot_20261206.md)明确不再将未成立的全局剪枝包装为主贡献，
+提出先以无树WaveFront验证动态循环状态的分段图执行，并设停止条件；
+它是建议与验证计划，尚无新实现或新速度结论，不修改原64目标。
 最新独立分配保护路径面板已完成并审计64/64组，所有输出见证匹配共同SGLang AR。
 七档候选/本面板最强原参考分别为B1 1.1050×、B2 1.1906×、B4 1.1948×、
 B8 1.1488×、B16 1.0392×、B32 1.1010×、B64 1.0529×。
 候选包含shared coda；B64预算控制仍比同上下文完整执行慢2.11%，不能把总体领先归于剪枝。
 这不是对所有原生实现、所有工作负载或在线serving的SOTA结论。
+独立coda面板已完成B1–B32共58组，shared/separate吞吐比约1.0017–1.0247；
+B64因KV容量预检失败而缺测。见[单因素报告](../experiments/20261205-huginn-coda-only-fixed64/report.html)。
 
 这次调整将主线收窄为：**共享循环执行器中，利用部分循环状态与依赖闭包进行跨请求工作推进，以形成近期有序提交**。
 英文工作标题：**Commitment-Aware Speculative Work Scheduling for Recurrent Serving**。

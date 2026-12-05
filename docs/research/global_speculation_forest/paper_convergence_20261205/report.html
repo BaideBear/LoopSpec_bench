@@ -1,11 +1,17 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>论文方向收敛与历史归档 · 2026-12-05</title><style>body{font:16px/1.8 system-ui,-apple-system,sans-serif;color:#203046;max-width:1120px;margin:40px auto;padding:0 24px;background:#fcfcfd}h1,h2,h3{line-height:1.4;color:#102843}h2{margin-top:2em}section{border-bottom:2px solid #d5deea;padding-bottom:32px;margin-bottom:40px}table{border-collapse:collapse;display:block;overflow:auto;font-size:14px}th,td{border:1px solid #d5deea;padding:9px 12px;vertical-align:top}th{background:#edf3fa}img{max-width:100%;height:auto}code{overflow-wrap:anywhere;background:#eef2f7}a{color:#135db3}nav{position:sticky;top:0;background:#fcfcfdf2;padding:10px;border-bottom:1px solid #ddd;font-size:14px}pre{overflow:auto}</style></head><body><nav><a href="#hpdc_huginn_plan.md">HPDC与Huginn主线</a> · <a href="#coda_prefix_contribution.md">coda前缀共享单独归因</a> · <a href="#paper_plan.md">论文方案</a> · <a href="#primary_work_audit.md">原论文/代码核查</a> · <a href="#history_and_claims.md">历史与证据台账</a></nav><section id="README.md"><h1>论文方向收敛记录 · 2026-12-05</h1>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>论文方向收敛与历史归档 · 2026-12-05</title><style>body{font:16px/1.8 system-ui,-apple-system,sans-serif;color:#203046;max-width:1120px;margin:40px auto;padding:0 24px;background:#fcfcfd}h1,h2,h3{line-height:1.4;color:#102843}h2{margin-top:2em}section{border-bottom:2px solid #d5deea;padding-bottom:32px;margin-bottom:40px}table{border-collapse:collapse;display:block;overflow:auto;font-size:14px}th,td{border:1px solid #d5deea;padding:9px 12px;vertical-align:top}th{background:#edf3fa}img{max-width:100%;height:auto}code{overflow-wrap:anywhere;background:#eef2f7}a{color:#135db3}nav{position:sticky;top:0;background:#fcfcfdf2;padding:10px;border-bottom:1px solid #ddd;font-size:14px}pre{overflow:auto}</style></head><body><nav><a href="#tree_free_pivot_20261206.md">脱离森林依赖的研究建议</a> · <a href="#hpdc_huginn_plan.md">HPDC与Huginn主线</a> · <a href="#coda_prefix_contribution.md">coda前缀共享单独归因</a> · <a href="#paper_plan.md">论文方案</a> · <a href="#primary_work_audit.md">原论文/代码核查</a> · <a href="#history_and_claims.md">历史与证据台账</a></nav><section id="README.md"><h1>论文方向收敛记录 · 2026-12-05</h1>
 <p>最新用户范围已收敛为<strong>Huginn主模型、扩大各batch优势、面向HPDC、Raven后续迁移</strong>。
 见<a href="hpdc_huginn_plan.md">HPDC/Huginn研究计划</a>，其范围覆盖本目录旧的全模型要求。
+2026-12-06用户进一步质疑跨请求置信度剪枝的净收益与LoopFill依赖。
+新的<a href="tree_free_pivot_20261206.md">研究转向建议</a>明确不再将未成立的全局剪枝包装为主贡献，
+提出先以无树WaveFront验证动态循环状态的分段图执行，并设停止条件；
+它是建议与验证计划，尚无新实现或新速度结论，不修改原64目标。
 最新独立分配保护路径面板已完成并审计64/64组，所有输出见证匹配共同SGLang AR。
 七档候选/本面板最强原参考分别为B1 1.1050×、B2 1.1906×、B4 1.1948×、
 B8 1.1488×、B16 1.0392×、B32 1.1010×、B64 1.0529×。
 候选包含shared coda；B64预算控制仍比同上下文完整执行慢2.11%，不能把总体领先归于剪枝。
-这不是对所有原生实现、所有工作负载或在线serving的SOTA结论。</p>
+这不是对所有原生实现、所有工作负载或在线serving的SOTA结论。
+独立coda面板已完成B1–B32共58组，shared/separate吞吐比约1.0017–1.0247；
+B64因KV容量预检失败而缺测。见<a href="../experiments/20261205-huginn-coda-only-fixed64/report.html">单因素报告</a>。</p>
 <p>这次调整将主线收窄为：<strong>共享循环执行器中，利用部分循环状态与依赖闭包进行跨请求工作推进，以形成近期有序提交</strong>。
 英文工作标题：<strong>Commitment-Aware Speculative Work Scheduling for Recurrent Serving</strong>。
 这是待验证的研究假设，不是已完成的新算法或论文结论。</p>
@@ -64,6 +70,127 @@ ZIP 中最后的 <code>.bin</code> 与这份 MD 字节完全相同，是 UTF-8 �
 <code>build_report.py</code> 从上述 Markdown 和已保存图表生成 HTML，不运行模型或产生新测速。
 MFH 最小源码快照及逐文件 SHA/blob 见 <a href="primary/mfh/manifest.json">primary/mfh/manifest.json</a>，
 固定于 <code>d0b01f7386d3b1856845f5ab41798783db2c27cf</code>。</p></section>
+<section id="tree_free_pivot_20261206.md"><h1>从置信度森林转向算法无关的循环执行系统：研究建议</h1>
+<p>日期：2026-12-06（Asia/Shanghai）。本页归档用户对当前创新性的质疑及据此提出的研究建议。
+这是待验证的转向假设，不是完成的实现，不改写已有实验结果或固定64批合同。
+目标保持Huginn为主、扩大高batch优势、B1最强或逼近最强、面向HPDC，后续验证Raven。</p>
+<h2>当前判断：不能继续把全局置信度剪枝当作主贡献</h2>
+<ul>
+<li>正式protected64面板完成64/64，组合候选在已复现参考面板中观察到全档领先，
+  但B64剪枝版358.006 token/s，完全执行控制365.712 token/s；
+  两者相同shared-coda上下文，剪枝反而慢约2.11%。</li>
+<li>独立coda消融已完成B1–B32共58组，shared/separate吞吐比分别为
+  1.00175/1.02468/1.02067/1.02409/1.02121/1.01810。
+  六档计算轨迹均有变化，不能把收益归入算法等价的kernel优化。
+  B64在计时前KV容量预检拒绝，缺少该档单因素速度结果；
+  原始信号为需72418114560 bytes、可用72291039994 profiled bytes。</li>
+<li>同前缀GPU审计通过结构检查、输出匹配，但捕获张量不完全相等；
+  当前为未归类数值差异，未证明kernel归因，也未证明普遍目标等价。</li>
+<li>实现上<code>ForestTree</code>直接继承<code>LoopFill</code>。换分数、跨请求TopN或重新命名，
+  都没有改变核心候选生成、树推进和验证机制的来源。</li>
+</ul>
+<p>证据：<a href="../experiments/20261205-huginn-protected64-independent/README.md">正式面板</a>、
+<a href="../experiments/20261205-huginn-coda-only-fixed64/report.html">独立coda报告</a>、
+<code>bench/recurrent/forest.py:218</code>。各面板保持原配对，不跨轮拼接最快点。</p>
+<h2>不能用哪些包装来补创新</h2>
+<ol>
+<li>LoopFill附录A.1已经有shared recurrent block、continuous batching和chunked prefill。</li>
+<li>PackLoop已经围绕row/cell物理成本、组块和等待风险做admission，
+   “硬件感知”“随batch调整投机量”不够独立。</li>
+<li>MFH已有早期反馈、部分状态继续推进、yield admission、块状wavefront及原生图执行；
+   “保留进度”“低收益少投机”“加CUDA Graph”本身也不够。</li>
+<li>当前quiet horizon/metadata实现已经合并部分无事件区间的主机准备；
+   不能把同一个机制重新命名为event-window后作为新算法。</li>
+<li>coda共享与原执行轨迹不同，而且MFH有committed FINAL prefix overlay；
+   必须独立归因，不能提前声称首次。</li>
+</ol>
+<p>来源与固定源码见<a href="primary_work_audit.md">原工作审计</a>。
+本轮重新读取LoopFill 2611.19649v1、PackLoop 2611.30205v1和MFH 2611.40037v1；
+以上是已定位的重叠，不是穷尽了相关工作的新颖性证明。</p>
+<h2>最值得先验证的路线：动态循环状态的图执行与提交隔离</h2>
+<p>把研究对象改为“已确定要执行的循环工作如何高效执行”，
+先冻结一个不需要树的WaveFront或LoopSpec策略。
+核心原型不导入<code>LoopFill</code>、<code>ForestTree</code>、suffix候选或path-score；
+独立运行AR与WaveFront之后，树算法才作为可选上层调用者。
+移除LoopFill模块后主实验仍成立，是结构独立的工程验收条件。
+引用和公平对比仍保留，不以“不引用LoopFill”定义独立性。</p>
+<p>拟研究的问题是：
+<strong>当不同请求处于不同token位置与loop深度，且回滚、提交和请求退出不断改变依赖时，
+能否在不重捕获CUDA Graph、不逐loop回到主机整理状态的条件下，
+安全重放成段循环计算？这样节省的执行开销是否超过额外状态寻址与搬运？</strong></p>
+<p>这有别于再次学习候选置信度，也不是单请求固定图直接移植成多请求。
+当前<code>SGLangRecurrentDecode</code>明确拒绝已有graph runner；
+quiet core内部仍逐次调用runner，原生单请求graph allocator不能直接复用。
+因此存在实际实现缺口，但缺口不自动等于论文新颖性。</p>
+<p>三个必须共同成立的机制：</p>
+<table>
+<thead>
+<tr>
+<th>机制</th>
+<th>需要解决的实际问题</th>
+<th>不够的实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>循环状态与KV的独立地址合同</td>
+<td>request/token/loop/dependency身份、提交后保留、回滚后失效、slot复用隔离</td>
+<td>直接别名不同depth的KV，或再做一次昂贵gather/scatter</td>
+</tr>
+<tr>
+<td>可复用的分段图执行</td>
+<td>将已证明无必须观察事件的连续循环段映射到持久输入/输出buffer；动态成员变化不污染状态</td>
+<td>只套<code>torch.cuda.graph</code>，忽略动态宽度和地址生命周期</td>
+</tr>
+<tr>
+<td>面向图形状的合法工作合并</td>
+<td>从多个请求选取可共同推进的段，约束因果依赖和必须观察的readout/commit边界</td>
+<td>重新引入无证据的全局path-score剪枝，或用padding改变baseline工作</td>
+</tr>
+</tbody>
+</table>
+<p>所有调度、状态搬运、读回、padding和fallback时间进入墙钟。
+既有metadata优化是共同底座；新的收益必须超过它。
+改变候选、coda模式、初始state bank或最终32-loop目标不属于本实验的执行因素。</p>
+<h2>这条路线怎样才可能形成论文</h2>
+<p>可争取的贡献是动态循环状态、可重放图段和多请求提交隔离的协同设计，
+以及其相对于普通逐loop调度/单请求图执行的明确收益边界。
+不能提前写成“首次”“通用最优”或“已达到外部SOTA”。</p>
+<p>需要四层证据：</p>
+<ol>
+<li><strong>正确性与所有权。</strong> 状态归属、实际完成深度、KV读取前缀、初始化与回滚合同逐项检查。
+   kernel数值漂移单列，不能掩盖错误的依赖或缓存路由。</li>
+<li><strong>同算法执行消融。</strong> WaveFront eager vs新executor，LoopSpec eager vs新executor；
+   保持相同的候选、决策、coda模式和工作，证明不是只优待Forest。
+   AR也开放兼容的公共优化，不用弱AR制造加速。</li>
+<li><strong>完整性能。</strong> 仍以原64次执行、原七档配额和同卡SGLang AR作为主验收；
+   每臂一次，失败独立保留，不跨源拼图。外部原生MFH资格和对照必须补齐。</li>
+<li><strong>系统价值。</strong> 固定64先成立，再补动态到达和异质上下文下的吞吐、尾延迟、内存及公平性；
+   不能用新增工作负载取代现有高batch目标。Huginn后在Raven验证可迁移性。</li>
+</ol>
+<h2>下一步只做小原型，设明确停止条件</h2>
+<ul>
+<li>先复用已有计数并在必要时做一段非测速trace，区分主机准备/读回、
+  kernel launch、core、attention与coda/head代价；不另建用户已取消的成本校准矩阵。
+  一次<code>nvidia-smi</code>利用率或token-loop行数不能替代这个判断。</li>
+<li>原型从无树WaveFront开始，选原B1/B16/B64的预声明开发组，
+  只验证一个连续循环段的真实图执行及提交/回滚边界。
+  开发点不是独立holdout，不能当作正式64结果。</li>
+<li>若相同算法/相同工作下只有零点几个百分点或明显不一致的变化，
+  不扩成复杂scheduler；若B64主要由不可消除的有效计算占据，停止押注主机图段优化。</li>
+<li>只有同工作执行收益明确且没有通过改变目标或工作量取得，才冻结候选、扩展原64。
+  新底座给原基线同等机会；若改善只来自旧baseline适配缺陷，也不能作为新算法贡献。</li>
+<li>若最终只有工程兼容性而缺乏独立机制和足够性能，应承认regular论文证据不足，
+  继续寻找新的计算结构，不靠增加调度规则维持故事。</li>
+</ul>
+<p>这是一轮有停止条件的研究下注，不是可保证发表的方案。</p>
+<h2>其他独立路线及为何暂不优先</h2>
+<p>有损自适应循环深度或新的训练式drafter可以改变问题本身，但需要质量/训练数据与新对照，
+不能在原T32 AR合同下仅标为kernel误差。
+当前租期与已有工件下，先验证执行系统的独立机会更具体；
+若该机会也被证伪，再明确讨论是否改变原无损目标，而不是静默降低target深度。</p>
+<p>已经运行的H800固定64队列继续执行和逐组归档；
+本建议不修改其冻结参数或成功计时，也不启动新的占卡进程。</p></section>
 <section id="hpdc_huginn_plan.md"><h1>Huginn主线与HPDC投稿收敛</h1>
 <p>更新：2026-12-05。本文记录用户最新的研究范围，覆盖旧计划中“必须同时解决Ouro”的要求。
 目标仍是固定64批推理计划的各档竞争力；高batch优先扩大优势，B1争取最强或逼近最强。
@@ -532,9 +659,14 @@ recurrent hidden、injected state、recurrent/post KV历史和当前行，以及
 接受/丢弃量、loop行、core调用和KV峰值；复用运行内计数，不追加独立成本校准。
 新64消融的独立执行入口、真实GPU审计钩子和排队合同已实现：
 <a href="../experiments/20261205-huginn-coda-only-fixed64/README.md">coda-only fixed64</a>。
-原正式面板与原生MFH资格检查退出后，队列先审计再进行coda单因素测速，
-不修改正在运行的冻结源码。实际GPU审计与64组结果仍以该目录的执行收据为准；
-不能把上面的六个开发点扩称全档位正式收益。</p>
+原正式面板与原生MFH资格检查退出后，队列已完成GPU审计及B1–B32共58组测速，
+未修改原冻结源码。shared/separate吞吐比按B1/2/4/8/16/32分别为
+1.00175/1.02468/1.02067/1.02409/1.02121/1.01810；各档均有计算轨迹变化。
+B64在计时前KV容量预检拒绝：需72418114560 bytes，可用72291039994 profiled bytes，
+因此缺少该档单因素速度，不计0×、不替换小batch。
+GPU审计结构通过、输出匹配，但捕获张量不完全相等，状态为未归类数值差异，
+kernel归因和普遍等价均未成立。
+这58组以独立报告和逐组收据为准，不能把上面的六个开发点或缺测B64扩称完整64成功。</p>
 <h2>新颖性边界</h2>
 <p>固定的MFH/LoopAhead公开代码已经包含
 <code>loopahead/engine/q1_final_prefix.py</code>的只读committed FINAL前缀overlay，

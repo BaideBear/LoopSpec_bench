@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def main():
-    names = ("README.md", "hpdc_huginn_plan.md", "coda_prefix_contribution.md", "paper_plan.md",
+    names = ("README.md", "tree_free_pivot_20261206.md", "hpdc_huginn_plan.md", "coda_prefix_contribution.md", "paper_plan.md",
              "primary_work_audit.md", "history_and_claims.md")
     sections = []
     inputs = []
@@ -46,7 +46,8 @@ def main():
         'img{max-width:100%;height:auto}code{overflow-wrap:anywhere;background:#eef2f7}'
         'a{color:#135db3}nav{position:sticky;top:0;background:#fcfcfdf2;padding:10px;'
         'border-bottom:1px solid #ddd;font-size:14px}pre{overflow:auto}</style></head><body>'
-        '<nav><a href="#hpdc_huginn_plan.md">HPDC与Huginn主线</a> · '
+        '<nav><a href="#tree_free_pivot_20261206.md">脱离森林依赖的研究建议</a> · '
+        '<a href="#hpdc_huginn_plan.md">HPDC与Huginn主线</a> · '
         '<a href="#coda_prefix_contribution.md">coda前缀共享单独归因</a> · '
         '<a href="#paper_plan.md">论文方案</a> · '
         '<a href="#primary_work_audit.md">原论文/代码核查</a> · '
