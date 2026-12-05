@@ -18,6 +18,7 @@ from bench.recurrent.cell_checkpoint import _payload_digest
 from bench.recurrent.forest_evaluation import validate_arm
 from bench.recurrent.forest_costs import bind_costs
 from bench.recurrent.fixed_main_evaluation import classify
+from bench.recurrent.fixed_main_protocol import ORCHESTRATION, verify_measurement_protocol
 from scripts.a800_failure import memory_failure
 from bench.recurrent.matrix import CONFIG
 from scripts.plan_forest_mixed64 import BASELINES, ORIGINAL_FROZEN_SHA
@@ -78,7 +79,9 @@ def aggregate(rows, methods, expected, *, blocked=None):
             r["arms"][method]["batch_seconds"] for r in selected) if selected else None
         ar_rate = sum(r["arms"]["ar"]["output_tokens"] for r in selected) / sum(
             r["arms"]["ar"]["batch_seconds"] for r in selected) if selected else None
-        complete = len(selected) == expected and matched == expected and not failed and method not in blocked
+        complete = (expected > 0 and len(selected) == expected and matched == expected
+                    and rate is not None and ar_rate is not None
+                    and not failed and method not in blocked)
         result[method] = dict(completed_groups=len(selected), matched_groups=matched,
             failed_groups=len(failed), expected_groups=expected, failures=failed,
             capacity_precheck=blocked.get(method), tokens_per_second=rate,
@@ -86,6 +89,25 @@ def aggregate(rows, methods, expected, *, blocked=None):
             provisional_speedup=rate / ar_rate if rate is not None and matched == len(selected) else None,
             speedup=rate / ar_rate if complete else None, tier_complete=complete)
     return result
+
+
+def verify_capacity_precheck(packet, job, records, slots):
+    """Recompute the current full-reservation policy, not an algorithmic bound."""
+    blocked = packet["blocked_methods"]
+    if not blocked:
+        return
+    if (set(blocked) != {"loopspec_dual"} or job["model"] != "huginn-3.5b"
+            or job["draft"] != 2):
+        raise ValueError("Unexpected preflight exclusion")
+    failure = blocked["loopspec_dual"]
+    full = baseline_cell(packet["cost_cell"], job["draft"], records, slots, 128)
+    if (failure["kind"] != "capacity_precheck" or failure["signal"] != "KV_CAPACITY_PRECHECK"
+            or failure["memory_fraction_static"] != .94
+            or failure["physical_gpu_bytes"] <= 0
+            or failure["theoretical_rows_per_request"] != 2583
+            or failure["full_arena_kv_bytes"] != full["arena"]["kv_bytes"]
+            or full["arena"]["kv_bytes"] <= failure["physical_gpu_bytes"] * .94):
+        raise ValueError("Capacity preflight differs from full arena recomputation")
 
 
 def audit_new(directory):
@@ -169,6 +191,7 @@ def audit_new(directory):
                 for token_key in case:
                     if tuple(packet["records"][token_key][0]) != records[token_key][0]:
                         raise ValueError("Prepared token input differs")
+            verify_capacity_precheck(packet, job, records, slots)
             cell = baseline_cell(packet["cost_cell"], job["draft"], records, slots, 128,
                                  excluded=tuple(packet["blocked_methods"]))
             if digest(cell) != job["cell_sha256"] or digest(cell) != digest(packet["cell"]):
@@ -212,8 +235,10 @@ def audit_new(directory):
                 for path, checksum in original["sources"].items():
                     if source_hash(original["code_commit"], path) != checksum:
                         raise ValueError("Carried source file differs")
-                    if path.startswith("bench/recurrent/") and binding["sources"].get(path) != checksum:
+                    if (path.startswith("bench/recurrent/") and path != ORCHESTRATION
+                            and binding["sources"].get(path) != checksum):
                         raise ValueError("Carried computation source changed")
+                verify_measurement_protocol(original, binding)
             complete = sealed("complete.json.gz", files[prefix + slot_name + "/complete.json.gz"])
             if complete["binding_sha256"] != digest(binding):
                 raise ValueError("Group binding checksum differs")
@@ -263,12 +288,18 @@ def audit_new(directory):
                 if observed is None or observed["kind"] != failure["kind"]:
                     raise ValueError("Failure kind has no matching original signal")
                 if failure.get("newly_attempted") is False:
-                    path = prefix + slot_name + "/origin-" + name + ".attempt-000.json"
+                    attempt_name = failure.get("origin_attempt", name + ".attempt-000.json")
+                    if Path(attempt_name).name != attempt_name:
+                        raise ValueError("Unsafe original attempt name")
+                    path = prefix + slot_name + "/origin-" + attempt_name
                     old_attempt = sealed(name + ".attempt-000.json", files[path])
                     if (original is None or old_attempt["status"] != "failed"
                             or old_attempt["key"] != dict(expected_key, binding_sha256=digest(original))
                             or old_attempt["exception"] != failure["exception"]):
                         raise ValueError("Carried failure has no matching original attempt")
+                    if failure.get("origin_attempt_sha256") and (
+                            sha256(files[path]).hexdigest() != failure["origin_attempt_sha256"]):
+                        raise ValueError("Carried failure bytes changed")
             rows_by_key[key].append(row)
             checked.append(dict(key=key, slot=slot, archive_sha256=receipt["sha256"],
                 successful_methods=available, all_successful_outputs_match_AR=all(valid.values()),
@@ -279,12 +310,25 @@ def audit_new(directory):
         packet = inputs[key][1] if key in inputs else None
         rows = sorted(rows_by_key[key], key=lambda r: r["slot"])
         blocked = packet["blocked_methods"] if packet else {}
+        borrowing = packet["values"].get("ragged_source_cell") if packet else None
+        caveats = ["调度成本沿用 A800→H800"]
+        if job["model"] == "huginn-3.5b" and job["draft"] == 2:
+            caveats.append("调度成本沿用 D4→D2")
+        if borrowing:
+            caveats.append(f"注意力成本借用 B{borrowing['batch']}→B{job['batch']}；宽度文件保留请求档位")
         cells.append(dict(key=key, model=job["model"], draft=job["draft"], workload=job["workload"],
             batch=job["batch"], expected_groups=job["groups"], groups=len(rows),
+            preparation_stage=job["stage"], input_failure=job.get("failure"),
             terminal_published=key in terminals,
+            scheduling_caveats=caveats,
             methods=aggregate(rows, BASELINES, job["groups"], blocked=blocked)))
         if key in terminals:
             _, files = terminals[key]
+            terminal = json.loads(files["terminals/" + key + ".json"])
+            cells[-1]["terminal_receipt"] = terminal
+            progress_path = "cells/" + key + ".progress.json"
+            if progress_path in files:
+                cells[-1]["last_phase"] = json.loads(files[progress_path]).get("stage")
             path = "cells/" + key + "/result.json.gz"
             if path in files:
                 final = sealed("result.json.gz", files[path])
@@ -301,34 +345,53 @@ def audit_new(directory):
                 cells[-1]["terminal_status"] = final["status"]
             else:
                 cells[-1]["terminal_status"] = "failed_before_full_result"
+    all_groups = all(c["expected_groups"] > 0 and c["groups"] == c["expected_groups"]
+                     and c["terminal_published"] for c in cells)
+    all_methods = all_groups and all(c.get("terminal_status") == "ok" and
+        all(v["tier_complete"] for v in c["methods"].values()) for c in cells)
     return dict(kind="published-h800-fixed-main-audit-v1", observed_at=datetime.now(timezone.utc).isoformat(),
         source=launch["code_commit"], frozen_plan_sha256=ORIGINAL_FROZEN_SHA,
         requested_new_groups=448, verified_published_new_groups=len(checked),
         all_published_successful_outputs_match_AR=all(r["all_successful_outputs_match_AR"] for r in checked),
-        checked=checked, cells=cells,
-        whole_study_complete=all(c["groups"] == c["expected_groups"] and c["terminal_published"]
-                                 for c in cells), goal_complete=False)
+        checked=checked, cells=cells, all_groups_published=all_groups,
+        all_method_tiers_complete=all_methods, whole_study_complete=all_methods, goal_complete=False)
 
 
-def render(report, old_audit, old_metrics):
+def reused_cells(old_audit, old_metrics):
     grouped = defaultdict(list)
     for row in old_metrics:
         grouped[row["batch"], row["method"]].append(row)
-    cells = deepcopy(report["cells"])
+    cells = []
     for batch in sorted(QUOTAS):
         methods = {}
-        ar = grouped[batch, "ar"]
-        ar_rate = sum(r["output_tokens"] for r in ar) / sum(r["seconds"] for r in ar)
+        ar = {r["slot"]: r for r in grouped[batch, "ar"]}
+        if len(ar) != len(grouped[batch, "ar"]):
+            raise ValueError("Duplicate reused AR slot")
         for name in ("ar", *BASELINES, "forest_full", "forest"):
             rows = grouped[batch, name]
-            rate = sum(r["output_tokens"] for r in rows) / sum(r["seconds"] for r in rows)
-            methods[name] = dict(completed_groups=QUOTAS[batch], matched_groups=QUOTAS[batch],
+            if len({r["slot"] for r in rows}) != len(rows):
+                raise ValueError("Duplicate reused method slot")
+            paired = [r for r in rows if r["slot"] in ar]
+            matched = sum(bool(r["matched_to_ar"]) for r in paired)
+            rate = sum(r["output_tokens"] for r in paired) / sum(r["seconds"] for r in paired) if paired else None
+            ar_rate = sum(ar[r["slot"]]["output_tokens"] for r in paired) / sum(
+                ar[r["slot"]]["seconds"] for r in paired) if paired else None
+            complete = (old_audit["panel_complete"] and len(paired) == QUOTAS[batch]
+                        and matched == QUOTAS[batch])
+            ratio = rate/ar_rate if paired and matched == len(paired) else None
+            methods[name] = dict(completed_groups=len(paired), matched_groups=matched,
                 failed_groups=0, expected_groups=QUOTAS[batch], failures=[], capacity_precheck=None,
                 tokens_per_second=rate, paired_ar_tokens_per_second=ar_rate,
-                provisional_speedup=rate/ar_rate, speedup=rate/ar_rate, tier_complete=True)
+                provisional_speedup=ratio, speedup=ratio if complete else None, tier_complete=complete)
         cells.append(dict(key=f"reused-d8-independent-b{batch}", model="huginn-3.5b", draft=8,
-            workload="independent", batch=batch, expected_groups=QUOTAS[batch], groups=QUOTAS[batch],
-            terminal_published=True, methods=methods, contention_risk=batch in (2, 8)))
+            workload="independent", batch=batch, expected_groups=QUOTAS[batch], groups=len(ar),
+            terminal_published=old_audit["panel_complete"], methods=methods,
+            scheduling_caveats=["调度成本沿用 A800→H800"], contention_risk=batch in (2, 8)))
+    return cells
+
+
+def render(report, old_audit, old_metrics):
+    cells = deepcopy(report["cells"]) + reused_cells(old_audit, old_metrics)
     data = json.dumps(dict(cells=cells), ensure_ascii=False).replace("</", "<\\/")
     total = report["verified_published_new_groups"] + old_audit["groups"]
     page = r'''<!doctype html><html lang="zh"><meta charset="utf-8"><title>H800 固定批主实验</title>
@@ -343,7 +406,8 @@ td,th{text-align:left;padding:7px;border-bottom:1px solid #e5e9f0}th{position:st
 <p class="muted">快照时间 @@TIME@@。每面板跨 B=1/2/4/8/16/32/64 合计 64 次批推理；128 输出 token，每臂每组计时一次。同卡全深度 SGLang AR。</p>
 <div class="box note">进行中的档位默认不画正式加速点。勾选临时结果后可查看已有组的吞吐；临时倍率仅使用同一组的 AR。
 容量预检、原生前沿容量拒绝、CUDA OOM 分别记录，失败不填 0×。
-深度 2 的 PackLoop 调度成本沿用深度 4 表并披露近似；实际推理深度为 2。
+PackLoop 调度成本沿用 A800→H800；深度 2 另沿用 D4→D2，实际推理深度为 2。
+部分 B32 点因原成本字节缺失借用 B64 活跃请求数表，宽度文件仍取 B32；逐点备注列明实际迁移。这些调度输入没有在 H800/D2 重新校准，吞吐是当前 H800 推理实测。
 深度 8 独立面板 B2/B8 有已记录的外部并发风险；组合原型含 shared coda，其优势不能全部归于剪枝。</div>
 <div class="box"><label>模型 <select id="model"><option value="huginn-3.5b">Huginn-3.5B</option><option value="ouro-1.4b">Ouro-1.4B</option></select></label>
 <label>草稿深度 <select id="draft"><option>2</option><option>4</option><option>8</option><option>1</option></select></label>
@@ -358,7 +422,7 @@ const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.g
 const names=['ar','wavefront','loopspec','loopspec_dual','copyloop','loopcache1','loopcache2','loopcache3','loopfill','packloop','forest_full','forest'];
 const colors=['#45556c','#1479c9','#d17613','#8a52bf','#159277','#b14a69','#5e7f13','#5b72a5','#d24830','#ac7b22','#2024a8','#bf22a0'];
 const hidden=new Set(),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const label=m=>m==='forest_full'?'组合原型 full（含 shared coda）':m==='forest'?'组合原型 forest':m;
+const label=m=>m==='forest_full'?'组合原型 full（含 shared coda）':m==='forest'?'组合原型 forest（含 shared coda）':m;
 const fmt=n=>Number.isFinite(n)?n.toFixed(3):'—';
 function chart(id,cells,ratio){let svg=$(id),out=[],maximum=ratio?1:0,series=[];
 for(let m of names){if(hidden.has(m))continue;let points=cells.map(c=>({c,v:c.methods[m]})).filter(p=>p.v&&p.v.tokens_per_second!==null&&p.v.matched_groups===p.v.completed_groups&&(p.v.tier_complete||$('partial').checked));
@@ -368,13 +432,15 @@ for(let i=0;i<=5;i++){let v=maximum*i/5;out.push(`<path d="M55 ${y(v)} H610" str
 for(let b of [1,2,4,8,16,32,64])out.push(`<text x="${x(b)}" y="334" text-anchor="middle" font-size="12">${b}</text>`);
 out.push('<text x="325" y="358" text-anchor="middle" font-size="12">Batch size</text>');
 for(let {m,points} of series){let color=colors[names.indexOf(m)];out.push(`<polyline points="${points.map(p=>`${x(p.c.batch)},${y(p.y)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>`);
-for(let p of points)out.push(`<circle cx="${x(p.c.batch)}" cy="${y(p.y)}" r="4.5" fill="${p.v.tier_complete?color:'white'}" stroke="${color}" stroke-width="2"><title>${esc(label(m))} B${p.c.batch}: ${p.y.toFixed(3)}; ${p.v.completed_groups}/${p.v.expected_groups}组${p.v.tier_complete?'':' 临时结果'}</title></circle>`);}
+for(let p of points)out.push(`<circle cx="${x(p.c.batch)}" cy="${y(p.y)}" r="4.5" fill="${p.v.tier_complete?color:'white'}" stroke="${color}" stroke-width="2"><title>${esc(label(m))} B${p.c.batch}: ${p.y.toFixed(3)}; ${p.v.completed_groups}/${p.v.expected_groups}组${p.v.tier_complete?'':' 临时结果'}${m==='packloop'?'; '+esc((p.c.scheduling_caveats||[]).join('；')):''}</title></circle>`);}
 if(!series.length)out.push('<text x="325" y="165" text-anchor="middle" fill="#64748b">尚无完整档位；可勾选查看已有组的临时结果</text>');svg.innerHTML=out.join('');}
 function update(){let cells=D.cells.filter(c=>c.model===$('model').value&&c.draft===Number($('draft').value)&&c.workload===$('panel').value).sort((a,b)=>a.batch-b.batch);
 $('progress').textContent=cells.length?`本面板 ${cells.reduce((s,c)=>s+c.groups,0)}/64 组；${cells.filter(c=>c.terminal_published).length}/7 档已发布终态`:'该模型/深度不在当前请求范围内。';
 $('legend').innerHTML=names.filter(m=>cells.some(c=>c.methods[m])).map(m=>`<button data-method="${m}" style="color:${colors[names.indexOf(m)]};opacity:${hidden.has(m)?0.4:1}">${esc(label(m))}</button>`).join('');
 for(let b of $('legend').querySelectorAll('button'))b.onclick=()=>{hidden.has(b.dataset.method)?hidden.delete(b.dataset.method):hidden.add(b.dataset.method);update();};
-let rows=[];for(let c of cells)for(let m of names){let v=c.methods[m];if(!v)continue;let status=v.capacity_precheck?'KV 容量预检拒绝':v.failed_groups?`已记录 ${v.failed_groups} 组失败：${[...new Set(v.failures.map(f=>f.kind))].join(', ')}`:v.matched_groups<v.completed_groups?'已记录 token 漂移，原因待归因':v.tier_complete?'完整':v.completed_groups?'进行中':'未完成';
+let rows=[];for(let c of cells)for(let m of names){let v=c.methods[m];if(!v)continue;let status=v.capacity_precheck?'本实现完整预留量的 KV 容量预检拒绝':v.failed_groups?`已记录 ${v.failed_groups} 组失败：${[...new Set(v.failures.map(f=>f.kind))].join(', ')}`:v.matched_groups<v.completed_groups?'已记录 token 漂移，原因待归因':v.tier_complete?'完整':c.preparation_stage==='input_blocked'?'输入准备失败':c.terminal_published?'已停止，未完成该方法':v.completed_groups?'进行中':'未完成';
+if(c.terminal_status==='failed_before_full_result'){let t=c.terminal_receipt||{};status+=`; 终态 ${t.returncode??'未知返回码'} / ${(t.failure||{}).kind||'未分类'} / ${(t.failure||{}).signal||''}; ${c.last_phase||''}`;}
+if(m==='packloop')status+='；'+(c.scheduling_caveats||[]).join('；');
 let rate=v.tier_complete||$('partial').checked?v.tokens_per_second:null,speed=v.tier_complete?v.speedup:$('partial').checked?v.provisional_speedup:null;
 rows.push(`<tr><td>${c.batch}${c.contention_risk?'*':''}</td><td>${c.groups}/${c.expected_groups}</td><td>${esc(label(m))}</td><td>${esc(status)}</td><td>${v.completed_groups}/${v.matched_groups}</td><td>${fmt(rate)}</td><td>${fmt(speed)}${speed!==null&&!v.tier_complete?'（临时）':''}</td></tr>`);}
 $('rows').innerHTML=rows.join('');chart('throughput',cells,false);chart('speedup',cells,true);}

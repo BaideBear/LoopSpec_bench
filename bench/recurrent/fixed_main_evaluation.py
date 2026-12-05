@@ -8,6 +8,7 @@ from . import paired64
 from .benchmark import measure_shared_slot
 from .forest_evaluation import seal, unseal, validate_arm
 from .runtime import Request
+from .fixed_main_protocol import ORCHESTRATION, verify_measurement_protocol
 from scripts.a800_failure import memory_failure
 
 
@@ -25,7 +26,7 @@ def classify(error):
 def carry_binding(directory, header):
     path = Path(directory) / "binding.json"
     if not path.exists():
-        return None
+        raise ValueError("Requested carry directory lacks binding.json; refusing to retime")
     old = unseal(path)
     for field in ("cell", "tokens", "context", "seed", "gpu_uuid",
                   "input_sha256", "original_frozen_sha256", "memory_fraction_static",
@@ -33,8 +34,10 @@ def carry_binding(directory, header):
         if digest(old[field]) != digest(header[field]):
             raise ValueError(f"Carried measurement changes {field}")
     for name, checksum in old["sources"].items():
-        if name.startswith("bench/recurrent/") and header["sources"].get(name) != checksum:
+        if (name.startswith("bench/recurrent/") and name != ORCHESTRATION
+                and header["sources"].get(name) != checksum):
             raise ValueError(f"Carried measurement changes compute source {name}")
+    verify_measurement_protocol(old, header)
     return old
 
 
@@ -49,7 +52,7 @@ def execute(directory, header, slots, records, tokens, methods, measure, *,
                       carried_execution_source=original["code_commit"])
     seal(directory / "binding.json", header)
     binding_sha = digest(header)
-    rows, carried_count, failures = [], 0, []
+    rows, carried_count, failures, prior_attempts = [], 0, [], []
     for slot, case in enumerate(slots):
         root = directory / f"slot-{slot:02d}"
         reqs = [Request(paired64.request_id(slot, k, i), records[k][0], tokens)
@@ -63,6 +66,15 @@ def execute(directory, header, slots, records, tokens, methods, measure, *,
                        input_sha256=[digest(r.prompt) for r in reqs], tokens=tokens)
             path = root / f"{arm}.json.gz"
             old_path = Path(carry) / root.name / path.name if original else None
+            previous = sorted((Path(carry) / root.name).glob(f"{arm}.attempt-*.json")) if original else []
+            for prior in previous:
+                saved_attempt = unseal(prior)
+                if saved_attempt["key"] != dict(key, binding_sha256=digest(original)):
+                    raise ValueError("Carried attempt belongs to a different input or binding")
+                root.mkdir(parents=True, exist_ok=True)
+                (root / f"origin-{prior.name}").write_bytes(prior.read_bytes())
+                prior_attempts.append(dict(slot=slot, arm=arm, origin_attempt=prior.name,
+                    status=saved_attempt["status"], source=original["code_commit"]))
             if old_path and old_path.exists():
                 saved = unseal(old_path)
                 expected = dict(key, binding_sha256=digest(original))
@@ -79,9 +91,9 @@ def execute(directory, header, slots, records, tokens, methods, measure, *,
                 continue
             # A classified failed attempt was already executed once. Preserve it,
             # and continue the remaining arms without retiming that attempt.
-            previous = sorted((Path(carry) / root.name).glob(f"{arm}.attempt-*.json")) if original else []
             old_failure = None
-            for attempt in previous:
+            if previous:
+                attempt = previous[-1]
                 saved_attempt = unseal(attempt)
                 expected = dict(key, binding_sha256=digest(original))
                 if saved_attempt["key"] != expected:
@@ -93,9 +105,12 @@ def execute(directory, header, slots, records, tokens, methods, measure, *,
                         failure = classify(RuntimeError("no room for mandatory CopyLoop draft row"))
                     if failure:
                         old_failure = dict(failure, exception=text, newly_attempted=False,
-                                           source=original["code_commit"])
-                        root.mkdir(parents=True, exist_ok=True)
-                        (root / f"origin-{attempt.name}").write_bytes(attempt.read_bytes())
+                            source=original["code_commit"], origin_attempt=attempt.name,
+                            origin_attempt_sha256=sha256(attempt.read_bytes()).hexdigest())
+                    else:
+                        raise ValueError("Latest carried failure is unclassified: " + text)
+                elif saved_attempt["status"] != "started":
+                    raise ValueError("Completed carried attempt lacks its durable arm receipt")
             if old_failure:
                 arm_failures[arm] = old_failure
                 seal(root / f"{arm}.failure.json", dict(key=key, failure=old_failure))
@@ -110,7 +125,7 @@ def execute(directory, header, slots, records, tokens, methods, measure, *,
                 seal(path, saved)
                 seal(attempt, dict(key=key, status="complete"))
                 packets[arm] = timing, sequences
-            except Exception as error:
+            except BaseException as error:
                 failure = classify(error)
                 seal(attempt, dict(key=key, status="failed",
                     exception=f"{type(error).__name__}: {error}",
@@ -154,6 +169,7 @@ def execute(directory, header, slots, records, tokens, methods, measure, *,
         "ok" if all(v["matched_cases"] == len(slots) for v in metrics.values()) else "mismatch")
     result = dict(header, status=status, cases=rows, classified_failures=failures,
         carried_successful_arms=carried_count,
+        carried_attempts=prior_attempts,
         summary=dict(timed_cases=len(slots), ar_executions=len(slots), shared_ar=ar, methods=metrics))
     seal(directory / "result.json.gz", result)
     write_json(directory / "progress.json", dict(stage="complete", status=status))
