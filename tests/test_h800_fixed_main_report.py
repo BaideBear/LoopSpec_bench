@@ -46,6 +46,25 @@ class FixedMainReportTests(TestCase):
             self.assertFalse(value["tier_complete"])
             self.assertIsNone(value["speedup"])
 
+    def test_contention_on_either_paired_arm_is_reported_without_discarding_frozen_groups(self):
+        row = self.row(0, 10, 5)
+        for timing in row["arms"].values():
+            timing.update(foreign_gpu_pids_before=[], foreign_gpu_pids_after=[])
+        quiet = aggregate([row], ["loopspec"], 1)["loopspec"]
+        self.assertFalse(quiet["contention_risk"])
+        self.assertEqual(quiet["missing_gpu_process_observations"], [])
+        row["arms"]["ar"]["foreign_gpu_pids_after"] = [1234]
+        busy = aggregate([row], ["loopspec"], 1)["loopspec"]
+        self.assertEqual(busy["speedup"], 2)
+        self.assertTrue(busy["tier_complete"])
+        self.assertTrue(busy["contention_risk"])
+        self.assertEqual(busy["observed_external_gpu_processes"],
+                         [dict(slot=0, arm="ar", before=[], after=[1234])])
+        del row["arms"]["loopspec"]["foreign_gpu_pids_before"]
+        incomplete = aggregate([row], ["loopspec"], 1)["loopspec"]
+        self.assertEqual(incomplete["missing_gpu_process_observations"],
+                         [dict(slot=0, arm="loopspec")])
+
     def old_row(self, slot, method="ar", *, matched=True):
         return dict(batch=1, slot=slot, method=method, output_tokens=128,
                     seconds=10 if method == "ar" else 5, matched_to_ar=matched)

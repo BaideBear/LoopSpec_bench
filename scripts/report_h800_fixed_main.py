@@ -82,8 +82,24 @@ def aggregate(rows, methods, expected, *, blocked=None):
         complete = (expected > 0 and len(selected) == expected and matched == expected
                     and rate is not None and ar_rate is not None
                     and not failed and method not in blocked)
+        observations = []
+        missing = []
+        for row in selected:
+            # A ratio depends on both arms. Preserve witnesses for each rather
+            # than silently dropping a contaminated pair from the frozen plan.
+            for arm in dict.fromkeys(("ar", method)):
+                timing = row["arms"][arm]
+                fields = ("foreign_gpu_pids_before", "foreign_gpu_pids_after")
+                if not all(field in timing for field in fields):
+                    missing.append(dict(slot=row["slot"], arm=arm))
+                elif any(timing[field] for field in fields):
+                    observations.append(dict(slot=row["slot"], arm=arm,
+                        before=timing[fields[0]], after=timing[fields[1]]))
         result[method] = dict(completed_groups=len(selected), matched_groups=matched,
             failed_groups=len(failed), expected_groups=expected, failures=failed,
+            observed_external_gpu_processes=observations,
+            missing_gpu_process_observations=missing,
+            contention_risk=bool(observations),
             capacity_precheck=blocked.get(method), tokens_per_second=rate,
             paired_ar_tokens_per_second=ar_rate,
             provisional_speedup=rate / ar_rate if rate is not None and matched == len(selected) else None,
@@ -292,7 +308,7 @@ def audit_new(directory):
                     if Path(attempt_name).name != attempt_name:
                         raise ValueError("Unsafe original attempt name")
                     path = prefix + slot_name + "/origin-" + attempt_name
-                    old_attempt = sealed(name + ".attempt-000.json", files[path])
+                    old_attempt = sealed(Path(path).name, files[path])
                     if (original is None or old_attempt["status"] != "failed"
                             or old_attempt["key"] != dict(expected_key, binding_sha256=digest(original))
                             or old_attempt["exception"] != failure["exception"]):
@@ -322,6 +338,7 @@ def audit_new(directory):
             terminal_published=key in terminals,
             scheduling_caveats=caveats,
             methods=aggregate(rows, BASELINES, job["groups"], blocked=blocked)))
+        cells[-1]["contention_risk"] = any(v["contention_risk"] for v in cells[-1]["methods"].values())
         if key in terminals:
             _, files = terminals[key]
             terminal = json.loads(files["terminals/" + key + ".json"])
@@ -381,6 +398,7 @@ def reused_cells(old_audit, old_metrics):
             ratio = rate/ar_rate if paired and matched == len(paired) else None
             methods[name] = dict(completed_groups=len(paired), matched_groups=matched,
                 failed_groups=0, expected_groups=QUOTAS[batch], failures=[], capacity_precheck=None,
+                contention_risk=any(r.get("potential_external_gpu_contention", False) for r in paired),
                 tokens_per_second=rate, paired_ar_tokens_per_second=ar_rate,
                 provisional_speedup=ratio, speedup=ratio if complete else None, tier_complete=complete)
         cells.append(dict(key=f"reused-d8-independent-b{batch}", model="huginn-3.5b", draft=8,
@@ -409,6 +427,8 @@ td,th{text-align:left;padding:7px;border-bottom:1px solid #e5e9f0}th{position:st
 PackLoop 调度成本沿用 A800→H800；深度 2 另沿用 D4→D2，实际推理深度为 2。
 部分 B32 点因原成本字节缺失借用 B64 活跃请求数表，宽度文件仍取 B32；逐点备注列明实际迁移。这些调度输入没有在 H800/D2 重新校准，吞吐是当前 H800 推理实测。
 深度 8 独立面板 B2/B8 有已记录的外部并发风险；组合原型含 shared coda，其优势不能全部归于剪枝。</div>
+<div class="box">新增组保留计时前后的外部 GPU 进程见证，方法与对应 AR 任一侧观测到并发都会标注。
+空列表仅说明这两个采样时刻没有观测到其他进程，不能证明整段执行完全无干扰；缺失见证会在 audit.json 中列出。固定条目不会因并发风险被静默删掉或重复计时。</div>
 <div class="box"><label>模型 <select id="model"><option value="huginn-3.5b">Huginn-3.5B</option><option value="ouro-1.4b">Ouro-1.4B</option></select></label>
 <label>草稿深度 <select id="draft"><option>2</option><option>4</option><option>8</option><option>1</option></select></label>
 <label>面板 <select id="panel"><option value="independent">独立</option><option value="historical">历史</option></select></label>
@@ -441,6 +461,7 @@ for(let b of $('legend').querySelectorAll('button'))b.onclick=()=>{hidden.has(b.
 let rows=[];for(let c of cells)for(let m of names){let v=c.methods[m];if(!v)continue;let status=v.capacity_precheck?'本实现完整预留量的 KV 容量预检拒绝':v.failed_groups?`已记录 ${v.failed_groups} 组失败：${[...new Set(v.failures.map(f=>f.kind))].join(', ')}`:v.matched_groups<v.completed_groups?'已记录 token 漂移，原因待归因':v.tier_complete?'完整':c.preparation_stage==='input_blocked'?'输入准备失败':c.terminal_published?'已停止，未完成该方法':v.completed_groups?'进行中':'未完成';
 if(c.terminal_status==='failed_before_full_result'){let t=c.terminal_receipt||{};status+=`; 终态 ${t.returncode??'未知返回码'} / ${(t.failure||{}).kind||'未分类'} / ${(t.failure||{}).signal||''}; ${c.last_phase||''}`;}
 if(m==='packloop')status+='；'+(c.scheduling_caveats||[]).join('；');
+if(v.contention_risk)status+='；外部 GPU 并发风险';
 let rate=v.tier_complete||$('partial').checked?v.tokens_per_second:null,speed=v.tier_complete?v.speedup:$('partial').checked?v.provisional_speedup:null;
 rows.push(`<tr><td>${c.batch}${c.contention_risk?'*':''}</td><td>${c.groups}/${c.expected_groups}</td><td>${esc(label(m))}</td><td>${esc(status)}</td><td>${v.completed_groups}/${v.matched_groups}</td><td>${fmt(rate)}</td><td>${fmt(speed)}${speed!==null&&!v.tier_complete?'（临时）':''}</td></tr>`);}
 $('rows').innerHTML=rows.join('');chart('throughput',cells,false);chart('speedup',cells,true);}
