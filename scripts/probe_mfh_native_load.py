@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime, timezone
 import fcntl
+import gzip
 from hashlib import sha256
 import json
 import os
@@ -15,6 +16,30 @@ PYTHON = "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python"
 POLICY = Path("/root/gs/cluster-policy.json")
 
 
+def bound_writers(root):
+    """Write only this explicitly owned diagnostic root, outside helper checkout."""
+    from bench.recurrent.cell_checkpoint import _payload_digest
+    root = root.resolve()
+
+    def write(path, payload):
+        path = Path(path)
+        if not path.resolve().is_relative_to(root):
+            raise ValueError("Probe output escapes its owned root")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        raw = json.dumps(payload, ensure_ascii=False, allow_nan=False,
+                         separators=(",", ":")).encode()
+        if path.suffix == ".gz":
+            raw = gzip.compress(raw, mtime=0)
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_bytes(raw)
+        temporary.replace(path)
+
+    def seal(path, payload):
+        write(path, dict(payload, payload_sha256=_payload_digest(payload)))
+
+    return write, seal
+
+
 def live(pid):
     if not isinstance(pid, int):
         return False
@@ -26,14 +51,14 @@ def live(pid):
 
 def worker(args):
     sys.path.insert(0, str(args.native_checkout))
-    from bench.common import digest, write_json
-    from bench.recurrent.forest_evaluation import seal
+    from bench.common import digest
     from bench.recurrent.mfh_native import huginn_profile, profile_record, source_identity
     from scripts.run_mfh_native_qualifier import input_binding, load_native_runner
     args.upstream = args.native_checkout / "third_party/loopahead"
     args.assets = Path("/root/gs/LoopSpec_runtime")
     args.cohort = args.assets / "data/loopspec_bench/cohort.json"
     args.gpu_uuid = GPU
+    write_json, seal = bound_writers(args.root)
     out = args.root / "repo/results/native-load/slot-00"
     phase = "source_identity"
 
@@ -88,10 +113,10 @@ def worker(args):
 def parent(args):
     sys.path.insert(0, str(args.native_checkout))
     from bench.common import digest, read_json
-    from bench.recurrent.forest_evaluation import seal
     from scripts.archive_forest_groups import atomic_json, scan
     from scripts.run_shared_a800_cell import stage_failure
     root = args.root
+    _, seal = bound_writers(root)
     launch = read_json(root / "launch.json")
     if datetime.now(timezone.utc) >= datetime.fromisoformat("2026-12-06T14:35:04+08:00"):
         raise ValueError("Expiration reached before finite graph setup")
