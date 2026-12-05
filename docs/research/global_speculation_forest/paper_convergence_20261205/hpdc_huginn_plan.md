@@ -75,6 +75,15 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
     计算行少2.95%，core调用多0.91%，新增剪枝仍未扩大优势。
     这是完整B64档位结果，其余六档继续冻结测试；不能替代整面板结论。
     19:28北京时间完成校验控制器衔接，B64 GPU源码、输入与计时未改，已转入B32。
+13. 正式B32全部9组也已完成并审计，各臂输出匹配共同AR：AR131.240、
+    最强原参考WaveFront259.376、forest_full285.341、forest285.566 token/s。
+    本档未启用active≥64才触发的剪枝，forest与full的实际工作相同；
+    两者约0.08%的速度差只作为单次测量波动记录，不能归因为剪枝收益。
+    当前累计15/64组，B16继续执行；还不能声称整面板完成。
+14. 集群实例`xjw_group`将在北京时间2026-12-06 14:35:04到期。
+    已增加逐完成组的原始证据归档、持久存储读回SHA校验及GitHub main发布进程，
+    不等待整个batch档位完成。原计时、GPU执行源码与冻结输入保持一致。
+    运行规则与依赖见[到期归档说明](expiry_archival.md)。
 
 证据：
 [归因](../experiments/20261205-huginn-attribution-controls/report.html)、
@@ -86,7 +95,7 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
 [正式64进度](../experiments/20261205-huginn-protected64-independent/report.html)、
 [提交前沿守卫诊断](../experiments/20261205-huginn-commit-horizon/findings.md)。
 
-本轮冻结策略当前已完成B64，其他档位继续执行；未测点留空。
+本轮冻结策略当前已完成B64与B32，其他档位继续执行；未测点留空。
 
 ![本轮固定64的已审计吞吐与共同AR对比](../experiments/20261205-huginn-protected64-independent/batch-progress.png)
 
