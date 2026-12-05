@@ -1,0 +1,24 @@
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:01<00:05,  1.99s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:04<00:04,  2.04s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:06<00:02,  2.03s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.48s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.68s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+warmup/ar
+warmup/shared_full
+warmup/shared_path_local_reference
+warmup/shared_path_local_direct
+warmup/shared_path_global_direct
+measure/ar
+measure/shared_full
+measure/shared_path_local_reference
+measure/shared_path_local_direct
+measure/shared_path_global_direct
+Forest mixed64 slot 1/1 saved
+complete/ok
+[rank0]:[W1205 17:55:55.287965582 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())

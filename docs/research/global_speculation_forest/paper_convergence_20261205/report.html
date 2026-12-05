@@ -101,12 +101,18 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
    行少4.61%/5.79%，core次数只多1.73%/2.31%，较硬cap减少了串行损失，
    但仍没有净收益证据。local/global的执行选择计时分别0.366/0.252秒，
    含在端到端实测中；不能通过从墙钟减去此计数来虚构优化后吞吐。</li>
+<li>进一步等行为实现资格检查五臂全正确完成：local direct401.257 token/s，
+   同轮full394.253，观察+1.78%；local参考389.736，global direct390.370。
+   local reference/direct实际工作及决策计数相同，两个direct分别匹配原相同语义控制的工作。
+   选择耗时从local参考0.742秒降到0.124秒，但单遍计时不建立稳定增益；
+   仍未证明跨请求分配贡献，也未进入正式64。先检查B16/B32再冻结完整负载策略。</li>
 </ol>
 <p>证据：
 <a href="../experiments/20261205-huginn-attribution-controls/report.html">归因</a>、
 <a href="../experiments/20261205-huginn-state-opportunity/report.html">状态轨迹</a>、
 <a href="../experiments/20261205-huginn-stage-budget/report.html">预算负结果</a>、
-<a href="../experiments/20261205-huginn-path-budget/report.html">保护路径筛选</a>。</p>
+<a href="../experiments/20261205-huginn-path-budget/report.html">保护路径筛选</a>、
+<a href="../experiments/20261205-huginn-direct-selector/report.html">等行为选择器</a>。</p>
 <h2>下一轮机制：先保护提交进度，再讨论跨batch少算</h2>
 <p>停止cap3的正式扩展，也不直接扫cap2/4/5。
 先从已经保存的实际轨迹核查：预算暂停的节点有多少属于最可能连续提交的路径，

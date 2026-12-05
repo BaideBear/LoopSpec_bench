@@ -1,5 +1,10 @@
 # Global Speculation Forest 研究记录
 
+**最新执行效率资格检查：**[直接读取实际节点的选择器](experiments/20261205-huginn-direct-selector/report.html)
+完成B64一个开发组五臂，全部匹配共同AR；reference/direct的实际工作与决策计数相同。
+local direct401.257 token/s，full394.253，单遍观察高1.78%；global direct390.370未胜出。
+不是新SOTA或正式64结论。下一步先检查B16/B32的负载边界，不将一个开发点推广至全档。
+
 **当前范围（2026-12-05最新用户调整）：**以Huginn为主模型，扩大各batch优势并面向HPDC收敛论文；
 Raven作为后续结构迁移，Ouro旧结果保留、不再分配新搜索算力。
 见[HPDC研究计划与贡献门槛](paper_convergence_20261205/hpdc_huginn_plan.md)。
