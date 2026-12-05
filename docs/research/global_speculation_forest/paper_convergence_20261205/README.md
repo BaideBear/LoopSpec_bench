@@ -4,6 +4,10 @@
 2026-12-06补充：保留原七档领先的组合作为重要正面原型；
 剪枝的独立收益未成立不撤销组合结果。优先完成n33 H800 baseline与A800到期交接，
 随后在H800扩大优势，见[交接记录](../experiments/20261205-huginn-h800-fixed64/handoff_20261206.md)。
+H800现已完成并独立核验64批/768臂，所有输出匹配共同AR：
+[H800结果图与报告](../experiments/20261205-huginn-h800-fixed64/report.html)。
+首轮无树循环图已实现并完成真实GPU检查，但速度尚未形成可扩大的优势，
+包括明确B64 CUDA OOM及容量受限后的负结果，见[原始开发实验](../experiments/20261206-huginn-core-segment-graphs/README.md)。
 见[HPDC/Huginn研究计划](hpdc_huginn_plan.md)，其范围覆盖本目录旧的全模型要求。
 2026-12-06用户进一步质疑跨请求置信度剪枝的净收益与LoopFill依赖。
 新的[研究转向建议](tree_free_pivot_20261206.md)明确不再将未成立的全局剪枝包装为主贡献，
