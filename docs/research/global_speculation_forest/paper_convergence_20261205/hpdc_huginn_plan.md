@@ -103,6 +103,16 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
     执行源码455424c，CPU输入资格与测试通过，先真实GPU同前缀target审计再测速；
     当前排在正式面板和原生MFH资格检查之后，尚无GPU结果。
     普通bridge的逐状态诊断也不替代metadata/图执行路径的完整等价证明。
+18. 正式B4十组已完成并审计，累计44/64组：
+    AR17.284、最强原参考CopyLoop53.406、forest_full63.639、forest63.809 token/s。
+    组合候选相对该参考1.1948倍，逐组9/10更快；相对full约1.0027倍。
+    两臂355088实际loop行、9184 core调用、44386解码coda行一致，
+    本档没有预算剪枝，不能将约0.27%的差距解释成剪枝收益。
+19. [GPU6原生MFH模型／图加载检查](../experiments/20261205-mfh-native-load-probe/README.md)
+    已在21:48:56北京时间结束并释放第二卡，退出码0，共同初始化bank、T32和原生CUDA Graph通过。
+    该检查生成请求0、计时0，不计入正式64；GPU7的原生B1输出/速度资格检查仍等待主面板。
+    setup与B2 slot0部分臂有保守时间区间重叠，整组标记可能受到共享主机资源影响；
+    不重测，也不宣称量化了干扰。B4及更高档位在此检查之前已经结束。
 
 证据：
 [归因](../experiments/20261205-huginn-attribution-controls/report.html)、
@@ -114,7 +124,7 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
 [正式64进度](../experiments/20261205-huginn-protected64-independent/report.html)、
 [提交前沿守卫诊断](../experiments/20261205-huginn-commit-horizon/findings.md)。
 
-本轮冻结策略当前已完成B64、B32、B16与B8，其他档位继续执行；未测点留空。
+本轮冻结策略当前已完成B64、B32、B16、B8与B4，B2/B1继续执行；未测点留空。
 
 ![本轮固定64的已审计吞吐与共同AR对比](../experiments/20261205-huginn-protected64-independent/batch-progress.png)
 

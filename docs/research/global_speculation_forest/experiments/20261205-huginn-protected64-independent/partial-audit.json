@@ -7,20 +7,21 @@
     "independent-b32",
     "independent-b16",
     "independent-b8",
-    "independent-b4"
+    "independent-b4",
+    "independent-b2"
   ],
-  "verified_completed_groups": 35,
+  "verified_completed_groups": 44,
   "planned_groups": 64,
   "counts_by_batch": {
     "1": 0,
     "2": 0,
-    "4": 1,
+    "4": 10,
     "8": 10,
     "16": 9,
     "32": 9,
     "64": 6
   },
-  "matched_groups": 35,
+  "matched_groups": 44,
   "all_recorded_slots_match": true,
   "binding_verification_scope": "available_bindings_only",
   "witness_verification_scope": "completed_slots_only",
@@ -31,7 +32,8 @@
     "independent-b64",
     "independent-b32",
     "independent-b16",
-    "independent-b8"
+    "independent-b8",
+    "independent-b4"
   ],
   "terminal_controller_verified": false,
   "observed_terminal_failures": [],
@@ -247,6 +249,60 @@
       "slot": 0,
       "matched": true,
       "sha256": "fa3df0702d2127ca58c1845b7f990829da8b16e517d551e3e48957e69cf66be1"
+    },
+    {
+      "batch": 4,
+      "slot": 1,
+      "matched": true,
+      "sha256": "60450a2043cf89e13c9e47b9bd3b725497361a4d7fed0a469ae65de5146e6d52"
+    },
+    {
+      "batch": 4,
+      "slot": 2,
+      "matched": true,
+      "sha256": "5f1be6a7642c94086d4baa5ab37f65d3bfc12db4e26a69d605c8f2e5ffa0662b"
+    },
+    {
+      "batch": 4,
+      "slot": 3,
+      "matched": true,
+      "sha256": "bfbbfdede41ba166c5bb4d3f659e83174ec6d99766211b8e0318eebe9b10aebe"
+    },
+    {
+      "batch": 4,
+      "slot": 4,
+      "matched": true,
+      "sha256": "5c3c05b25ceb5d7e513f615c9c0254b6365c23e25845e17b0f354df75bbb0027"
+    },
+    {
+      "batch": 4,
+      "slot": 5,
+      "matched": true,
+      "sha256": "0acefd877a012a6b3eed7aa8f35abb5a78c18af6d6ca289426cb4a8daf7a6367"
+    },
+    {
+      "batch": 4,
+      "slot": 6,
+      "matched": true,
+      "sha256": "798f5c093fe1082bde55cc6b8fb8286e3675314756626bec4c5d96cdf1b7546d"
+    },
+    {
+      "batch": 4,
+      "slot": 7,
+      "matched": true,
+      "sha256": "b007ca3b037953ba63cfa33574bf4a920524eee53a1b4df7545bf0d1f7bdacaa"
+    },
+    {
+      "batch": 4,
+      "slot": 8,
+      "matched": true,
+      "sha256": "881245551e63eae402c26fad496972bf9297af84306d94a59def6f586748db76"
+    },
+    {
+      "batch": 4,
+      "slot": 9,
+      "matched": true,
+      "sha256": "59de02463a3bdeeb7485e9b33686e95154803e5be7886dc5095a9f6a6efe2ca3"
     }
   ]
 }

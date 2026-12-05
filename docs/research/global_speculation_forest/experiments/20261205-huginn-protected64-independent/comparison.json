@@ -1,7 +1,7 @@
 {
   "source": "88d3015e9bb858174444a5c767659dae48c266ec",
   "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
-  "verified_completed_groups": 35,
+  "verified_completed_groups": 44,
   "planned_groups": 64,
   "panel_complete": false,
   "goal_complete": false,
@@ -13,63 +13,185 @@
     "shared_vs_separate_effect_isolated": false,
     "overall_baseline_speedup_is_composite": true
   },
+  "concurrent_host_work_disclosure": {
+    "kind": "concurrent-host-work-disclosure",
+    "gpu7_main_inference_unchanged": true,
+    "second_card": "GPU6",
+    "probe_generated_requests": 0,
+    "probe_timed_executions": 0,
+    "start": "2026-12-05T13:46:34.860438+00:00",
+    "end": "2026-12-05T13:48:56.327313+00:00",
+    "interval_estimator": "arm receipt mtime minus recorded inclusive wall time with a conservative 5-second guard; not exact arm launch timestamps",
+    "potentially_overlapping_arms": [
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopfill",
+        "batch_seconds": 8.527963410015218,
+        "receipt_mtime": "2026-12-05T13:48:46.448806+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopfill.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "copyloop",
+        "batch_seconds": 8.503297529998235,
+        "receipt_mtime": "2026-12-05T13:47:47.447749+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/copyloop.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "packloop",
+        "batch_seconds": 9.402589031029493,
+        "receipt_mtime": "2026-12-05T13:48:55.855194+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/packloop.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopcache3",
+        "batch_seconds": 15.105679858941585,
+        "receipt_mtime": "2026-12-05T13:48:37.916637+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopcache3.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopcache1",
+        "batch_seconds": 17.712014104938135,
+        "receipt_mtime": "2026-12-05T13:48:05.163286+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopcache1.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopspec",
+        "batch_seconds": 12.6073354879627,
+        "receipt_mtime": "2026-12-05T13:47:28.264820+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopspec.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "forest_full",
+        "batch_seconds": 6.436834522057325,
+        "receipt_mtime": "2026-12-05T13:49:02.298827+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/forest_full.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "ar",
+        "batch_seconds": 29.49170062795747,
+        "receipt_mtime": "2026-12-05T13:47:03.606457+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/ar.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopcache2",
+        "batch_seconds": 17.64184746297542,
+        "receipt_mtime": "2026-12-05T13:48:22.807791+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopcache2.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopspec_dual",
+        "batch_seconds": 10.670532812946476,
+        "receipt_mtime": "2026-12-05T13:47:38.939565+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopspec_dual.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "wavefront",
+        "batch_seconds": 12.04246706806589,
+        "receipt_mtime": "2026-12-05T13:47:15.652570+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/wavefront.json.gz"
+      }
+    ],
+    "measurement_repeated": false,
+    "interference_effect_quantified": false,
+    "do_not_interpret_as_a_kernel_difference": true
+  },
   "batches": [
     {
       "batch": 4,
-      "completed_groups": 1,
+      "completed_groups": 10,
       "planned_groups": 10,
-      "complete": false,
+      "complete": true,
       "tokens_per_second": {
-        "ar": 17.38550512441922,
-        "wavefront": 36.726545160143544,
-        "loopspec": 34.625013242044915,
-        "loopspec_dual": 42.46025222595248,
-        "copyloop": 40.059148186577154,
-        "loopcache1": 22.456047030231986,
-        "loopcache2": 21.483014720269484,
-        "loopcache3": 23.755634666035608,
-        "loopfill": 40.258447397115006,
-        "packloop": 35.56646569965619,
-        "forest_full": 53.368333376068804,
-        "forest": 53.813844324323156
+        "ar": 17.283614802816945,
+        "wavefront": 41.794181525679434,
+        "loopspec": 40.83883776532506,
+        "loopspec_dual": 47.31855153431304,
+        "copyloop": 53.405674245224624,
+        "loopcache1": 25.461227398355724,
+        "loopcache2": 27.11614775239661,
+        "loopcache3": 29.574168045951733,
+        "loopfill": 51.020927823137676,
+        "packloop": 47.48903996259654,
+        "forest_full": 63.63867880776439,
+        "forest": 63.809128994331466
       },
-      "strongest_original_reference": "loopspec_dual",
+      "strongest_original_reference": "copyloop",
       "comparisons": {
         "forest_full": {
-          "ratio": 1.0083478519952083,
+          "ratio": 1.002678405487989,
           "paired_ratios": [
-            1.0083478519952083
+            1.0083478519952083,
+            1.0151226851429735,
+            0.9964348112425191,
+            1.0052997824114274,
+            0.9985168195705569,
+            1.0016520962854196,
+            1.004406110739761,
+            1.0018927207407118,
+            0.9969211699525969,
+            1.0028148393800276
           ],
-          "faster_slots": 1,
-          "compared_slots": 1
+          "faster_slots": 7,
+          "compared_slots": 10
         },
-        "loopspec_dual": {
-          "ratio": 1.2673934209799902,
+        "copyloop": {
+          "ratio": 1.1948005506182162,
           "paired_ratios": [
-            1.2673934209799902
+            1.3433596758893358,
+            0.9866666570990205,
+            1.099507316775958,
+            1.320078515092188,
+            1.1741216446521474,
+            1.0571705767162496,
+            1.2980862704467933,
+            1.176995144444011,
+            1.149913446879715,
+            1.217124068400085
           ],
-          "faster_slots": 1,
-          "compared_slots": 1
+          "faster_slots": 9,
+          "compared_slots": 10
         }
       },
       "work": {
         "forest_full": {
-          "actual_loop_rows": 39616.0,
-          "core_forwards": 1120.0,
-          "coda_rows": 4952.0,
-          "loop_steps": 3304.0,
-          "decoded_tokens": 508.0,
+          "actual_loop_rows": 355088.0,
+          "core_forwards": 9184.0,
+          "coda_rows": 44386.0,
+          "loop_steps": 28024.0,
+          "decoded_tokens": 5080.0,
           "execution_selection_seconds": 0.0
         },
         "forest": {
-          "actual_loop_rows": 39616.0,
-          "core_forwards": 1120.0,
-          "coda_rows": 4952.0,
-          "loop_steps": 3304.0,
-          "decoded_tokens": 508.0,
-          "execution_selection_seconds": 0.0012813429348170757
+          "actual_loop_rows": 355088.0,
+          "core_forwards": 9184.0,
+          "coda_rows": 44386.0,
+          "loop_steps": 28024.0,
+          "decoded_tokens": 5080.0,
+          "execution_selection_seconds": 0.01130287500564009
         }
-      }
+      },
+      "potentially_concurrent_host_work_slots": []
     },
     {
       "batch": 8,
@@ -144,7 +266,8 @@
           "decoded_tokens": 10160.0,
           "execution_selection_seconds": 0.012121139792725444
         }
-      }
+      },
+      "potentially_concurrent_host_work_slots": []
     },
     {
       "batch": 16,
@@ -217,7 +340,8 @@
           "decoded_tokens": 18288.0,
           "execution_selection_seconds": 0.014936934923753142
         }
-      }
+      },
+      "potentially_concurrent_host_work_slots": []
     },
     {
       "batch": 32,
@@ -290,7 +414,8 @@
           "decoded_tokens": 36576.0,
           "execution_selection_seconds": 0.015324589796364307
         }
-      }
+      },
+      "potentially_concurrent_host_work_slots": []
     },
     {
       "batch": 64,
@@ -357,7 +482,8 @@
           "decoded_tokens": 48768.0,
           "execution_selection_seconds": 0.6328441685764119
         }
-      }
+      },
+      "potentially_concurrent_host_work_slots": []
     }
   ]
 }

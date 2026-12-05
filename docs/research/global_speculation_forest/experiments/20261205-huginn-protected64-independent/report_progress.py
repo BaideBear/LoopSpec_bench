@@ -22,6 +22,10 @@ def main():
     audit = json.loads((HERE / "partial-audit.json").read_text())
     assert audit["original_baseline_and_input_hashes_verified"]
     records = list(csv.DictReader((HERE / "partial-metrics.csv").open()))
+    overlap_path = HERE.parent / "20261205-mfh-native-load-probe/co-run-disclosure.json"
+    overlap = json.loads(overlap_path.read_text()) if overlap_path.exists() else None
+    affected = ({(int(row["cell"].removeprefix("independent-b")), row["slot"])
+                 for row in overlap["potentially_overlapping_arms"]} if overlap else set())
     grouped = defaultdict(list)
     for row in records:
         grouped[int(row["batch"]), row["method"]].append(row)
@@ -64,7 +68,9 @@ def main():
         summaries.append(dict(batch=batch, completed_groups=n, planned_groups=QUOTAS[batch],
                               complete=n == QUOTAS[batch], tokens_per_second=rates,
                               strongest_original_reference=strongest,
-                              comparisons=comparisons, work=work))
+                              comparisons=comparisons, work=work,
+                              potentially_concurrent_host_work_slots=sorted(
+                                  slot for b, slot in affected if b == batch)))
     result = dict(source=audit["source"], gpu_uuid=audit["gpu_uuid"],
                   verified_completed_groups=audit["verified_completed_groups"], planned_groups=64,
                   panel_complete=audit["panel_complete"], goal_complete=False,
@@ -73,6 +79,7 @@ def main():
                   coda_attribution=dict(forest_shared_coda=True, full_control_shared_coda=True,
                       shared_vs_separate_effect_isolated=False,
                       overall_baseline_speedup_is_composite=True),
+                  concurrent_host_work_disclosure=overlap,
                   batches=summaries)
     (HERE / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
     available = [r["batch"] for r in summaries]
@@ -141,6 +148,13 @@ def main():
         img("batch-progress.png"),
         "<h2>覆盖与正确性</h2><table><tr><th>Batch</th><th>已审计/计划</th><th>状态</th></tr>",
     ]
+    if overlap:
+        parts.insert(-1, '<p class="notice"><strong>并行主机工作披露：</strong>'
+            "2026-12-05 北京时间21:46:34–21:48:56，GPU6执行一次MFH原生模型/图加载检查，"
+            "可能与B2 slot0的部分臂重叠。GPU7算法、输入和计时不变；保留原结果，不重跑。"
+            "共享主机资源的影响没有量化，B2 slot0整组标记为可能受影响。"
+            '<a href="../20261205-mfh-native-load-probe/co-run-disclosure.json">'
+            "时间区间、保守判定方法和逐臂清单</a>。</p>")
     for batch in BATCHES:
         n = audit["counts_by_batch"][str(batch)]
         status = "完成" if n == QUOTAS[batch] else ("部分结果" if n else "待执行/无完整收据")

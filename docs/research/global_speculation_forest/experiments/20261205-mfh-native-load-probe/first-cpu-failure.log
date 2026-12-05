@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/root/gs/mfh-native-load-probe/probe.py", line 177, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/root/gs/mfh-native-load-probe/probe.py", line 173, in main
+    return worker(args) if args.worker else parent(args)
+                                            ^^^^^^^^^^^^
+  File "/root/gs/mfh-native-load-probe/probe.py", line 107, in parent
+    seal(out / "binding.json", binding)
+  File "/root/gs/huginn-mfh-native-qualifier-061b91d/repo/bench/recurrent/forest_evaluation.py", line 12, in seal
+    write_json(path, dict(payload, payload_sha256=_payload_digest(payload)))
+  File "/root/gs/huginn-mfh-native-qualifier-061b91d/repo/bench/common.py", line 41, in write_json
+    path = project_path(path)
+           ^^^^^^^^^^^^^^^^^^
+  File "/root/gs/huginn-mfh-native-qualifier-061b91d/repo/bench/common.py", line 23, in project_path
+    raise ValueError(f"Path must be inside project root {ROOT}: {path}")
+ValueError: Path must be inside project root /root/gs/huginn-mfh-native-qualifier-061b91d/repo: /root/gs/mfh-native-load-probe/repo/results/native-load/binding.json
