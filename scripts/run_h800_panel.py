@@ -1,6 +1,7 @@
 """Finite two-replica H800 panel; wait on CPU, never reserve or burn a GPU."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import os
@@ -23,6 +24,15 @@ def gpu_inventory():
     return [dict(zip(("index", "name", "uuid", "memory", "utilization"),
                      (part.strip() for part in line.split(",")), strict=True))
             for line in raw.splitlines()]
+
+
+@contextmanager
+def lease_pinned_gpu(gpu):
+    # The shared admission API takes an index, then verifies the physical UUID.
+    with lease_idle_gpu(int(gpu["index"]), wait_seconds=5) as owned:
+        if owned[0] != gpu["uuid"]:
+            raise ValueError("Pinned H800 identity changed before admission")
+        yield owned
 
 
 def main():
@@ -78,9 +88,12 @@ def main():
                 # Admission failures cannot become false timing/OOM results.
                 # This loop never imports Torch or keeps a GPU allocation.
                 try:
-                    lease = lease_idle_gpu(gpu["uuid"], wait_seconds=5)
+                    lease = lease_pinned_gpu(gpu)
                     owned, fd = lease.__enter__()
-                except ValueError:
+                except ValueError as error:
+                    if str(error) not in ("GPU must be idle at admission",
+                                          "A cell runner already owns this physical GPU"):
+                        raise
                     with guard:
                         active[index] = dict(key=key, stage="waiting_for_idle_gpu", gpu=gpu["uuid"])
                     status()
