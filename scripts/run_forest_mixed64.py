@@ -164,7 +164,8 @@ def worker(args):
     progress('bind_existing_packloop_inputs')
     identity = engine_identity(executor, cell['model'], cell['model_manifest_sha256'], backend_hash)
     packloop, transfer = bind_costs(values, identity, cell, records, plan['tokens'], read_json(CONFIG),
-                                    plan_sha=ORIGINAL_FROZEN_SHA)
+                                    plan_sha=ORIGINAL_FROZEN_SHA,
+                                    allow_h800_transfer=getattr(args, 'allow_h800_cost_transfer', False))
     methods = [*BASELINES, *(['forest_full'] if 'execution_derivation' in cell else []), 'forest']
     header = dict(kind='forest-frozen-mixed64-cell-v1', plan_sha256=sha256_file(args.plan), cell=cell,
         tokens=plan['tokens'], context=plan['context'], seed=plan['seed'], gpu_uuid=args.gpu_uuid,
@@ -224,6 +225,8 @@ def main():
     parser.add_argument('--workload', choices=('historical', 'independent'), required=True)
     parser.add_argument('--batch', type=int, choices=(1, 2, 4, 8, 16, 32, 64), required=True)
     parser.add_argument('--gpu', type=int, required=True)
+    parser.add_argument('--allow-h800-cost-transfer', action='store_true',
+                        help='Explicitly reuse unchanged Huginn A800 costs on H800 PCIe; no new calibration')
     parser.add_argument('--mem-fraction-static',type=float,
                         help='Explicit common SGLang memory budget; preserves planned KV slots and rows')
     parser.add_argument('--resume', action='store_true')

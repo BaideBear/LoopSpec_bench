@@ -10,6 +10,30 @@ from bench.recurrent.matrix import CONFIG
 class ForestCostTests(TestCase):
     archive = ROOT / 'docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz'
 
+    def test_h800_transfer_is_explicit_model_and_architecture_scoped_and_preserves_costs(self):
+        from bench.common import digest
+        cell = dict(model='huginn-3.5b', draft=8, workload='historical', batch=8,
+                    target_depth=32, samples=[['a']*8])
+        values, _ = archived_inputs(self.archive, cell)
+        before = digest(values)
+        source = values['calibration']['identity']
+        self.assertEqual((source['gpu'], source['capability']), ('NVIDIA A800-SXM4-80GB', [8, 0]))
+        identity = dict(source, gpu='NVIDIA H800 PCIe', capability=[9, 0], gpu_uuid='H800-uuid')
+        kwargs = dict(values=values, identity=identity, cell=cell,
+                      records={'a': ((1,)*16, None)}, tokens=128, matrix=read_json(CONFIG))
+        with self.assertRaisesRegex(ValueError, 'incompatible'):
+            bind_costs(**kwargs)
+        _, transfer = bind_costs(**kwargs, allow_h800_transfer=True)
+        self.assertTrue(transfer['explicit_h800_hardware_transfer'])
+        self.assertTrue(transfer['scheduling_costs_approximate'])
+        self.assertEqual(transfer['differing_fields']['gpu']['source'], source['gpu'])
+        self.assertEqual(digest(values), before)
+        for changed in (dict(identity=dict(identity, dtype='wrong')),
+                        dict(identity=dict(identity, capability=[10, 0])),
+                        dict(cell=dict(cell, model='ouro-1.4b'))):
+            with self.assertRaises(ValueError):
+                bind_costs(**dict(kwargs, **changed), allow_h800_transfer=True)
+
     def test_real_archived_ouro_inputs_support_all_seven_batch_tiers(self):
         matrix = read_json(CONFIG)
         for draft in (1, 2):

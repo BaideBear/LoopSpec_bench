@@ -55,7 +55,7 @@ def main():
             "--batch", str(batch), "--output", str(out),
             "--huginn-backend-root", str(runtime / "local/huginn_backends/loopspec"),
             "--canonical-free-slots", "--mem-fraction-static", "0.94",
-            "--protected-min-active", "64"]
+            "--protected-min-active", "64", "--allow-h800-cost-transfer"]
         jobs.append(dict(key=f"independent-b{batch}", batch=batch, groups=len(slots),
                          replica=i % 2, cell_sha256=digest(cell), output=str(out), command=command))
         preflights.append(dict(batch=batch, groups=len(slots), slots_sha256=digest(slots),
@@ -71,6 +71,7 @@ def main():
         max_actual_inference_gpus=2, gpu_holders_allowed=False, replica_parallelism=2,
         tensor_parallelism=1, same_card_AR_per_group=True, tokens=128, warmup_tokens=4,
         timings_per_arm_group=1, new_calibration=False,
+        explicit_h800_cost_transfer=True, scheduling_costs_remeasured_on_h800=False,
         candidate_plan_sha256=old["candidate_plan_sha256"],
         evidence_archive_sha256=old["evidence_archive_sha256"],
         frozen_plan_sha256=ORIGINAL_FROZEN_SHA,

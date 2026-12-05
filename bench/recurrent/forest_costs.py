@@ -153,13 +153,22 @@ def archived_inputs(archive, cell):
     return values, provenance
 
 
-def bind_costs(values, identity, cell, records, tokens, matrix, *, plan_sha=None):
+def bind_costs(values, identity, cell, records, tokens, matrix, *, plan_sha=None,
+               allow_h800_transfer=False):
     artifact, width = values['calibration'], values['width']
     source = artifact['identity']
     differences = {k: dict(source=source.get(k), actual=identity.get(k))
                    for k in source.keys() | identity.keys() if source.get(k) != identity.get(k)}
-    if set(differences) - TRANSFER_FIELDS:
-        raise ValueError(f'PackLoop reuse changes incompatible fields: {sorted(set(differences) - TRANSFER_FIELDS)}')
+    allowed = TRANSFER_FIELDS
+    if allow_h800_transfer:
+        if (cell['model'] != 'huginn-3.5b' or source.get('gpu') != 'NVIDIA A800-SXM4-80GB'
+                or identity.get('gpu') != 'NVIDIA H800 PCIe'
+                or tuple(source.get('capability', ())) != (8, 0)
+                or tuple(identity.get('capability', ())) != (9, 0)):
+            raise ValueError('Explicit H800 cost transfer requires Huginn A800 SM80 -> H800 PCIe SM90')
+        allowed = allowed | {'gpu', 'capability'}
+    if set(differences) - allowed:
+        raise ValueError(f'PackLoop reuse changes incompatible fields: {sorted(set(differences) - allowed)}')
     if cell['model'] != source['model']:
         raise ValueError('Cannot transfer a different model cost table')
     from .packloop_ragged import RAGGED_AUDIT, load_ragged_costs, ragged_cost_provenance
@@ -198,6 +207,7 @@ def bind_costs(values, identity, cell, records, tokens, matrix, *, plan_sha=None
     narrow = verify_width_artifact(width, source, cell['batch'], matrix)
     return dict(costs=costs, narrow_at=narrow), dict(
         source_identity=source, actual_identity=identity, differing_fields=differences,
+        explicit_h800_hardware_transfer=allow_h800_transfer,
         scheduling_costs_approximate=bool(differences) or bool(ragged and artifact['missing_indices']) or borrowed is not None or 'batch_cost_estimation' in extra,
         narrow_at=narrow, **extra,
         limitation='Existing measured scheduling costs reused; no new calibration. Actual arm timing is measured on the selected GPU.')
