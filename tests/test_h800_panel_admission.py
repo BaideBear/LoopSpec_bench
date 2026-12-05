@@ -7,9 +7,23 @@ from unittest.mock import patch
 
 from scripts.run_h800_panel import lease_pinned_gpu
 from scripts.prepare_h800_toolchain import qualify
+from scripts.resume_h800_interrupted import replica_finished
 
 
 class H800AdmissionTests(TestCase):
+    def test_recovery_waits_for_all_original_jobs_on_the_same_replica(self):
+        jobs = [dict(key="b32", replica=1), dict(key="b8", replica=1),
+                dict(key="b2", replica=1), dict(key="b64", replica=0)]
+        launch = dict(jobs=jobs)
+        state = dict(active={"0": dict(key="b64")},
+                     completed=dict(b32={}, b8={}))
+        self.assertFalse(replica_finished(launch, state, jobs[0]))
+        state["completed"]["b2"] = {}
+        state["active"]["1"] = dict(key="b2")
+        self.assertFalse(replica_finished(launch, state, jobs[0]))
+        del state["active"]["1"]
+        self.assertTrue(replica_finished(launch, state, jobs[0]))
+
     def test_index_api_and_physical_uuid_are_both_verified_and_released(self):
         calls = []
 
