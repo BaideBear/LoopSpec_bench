@@ -55,6 +55,23 @@ core次数却从146增至201/383。结论是这三个预声明gate配置未通�
 此轮停止新的 Ouro 机制搜索，不删除负结果。先聚焦 Huginn + 待资格检查的 Raven-Llama；
 Ouro 进入架构/执行边界讨论。若 Raven 失败，不靠增加无约束的调参掩盖泛化缺口。
 
+### 2.1 后续首轮Huginn归因：54臂完成
+
+[完整归因结果](../experiments/20261205-huginn-attribution-controls/findings.md)已完成B1/B8/B64两面板六组，
+54臂全部匹配共同AR，无OOM/容量失败、中断或重测，整包GET哈希通过。
+24对plain/metadata的工作计数相同，metadata净吞吐观察改善5.07%–42.52%。
+shared-coda有draft上下文变化，不是等价kernel优化，其效果也非普遍正向。
+
+固定shared/metadata时，historical三档和independent B1的global/local计数相同；
+independent B8仅+0.21%、B64为−2.02%。**当前纯全局path-score分配没有通过独立净收益门槛**，
+不扩大该配置的正式64，不再用它解释此前整体候选的领先。
+单遍、固定臂顺序和actual-slot arena限制完整列在结果中，不能将这些点与旧正式均值拼接。
+
+后续新的部分循环状态/成本调度，先需要真实工作机会或反事实证据；
+逐请求分配保留为强控制。原全模型/全batch性能goal仍未完成。
+
+![Huginn三因子的匹配对照，单遍开发结果](../experiments/20261205-huginn-attribution-controls/factor-effects.png)
+
 ## 3. 最小算法：先固定候选来源，再研究工作选择
 
 ### 3.1 状态与可执行单元

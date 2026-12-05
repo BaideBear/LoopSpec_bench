@@ -73,6 +73,7 @@ HTML 内嵌图表、数据和代码按原字节保存于 ZIP，未执行脚本�
 | C21 | 只要达到 SOTA 就能构成论文 | 性能还需明确问题、因果证据、强对手、适用范围、可复现机制 | 高 batch 目标保留，但论文结论以机制验证与诚实范围为准 |
 | C22 | 跨请求质量/成本调度在通用SD领域仍是空白 | E2，SmartSpec已有load/acceptance/cost/KV决策，另有tree与request scheduling工作 | 进一步收窄为部分循环状态/依赖闭包的推进，并加入stage-blind goodput控制 |
 | C23 | Shared-Coda只是公共kernel优化 | 当前源码将浅层读出路由到完整深度coda前缀，早期shared-coda报告也明确会改变draft上下文 | 修正前轮方案的分类；语义因子单列，不能要求跨coda候选轨迹不变或静默改变baseline |
+| C24 | 当前Huginn global分配有独立净收益 | 新E1，六组54臂，24对host控制工作计数一致；shared/metadata global在independent B8约+0.21%、B64约−2.02%，其他组分配计数相同 | 该版global path-score未过Go门槛，不扩大正式64；新的部分状态/成本机制仍须单独举证 |
 
 ## 4. 已完成证据如何进入论文
 

@@ -1,6 +1,7 @@
 """Build the review report from committed per-study aggregates, without new timings."""
 import base64
 import csv
+import json
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -126,6 +127,18 @@ def main():
         [b, *[f"{number(native,b,m):.3f}" for m in
               ("ar", "packloop", "forest_unit_fast", "gate0", "gate01", "gate05")]]
         for b in (1,16,64)])
+    attribution_dir = EXPERIMENTS/"20261205-huginn-attribution-controls"
+    with (attribution_dir/"metrics.csv").open() as stream:
+        attribution = {(r["workload"], int(r["batch"]), r["method"]): r
+                       for r in csv.DictReader(stream)}
+    attribution_audit = json.loads((attribution_dir/"audit.json").read_text())
+    assert (attribution_audit["completed_groups"], attribution_audit["timed_arms"]) == (6,54)
+    assert attribution_audit["all_outputs_exact"] and attribution_audit["complete_queue_and_backup_verified"]
+    attribution_table = table(["面板", "B", "共同AR", "原global/metadata", "independent/metadata", "global / local"], [
+        [w,b,*[f'{float(attribution[w,b,m]["tokens_per_second"]):.3f}' for m in
+               ("ar","shared_metadata_global","shared_metadata_independent")],
+         f'{float(attribution[w,b,"shared_metadata_global"]["tokens_per_second"])/float(attribution[w,b,"shared_metadata_independent"]["tokens_per_second"]):.4f}×']
+        for w in ("historical","independent") for b in (1,8,64)])
     now = datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d %H:%M")
     text = f"""# Global Speculation Forest：近期实验思路与结果审查报告
 
@@ -140,6 +153,8 @@ B64在计时前被KV容量检查拒绝，原始信号与退出码保留，无速
 另存的实际slot0共同arena变体已完成B64的15臂，全部匹配AR，最快Forest仍未超过PackLoop，见4.7。
 原生gate有限检查现也完成45臂，全部匹配AR但均未胜出，见4.8。
 用户提供的规划MD与ChatGPT历史包已归档，研究优先级调整见[论文收敛方案](paper_convergence_20261205/README.md)。
+后续Huginn六组54臂归因也已收回：metadata的已记录工作计数一致并有提速，
+当前global分配没有通过独立净收益门槛，见4.9。
 
 ## 1. 研究目标、输入思路和测试契约
 
@@ -386,6 +401,26 @@ gate.1/.5减少部分读出和token-loop工作，却将core增至201/383。三�
 [独立审计](experiments/20261205-ouro-native-gate-controls/audit.json) ·
 [预声明和限制](experiments/20261205-ouro-native-gate-controls/README.md)。
 
+### 4.9 Huginn上下文/执行/分配归因：54臂全部收回
+
+同一R8/R16/R24、活跃数N/Q规则，交叉coda上下文separate/shared、
+执行plain/metadata、分配global/independent。B1/B8/B64 × 两面板六个slot0开发组，每臂一次，
+共54臂全部匹配共同AR，无OOM/容量失败或中断。独立复核输入、配置、共同arena、规范KV、工作、
+退出码和终态GET备份。不是完整64或盲测，也没有重新测九个外部基线。
+
+{attribution_table}
+
+24对plain/metadata的core/readout、每请求work与generation计数相同，
+metadata观察提速5.07%–42.52%；CPU物理桥逐调用检查另行通过，GPU计数不冒充完整lane/state轨迹。
+Shared-Coda改变浅层draft上下文，不是等价kernel优化；其收益非普遍正向。
+固定shared/metadata时，historical三档和independent B1的global/local计数相同，
+independent B8仅+0.21%、B64为−2.02%。当前纯global path-score分配未通过独立净收益门槛，
+不扩大该配置正式64。单遍、固定臂顺序及actual-slot arena限制均保留，不与旧正式均值拼接。
+
+来源：[因子图表](experiments/20261205-huginn-attribution-controls/report.html) ·
+[结果判断](experiments/20261205-huginn-attribution-controls/findings.md) ·
+[独立审计](experiments/20261205-huginn-attribution-controls/audit.json)。
+
 ## 5. 其他近期尝试：保留失败与机制限制
 
 | 方向 | 已有证据 | 当前取舍 |
@@ -408,9 +443,9 @@ gate.1/.5减少部分读出和token-loop工作，却将core增至201/383。三�
 1. **已测行为证据：**本报告成功计时臂的输出均精确匹配共同 SGLang AR；这不等于证明所有输入的算法等价。
 2. **kernel 精度误差：**用户允许有依据的 token 漂移，但应保留相同算法条件下的 logits/argmax 与算子对照。不能将任何差异自动解释成精度误差。
 3. **算法变更：**gap 分数、分叉门控、N/Q 策略本身改变候选顺序或计算路径，必须独立命名、计时和核验 target 提交。
-4. **语义与执行混杂：**目前 Huginn 最好结果包含 shared-coda、metadata quiet、宽度/检索策略。
+4. **语义与执行归因：**目前 Huginn 最好结果包含 shared-coda、metadata quiet、宽度/检索策略。
 shared-coda改变浅层draft上下文，不是等价kernel优化；metadata quiet属于执行路径。
-缺少严格正交消融，不能宣称纯全局置信度贡献。
+首轮54臂因子对照已完成，但不支持纯全局置信度的独立收益；完整模型/输入范围仍需进一步检验。
 5. **统计限制：**按要求单遍测速，不额外重复/校准；小优势按观察值报告，不能凭空添加误差条。
 6. **SOTA 范围：**当前只相对本项目的统一实现与指定配置；LoopFill/PackLoop 复刻及近似成本仍需审查，不是论文原报告加速比已复现的证明。
 
@@ -418,9 +453,10 @@ shared-coda改变浅层draft上下文，不是等价kernel优化；metadata quie
 
 **暂停Ouro新机制搜索。**原生gate检查已收尾，负结果保留。任意深度/宽度联动与shadow扩展暂缓。
 
-**先拆Huginn归因，再做Raven-Llama资格检查。**Shared-Coda上下文变化、Quiet执行优化、
-活跃数规则与真正跨请求分配需要分开。固定候选生成规则，比较独立预算、等额回收、
-活跃数规则、全局分数与提交价值/边际成本工作调度。
+**Huginn首轮归因后，先验证新的工作机会，再做Raven-Llama资格检查。**
+当前global分配未过门槛，不再直接扩大；新的依赖/进度/成本机制需要独立工作证据，
+逐请求版本保留为强控制。Raven作者config/README部分字段已核实，
+集群元数据读取超时，尚无权重身份/适配或速度结果。
 
 **晋级条件。**跨请求机制要超过强per-request和MFH式yield/cost admission，
 再扩大正式64及真实共享在线服务。当前未证明Raven兼容性、在线goodput或全局机制独立收益。
@@ -434,7 +470,7 @@ shared-coda改变浅层draft上下文，不是等价kernel优化；metadata quie
 1. Forest 是否始终保证每请求根推进、祖先闭包、合法循环深度、KV 所属和精确 target 提交？暂停/恢复是否存在陈旧状态？
 2. 真正跨请求的置信预算分配是否带来独立收益？historical 同质复制请求是否让所谓联合分配退化为等配额？
 3. N/Q 变化和跳读出是否减少实际 GPU 工作，还是只减少主机策略计数？实际行是否包含后来废弃工作？
-4. shared-coda/quiet 优化是否也应提供给基线作为公共底座能力？如何做最少必要的正交消融？
+4. metadata公共优化与shared-coda上下文变体是否已正确区分？本轮54臂归因是否足以限制global收益主张，仍缺哪些控制？
 5. d4/d8 标签和 Forest 固定 R8/R16/R24 是否造成误读？包含 AR 的参考与跨 draft 最强应该如何公示？
 6. PackLoop 跨卡成本转移、B32 成本包络和估计项是否影响结论？无需重新校准的前提下，哪些比较应降级为有限证据？
 7. gap 负结果是否已足以停止该方向？相对分数改变累计路径尺度、native Top2 和额外读出成本分别可能造成什么影响？

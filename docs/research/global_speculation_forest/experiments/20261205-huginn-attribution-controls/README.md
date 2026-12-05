@@ -1,5 +1,9 @@
 # Huginn归因：coda上下文 × 执行路径 × 分配范围
 
+**终态：六组54臂已完成、全部匹配共同AR，无OOM或容量失败，独立审计与终态GET回读通过。**
+[结论与数表](findings.md) · [HTML图表](report.html) · [审计](audit.json)。
+当前纯global path-score分配没有通过独立净收益门槛，不扩大该配置正式64。
+
 预声明六个已观察冻结slot0开发组：d8、B1/B8/B64、historical/independent。
 每组共同SGLang AR一次，加2×2×2八个候选臂，共54臂，每臂一次，
 每请求128输出，warmup生成4token排除计时。不是正式64、不是盲测、不声称SOTA。
@@ -16,6 +20,7 @@ Q4/活跃数门控、单分支和事件计数。仅交叉：
 `shared_metadata_global`除实验alias外逐字段等于原候选。AR保留原始公共执行配置。
 allocation没有实际竞争时允许退化为no-op，不将时间噪声解释成分配收益。
 shared-coda与separate之间不能要求候选轨迹相同，也不能把差别当kernel精度误差。
+所有slot0使用预声明固定臂顺序；单次小幅差距仍可能包含执行顺序和系统状态影响。
 
 各组共用按实际slot0计算的arena，额外分配独立R24所需coda银行；
 保留原panel的prompt-KV共享语义（historical共享、independent不共享）。
@@ -30,3 +35,6 @@ plain与metadata的逐物理调用/提交/工作一致；成功后才能启动GP
 
 失败按CUDA OOM、KV admission、容量预检、信号、runtime/mismatch分别保存；不降batch、不重测已成功臂。
 启动与结果状态以launch/terminal收据为准，不把本预声明当作完成证据。
+
+GPU审计中的“work identical”仅指core/readout、每请求work和generation等已记录计数相同；
+CPU物理桥另有逐调用检查。没有将计数相同当成完整GPU逐lane/state轨迹等价证明。

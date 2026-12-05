@@ -89,9 +89,11 @@ TinyLlama 为4/8/4，均32次 recurrence。公开模型ID见上表；
 与 [OLMo fixture](primary/mfh/tests/fixtures/olmo.json)。
 这些支持选择待适配对象，但第三方 fixture 不能代替实际下载 checkpoint 的配置/权重身份核验。
 
-本次尝试读取 Hugging Face 原始 model card/config 未成功；尚未核实在线仓库 revision、
-权重可用性、许可证约束、在当前 SGLang 版本的兼容性。没有开始下载模型权重，
-没有把 Raven 移植工作标记为已完成。第一模型选择 Raven-Llama，OLMo 仅在首模型通过后补充。
+首次尝试读取Hugging Face原始raw文件未成功。后续通过作者blob页面核实了Raven-Llama的
+4/6/4、32循环、GQA8等config字段和作者声明的apache-2.0，
+仓库revision及来源见[Raven资格记录](primary/raven-llama/README.md)。
+集群经配置代理读取公开API/config仍超时；权重身份、实际可下载性和当前SGLang兼容性尚未验证。
+没有开始下载模型权重，没有把Raven移植标记为完成。第一模型选择Raven-Llama，OLMo在首模型通过后补充。
 
 ## 5. 仍可争取、但必须用实验成立的差异
 

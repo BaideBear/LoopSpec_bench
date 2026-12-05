@@ -50,8 +50,16 @@ ZIP 中最后的 `.bin` 与这份 MD 字节完全相同，是 UTF-8 文档。
 此轮没有启动新的 Raven GPU 实验，也没有修改已有 baseline 的算法行为。
 
 后续执行已发现一项分类修正：Shared-Coda会改变浅层draft上下文，不能只作为等价的公共kernel优化。
-新[Huginn归因预声明](../experiments/20261205-huginn-attribution-controls/README.md)将coda上下文、
-主机执行与分配范围交叉；其启动/结果状态以实验收据为准。
+[Huginn归因实验](../experiments/20261205-huginn-attribution-controls/findings.md)已经完成：
+六个开发组、54个计时臂全部匹配共同AR，无OOM或容量失败，终态备份已回读核验。
+24对plain/metadata控制的工作计数相同，观察吞吐改善5.07%–42.52%；
+当前纯global path-score分配未通过独立净收益门槛，不扩大为正式64测试。
+这些开发结果支持继续分离上下文、执行与调度贡献，不能证明新的全档位SOTA。
+
+Raven-Llama已有[作者页面元数据观察记录](primary/raven-llama/README.md)，
+但集群获取元数据超时，尚未下载权重、验证权重身份或完成运行时适配。
+下一轮工作的入口是部分循环状态/依赖/成本的真实机会证据，以及Raven的适配资格；
+不能把元数据可读当作跨模型实验已经成立。
 
 ## 复核方式
 

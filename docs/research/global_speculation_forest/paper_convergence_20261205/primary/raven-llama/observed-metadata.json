@@ -1,0 +1,32 @@
+{
+  "scope": "Selected metadata observed on author Hugging Face pages; not a raw file/weight checksum",
+  "checked_date": "2026-12-05",
+  "model": "smcleish/Recurrent-Llama-3.2-train-recurrence-32",
+  "observed_repository_commit": "a5f6f126e9d9302445346844f1d7d29d111a06eb",
+  "publisher_declared_license": "apache-2.0",
+  "sources": [
+    "https://huggingface.co/smcleish/Recurrent-Llama-3.2-train-recurrence-32/blob/main/config.json",
+    "https://huggingface.co/smcleish/Recurrent-Llama-3.2-train-recurrence-32/blob/main/README.md",
+    "https://huggingface.co/smcleish/Recurrent-Llama-3.2-train-recurrence-32/commit/a5f6f126e9d9302445346844f1d7d29d111a06eb"
+  ],
+  "selected_config": {
+    "architectures": [
+      "RavenForCausalLM"
+    ],
+    "model_type": "huginn_raven",
+    "n_layers_in_prelude": 4,
+    "n_layers_in_recurrent_block": 6,
+    "n_layers_in_coda": 4,
+    "mean_recurrence": 32,
+    "n_embd": 2048,
+    "n_heads": 32,
+    "num_key_value_heads": 8,
+    "head_dim": 64,
+    "torch_dtype": "float32",
+    "test_time_noise": 0
+  },
+  "weights_downloaded": false,
+  "weight_identity_verified": false,
+  "gpu_execution": false,
+  "cluster_metadata_download": "timeout via configured proxy; raw diagnostic retained"
+}

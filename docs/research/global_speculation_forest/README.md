@@ -1,5 +1,11 @@
 # Global Speculation Forest 研究记录
 
+**最新实验终态：**[Huginn上下文/执行/分配归因](experiments/20261205-huginn-attribution-controls/findings.md)
+完成六个开发组、54臂，全部匹配共同AR，无OOM/容量失败。metadata的24对控制工作计数相同，
+观察提速5.07%–42.52%；当前纯global path-score分配没有独立净收益证据，不扩大该配置正式64。
+[结果图](experiments/20261205-huginn-attribution-controls/report.html)保留源输入、共同arena、审计与GET备份。
+Shared-Coda改变draft上下文，已修正此前将其笼统视为公共kernel优化的分类。
+
 **2026-12-05方向调整：**已归档用户提供的规划MD与12轮ChatGPT历史，进入[论文收敛方案](paper_convergence_20261205/README.md)（[合并HTML](paper_convergence_20261205/report.html)）。
 主线收窄为共享循环执行器中的跨请求投机工作调度；优先Huginn因果归因、MFH强对手核查及Raven-Llama资格检查。
 暂停Ouro新机制搜索、任意深宽联动和shadow扩展，不追加独立成本校准。原性能goal保持未完成。

@@ -1,12 +1,14 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forest 近期算法与实验审查报告</title><style>body{font:16px system-ui;line-height:1.7;max-width:1300px;margin:40px auto;padding:0 24px;color:#1f2937}h1,h2,h3{line-height:1.3}h2{margin-top:2em;border-bottom:1px solid #ddd;padding-bottom:12px}table{display:block;overflow:auto;border-collapse:collapse;max-width:100%;font-size:14px}td,th{padding:9px 12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{background:#eef4fb}img{max-width:100%;height:auto}a{color:#1755b0}code{background:#f1f5f9;padding:2px 4px;overflow-wrap:anywhere}pre{overflow:auto}@media print{body{font-size:11px}h2{break-after:avoid}img,table{break-inside:avoid}}</style><p><a href="agent_review_report_20261205.md">Markdown 原文</a> · <a href="experiments/index.html">实验索引</a></p><h1 id="global-speculation-forest">Global Speculation Forest：近期实验思路与结果审查报告</h1>
-<p><strong>更新时间：2026-12-05 15:59（Asia/Shanghai）</strong></p>
+<p><strong>更新时间：2026-12-05 16:33（Asia/Shanghai）</strong></p>
 <p><strong>用途：</strong>供其他 Agent 审查机制、实现、实验公平性、证据完整性与下一步取舍。</p>
 <p><strong>结论：</strong>Huginn 当前候选在 d4/d8 × historical/independent 四个固定 64 次面板中，均观察到七档领先同轮九个投机基线；Ouro-1.4B 首轮完整面板七档均未胜出，新增中间档、相对 gap、深度/宽度联动和结构 margin 对照也未解决这一问题。全模型、全档位目标仍未完成。这里的领先是项目内已测配置的结果，不是外部 SOTA 或跨 draft 最强的证明。</p>
 <p><strong>最新补充：</strong>Ouro-2.6B独立资格检查已收回：B16的15臂全部匹配共同AR，候选仍慢于PackLoop；
 B64在计时前被KV容量检查拒绝，原始信号与退出码保留，无速度点。本报告没有将计划、CPU检查或失败启动记作成功测速。
 另存的实际slot0共同arena变体已完成B64的15臂，全部匹配AR，最快Forest仍未超过PackLoop，见4.7。
 原生gate有限检查现也完成45臂，全部匹配AR但均未胜出，见4.8。
-用户提供的规划MD与ChatGPT历史包已归档，研究优先级调整见<a href="paper_convergence_20261205/README.md">论文收敛方案</a>。</p>
+用户提供的规划MD与ChatGPT历史包已归档，研究优先级调整见<a href="paper_convergence_20261205/README.md">论文收敛方案</a>。
+后续Huginn六组54臂归因也已收回：metadata的已记录工作计数一致并有提速，
+当前global分配没有通过独立净收益门槛，见4.9。</p>
 <h2 id="1">1. 研究目标、输入思路和测试契约</h2>
 <p>用户的核心判断是：大 batch 时，即便将 LoopFill 的 N 降到 8，额外投机工作仍可能抵消收益。研究要联合处理各请求的置信度、候选预算、循环进度与执行形状，使高 batch 超过现有强基线，B1 达到或尽量接近最强。</p>
 <p>原始材料已归档：<a href="Loop_Global_Speculation_Forest.md">Global Speculation Forest</a>、
@@ -789,6 +791,82 @@ gate.1/.5减少部分读出和token-loop工作，却将core增至201/383。三�
 <p>来源：<a href="experiments/20261205-ouro-native-gate-controls/report.html">完整图表</a> ·
 <a href="experiments/20261205-ouro-native-gate-controls/audit.json">独立审计</a> ·
 <a href="experiments/20261205-ouro-native-gate-controls/README.md">预声明和限制</a>。</p>
+<h3 id="49-huginn54">4.9 Huginn上下文/执行/分配归因：54臂全部收回</h3>
+<p>同一R8/R16/R24、活跃数N/Q规则，交叉coda上下文separate/shared、
+执行plain/metadata、分配global/independent。B1/B8/B64 × 两面板六个slot0开发组，每臂一次，
+共54臂全部匹配共同AR，无OOM/容量失败或中断。独立复核输入、配置、共同arena、规范KV、工作、
+退出码和终态GET备份。不是完整64或盲测，也没有重新测九个外部基线。</p>
+<table>
+<thead>
+<tr>
+<th>面板</th>
+<th>B</th>
+<th>共同AR</th>
+<th>原global/metadata</th>
+<th>independent/metadata</th>
+<th>global / local</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>historical</td>
+<td>1</td>
+<td>4.342</td>
+<td>21.246</td>
+<td>21.481</td>
+<td>0.9890×</td>
+</tr>
+<tr>
+<td>historical</td>
+<td>8</td>
+<td>34.997</td>
+<td>157.937</td>
+<td>166.598</td>
+<td>0.9480×</td>
+</tr>
+<tr>
+<td>historical</td>
+<td>64</td>
+<td>301.494</td>
+<td>563.871</td>
+<td>560.373</td>
+<td>1.0062×</td>
+</tr>
+<tr>
+<td>independent</td>
+<td>1</td>
+<td>4.318</td>
+<td>21.984</td>
+<td>22.021</td>
+<td>0.9983×</td>
+</tr>
+<tr>
+<td>independent</td>
+<td>8</td>
+<td>34.867</td>
+<td>96.288</td>
+<td>96.085</td>
+<td>1.0021×</td>
+</tr>
+<tr>
+<td>independent</td>
+<td>64</td>
+<td>263.127</td>
+<td>393.068</td>
+<td>401.160</td>
+<td>0.9798×</td>
+</tr>
+</tbody>
+</table>
+<p>24对plain/metadata的core/readout、每请求work与generation计数相同，
+metadata观察提速5.07%–42.52%；CPU物理桥逐调用检查另行通过，GPU计数不冒充完整lane/state轨迹。
+Shared-Coda改变浅层draft上下文，不是等价kernel优化；其收益非普遍正向。
+固定shared/metadata时，historical三档和independent B1的global/local计数相同，
+independent B8仅+0.21%、B64为−2.02%。当前纯global path-score分配未通过独立净收益门槛，
+不扩大该配置正式64。单遍、固定臂顺序及actual-slot arena限制均保留，不与旧正式均值拼接。</p>
+<p>来源：<a href="experiments/20261205-huginn-attribution-controls/report.html">因子图表</a> ·
+<a href="experiments/20261205-huginn-attribution-controls/findings.md">结果判断</a> ·
+<a href="experiments/20261205-huginn-attribution-controls/audit.json">独立审计</a>。</p>
 <h2 id="5">5. 其他近期尝试：保留失败与机制限制</h2>
 <table>
 <thead>
@@ -857,17 +935,18 @@ gate.1/.5减少部分读出和token-loop工作，却将core增至201/383。三�
 <li><strong>已测行为证据：</strong>本报告成功计时臂的输出均精确匹配共同 SGLang AR；这不等于证明所有输入的算法等价。</li>
 <li><strong>kernel 精度误差：</strong>用户允许有依据的 token 漂移，但应保留相同算法条件下的 logits/argmax 与算子对照。不能将任何差异自动解释成精度误差。</li>
 <li><strong>算法变更：</strong>gap 分数、分叉门控、N/Q 策略本身改变候选顺序或计算路径，必须独立命名、计时和核验 target 提交。</li>
-<li><strong>语义与执行混杂：</strong>目前 Huginn 最好结果包含 shared-coda、metadata quiet、宽度/检索策略。
+<li><strong>语义与执行归因：</strong>目前 Huginn 最好结果包含 shared-coda、metadata quiet、宽度/检索策略。
 shared-coda改变浅层draft上下文，不是等价kernel优化；metadata quiet属于执行路径。
-缺少严格正交消融，不能宣称纯全局置信度贡献。</li>
+首轮54臂因子对照已完成，但不支持纯全局置信度的独立收益；完整模型/输入范围仍需进一步检验。</li>
 <li><strong>统计限制：</strong>按要求单遍测速，不额外重复/校准；小优势按观察值报告，不能凭空添加误差条。</li>
 <li><strong>SOTA 范围：</strong>当前只相对本项目的统一实现与指定配置；LoopFill/PackLoop 复刻及近似成本仍需审查，不是论文原报告加速比已复现的证明。</li>
 </ol>
 <h2 id="7">7. 论文方向收敛后的实验顺序</h2>
 <p><strong>暂停Ouro新机制搜索。</strong>原生gate检查已收尾，负结果保留。任意深度/宽度联动与shadow扩展暂缓。</p>
-<p><strong>先拆Huginn归因，再做Raven-Llama资格检查。</strong>Shared-Coda上下文变化、Quiet执行优化、
-活跃数规则与真正跨请求分配需要分开。固定候选生成规则，比较独立预算、等额回收、
-活跃数规则、全局分数与提交价值/边际成本工作调度。</p>
+<p><strong>Huginn首轮归因后，先验证新的工作机会，再做Raven-Llama资格检查。</strong>
+当前global分配未过门槛，不再直接扩大；新的依赖/进度/成本机制需要独立工作证据，
+逐请求版本保留为强控制。Raven作者config/README部分字段已核实，
+集群元数据读取超时，尚无权重身份/适配或速度结果。</p>
 <p><strong>晋级条件。</strong>跨请求机制要超过强per-request和MFH式yield/cost admission，
 再扩大正式64及真实共享在线服务。当前未证明Raven兼容性、在线goodput或全局机制独立收益。
 不追加独立成本校准，每臂一次的协议不变。详细机制、强对手审计、历史来源和Go/No-Go见
@@ -878,7 +957,7 @@ shared-coda改变浅层draft上下文，不是等价kernel优化；metadata quie
 <li>Forest 是否始终保证每请求根推进、祖先闭包、合法循环深度、KV 所属和精确 target 提交？暂停/恢复是否存在陈旧状态？</li>
 <li>真正跨请求的置信预算分配是否带来独立收益？historical 同质复制请求是否让所谓联合分配退化为等配额？</li>
 <li>N/Q 变化和跳读出是否减少实际 GPU 工作，还是只减少主机策略计数？实际行是否包含后来废弃工作？</li>
-<li>shared-coda/quiet 优化是否也应提供给基线作为公共底座能力？如何做最少必要的正交消融？</li>
+<li>metadata公共优化与shared-coda上下文变体是否已正确区分？本轮54臂归因是否足以限制global收益主张，仍缺哪些控制？</li>
 <li>d4/d8 标签和 Forest 固定 R8/R16/R24 是否造成误读？包含 AR 的参考与跨 draft 最强应该如何公示？</li>
 <li>PackLoop 跨卡成本转移、B32 成本包络和估计项是否影响结论？无需重新校准的前提下，哪些比较应降级为有限证据？</li>
 <li>gap 负结果是否已足以停止该方向？相对分数改变累计路径尺度、native Top2 和额外读出成本分别可能造成什么影响？</li>
