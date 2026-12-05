@@ -1,0 +1,30 @@
+{
+  "root": "/data0/gs/LoopSpec_bench_H800_20261205",
+  "code": "repo/",
+  "python": "runtime/.venvs/loopspec/bin/python",
+  "model": "runtime/models/Huginn-3.5B/",
+  "compiler": "toolchains/cuda-13.0.88/",
+  "driver_compat": "cuda-13.0/compat/",
+  "parameters": [
+    "launch.json",
+    "preflight.json",
+    "execution-environment.json",
+    "repo/results/candidate-plan.json.gz"
+  ],
+  "frozen_inputs": "source-inputs/",
+  "cache": "cache/",
+  "home": "home/",
+  "temporary": "tmp/",
+  "gpu_locks": "gpu-locks/",
+  "results": "repo/results/h80064/",
+  "per_group_evidence": "archive-per-group/",
+  "failed_attempts": [
+    "attempts/",
+    "first-deepgemm-cuda126/",
+    "first-cross-hardware-admission/"
+  ],
+  "source_commit": "2e937e2127a4cb9a498aa5651281098bd25af97d",
+  "model_files_external_symlinks": 0,
+  "gpu_holders_allowed": false,
+  "max_actual_inference_gpus": 2
+}

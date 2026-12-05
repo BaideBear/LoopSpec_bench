@@ -1,0 +1,41 @@
+{
+  "model": "huginn-3.5b",
+  "target_depth": 32,
+  "draft": 8,
+  "workload": "independent",
+  "planned_groups": 64,
+  "timed_arms_per_group": 12,
+  "methods": [
+    "wavefront",
+    "loopspec",
+    "loopspec_dual",
+    "copyloop",
+    "loopcache1",
+    "loopcache2",
+    "loopcache3",
+    "loopfill",
+    "packloop",
+    "forest_full",
+    "forest"
+  ],
+  "hardware": "NVIDIA H800 PCIe",
+  "tensor_parallelism": 1,
+  "same_card_AR_per_group": true,
+  "tokens": 128,
+  "warmup_tokens": 4,
+  "timings_per_arm_group": 1,
+  "new_calibration": false,
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "code_commit": "2e937e2127a4cb9a498aa5651281098bd25af97d",
+  "batch_groups": {
+    "64": 6,
+    "32": 9,
+    "16": 9,
+    "8": 10,
+    "4": 10,
+    "2": 10,
+    "1": 10
+  },
+  "mem_fraction_static": 0.94,
+  "detailed_parameters": "launch.json and preflight.json; candidate plan is immutable"
+}

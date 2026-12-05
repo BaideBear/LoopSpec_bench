@@ -40,3 +40,13 @@ CUDA 13.0头文件不匹配，系统NVCC 12.6也不能编译当前DeepGEMM；
 避免SGLang覆盖`DG_JIT_CACHE_DIR`后写到用户家目录。
 原权重位于另一文件系统，不能硬链接的文件仅在n33本机复制到新目录并重新校验，
 源文件保持原样；环境和模型不经本机中转。
+
+目录与启动证据已存为`directory-layout.json`、`parameters.json`、
+`execution-environment.json`及`directory-audit.json`。
+运行中两名worker的目录环境变量均位于新根目录内，
+runtime、模型、代码依赖和私有工具链没有指向根目录外的符号链接。
+`runtime-layout-receipt.json`记录约161KiB证据包的SHA256及持久存储GET回读结果。
+包内含122个配置、清单和失败日志文件，不含模型权重或环境二进制。
+当前执行源为`2e937e2127a4cb9a498aa5651281098bd25af97d`；
+已通过CUDA设备编译和CPU运行库链接检查，B64与B32已进入正式计时。
+源码和证据提交不代表完整64组测速已完成。

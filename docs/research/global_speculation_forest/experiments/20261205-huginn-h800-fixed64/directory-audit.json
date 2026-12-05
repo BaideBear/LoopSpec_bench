@@ -1,0 +1,53 @@
+{
+  "kind": "n33-running-worker-directory-audit",
+  "observed": "2026-12-05T15:52:43.306635+00:00",
+  "root": "/data0/gs/LoopSpec_bench_H800_20261205",
+  "workers": [
+    {
+      "pid": 359692,
+      "job": "independent-b64",
+      "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+      "directory_environment": {
+        "HOME": "/data0/gs/LoopSpec_bench_H800_20261205/home",
+        "CUDA_HOME": "/data0/gs/LoopSpec_bench_H800_20261205/toolchains/cuda-13.0.88",
+        "CUDA_PATH": "/data0/gs/LoopSpec_bench_H800_20261205/toolchains/cuda-13.0.88",
+        "TMPDIR": "/data0/gs/LoopSpec_bench_H800_20261205/tmp",
+        "XDG_CACHE_HOME": "/data0/gs/LoopSpec_bench_H800_20261205/cache",
+        "SGLANG_DG_CACHE_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/deep_gemm",
+        "DG_JIT_CACHE_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/deep_gemm",
+        "HF_HOME": "/data0/gs/LoopSpec_bench_H800_20261205/cache/hf",
+        "CUDA_CACHE_PATH": "/data0/gs/LoopSpec_bench_H800_20261205/cache/cuda",
+        "TRITON_CACHE_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/triton",
+        "TORCHINDUCTOR_CACHE_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/torch",
+        "TORCH_EXTENSIONS_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/extensions",
+        "PYTHONPYCACHEPREFIX": "/data0/gs/LoopSpec_bench_H800_20261205/cache/pycache",
+        "LOOPSPEC_GPU_LOCK_ROOT": "/data0/gs/LoopSpec_bench_H800_20261205/gpu-locks"
+      }
+    },
+    {
+      "pid": 359693,
+      "job": "independent-b32",
+      "gpu_uuid": "GPU-d3c9d272-1f6e-169f-0dc6-f23dfcf78ef0",
+      "directory_environment": {
+        "HOME": "/data0/gs/LoopSpec_bench_H800_20261205/home",
+        "CUDA_HOME": "/data0/gs/LoopSpec_bench_H800_20261205/toolchains/cuda-13.0.88",
+        "CUDA_PATH": "/data0/gs/LoopSpec_bench_H800_20261205/toolchains/cuda-13.0.88",
+        "TMPDIR": "/data0/gs/LoopSpec_bench_H800_20261205/tmp",
+        "XDG_CACHE_HOME": "/data0/gs/LoopSpec_bench_H800_20261205/cache",
+        "SGLANG_DG_CACHE_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/deep_gemm",
+        "DG_JIT_CACHE_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/deep_gemm",
+        "HF_HOME": "/data0/gs/LoopSpec_bench_H800_20261205/cache/hf",
+        "CUDA_CACHE_PATH": "/data0/gs/LoopSpec_bench_H800_20261205/cache/cuda",
+        "TRITON_CACHE_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/triton",
+        "TORCHINDUCTOR_CACHE_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/torch",
+        "TORCH_EXTENSIONS_DIR": "/data0/gs/LoopSpec_bench_H800_20261205/cache/extensions",
+        "PYTHONPYCACHEPREFIX": "/data0/gs/LoopSpec_bench_H800_20261205/cache/pycache",
+        "LOOPSPEC_GPU_LOCK_ROOT": "/data0/gs/LoopSpec_bench_H800_20261205/gpu-locks"
+      }
+    }
+  ],
+  "external_runtime_or_model_symlinks": [],
+  "code_commit": "2e937e2127a4cb9a498aa5651281098bd25af97d",
+  "source_manifest": "directory-consolidation.json",
+  "gpu_holders_started": 0
+}
