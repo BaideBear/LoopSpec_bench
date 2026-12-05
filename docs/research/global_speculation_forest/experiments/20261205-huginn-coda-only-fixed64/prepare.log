@@ -1,0 +1,27 @@
+Cloning into '/root/gs/huginn-coda-only-fixed64/repo'...
+done.
+From /root/gs/huginn-coda-only-fixed64/source.bundle
+ * branch            HEAD       -> FETCH_HEAD
+Previous HEAD position was 88d3015 bench: freeze active64 policy with full control and publish load boundaries
+HEAD is now at 455424c research: isolate coda context with target-state audit and original fixed64 controls
+test_all_original_64_groups_and_one_changed_semantic_factor (test_huginn_coda_controls.CodaControlsTests.test_all_original_64_groups_and_one_changed_semantic_factor) ... ok
+test_hooks_capture_actual_boundaries_and_all_target_coda_writers (test_huginn_coda_controls.CodaControlsTests.test_hooks_capture_actual_boundaries_and_all_target_coda_writers) ... ok
+test_numeric_changes_are_measured_without_claiming_kernel_attribution (test_huginn_coda_controls.CodaControlsTests.test_numeric_changes_are_measured_without_claiming_kernel_attribution) ... ok
+test_shallow_writer_is_flagged_even_with_unchanged_output (test_huginn_coda_controls.CodaControlsTests.test_shallow_writer_is_flagged_even_with_unchanged_output) ... ok
+test_aliasing_requires_identical_coda_layout_and_proves_reuse_per_arm (test_recurrent_sglang_huginn.HuginnTimelineTests.test_aliasing_requires_identical_coda_layout_and_proves_reuse_per_arm) ... ok
+test_chunked_prefill_preserves_role_prefixes_and_only_final_logits (test_recurrent_sglang_huginn.HuginnTimelineTests.test_chunked_prefill_preserves_role_prefixes_and_only_final_logits) ... ok
+test_distinct_coda_depths_work_across_requests_and_reused_slots (test_recurrent_sglang_huginn.HuginnTimelineTests.test_distinct_coda_depths_work_across_requests_and_reused_slots) ... ok
+test_historical_and_paper_depth_settings (test_recurrent_sglang_huginn.HuginnTimelineTests.test_historical_and_paper_depth_settings) ... ok
+test_huginn_depth_four_dual_draft_rolls_back_coda_with_real_batch_geometry (test_recurrent_sglang_huginn.HuginnTimelineTests.test_huginn_depth_four_dual_draft_rolls_back_coda_with_real_batch_geometry) ... ok
+test_loopspec_and_copyloop_route_depth_sensitive_coda_in_a_mixed_batch (test_recurrent_sglang_huginn.HuginnTimelineTests.test_loopspec_and_copyloop_route_depth_sensitive_coda_in_a_mixed_batch) ... ok
+test_m1_shared_coda_matches_native_position_cache_each_cycle (test_recurrent_sglang_huginn.HuginnTimelineTests.test_m1_shared_coda_matches_native_position_cache_each_cycle) ... skipped 'Requires the pinned LoopCache submodule'
+test_matrix_tree_and_packed_methods_share_one_arena_with_slot_reuse (test_recurrent_sglang_huginn.HuginnTimelineTests.test_matrix_tree_and_packed_methods_share_one_arena_with_slot_reuse) ... ok
+test_physical_prefix_memo_is_per_request_and_timeline (test_recurrent_sglang_huginn.HuginnTimelineTests.test_physical_prefix_memo_is_per_request_and_timeline) ... ok
+test_prompt_aliases_are_read_only_and_alive_after_early_completion (test_recurrent_sglang_huginn.HuginnTimelineTests.test_prompt_aliases_are_read_only_and_alive_after_early_completion) ... ok
+test_wavefront_shared_coda_matches_native_after_rollback (test_recurrent_sglang_huginn.HuginnTimelineTests.test_wavefront_shared_coda_matches_native_after_rollback) ... skipped 'Requires the pinned WaveFront submodule'
+
+----------------------------------------------------------------------
+Ran 15 tests in 5.579s
+
+OK (skipped=2)
+{"driver_pid": 3773952, "archive_watcher_pid": 3773951, "gpu_executions_at_preparation": 0, "remote_root": "/root/gs/huginn-coda-only-fixed64", "source": "455424cc1e8a46a19ca714985b91908c37298f71"}
