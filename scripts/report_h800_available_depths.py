@@ -14,9 +14,15 @@ REQUESTED_DRAFTS = (2, 4, 8)
 PROTOTYPES = ("forest_full", "forest")
 
 
+def execution_complete(cell):
+    return (cell["terminal_published"] and cell["expected_groups"] > 0
+            and cell["groups"] == cell["expected_groups"]
+            and cell.get("execution_coverage", {}).get("measurements_complete") is True)
+
+
 def eligible(cell, stats):
     quota = QUOTAS.get(cell["batch"])
-    return (quota is not None and cell["terminal_published"]
+    return (quota is not None and execution_complete(cell)
             and cell["groups"] == cell["expected_groups"] == quota
             and stats["tier_complete"]
             and stats["completed_groups"] == stats["matched_groups"] == quota
@@ -39,7 +45,7 @@ def compare(cells):
             if not matching:
                 missing.append(draft)
         for cell in tiers:
-            if not (cell["terminal_published"] and cell["groups"] == cell["expected_groups"]):
+            if not execution_complete(cell):
                 if cell["draft"] not in missing:
                     missing.append(cell["draft"])
             for method, stats in cell["methods"].items():
@@ -74,6 +80,7 @@ def compare(cells):
         requested_draft_labels=list(REQUESTED_DRAFTS), points=points,
         all_requested_depth_panels_complete=all(not p["pending_draft_labels"] for p in points),
         includes_ar_as_reference=True, incomplete_method_tiers_eligible=False,
+        verified_execution_terminal_required=True,
         draft_field_means_panel_label=True,
         loopfill_actual_configuration=dict(draft_depths=[4, 8], N=16, k=2, Q=4, c=.7, requery=True),
         aggregation="sum(output_tokens) / sum(batch_seconds); no averaging per-group ratios",
@@ -184,8 +191,11 @@ def render_note(result):
             ", ".join(map(str, row["pending_draft_labels"])) or "无"]
         lines.append("| " + " | ".join(values) + " |")
         table.append("<tr>" + "".join("<td>" + html.escape(v) + "</td>" for v in values) + "</tr>")
+    coverage = ("本图独立负载的 D2/D4/D8 七档面板均已完整归档并核验终态；失败方法仍不进入最优选择。"
+                if result["all_requested_depth_panels_complete"] else
+                "本图独立负载仍有深度档位待完成，逐档覆盖情况见表。")
     caveats = [
-        "此图尚不能支持所有深度已完成或全局 SOTA 的结论。D4 是否完成按每档真实终态列出；其他原生实现不在这份比较的证明范围内。",
+        coverage + "它不证明其他负载已完成，也不支持外部原生实现的全局 SOTA 结论。",
         "D2/D4/D8 指面板标签。LoopFill 在这些面板均固定草稿深度 (4,8)、N=16；不是把 LoopFill 改成草稿深度 2、4 或 8，也没有在此纳入新的 H800 N 消融。",
         "组合原型包含 shared coda，改变草稿运行轨迹，其收益不能全部归于置信度剪枝。原始输出在该冻结测试集上匹配同组 AR，不构成对所有输入的等价性证明。",
         "带 * 的 B2/B8 有旧运行外部并发风险。B2 新旧面板的最佳参考与原型接近持平，不能继续笼统宣称每个 batch 都领先 3%–9%。",

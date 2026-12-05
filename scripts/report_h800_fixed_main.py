@@ -470,6 +470,9 @@ def reused_cells(old_audit, old_metrics):
         cells.append(dict(key=f"reused-d8-independent-b{batch}", model="huginn-3.5b", draft=8,
             workload="independent", batch=batch, expected_groups=QUOTAS[batch], groups=len(ar),
             terminal_published=old_audit["panel_complete"], methods=methods,
+            execution_coverage=dict(measurements_complete=bool(
+                old_audit["panel_complete"] and len(ar) == QUOTAS[batch] > 0
+                and all(v["tier_complete"] for v in methods.values()))),
             scheduling_caveats=["调度成本沿用 A800→H800"], contention_risk=batch in (2, 8)))
     return cells
 

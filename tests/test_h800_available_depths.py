@@ -16,6 +16,7 @@ class AvailableDepthTests(TestCase):
             methods["forest_full"] = stats(12)
         return dict(model="huginn-3.5b", draft=draft, workload="independent", batch=1,
             key="d" + str(draft), gpu_uuid="gpu" + str(draft), execution_source="source",
+            execution_coverage=dict(measurements_complete=complete),
             terminal_published=complete, groups=2, expected_groups=2, methods=methods)
 
     def run_compare(self, cells):
@@ -51,6 +52,18 @@ class AvailableDepthTests(TestCase):
         point = result["points"][0]
         self.assertEqual(point["best_reference"]["method"], "ar")
         self.assertEqual(point["prototypes"]["forest_full"]["observed_ratio_to_best_reference"], .6)
+
+    def test_all_group_timings_without_verified_execution_terminal_remain_pending(self):
+        previous = self.cell(8, 3, "copyloop", 10)
+        for invalid in (False, None, "true"):
+            faster = self.cell(4, 4, "loopspec", 100)
+            faster["execution_coverage"]["measurements_complete"] = invalid
+            result = self.run_compare([faster, previous])
+            self.assertEqual(result["points"][0]["best_reference"]["method"], "copyloop")
+            self.assertEqual(result["points"][0]["pending_draft_labels"], [2, 4])
+        del faster["execution_coverage"]
+        self.assertEqual(self.run_compare([faster, previous])["points"][0]
+                         ["pending_draft_labels"], [2, 4])
 
     def test_mismatched_output_or_duplicate_tier_is_not_silently_accepted(self):
         old = self.cell(8, 3, "copyloop", 10)
