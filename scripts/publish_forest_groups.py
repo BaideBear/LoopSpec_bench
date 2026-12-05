@@ -42,6 +42,63 @@ def command(argv, cwd=None, **kwargs):
                           timeout=60, **kwargs).stdout
 
 
+def publication_key(receipt):
+    identity = receipt["identity"]
+    return "/".join(identity[name] for name in ("run", "key", "slot"))
+
+
+def publication_plan(receipts, journal, limit=None):
+    """Refresh often; finished measurements cannot queue behind future inputs."""
+    indexed = {}
+    for receipt in receipts:
+        key = publication_key(receipt)
+        if key in indexed and indexed[key] != receipt:
+            raise ValueError("Duplicate archive identity differs")
+        indexed[key] = receipt
+        if key in journal and journal[key]["sha256"] != receipt["sha256"]:
+            raise ValueError("Published identity changed")
+    pending = {key: receipt for key, receipt in indexed.items() if key not in journal}
+    if limit is None:
+        return list(pending.values())
+    if type(limit) is not int or limit < 1:
+        raise ValueError("Publication limit must be positive")
+    ordered = sorted(pending.values(), key=lambda r: (
+        0 if r["identity"]["slot"].startswith("slot-") else
+        1 if r["identity"]["slot"] == "terminal" else 2,
+        r.get("verified_at", ""), publication_key(r)))
+    selected, selected_keys = [], set()
+    standalone_inputs = 0
+    for receipt in ordered:
+        key = publication_key(receipt)
+        if key in selected_keys:
+            continue
+        if receipt["identity"]["slot"] == "inputs":
+            if standalone_inputs:
+                continue
+            standalone_inputs += 1
+        # An exact input packet precedes the first published measurement for
+        # that cell. Other experiment formats need not have an inputs receipt.
+        input_key = key.rsplit("/", 1)[0] + "/inputs"
+        if input_key in pending and input_key not in selected_keys and input_key != key:
+            selected.append(pending[input_key])
+            selected_keys.add(input_key)
+            if len(selected) == limit:
+                break
+        selected.append(receipt)
+        selected_keys.add(key)
+        if len(selected) == limit:
+            break
+    return selected
+
+
+def publication_health(journal):
+    return dict(status="ok", published_groups=len(journal),  # legacy receipt count
+                published_receipts=len(journal),
+                published_timing_groups=sum(key.rsplit("/", 1)[-1].startswith("slot-")
+                                            for key in journal),
+                updated=datetime.now(timezone.utc).isoformat())
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, type=Path)
@@ -49,7 +106,11 @@ def main():
     parser.add_argument("--state", required=True, type=Path)
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--interval", type=float, default=15)
+    parser.add_argument("--max-new-per-run", type=int, default=4,
+                        help="Watch mode: refresh catalogs after this many receipts per run")
     args = parser.parse_args()
+    if args.max_new_per_run < 1 or args.interval <= 0:
+        parser.error("Choose a positive publication limit and polling interval")
     cfg = json.loads(args.config.read_text())
     ssh = ["ssh", "-S", cfg["ssh_control"], "-o", "BatchMode=yes",
            "-o", "ConnectTimeout=10", "-p", str(cfg["port"]), cfg["host"]]
@@ -70,13 +131,11 @@ def main():
                 for run in cfg["runs"]:
                     remote = run["remote_root"] + "/archive-per-group/"
                     catalog = json.loads(command(ssh + ["cat " + shlex.quote(remote + "catalog.json")]))
-                    for receipt in catalog["groups"]:
+                    pending = publication_plan(catalog["groups"], journal,
+                                               args.max_new_per_run if args.watch else None)
+                    for receipt in pending:
                         identity = receipt["identity"]
-                        key = identity["run"] + "/" + identity["key"] + "/" + identity["slot"]
-                        if key in journal:
-                            if journal[key]["sha256"] != receipt["sha256"]:
-                                raise ValueError("Published identity changed")
-                            continue
+                        key = publication_key(receipt)
                         filename = receipt["archive"]
                         if Path(filename).name != filename:
                             raise ValueError("Invalid archive filename")
@@ -116,6 +175,7 @@ def main():
                                             observed_main=remote_sha,
                                             verified_at=datetime.now(timezone.utc).isoformat())
                         atomic_json(journal_path, journal)
+                        atomic_json(args.state / "health.json", publication_health(journal))
                         print(json.dumps(dict(published=key, commit=commit)), flush=True)
                     # Acknowledge only commits confirmed reachable on remote main.
                     ack = dict(run=run["remote_root"], publications=journal,
@@ -125,9 +185,7 @@ def main():
                                    "t=p.with_suffix('.tmp'); t.write_text(sys.stdin.read()); t.replace(p)")
                     command(ssh + ["python3 -c " + shlex.quote(remote_code)],
                             input=(json.dumps(ack, indent=2) + "\n").encode())
-                atomic_json(args.state / "health.json",
-                            dict(status="ok", published_groups=len(journal),
-                                 updated=datetime.now(timezone.utc).isoformat()))
+                atomic_json(args.state / "health.json", publication_health(journal))
             except Exception as error:
                 atomic_json(args.state / "health.json",
                             dict(status="error", error=repr(error),
