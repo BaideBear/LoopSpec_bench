@@ -24,6 +24,8 @@ def main():
     cli.add_argument("--batch", required=True, type=int)
     cli.add_argument("--gpu", required=True, type=int)
     cli.add_argument("--measure", action="store_true")
+    cli.add_argument("--graph-span", choices=("segment", "single"), default="segment")
+    cli.add_argument("--graph-entries", type=int, default=16)
     args = cli.parse_args()
     if args.output.exists():
         raise ValueError("Keep existing graph qualification evidence")
@@ -49,12 +51,15 @@ def main():
         source=git_revision(ROOT), frozen_plan_sha256=ORIGINAL_FROZEN_SHA,
         samples=keys, tokens=[records[k][0] for k in keys], formal64=False,
         diagnostic_output_budget=4, timed_speed_measurements=3 if args.measure else 0,
-        tree_algorithm_used=False))
+        tree_algorithm_used=False, graph_span=args.graph_span, graph_entries=args.graph_entries))
     with lease_directory(args.output.with_name(args.output.name + ".lease")), lease_idle_gpu(args.gpu, wait_seconds=30) as (gpu, _):
         os.environ["CUDA_VISIBLE_DEVICES"] = gpu
         import torch
         executor, backend = load_executor(SimpleNamespace(assets=assets,
             huginn_backend_root=option("--huginn-backend-root"), mem_fraction_static=.94), plan, cell)
+        from bench.recurrent.sglang_core_graph import CoreSegmentGraphs
+        executor.bridge.core_segment_graphs = CoreSegmentGraphs(executor.bridge,
+            max_entries=args.graph_entries, replay_span=args.graph_span)
         requests = [Request(f"qualify/{i}/{k}", records[k][0], 4) for i, k in enumerate(keys)]
         outputs, traces, work = {}, {}, {}
         ordinary = executor.bridge.core_quiet
