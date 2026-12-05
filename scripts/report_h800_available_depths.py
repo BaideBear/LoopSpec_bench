@@ -157,6 +157,8 @@ def render_plot(result):
     fig.savefig(DIRECTORY / "available-depths.svg", metadata={"Date": None})
     fig.savefig(DIRECTORY / "available-depths.png", dpi=160)
     plt.close(fig)
+    svg = DIRECTORY / "available-depths.svg"
+    svg.write_text("\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n")
 
 
 def render_note(result):

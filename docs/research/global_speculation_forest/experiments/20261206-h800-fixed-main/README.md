@@ -96,3 +96,9 @@ CopyLoop 成功路径尚未导出逐步截断/接纳上限计数，不能用这�
 一并纳入选择，并保留组合原型中的 shared coda、设备差异和 B2/B8 外部并发风险。
 可用 `python -m scripts.report_h800_available_depths` 从原始归档重新核验和重建，
 不启动 GPU 任务。D4 未完成时明确列为待补，不声称全局 SOTA。
+
+后续运行的两项准备与调度修复均保留独立证据：
+[Ouro-1.4B 实际文件验收](asset-readiness/ouro-1.4b/README.md)补齐初始迁移未带入的权重与小文件，
+只有 CPU 元数据检查，没有提前启动 Ouro GPU 测速；
+[CPU 调度接管](recovery-v3/controller-handoff/README.md)解决固定线程对绑定 GPU 的竞争，
+保持冻结推理源和已保存计时，恢复最多两张空闲卡上的实际主实验。
