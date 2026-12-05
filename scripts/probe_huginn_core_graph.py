@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from bench.common import ROOT, digest, git_revision, read_json, write_json
 from bench.recurrent import paired64
-from bench.recurrent.benchmark import run_arm
+from bench.recurrent.benchmark import measure_fixed_arm, run_arm, token_difference
 from bench.recurrent.matrix import CONFIG
 from bench.recurrent.runtime import Request, Runtime
 from scripts.plan_forest_mixed64 import ORIGINAL_FROZEN_SHA
@@ -23,6 +23,7 @@ def main():
     cli.add_argument("--output", required=True, type=Path)
     cli.add_argument("--batch", required=True, type=int)
     cli.add_argument("--gpu", required=True, type=int)
+    cli.add_argument("--measure", action="store_true")
     args = cli.parse_args()
     if args.output.exists():
         raise ValueError("Keep existing graph qualification evidence")
@@ -47,7 +48,8 @@ def main():
     write_json(args.output / "input.json", dict(kind="tree-free-core-graph-development",
         source=git_revision(ROOT), frozen_plan_sha256=ORIGINAL_FROZEN_SHA,
         samples=keys, tokens=[records[k][0] for k in keys], formal64=False,
-        diagnostic_output_budget=4, timed_speed_measurements=0, tree_algorithm_used=False))
+        diagnostic_output_budget=4, timed_speed_measurements=3 if args.measure else 0,
+        tree_algorithm_used=False))
     with lease_directory(args.output.with_name(args.output.name + ".lease")), lease_idle_gpu(args.gpu, wait_seconds=30) as (gpu, _):
         os.environ["CUDA_VISIBLE_DEVICES"] = gpu
         import torch
@@ -131,6 +133,38 @@ def main():
                             {k:(v.loop_steps, v.loop_rows) for k,v in r.requests.items()})
                            for r in outputs.values()][1],
             qualification_only=True, speedup_claim=False))
+        if args.measure:
+            if (a["rows"] != b["rows"] or any(not c["exact"]
+                    for values in comparisons.values() for c in values)
+                    or {k:v.tokens for k,v in outputs["metadata"].requests.items()}
+                       != {k:v.tokens for k,v in outputs["graph"].requests.items()}):
+                raise ValueError("Graph speed screening requires the exact first-segment gate")
+            requests = [Request(f"speed/{i}/{k}", records[k][0], plan["tokens"])
+                        for i,k in enumerate(keys)]
+            speed = {}
+            for mode in ("metadata", "graph", "ar"):
+                executor.use_quiet_execution(None if mode == "ar" else mode)
+                canonical_free_slot_placement(executor)
+                before = dict(executor.bridge.core_segment_graphs.work)
+                packet, sequences = measure_fixed_arm(
+                    Runtime(executor, args.batch, cell["arena"]["rows"],
+                            quiet_window=1 if mode == "ar" else 8),
+                    requests, None, "ar" if mode == "ar" else "wavefront", 8,
+                    torch.cuda.synchronize, torch.cuda.max_memory_allocated,
+                    torch.cuda.reset_peak_memory_stats, target_depth=32,
+                    require_full_batch=True, formal=True, shared_ar_only=True)
+                after = executor.bridge.core_segment_graphs.work
+                speed[mode] = dict(timing=packet, sequences=sequences,
+                    graph_work={k:after[k]-before[k] for k in before})
+                write_json(args.output / f"speed-{mode}.json", speed[mode])
+            differences = {mode:token_difference(speed[mode]["sequences"], speed["ar"]["sequences"])
+                           for mode in ("metadata", "graph")}
+            write_json(args.output / "speed-screen.json", dict(
+                status="complete", source=git_revision(ROOT), gpu_uuid=gpu,
+                one_original_group=True, timings_per_arm=1, tokens=plan["tokens"],
+                new_calibration=False, source_slot=0, formal64=False,
+                first_shared_ar_difference=differences, graph_capture_time_included=True,
+                snapshots=speed))
         print(json.dumps(dict(stage="complete", output=str(args.output)), ensure_ascii=False))
 
 
