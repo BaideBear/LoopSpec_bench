@@ -30,7 +30,7 @@ def main():
     if args.output.exists():
         raise ValueError("Keep existing graph qualification evidence")
     launch = read_json(args.source_run / "launch.json")
-    job = next(j for j in launch["jobs"] if j["batch"] == args.batch and j.get("role") == "speed")
+    job = next(j for j in launch["jobs"] if j["batch"] == args.batch and j.get("role", "speed") == "speed")
     command = job["command"]
 
     def option(name):
