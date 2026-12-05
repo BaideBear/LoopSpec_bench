@@ -25,6 +25,16 @@ extern "C" int qualify_runtime_link() { return static_cast<int>(cudaFree(nullptr
 """
 
 
+def bind_library_layout(toolkit):
+    alias = toolkit / "lib64"
+    if alias.is_symlink():
+        alias.unlink()
+    elif alias.is_dir():
+        # Only an empty directory created by this preparation is replaceable.
+        alias.rmdir()
+    alias.symlink_to("lib", target_is_directory=True)
+
+
 def qualify(root, toolkit):
     """Compile SM90a code with CCCL; never creates a CUDA context."""
     work = root / "toolchains/cpu-qualification"
@@ -73,7 +83,9 @@ def main():
     # unlink each symlink first, so no installed package contents are mutated.
     for source in base.rglob("*"):
         target = toolkit / source.relative_to(base)
-        if source.is_dir():
+        if source.is_symlink():
+            target.symlink_to(source.resolve(), target_is_directory=source.is_dir())
+        elif source.is_dir():
             target.mkdir(exist_ok=True)
         elif source.is_file():
             target.symlink_to(source)
@@ -112,7 +124,7 @@ def main():
                 target.chmod((member.external_attr >> 16) & 0o777 or 0o644)
         provenance.append(dict(name=name, version=version, metadata_url=metadata_url,
                                url=item["url"], bytes=wheel.stat().st_size, sha256=expected))
-    (toolkit / "lib64").symlink_to("lib", target_is_directory=True)
+    bind_library_layout(toolkit)
     nvcc = subprocess.check_output([str(toolkit / "bin/nvcc"), "--version"], text=True)
     header = (toolkit / "include/cuda_runtime_api.h").read_text()
     if "release 13.0" not in nvcc or not re.search(r"#define\s+CUDART_VERSION\s+13000\b", header):
