@@ -111,6 +111,13 @@ CopyLoop 成功路径尚未导出逐步截断/接纳上限计数，不能用这�
 可用 `python -m scripts.report_h800_available_depths` 从原始归档重新核验和重建，
 不启动 GPU 任务。D4 未完成时明确列为待补，不声称全局 SOTA。
 
+2026-12-06 06:19 更新：D4 独立面板 B32 的 9 批、B64 的 6 批全部成功，
+九个 baseline 与对应 AR 的输出均匹配，完整结果与进程终态已上线核验。
+这两个 batch 的 D2/D4/D8 面板均已覆盖；其余五档仍待 D4。
+加入 D4 后，最强已完成参考仍分别为 D8 LoopSpec-dual 和 D8 LoopSpec，
+已有含 shared-coda 组合原型的观测优势分别为 4.63% 和 4.00%。
+这些是本复现面板内的结果，未扩展为所有原生实现的 SOTA 结论。
+
 后续运行的两项准备与调度修复均保留独立证据：
 [Ouro-1.4B 实际文件验收](asset-readiness/ouro-1.4b/README.md)补齐初始迁移未带入的权重与小文件，
 只有 CPU 元数据检查，没有提前启动 Ouro GPU 测速；

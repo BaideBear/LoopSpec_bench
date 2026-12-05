@@ -150,9 +150,14 @@ def render_plot(result):
     if risk_label_used:
         axes[1].legend(fontsize=8, loc="lower right")
     pending = sorted({d for row in rows for d in row["pending_draft_labels"]})
-    pending_text = ", ".join("D" + str(d) for d in pending) or "none"
+    pending_text = "; ".join(
+        "D" + str(d) + ": B" + "/".join(
+            str(row["batch"]) for row in rows if d in row["pending_draft_labels"])
+        for d in pending) or "none"
+    present = "/".join(str(row["batch"]) for row in rows if not row["pending_draft_labels"])
+    coverage = " | All depths present: B" + present if present else ""
     fig.suptitle("Huginn H800 fixed64 — provisional cross-depth comparison\n"
-        + "Pending draft depths: " + pending_text + " | Single timing per arm/group; shared coda included",
+        + "Pending " + pending_text + coverage + " | Single timing; shared coda",
         fontsize=11)
     fig.savefig(DIRECTORY / "available-depths.svg", metadata={"Date": None})
     fig.savefig(DIRECTORY / "available-depths.png", dpi=160)
@@ -181,7 +186,7 @@ def render_note(result):
         table.append("<tr>" + "".join("<td>" + html.escape(v) + "</td>" for v in values) + "</tr>")
     caveats = [
         "此图尚不能支持所有深度已完成或全局 SOTA 的结论。D4 是否完成按每档真实终态列出；其他原生实现不在这份比较的证明范围内。",
-        "D2/D8 指面板标签。LoopFill 在这两个面板均固定草稿深度 (4,8)、N=16；不是把 LoopFill 改成草稿深度 2 或 8，也没有在此纳入新的 H800 N 消融。",
+        "D2/D4/D8 指面板标签。LoopFill 在这些面板均固定草稿深度 (4,8)、N=16；不是把 LoopFill 改成草稿深度 2、4 或 8，也没有在此纳入新的 H800 N 消融。",
         "组合原型包含 shared coda，改变草稿运行轨迹，其收益不能全部归于置信度剪枝。原始输出在该冻结测试集上匹配同组 AR，不构成对所有输入的等价性证明。",
         "带 * 的 B2/B8 有旧运行外部并发风险。B2 新旧面板的最佳参考与原型接近持平，不能继续笼统宣称每个 batch 都领先 3%–9%。",
         "吞吐倍率比较各档原始总量吞吐；各自相对同组 AR 的倍率、设备 UUID、执行源和成本近似均保留在 JSON。跨设备、跨时间的差异不视为因果证明，没有额外重复计时或校准。",

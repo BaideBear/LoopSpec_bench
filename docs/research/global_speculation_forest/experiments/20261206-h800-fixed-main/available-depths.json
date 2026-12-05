@@ -1,6 +1,6 @@
 {
   "kind": "available-complete-h800-independent-tiers-v1",
-  "generated_at": "2026-12-05T20:21:52.168641+00:00",
+  "generated_at": "2026-12-05T22:22:17.825659+00:00",
   "requested_draft_labels": [
     2,
     4,
@@ -1557,9 +1557,7 @@
     {
       "batch": 32,
       "expected_groups": 9,
-      "pending_draft_labels": [
-        4
-      ],
+      "pending_draft_labels": [],
       "best_reference": {
         "method": "loopspec_dual",
         "draft": 8,
@@ -1627,6 +1625,20 @@
           ]
         },
         {
+          "method": "wavefront",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 318.2896838201968,
+          "paired_ar_speedup": 1.0229554127374683,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
+          ]
+        },
+        {
           "method": "packloop",
           "draft": 8,
           "cell": "reused-d8-independent-b32",
@@ -1637,6 +1649,20 @@
           "contention_risk": false,
           "scheduling_caveats": [
             "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopspec_dual",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 311.6544500912104,
+          "paired_ar_speedup": 1.001630347544092,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
           ]
         },
         {
@@ -1654,6 +1680,20 @@
         },
         {
           "method": "ar",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 311.1471720633857,
+          "paired_ar_speedup": 1.0,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
+          ]
+        },
+        {
+          "method": "ar",
           "draft": 2,
           "cell": "huginn-3.5b-d2-independent-b32",
           "tokens_per_second": 307.66780317063063,
@@ -1664,6 +1704,34 @@
           "scheduling_caveats": [
             "调度成本沿用 A800→H800",
             "调度成本沿用 D4→D2",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
+          ]
+        },
+        {
+          "method": "loopspec",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 306.9308160800814,
+          "paired_ar_speedup": 0.9864489978959367,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
+          ]
+        },
+        {
+          "method": "loopfill",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 262.19692912652846,
+          "paired_ar_speedup": 0.8426781686227722,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
             "注意力成本借用 B64→B32；宽度文件保留请求档位"
           ]
         },
@@ -1696,6 +1764,20 @@
           ]
         },
         {
+          "method": "copyloop",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 225.20047127884456,
+          "paired_ar_speedup": 0.7237747648015506,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
+          ]
+        },
+        {
           "method": "loopcache2",
           "draft": 2,
           "cell": "huginn-3.5b-d2-independent-b32",
@@ -1712,6 +1794,34 @@
         },
         {
           "method": "loopcache2",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 216.01333625790082,
+          "paired_ar_speedup": 0.6942481103890458,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
+          ]
+        },
+        {
+          "method": "packloop",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 206.79310512696867,
+          "paired_ar_speedup": 0.6646150879521462,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
+          ]
+        },
+        {
+          "method": "loopcache2",
           "draft": 8,
           "cell": "reused-d8-independent-b32",
           "tokens_per_second": 202.88080639235443,
@@ -1721,6 +1831,20 @@
           "contention_risk": false,
           "scheduling_caveats": [
             "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopcache1",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 202.33565029667395,
+          "paired_ar_speedup": 0.6502892150838989,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
           ]
         },
         {
@@ -1762,6 +1886,20 @@
           "contention_risk": false,
           "scheduling_caveats": [
             "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopcache3",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b32",
+          "tokens_per_second": 141.9245354177697,
+          "paired_ar_speedup": 0.4561331362152229,
+          "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800",
+            "注意力成本借用 B64→B32；宽度文件保留请求档位"
           ]
         },
         {
@@ -1863,9 +2001,7 @@
     {
       "batch": 64,
       "expected_groups": 6,
-      "pending_draft_labels": [
-        4
-      ],
+      "pending_draft_labels": [],
       "best_reference": {
         "method": "loopspec",
         "draft": 8,
@@ -1935,6 +2071,19 @@
         },
         {
           "method": "ar",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 501.5779845145325,
+          "paired_ar_speedup": 1.0,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "ar",
           "draft": 8,
           "cell": "reused-d8-independent-b64",
           "tokens_per_second": 498.2476521030977,
@@ -1954,6 +2103,45 @@
           "paired_ar_speedup": 0.9023726973869151,
           "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
           "execution_source": "2e937e2127a4cb9a498aa5651281098bd25af97d",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "wavefront",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 380.0675146061695,
+          "paired_ar_speedup": 0.7577436138351036,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopspec",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 371.57859123779247,
+          "paired_ar_speedup": 0.7408191800870928,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopspec_dual",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 333.12966275500605,
+          "paired_ar_speedup": 0.6641632468726388,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
           "contention_risk": false,
           "scheduling_caveats": [
             "调度成本沿用 A800→H800"
@@ -1988,12 +2176,38 @@
         },
         {
           "method": "loopfill",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 273.4615703822013,
+          "paired_ar_speedup": 0.5452024985643645,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopfill",
           "draft": 8,
           "cell": "reused-d8-independent-b64",
           "tokens_per_second": 268.6724793291671,
           "paired_ar_speedup": 0.5392348126380598,
           "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
           "execution_source": "2e937e2127a4cb9a498aa5651281098bd25af97d",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopcache2",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 249.32837774879127,
+          "paired_ar_speedup": 0.4970879612870396,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
           "contention_risk": false,
           "scheduling_caveats": [
             "调度成本沿用 A800→H800"
@@ -2027,6 +2241,32 @@
           ]
         },
         {
+          "method": "copyloop",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 244.7017181264912,
+          "paired_ar_speedup": 0.48786375335698434,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "packloop",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 231.9294247828809,
+          "paired_ar_speedup": 0.46239953096697584,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
           "method": "loopcache1",
           "draft": 8,
           "cell": "reused-d8-independent-b64",
@@ -2034,6 +2274,19 @@
           "paired_ar_speedup": 0.450533576839137,
           "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
           "execution_source": "2e937e2127a4cb9a498aa5651281098bd25af97d",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopcache1",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 220.79761843492082,
+          "paired_ar_speedup": 0.44020596049211874,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
           "contention_risk": false,
           "scheduling_caveats": [
             "调度成本沿用 A800→H800"
@@ -2061,6 +2314,19 @@
           "paired_ar_speedup": 0.313718989674116,
           "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
           "execution_source": "2e937e2127a4cb9a498aa5651281098bd25af97d",
+          "contention_risk": false,
+          "scheduling_caveats": [
+            "调度成本沿用 A800→H800"
+          ]
+        },
+        {
+          "method": "loopcache3",
+          "draft": 4,
+          "cell": "huginn-3.5b-d4-independent-b64",
+          "tokens_per_second": 151.480474166373,
+          "paired_ar_speedup": 0.30200782100312473,
+          "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+          "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
           "contention_risk": false,
           "scheduling_caveats": [
             "调度成本沿用 A800→H800"
@@ -2181,7 +2447,7 @@
   "research_goal_complete": false,
   "new_gpu_experiments_started": false,
   "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
-  "new_audit_observed_at": "2026-12-05T20:21:49.174172+00:00",
-  "verified_new_groups": 70,
+  "new_audit_observed_at": "2026-12-05T22:22:14.805510+00:00",
+  "verified_new_groups": 143,
   "verified_reused_groups": 64
 }
