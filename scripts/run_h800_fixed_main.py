@@ -19,7 +19,8 @@ from bench.common import ROOT, digest, git_revision, read_json, write_json
 from bench.recurrent.benchmark import (arena_geometry, measure_fixed_arm, method_prefills,
                                        policy_for, run_arm, cyclic_options)
 from bench.recurrent.forest_costs import bind_costs
-from bench.recurrent.forest_evaluation import execute_cell, unseal
+from bench.recurrent.forest_evaluation import unseal
+from bench.recurrent.fixed_main_evaluation import execute as execute_cell
 from bench.recurrent.matrix import CONFIG, sha256_file
 from bench.recurrent.packloop_calibrate import engine_identity
 from bench.recurrent.runtime import Request
@@ -196,7 +197,7 @@ def worker(args):
         raise ValueError("Expected exactly the admitted physical device")
     output = Path(job["output"])
     def progress(stage):
-        atomic_json(output.with_suffix(".progress.json"), dict(stage=stage, pid=os.getpid()))
+        atomic_json(output.with_name(output.name + ".progress.json"), dict(stage=stage, pid=os.getpid()))
     opts = SimpleNamespace(assets=args.root / "runtime", mem_fraction_static=.94,
         huginn_backend_root=args.root / "runtime/local/huginn_backends/loopspec")
     progress("model_load")
@@ -242,9 +243,9 @@ def worker(args):
             timing["physical_readout"] = {k: executor.readout_work[k] - v for k, v in before.items()}
         return timing, sequences
     result = execute_cell(output, header, slots, records, 128, methods, measure,
-        share_prompt_kv=cell["share_prompt_kv"], resume=args.resume)
+        share_prompt_kv=cell["share_prompt_kv"], carry=job.get("carry"))
     progress("complete")
-    return 0 if result["status"] == "ok" else 1
+    return 0 if result["status"] in ("ok", "complete_with_failures") else 1
 
 
 def archive_scan(root, study):
@@ -263,7 +264,7 @@ def archive_scan(root, study):
         if terminal.exists():
             files = [terminal, study / "logs" / (job["key"] + ".log")]
             files += [p for p in (out / "result.json.gz", out / "binding.json",
-                                  out.with_suffix(".progress.json")) if p.exists()]
+                                  out.with_name(out.name + ".progress.json")) if p.exists()]
             if read_json(terminal).get("returncode") != 0:
                 files += sorted(out.glob("slot-*/*.json*"))
             targets.append(("terminal", files))
@@ -341,6 +342,8 @@ def run(args):
                     save()
                 candidates = [g for g in gpu_inventory() if g["name"] == launch["hardware"]
                               and int(g["memory"]) <= 1 and int(g["utilization"]) == 0]
+                if job.get("required_gpu_uuid"):
+                    candidates = [g for g in candidates if g["uuid"] == job["required_gpu_uuid"]]
                 lease = None
                 for gpu in candidates:
                     try:
@@ -391,7 +394,7 @@ def run(args):
         with ThreadPoolExecutor(max_workers=2) as workers:
             list(workers.map(replica, (0, 1)))
         state["stage"] = "complete" if all(j["stage"] == "ready" for j in launch["jobs"]) and all(
-            t["returncode"] == 0 and not t["blocked_methods"]
+            t["returncode"] == 0 and t.get("status") == "ok" and not t["blocked_methods"]
             for t in state["completed"].values()) else "complete_with_failures"
     except BaseException as error:
         state.update(stage="controller_failed", failure=dict(kind=type(error).__name__, message=str(error)))
