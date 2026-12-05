@@ -53,13 +53,19 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
    local reference/direct实际工作及决策计数相同，两个direct分别匹配原相同语义控制的工作。
    选择耗时从local参考0.742秒降到0.124秒，但单遍计时不建立稳定增益；
    仍未证明跨请求分配贡献，也未进入正式64。先检查B16/B32再冻结完整负载策略。
+9. B16/B32负载边界十臂全正确，local direct/full约0.9729/0.9906，
+   两档global也未胜过full。B32缺失的原引用文件已按精确SHA补回证据闭包，无新校准。
+   据此冻结完整`protected_direct_active64`规则：低于64活跃请求回退，
+   达到64才选择保护路径。该规则尚未完成固定64，不继承开发点的速度；
+   新面板增加相同驻留full控制，与九个原baseline和共同AR一起测试。
 
 证据：
 [归因](../experiments/20261205-huginn-attribution-controls/report.html)、
 [状态轨迹](../experiments/20261205-huginn-state-opportunity/report.html)、
 [预算负结果](../experiments/20261205-huginn-stage-budget/report.html)、
 [保护路径筛选](../experiments/20261205-huginn-path-budget/report.html)、
-[等行为选择器](../experiments/20261205-huginn-direct-selector/report.html)。
+[等行为选择器](../experiments/20261205-huginn-direct-selector/report.html)、
+[B16/B32边界](../experiments/20261205-huginn-direct-load/report.html)。
 
 ## 下一轮机制：先保护提交进度，再讨论跨batch少算
 

@@ -1,5 +1,11 @@
 # Global Speculation Forest 研究记录
 
+**负载边界已确认：**[B16/B32十臂](experiments/20261205-huginn-direct-load/report.html)
+全部匹配共同AR；local direct相对full分别约−2.7%/−0.9%，不将min16规则推广。
+已冻结[protected_direct_active64的完整固定64方案](experiments/20261205-huginn-protected64-independent/README.md)：
+活跃数低于64回退同驻留完整执行，达到64才保护路径；保留原九baseline并增加同轮完整执行控制。
+新规则不继承此前B64加速比，实际状态以新队列收据为准。
+
 **最新执行效率资格检查：**[直接读取实际节点的选择器](experiments/20261205-huginn-direct-selector/report.html)
 完成B64一个开发组五臂，全部匹配共同AR；reference/direct的实际工作与决策计数相同。
 local direct401.257 token/s，full394.253，单遍观察高1.78%；global direct390.370未胜出。

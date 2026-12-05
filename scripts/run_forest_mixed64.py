@@ -1,5 +1,6 @@
 """Run one immutable candidate cell, all nine baselines and one shared SGLang AR."""
 import argparse
+from copy import deepcopy
 from importlib.metadata import version
 import os
 from pathlib import Path
@@ -21,6 +22,40 @@ from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, stage_
 
 def sibling(path, suffix):
     return path.with_name(path.name + suffix)
+
+
+def protected_execution_cell(cell, min_active):
+    """Derive one complete treatment, preserving every original baseline/input."""
+    if min_active != 64:
+        raise ValueError("The qualified load policy is frozen at min_active=64")
+    if (cell['model'], cell['draft'], cell['target_depth']) != ('huginn-3.5b', 8, 32):
+        raise ValueError("Protected formal qualification is Huginn target32/d8 only")
+    original = cell['arms']['forest']
+    if original.get('alias') != 'load_single16_middle12_copy8_quiet_metadata':
+        raise ValueError("Protected execution requires the original middle12 candidate")
+    derived = deepcopy(cell)
+    full = deepcopy(original)
+    full['alias'] = 'same_residency_full'
+    full['config']['allocation'] = 'independent'
+    derived['arms']['forest_full'] = full
+    candidate = deepcopy(full)
+    candidate.update(alias='protected_direct_active64', implementation='forest_stage_budget',
+        stage_budget=dict(rows_per_request=3, allocation='independent', priority='protected',
+                          min_active=min_active, selection_backend='direct'))
+    derived['arms']['forest'] = candidate
+    derived['execution_derivation'] = dict(
+        role='frozen_load_policy_with_same_residency_full_control',
+        original_cell_sha256=digest(cell), original_candidate=original['alias'],
+        treatment=candidate['alias'], protected_min_active=min_active,
+        original_baselines_unchanged=True, original_inputs_unchanged=True,
+        full_control='forest_full', no_new_calibration=True)
+    return derived
+
+
+def arm_options(cell, spec, packloop):
+    return dict(loopfill=spec.get('loopfill'), forest=spec.get('config'),
+                cyclic=spec.get('cyclic'), packloop=packloop, target_depth=cell['target_depth'],
+                stage_budget=spec.get('stage_budget'))
 
 
 def select_cell(args):
@@ -113,6 +148,8 @@ def configure_execution(executor, cell, spec):
 
 def worker(args):
     plan, cell, records, slots, values, provenance = select_cell(args)
+    if getattr(args, 'protected_min_active', None) is not None:
+        cell = protected_execution_cell(cell, args.protected_min_active)
     import torch
     if torch.cuda.device_count() != 1:
         raise ValueError('Pin one leased physical device')
@@ -128,7 +165,7 @@ def worker(args):
     identity = engine_identity(executor, cell['model'], cell['model_manifest_sha256'], backend_hash)
     packloop, transfer = bind_costs(values, identity, cell, records, plan['tokens'], read_json(CONFIG),
                                     plan_sha=ORIGINAL_FROZEN_SHA)
-    methods = [*BASELINES, 'forest']
+    methods = [*BASELINES, *(['forest_full'] if 'execution_derivation' in cell else []), 'forest']
     header = dict(kind='forest-frozen-mixed64-cell-v1', plan_sha256=sha256_file(args.plan), cell=cell,
         tokens=plan['tokens'], context=plan['context'], seed=plan['seed'], gpu_uuid=args.gpu_uuid,
         code_commit=git_revision(ROOT), runtime={p: version(p) for p in ('torch', 'triton', 'sglang', 'transformers')},
@@ -144,8 +181,7 @@ def worker(args):
     def configure(name):
         spec = cell['arms'][name]
         runtime = configure_execution(executor,cell,spec)
-        options = dict(loopfill=spec.get('loopfill'), forest=spec.get('config'),
-                       cyclic=spec.get('cyclic'), packloop=packloop, target_depth=cell['target_depth'])
+        options = arm_options(cell, spec, packloop)
         return spec['implementation'], runtime, options
     progress('warmup')
     warm = [Request(f'warmup/{i}', records[k][0], 4) for i, k in enumerate(slots[0])]
@@ -197,6 +233,8 @@ def main():
                         help='For missing Huginn B32 costs, disclose B64 reuse only after input-domain containment checks')
     parser.add_argument('--allow-ouro26-batch-estimates',action='store_true',
                         help='For missing Ouro-2.6B B32/B64 costs, explicitly estimate only the batch axis from original FP16 tables')
+    parser.add_argument('--protected-min-active', type=int, choices=(64,),
+                        help='Huginn d8 protected direct policy plus same-residency full control')
     parser.add_argument('--huginn-backend-root', type=Path, default=ROOT / 'local/huginn_backends/loopspec')
     parser.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--gpu-uuid', help=argparse.SUPPRESS)
@@ -207,7 +245,9 @@ def main():
         parser.error('This cell is already terminal; keep its evidence')
     if (args.output / 'binding.json').exists() != args.resume:
         parser.error('Use --resume only for an interrupted cell with an existing binding')
-    select_cell(args)  # Verify dependencies before GPU admission; no calibration.
+    _, selected, *_ = select_cell(args)  # Verify dependencies before GPU admission; no calibration.
+    if args.protected_min_active is not None:
+        protected_execution_cell(selected, args.protected_min_active)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with lease_directory(sibling(args.output, '.lease')), lease_idle_gpu(args.gpu, wait_seconds=60) as (gpu, fd):
         logs = sorted(args.output.parent.glob(args.output.name + '.attempt-*.log'))
