@@ -153,3 +153,20 @@ class UnitIncumbentTests(TestCase):
         self.assertEqual(digest(cell), before)
         for name in ORDER[:10]:
             self.assertEqual(digest(qualified[name]), digest(cell['arms'][name]))
+
+    def test_common_slot_arena_reserves_actual_input_and_all_baseline_rows(self):
+        from scripts.run_ouro_mid_controls import control_arena
+        root = ROOT/'docs/research/global_speculation_forest/experiments/20261204-frozen64-ouro14-d1-historical'
+        cell = unseal(root/'b16.json.gz')['cell']
+        profiles = profiles_for(cell)
+        records = {'short': ((1, 2), {}), 'long': ((1,)*200, {})}
+        slots = [('short',)*16, ('long',)*16]
+        before = digest(cell)
+        full = control_arena(cell, profiles, 'unit_hold_fast', slots, records)
+        actual = control_arena(cell, profiles, 'unit_hold_fast', slots, records, slot_only=True)
+        self.assertEqual(actual['rows'], full['rows'])
+        self.assertEqual(actual['stored_readout_depths'], full['stored_readout_depths'])
+        self.assertEqual(actual['actual_readout_depths'], full['actual_readout_depths'])
+        self.assertGreaterEqual(actual['logical_slots'], 16*(2+128)+actual['rows'])
+        self.assertEqual(full['logical_slots']-actual['logical_slots'], 16*(200-2))
+        self.assertEqual(digest(cell), before)

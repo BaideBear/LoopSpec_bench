@@ -46,6 +46,15 @@ def profiles_for(cell):
     return profiles
 
 
+def control_arena(original, profiles, arena_forest, slots, records, *, slot_only=False):
+    if type(slot_only) is not bool:
+        raise ValueError('Single-slot arena must be an explicit boolean')
+    geometry_specs = deepcopy(original['arms'])
+    geometry_specs['forest'] = profiles[arena_forest]
+    return cell_geometry(original['model'], 1, original['batch'],
+        [slots[0]] if slot_only else slots, records, 128, False, geometry_specs)
+
+
 def run(args, *, profiles_factory=profiles_for, arena_forest='forest_wide16q4',
         role='observed_frozen_midtiers_not_full64', kind='ouro-frozen-middle-controls-v1',
         scope='One already-observed original slot per middle B; no parameter search, full64 or SOTA verdict',
@@ -55,9 +64,8 @@ def run(args, *, profiles_factory=profiles_for, arena_forest='forest_wide16q4',
     plan, original, records, slots, values, provenance = select_cell(args)
     profiles = profiles_factory(original)
     cell = deepcopy(original)
-    geometry_specs = deepcopy(original['arms'])
-    geometry_specs['forest'] = profiles[arena_forest]
-    cell['arena'] = cell_geometry(cell['model'],1,cell['batch'],slots,records,128,False,geometry_specs)
+    slot_only = getattr(args, 'slot_arena', False)
+    cell['arena'] = control_arena(original, profiles, arena_forest, slots, records, slot_only=slot_only)
     preflight = dict(role=role,formal_groups=0,
         original_frozen_sha256=ORIGINAL_FROZEN_SHA,candidate_plan_sha256=sha256_file(args.plan),
         model=cell['model'],draft=1,workload='historical',batch=cell['batch'],original_slot=0,
@@ -65,6 +73,9 @@ def run(args, *, profiles_factory=profiles_for, arena_forest='forest_wide16q4',
         original_arena=original['arena'],arena=cell['arena'],timed_arms=len(profiles),tokens=128,
         share_prompt_kv=False,canonical_free_slots=True,
         packloop_input_provenance=provenance,gpu_measurements=0)
+    if slot_only:
+        preflight['arena_scope'] = 'actual_original_slot0_all_arms'
+        preflight['original_cell_slots_sha256'] = digest(slots)
     if definition_path is not None:
         preflight['control_definition_sha256']=sha256_file(definition_path)
     if args.input_only:

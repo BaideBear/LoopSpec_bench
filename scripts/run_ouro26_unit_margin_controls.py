@@ -12,10 +12,14 @@ def profiles_for(cell):
 
 
 def run(args):
+    slot = getattr(args, 'slot_arena', False)
     return run_controls(args, profiles_factory=profiles_for, arena_forest='unit_hold_fast',
-        role='observed_frozen_ouro26_unit_margin_screen_not_full64',
-        kind='ouro26-frozen-unit-margin-controls-v1',
-        scope='Original Ouro26 d1 historical slot0 B16/B64; all references; B64 explicit original-cost estimates; not full64',
+        role=('observed_frozen_ouro26_slot_arena_screen_not_full64' if slot
+              else 'observed_frozen_ouro26_unit_margin_screen_not_full64'),
+        kind=('ouro26-frozen-unit-margin-slot-arena-controls-v1' if slot
+              else 'ouro26-frozen-unit-margin-controls-v1'),
+        scope=('Original Ouro26 d1 historical slot0; common actual-slot arena with original row reserve; B64 original-cost estimates; not full64'
+               if slot else 'Original Ouro26 d1 historical slot0 B16/B64; all references; B64 explicit original-cost estimates; not full64'),
         definition_path=Path(__file__))
 
 
@@ -29,6 +33,8 @@ def main():
     parser.add_argument('--gpu', type=int, choices=range(8))
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--input-only', action='store_true')
+    parser.add_argument('--slot-arena', action='store_true',
+        help='Use one common arena sized for the actual original slot0, with original row reserve')
     args = parser.parse_args()
     args.draft = 1
     args.workload = 'historical'
