@@ -127,6 +127,46 @@ def aggregate(rows, methods, expected, *, blocked=None, target_depth=None):
     return result
 
 
+def measurement_outcomes(cell):
+    """Account for execution separately from successful, matching speedup tiers."""
+    expected = cell["expected_groups"]
+    methods = cell["methods"]
+    counts = dict(successful=0, token_drift=0, classified_failure=0,
+                  capacity_precheck=0, missing=0)
+    accounted = expected > 0 and bool(methods)
+    for stats in methods.values():
+        done, failed = stats["completed_groups"], stats["failed_groups"]
+        matched = stats["matched_groups"]
+        blocked = stats["capacity_precheck"] is not None
+        prechecked = expected if blocked and done == failed == 0 else 0
+        counts["successful"] += matched
+        counts["token_drift"] += done - matched
+        counts["classified_failure"] += failed
+        counts["capacity_precheck"] += prechecked
+        counts["missing"] += max(0, expected - done - failed - prechecked)
+        accounted = accounted and (
+            stats["expected_groups"] == expected and 0 <= matched <= done
+            and done >= 0 and failed >= 0 and done + failed + prechecked == expected
+            and (not blocked or done == failed == 0))
+    final = cell.get("terminal_status")
+    receipt = cell.get("terminal_receipt", {})
+    exitcode = 1 if final == "mismatch" else 0
+    complete = bool(accounted and cell["groups"] == expected
+        and cell["terminal_published"]
+        and final in ("ok", "complete_with_failures", "mismatch")
+        and receipt.get("returncode") == exitcode
+        and receipt.get("groups") == expected)
+    if complete:
+        status = ("complete_with_token_drift" if counts["token_drift"] else
+                  "complete_with_declared_failures" if
+                  counts["classified_failure"] or counts["capacity_precheck"] else "complete")
+    else:
+        status = ("stopped_incomplete" if cell["terminal_published"] else
+                  "awaiting_terminal_receipt" if accounted else "pending")
+    return dict(status=status, measurements_complete=complete,
+                all_planned_arm_outcomes_recorded=bool(accounted), arm_groups=counts)
+
+
 def verify_capacity_precheck(packet, job, records, slots):
     """Recompute the current full-reservation policy, not an algorithmic bound."""
     blocked = packet["blocked_methods"]
@@ -383,15 +423,20 @@ def audit_new(directory):
                 cells[-1]["terminal_status"] = final["status"]
             else:
                 cells[-1]["terminal_status"] = "failed_before_full_result"
+        cells[-1]["execution_coverage"] = measurement_outcomes(cells[-1])
     all_groups = all(c["expected_groups"] > 0 and c["groups"] == c["expected_groups"]
                      and c["terminal_published"] for c in cells)
     all_methods = all_groups and all(c.get("terminal_status") == "ok" and
         all(v["tier_complete"] for v in c["methods"].values()) for c in cells)
+    measurements_complete = all(c["execution_coverage"]["measurements_complete"] for c in cells)
     return dict(kind="published-h800-fixed-main-audit-v1", observed_at=datetime.now(timezone.utc).isoformat(),
         source=launch["code_commit"], frozen_plan_sha256=ORIGINAL_FROZEN_SHA,
         requested_new_groups=448, verified_published_new_groups=len(checked),
         all_published_successful_outputs_match_AR=all(r["all_successful_outputs_match_AR"] for r in checked),
         checked=checked, cells=cells, all_groups_published=all_groups,
+        all_scheduled_measurements_complete=measurements_complete,
+        completed_measurement_tiers=sum(
+            c["execution_coverage"]["measurements_complete"] for c in cells),
         all_method_tiers_complete=all_methods, whole_study_complete=all_methods, goal_complete=False)
 
 
@@ -450,6 +495,8 @@ PackLoop 调度成本沿用 A800→H800；深度 2 另沿用 D4→D2，实际推
 深度 8 独立面板 B2/B8 有已记录的外部并发风险；组合原型含 shared coda，其优势不能全部归于剪枝。</div>
 <div class="box">新增组保留计时前后的外部 GPU 进程见证，方法与对应 AR 任一侧观测到并发都会标注。
 空列表仅说明这两个采样时刻没有观测到其他进程，不能证明整段执行完全无干扰；缺失见证会在 audit.json 中列出。固定条目不会因并发风险被静默删掉或重复计时。</div>
+<div class="box">执行完成与方法成功分别核对：全部冻结批次及各方法的成功、token 漂移、已分类失败或容量预检均有记录，
+且完整结果与进程终态一致，才算该档测速完成。失败档位不会因此获得正式加速点；论文目标仍单独判定。</div>
 <div class="box"><label>模型 <select id="model"><option value="huginn-3.5b">Huginn-3.5B</option><option value="ouro-1.4b">Ouro-1.4B</option></select></label>
 <label>草稿深度 <select id="draft"><option>2</option><option>4</option><option>8</option><option>1</option></select></label>
 <label>面板 <select id="panel"><option value="independent">独立</option><option value="historical">历史</option></select></label>
