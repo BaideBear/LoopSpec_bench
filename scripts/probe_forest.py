@@ -356,6 +356,12 @@ _cfg = dict(_cfg, min_confidence=1e-300, minimum_candidates=0, suffix_max_active
 ARMS['ouro_readout_top2'] = (_arm, _options, _cfg)
 ARMS['ouro_readout_argmax'] = (_arm, _options, dict(_cfg, argmax_winner=True))
 ARMS['ouro_readout_unit'] = (_arm, _options, dict(_cfg, argmax_winner=True, unit_winner_scores=True))
+ARMS['ouro_readout_unit_fast'] = (_arm, _options,
+    dict(ARMS['ouro_readout_unit'][2], fast_plan=True))
+for _fast in (False, True):
+    ARMS['ouro_readout_unit_hold0125'+('_fast' if _fast else '')] = (
+        _arm, _options, dict(ARMS['ouro_readout_unit'][2], incumbent_compare=True,
+            incumbent_margin=.125, incumbent_min_completed=0, fast_plan=_fast))
 
 # Explicit research factor: physical R3 omission, Top-2 breadth, then an online
 # low-load R1/R2 / N16 / Top-2 rule with the original high-load fallback.

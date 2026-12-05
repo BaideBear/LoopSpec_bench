@@ -1,0 +1,13 @@
+Cloning into '/root/gs/forest-ouro-depth-breadth-20b2210/repo'...
+done.
+From /root/gs/loopspec-depth-breadth.bundle
+ * branch            HEAD       -> FETCH_HEAD
+Previous HEAD position was 17d1955 Complete d4 independent candidate panel
+HEAD is now at 20b2210 Add Ouro online depth and breadth controls with physical readout checks
+Traceback (most recent call last):
+  File "/root/gs/launch-depth-breadth.py", line 80, in <module>
+    main(*sys.argv[1:])
+  File "/root/gs/launch-depth-breadth.py", line 19, in main
+    assert subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

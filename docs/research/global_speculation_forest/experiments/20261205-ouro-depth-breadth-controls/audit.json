@@ -1,0 +1,56 @@
+{
+  "role": "observed_slot0_depth_breadth_development",
+  "formal_groups": 0,
+  "completed_groups": 3,
+  "planned_groups": 3,
+  "timed_arms": 45,
+  "missing_batches": [],
+  "source": "20b22108727b92df6e33d4100cf3f9eacb697539",
+  "plan_sha256": "e63b2c0f1f28dbadfed54d30181dee2b9035b7a477287b7a1358ee9f20644fd5",
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "948c2091f5c7d3452f089e8f0e326c7b2e021b22852776c918dc8a94e3e8a095",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    },
+    {
+      "batch": 16,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "9bf11382fdda8c89ce5a52a818461a1655a82663708cea7eaf872438066f3117",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "c72e1f4bb67f04d333690343a5814a585d67a562512e27261bd860a48ff4a1d1",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    }
+  ],
+  "all_outputs_exact": true,
+  "goal_complete": false,
+  "limitations": [
+    "Three previously observed historical slot0 batches, not full64",
+    "Same depth/breadth candidate across tiers; no post-hoc best-point splice",
+    "PackLoop original cost transfer remains approximate; no new calibration",
+    "Initial short-ref setup assertion failed before tests or GPU admission; log preserved"
+  ]
+}

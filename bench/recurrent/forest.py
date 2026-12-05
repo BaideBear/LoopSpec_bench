@@ -57,9 +57,11 @@ class ForestConfig:
 
     def __post_init__(self):
         if (type(self.argmax_winner) is not bool or type(self.unit_winner_scores) is not bool
-                or self.argmax_winner and (not self.winner_only_feedback or self.incumbent_compare)
+                or self.argmax_winner and (not self.winner_only_feedback or self.incumbent_compare and not (
+                    self.unit_winner_scores and self.incumbent_margin is not None
+                    and self.incumbent_min_completed == 0))
                 or self.unit_winner_scores and not self.argmax_winner):
-            raise ValueError('Argmax/unit controls need explicit exclusive feedback without incumbent gates')
+            raise ValueError('Argmax/unit controls need exclusive feedback; unit margins must explicitly allow first-loop comparison')
         if self.unit_winner_scores and (
             self.prune_nodes != 3 or self.min_confidence != 1e-300 or self.checkpoints != 'all'
             or self.wait_top1 or self.feedback_decay is not None or self.skip_feedback_confidence is not None
@@ -1057,6 +1059,20 @@ class ForestController:
 
     def _passes_floor(self, policies):
         floor = self.config.min_confidence
+        if self.config.unit_winner_scores and self.config.fast_plan:
+            # This mode has only {0,1} edge markers and a zero-only floor.
+            # A nonroot zero edge is equivalent to a zero path product, so
+            # keep-all need not build every ancestor path just to prove it.
+            passes = True
+            for policy in policies:
+                for node in policy.nodes.values():
+                    if node.key == policy.root:
+                        continue
+                    if node.weight == 0:
+                        passes = False
+                    elif node.weight != 1:
+                        raise ValueError('Structural unit markers must remain exactly zero or one')
+            return passes
         return not floor or all(score >= floor for p in policies for node, _, score in p._walk()
                                 if node.key != p.root)
 
