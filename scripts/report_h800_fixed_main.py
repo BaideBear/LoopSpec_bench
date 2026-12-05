@@ -65,7 +65,26 @@ def original_plan():
     return decode_json_bytes(path, files[path])
 
 
-def aggregate(rows, methods, expected, *, blocked=None):
+def work_counters(timings, target_depth):
+    """Describe observed executor work; counters are not a GPU time profile."""
+    def total(field):
+        return sum(t[field] for t in timings) if timings and all(
+            isinstance(t.get(field), (int, float)) for t in timings) else None
+    decoded, steps, rows = (total(field) for field in ("decoded_tokens", "loop_steps", "loop_rows"))
+    readouts = {}
+    for field in ("coda_rows", "vocabulary_rows", "requested_rows"):
+        values = [t.get("physical_readout", {}).get(field) for t in timings]
+        readouts[field] = sum(values) if values and all(
+            isinstance(v, (int, float)) for v in values) else None
+    return dict(decoded_tokens=decoded, loop_steps=steps, loop_rows=rows,
+        gamma=target_depth * decoded / steps if target_depth and decoded and steps else None,
+        loop_rows_per_decoded_token=rows / decoded if decoded and rows is not None else None,
+        readout_rows=readouts,
+        readout_rows_per_decoded_token={
+            k: v / decoded if decoded and v is not None else None for k, v in readouts.items()})
+
+
+def aggregate(rows, methods, expected, *, blocked=None, target_depth=None):
     """Rates use identical paired groups; partial results never become full tiers."""
     blocked = blocked or {}
     result = {}
@@ -100,6 +119,7 @@ def aggregate(rows, methods, expected, *, blocked=None):
             observed_external_gpu_processes=observations,
             missing_gpu_process_observations=missing,
             contention_risk=bool(observations),
+            observed_work=work_counters([r["arms"][method] for r in selected], target_depth),
             capacity_precheck=blocked.get(method), tokens_per_second=rate,
             paired_ar_tokens_per_second=ar_rate,
             provisional_speedup=rate / ar_rate if rate is not None and matched == len(selected) else None,
@@ -337,7 +357,8 @@ def audit_new(directory):
             preparation_stage=job["stage"], input_failure=job.get("failure"),
             terminal_published=key in terminals,
             scheduling_caveats=caveats,
-            methods=aggregate(rows, BASELINES, job["groups"], blocked=blocked)))
+            methods=aggregate(rows, BASELINES, job["groups"], blocked=blocked,
+                              target_depth=packet["cell"]["target_depth"] if packet else None)))
         cells[-1]["contention_risk"] = any(v["contention_risk"] for v in cells[-1]["methods"].values())
         if key in terminals:
             _, files = terminals[key]

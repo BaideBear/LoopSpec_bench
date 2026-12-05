@@ -1,7 +1,7 @@
 from unittest import TestCase
 from unittest.mock import patch
 
-from scripts.report_h800_fixed_main import aggregate, reused_cells, sealed, verify_capacity_precheck
+from scripts.report_h800_fixed_main import aggregate, reused_cells, sealed, verify_capacity_precheck, work_counters
 
 
 class FixedMainReportTests(TestCase):
@@ -64,6 +64,25 @@ class FixedMainReportTests(TestCase):
         incomplete = aggregate([row], ["loopspec"], 1)["loopspec"]
         self.assertEqual(incomplete["missing_gpu_process_observations"],
                          [dict(slot=0, arm="loopspec")])
+
+    def test_work_counters_are_token_weighted_and_missing_evidence_stays_unknown(self):
+        timings = [
+            dict(decoded_tokens=2, loop_steps=32, loop_rows=64,
+                 physical_readout=dict(coda_rows=10, vocabulary_rows=4, requested_rows=4)),
+            dict(decoded_tokens=6, loop_steps=32, loop_rows=192,
+                 physical_readout=dict(coda_rows=6, vocabulary_rows=6, requested_rows=6)),
+        ]
+        work = work_counters(timings, 32)
+        self.assertEqual(work["gamma"], 4)
+        self.assertEqual(work["loop_rows_per_decoded_token"], 32)
+        self.assertEqual(work["readout_rows_per_decoded_token"]["coda_rows"], 2)
+        self.assertEqual(work["readout_rows_per_decoded_token"]["vocabulary_rows"], 1.25)
+        del timings[1]["physical_readout"]["coda_rows"]
+        work = work_counters(timings, 32)
+        self.assertIsNone(work["readout_rows"]["coda_rows"])
+        self.assertIsNone(work["readout_rows_per_decoded_token"]["coda_rows"])
+        for name in ("gamma", "decoded_tokens", "loop_rows_per_decoded_token"):
+            self.assertIsNone(work_counters([], 32)[name])
 
     def old_row(self, slot, method="ar", *, matched=True):
         return dict(batch=1, slot=slot, method=method, output_tokens=128,
