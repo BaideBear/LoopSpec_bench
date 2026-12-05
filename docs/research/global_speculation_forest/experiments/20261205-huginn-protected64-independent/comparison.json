@@ -1,7 +1,7 @@
 {
   "source": "88d3015e9bb858174444a5c767659dae48c266ec",
   "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
-  "verified_completed_groups": 24,
+  "verified_completed_groups": 31,
   "planned_groups": 64,
   "panel_complete": false,
   "goal_complete": false,
@@ -14,6 +14,75 @@
     "overall_baseline_speedup_is_composite": true
   },
   "batches": [
+    {
+      "batch": 8,
+      "completed_groups": 7,
+      "planned_groups": 10,
+      "complete": false,
+      "tokens_per_second": {
+        "ar": 33.73006075386546,
+        "wavefront": 80.1764915094464,
+        "loopspec": 77.51001835048572,
+        "loopspec_dual": 90.78053332816114,
+        "copyloop": 96.75259752024058,
+        "loopcache1": 44.841750459916526,
+        "loopcache2": 49.4494426941019,
+        "loopcache3": 50.94952105117736,
+        "loopfill": 86.90648067395959,
+        "packloop": 84.67183624565689,
+        "forest_full": 115.24894252641859,
+        "forest": 113.64167809588646
+      },
+      "strongest_original_reference": "copyloop",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.986053976762835,
+          "paired_ratios": [
+            0.9557831370011554,
+            1.000955224976023,
+            1.005166435428785,
+            0.9944410502458294,
+            0.9915270758898227,
+            0.9620394055985609,
+            1.0033411595288895
+          ],
+          "faster_slots": 3,
+          "compared_slots": 7
+        },
+        "copyloop": {
+          "ratio": 1.1745594537874056,
+          "paired_ratios": [
+            1.170536682942596,
+            1.3730754557484177,
+            1.0093863324491514,
+            1.3000958917397492,
+            1.1559062702975882,
+            0.9842233540960105,
+            1.255667290179899
+          ],
+          "faster_slots": 6,
+          "compared_slots": 7
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 433456.0,
+          "core_forwards": 6832.0,
+          "coda_rows": 54182.0,
+          "loop_steps": 39776.0,
+          "decoded_tokens": 7112.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 433456.0,
+          "core_forwards": 6832.0,
+          "coda_rows": 54182.0,
+          "loop_steps": 39776.0,
+          "decoded_tokens": 7112.0,
+          "execution_selection_seconds": 0.008492578053846955
+        }
+      }
+    },
     {
       "batch": 16,
       "completed_groups": 9,
