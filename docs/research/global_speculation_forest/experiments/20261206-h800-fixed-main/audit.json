@@ -1,10 +1,10 @@
 {
   "kind": "published-h800-fixed-main-audit-v1",
-  "observed_at": "2026-12-05T23:35:46.357913+00:00",
+  "observed_at": "2026-12-05T23:39:39.240881+00:00",
   "source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
   "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
   "requested_new_groups": 448,
-  "verified_published_new_groups": 226,
+  "verified_published_new_groups": 232,
   "all_published_successful_outputs_match_AR": true,
   "checked": [
     {
@@ -3403,6 +3403,63 @@
       "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290"
     },
     {
+      "key": "huginn-3.5b-d4-historical-b4",
+      "slot": 1,
+      "archive_sha256": "d1a99dbc79c278c03dcff965fe6ed3e735901288557e9d8a759e32c350ec19ba",
+      "successful_methods": [
+        "wavefront",
+        "loopspec",
+        "loopspec_dual",
+        "copyloop",
+        "loopcache1",
+        "loopcache2",
+        "loopcache3",
+        "loopfill",
+        "packloop"
+      ],
+      "all_successful_outputs_match_AR": true,
+      "failures": {},
+      "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290"
+    },
+    {
+      "key": "huginn-3.5b-d4-historical-b4",
+      "slot": 2,
+      "archive_sha256": "f4bf85d43d8e9d9ce848cd1ba4bb86330d8a1e2497b8a8b26c9b6faef9054454",
+      "successful_methods": [
+        "wavefront",
+        "loopspec",
+        "loopspec_dual",
+        "copyloop",
+        "loopcache1",
+        "loopcache2",
+        "loopcache3",
+        "loopfill",
+        "packloop"
+      ],
+      "all_successful_outputs_match_AR": true,
+      "failures": {},
+      "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290"
+    },
+    {
+      "key": "huginn-3.5b-d4-historical-b4",
+      "slot": 3,
+      "archive_sha256": "6ecb525e50a372cbfa7f63224dfe69e50a67c9d698dd935603f905b16b542d7b",
+      "successful_methods": [
+        "wavefront",
+        "loopspec",
+        "loopspec_dual",
+        "copyloop",
+        "loopcache1",
+        "loopcache2",
+        "loopcache3",
+        "loopfill",
+        "packloop"
+      ],
+      "all_successful_outputs_match_AR": true,
+      "failures": {},
+      "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290"
+    },
+    {
       "key": "huginn-3.5b-d4-historical-b64",
       "slot": 0,
       "archive_sha256": "dcea252519d87e2be6fe401596463ab7ac5f5c2405735b90c1c4b21bffb63b53",
@@ -3672,6 +3729,63 @@
       "key": "huginn-3.5b-d4-historical-b8",
       "slot": 5,
       "archive_sha256": "5f84eaf9df854de702ff4d253e47f2a618f7238938c9f86161dccc86aa2b558d",
+      "successful_methods": [
+        "wavefront",
+        "loopspec",
+        "loopspec_dual",
+        "copyloop",
+        "loopcache1",
+        "loopcache2",
+        "loopcache3",
+        "loopfill",
+        "packloop"
+      ],
+      "all_successful_outputs_match_AR": true,
+      "failures": {},
+      "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535"
+    },
+    {
+      "key": "huginn-3.5b-d4-historical-b8",
+      "slot": 6,
+      "archive_sha256": "198f588b5241cf576910bfecc9d9e2f409176c584f2d03516bcd2bc8e2ad47f4",
+      "successful_methods": [
+        "wavefront",
+        "loopspec",
+        "loopspec_dual",
+        "copyloop",
+        "loopcache1",
+        "loopcache2",
+        "loopcache3",
+        "loopfill",
+        "packloop"
+      ],
+      "all_successful_outputs_match_AR": true,
+      "failures": {},
+      "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535"
+    },
+    {
+      "key": "huginn-3.5b-d4-historical-b8",
+      "slot": 7,
+      "archive_sha256": "7a0f00443865bb1be484c32ca04d899c231eba68005b229a50fa1b8df70f026f",
+      "successful_methods": [
+        "wavefront",
+        "loopspec",
+        "loopspec_dual",
+        "copyloop",
+        "loopcache1",
+        "loopcache2",
+        "loopcache3",
+        "loopfill",
+        "packloop"
+      ],
+      "all_successful_outputs_match_AR": true,
+      "failures": {},
+      "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535"
+    },
+    {
+      "key": "huginn-3.5b-d4-historical-b8",
+      "slot": 8,
+      "archive_sha256": "cec45980f0a50bb43559e613ac76fafa5a6e8831c7c595e20225d58bc4340e6c",
       "successful_methods": [
         "wavefront",
         "loopspec",
@@ -14711,17 +14825,17 @@
       "workload": "historical",
       "batch": 8,
       "expected_groups": 9,
-      "groups": 6,
+      "groups": 9,
       "preparation_stage": "ready",
       "input_failure": null,
-      "terminal_published": false,
+      "terminal_published": true,
       "scheduling_caveats": [
         "调度成本沿用 A800→H800"
       ],
       "methods": {
         "ar": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14729,15 +14843,15 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 195072,
-            "loop_rows": 195072,
+            "decoded_tokens": 9144,
+            "loop_steps": 292608,
+            "loop_rows": 292608,
             "gamma": 1.0,
             "loop_rows_per_decoded_token": 32.0,
             "readout_rows": {
-              "coda_rows": 6096,
-              "vocabulary_rows": 6096,
-              "requested_rows": 6096
+              "coda_rows": 9144,
+              "vocabulary_rows": 9144,
+              "requested_rows": 9144
             },
             "readout_rows_per_decoded_token": {
               "coda_rows": 1.0,
@@ -14746,15 +14860,15 @@
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 94.25630896461077,
-          "paired_ar_tokens_per_second": 94.25630896461077,
+          "tokens_per_second": 93.76036123511108,
+          "paired_ar_tokens_per_second": 93.76036123511108,
           "provisional_speedup": 1.0,
-          "speedup": null,
-          "tier_complete": false
+          "speedup": 1.0,
+          "tier_complete": true
         },
         "wavefront": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14762,32 +14876,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 62464,
-            "loop_rows": 347392,
-            "gamma": 3.122950819672131,
-            "loop_rows_per_decoded_token": 56.98687664041995,
+            "decoded_tokens": 9144,
+            "loop_steps": 86080,
+            "loop_rows": 490624,
+            "gamma": 3.3992565055762083,
+            "loop_rows_per_decoded_token": 53.655293088363955,
             "readout_rows": {
-              "coda_rows": 21712,
-              "vocabulary_rows": 21712,
-              "requested_rows": 21712
+              "coda_rows": 30664,
+              "vocabulary_rows": 30664,
+              "requested_rows": 30664
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 3.561679790026247,
-              "vocabulary_rows": 3.561679790026247,
-              "requested_rows": 3.561679790026247
+              "coda_rows": 3.353455818022747,
+              "vocabulary_rows": 3.353455818022747,
+              "requested_rows": 3.353455818022747
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 169.7854394960734,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 1.8013164462001223,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 177.45606827590763,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 1.892655552285292,
+          "speedup": 1.892655552285292,
+          "tier_complete": true
         },
         "loopspec": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14795,32 +14909,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 63808,
-            "loop_rows": 346272,
-            "gamma": 3.0571715145436307,
-            "loop_rows_per_decoded_token": 56.803149606299215,
+            "decoded_tokens": 9144,
+            "loop_steps": 89440,
+            "loop_rows": 494560,
+            "gamma": 3.2715563506261183,
+            "loop_rows_per_decoded_token": 54.08573928258968,
             "readout_rows": {
-              "coda_rows": 21600,
-              "vocabulary_rows": 21600,
-              "requested_rows": 21600
+              "coda_rows": 30856,
+              "vocabulary_rows": 30856,
+              "requested_rows": 30856
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 3.543307086614173,
-              "vocabulary_rows": 3.543307086614173,
-              "requested_rows": 3.543307086614173
+              "coda_rows": 3.3744531933508313,
+              "vocabulary_rows": 3.3744531933508313,
+              "requested_rows": 3.3744531933508313
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 168.88231223406905,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 1.7917348354631324,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 174.6349839959187,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 1.862567311979617,
+          "speedup": 1.862567311979617,
+          "tier_complete": true
         },
         "loopspec_dual": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14828,32 +14942,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 43264,
-            "loop_rows": 457600,
-            "gamma": 4.508875739644971,
-            "loop_rows_per_decoded_token": 75.06561679790026,
+            "decoded_tokens": 9144,
+            "loop_steps": 62560,
+            "loop_rows": 647488,
+            "gamma": 4.6772378516624045,
+            "loop_rows_per_decoded_token": 70.81014873140857,
             "readout_rows": {
-              "coda_rows": 54816,
-              "vocabulary_rows": 54816,
-              "requested_rows": 54816
+              "coda_rows": 76840,
+              "vocabulary_rows": 76840,
+              "requested_rows": 76840
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 8.992125984251969,
-              "vocabulary_rows": 8.992125984251969,
-              "requested_rows": 8.992125984251969
+              "coda_rows": 8.403324584426947,
+              "vocabulary_rows": 8.403324584426947,
+              "requested_rows": 8.403324584426947
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 202.24337073214863,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 2.1456746286137984,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 203.87699043200624,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 2.174447578340377,
+          "speedup": 2.174447578340377,
+          "tier_complete": true
         },
         "copyloop": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14861,32 +14975,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 52832,
-            "loop_rows": 638080,
-            "gamma": 3.6923076923076925,
-            "loop_rows_per_decoded_token": 104.67191601049869,
+            "decoded_tokens": 9144,
+            "loop_steps": 71488,
+            "loop_rows": 888192,
+            "gamma": 4.093106535362578,
+            "loop_rows_per_decoded_token": 97.13385826771653,
             "readout_rows": {
-              "coda_rows": 67104,
-              "vocabulary_rows": 67104,
-              "requested_rows": 67104
+              "coda_rows": 91128,
+              "vocabulary_rows": 91128,
+              "requested_rows": 91128
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 11.007874015748031,
-              "vocabulary_rows": 11.007874015748031,
-              "requested_rows": 11.007874015748031
+              "coda_rows": 9.965879265091864,
+              "vocabulary_rows": 9.965879265091864,
+              "requested_rows": 9.965879265091864
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 154.06660177497824,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 1.634549490292726,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 161.85765621989137,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 1.7262908769519485,
+          "speedup": 1.7262908769519485,
+          "tier_complete": true
         },
         "loopcache1": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14894,32 +15008,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 36488,
-            "loop_rows": 210272,
-            "gamma": 5.346196009647008,
-            "loop_rows_per_decoded_token": 34.493438320209975,
+            "decoded_tokens": 9144,
+            "loop_steps": 53400,
+            "loop_rows": 313752,
+            "gamma": 5.479550561797753,
+            "loop_rows_per_decoded_token": 34.31233595800525,
             "readout_rows": {
-              "coda_rows": 182168,
-              "vocabulary_rows": 182168,
-              "requested_rows": 182168
+              "coda_rows": 272832,
+              "vocabulary_rows": 272832,
+              "requested_rows": 272832
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 29.883202099737534,
-              "vocabulary_rows": 29.883202099737534,
-              "requested_rows": 29.883202099737534
+              "coda_rows": 29.83727034120735,
+              "vocabulary_rows": 29.83727034120735,
+              "requested_rows": 29.83727034120735
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 161.71359852905894,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 1.715679303650385,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 155.86984863252,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 1.6624279874697234,
+          "speedup": 1.6624279874697234,
+          "tier_complete": true
         },
         "loopcache2": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14927,11 +15041,11 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 57344,
-            "loop_rows": 453728,
-            "gamma": 3.4017857142857144,
-            "loop_rows_per_decoded_token": 74.43044619422572,
+            "decoded_tokens": 9144,
+            "loop_steps": 80896,
+            "loop_rows": 666240,
+            "gamma": 3.617088607594937,
+            "loop_rows_per_decoded_token": 72.86089238845145,
             "readout_rows": {
               "coda_rows": 0,
               "vocabulary_rows": 0,
@@ -14944,15 +15058,15 @@
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 138.6126387040756,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 1.4705926873936763,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 141.05029555817396,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 1.5043702231957048,
+          "speedup": 1.5043702231957048,
+          "tier_complete": true
         },
         "loopcache3": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14960,11 +15074,11 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 46336,
-            "loop_rows": 415040,
-            "gamma": 4.209944751381215,
-            "loop_rows_per_decoded_token": 68.08398950131233,
+            "decoded_tokens": 9144,
+            "loop_steps": 67584,
+            "loop_rows": 615936,
+            "gamma": 4.329545454545454,
+            "loop_rows_per_decoded_token": 67.35958005249344,
             "readout_rows": {
               "coda_rows": 0,
               "vocabulary_rows": 0,
@@ -14977,15 +15091,15 @@
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 117.3228721932029,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 1.2447216900595233,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 114.55582326195797,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 1.2217937490097839,
+          "speedup": 1.2217937490097839,
+          "tier_complete": true
         },
         "loopfill": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -14993,32 +15107,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 36192,
-            "loop_rows": 464096,
-            "gamma": 5.389920424403183,
-            "loop_rows_per_decoded_token": 76.13123359580052,
+            "decoded_tokens": 9144,
+            "loop_steps": 51296,
+            "loop_rows": 657792,
+            "gamma": 5.7043044291952585,
+            "loop_rows_per_decoded_token": 71.93700787401575,
             "readout_rows": {
-              "coda_rows": 62440,
-              "vocabulary_rows": 62440,
-              "requested_rows": 62440
+              "coda_rows": 87272,
+              "vocabulary_rows": 87272,
+              "requested_rows": 87272
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 10.242782152230971,
-              "vocabulary_rows": 10.242782152230971,
-              "requested_rows": 10.242782152230971
+              "coda_rows": 9.544181977252844,
+              "vocabulary_rows": 9.544181977252844,
+              "requested_rows": 9.544181977252844
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 205.29969782982914,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 2.178100331797529,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 209.49642104390026,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 2.2343815476411444,
+          "speedup": 2.2343815476411444,
+          "tier_complete": true
         },
         "packloop": {
-          "completed_groups": 6,
-          "matched_groups": 6,
+          "completed_groups": 9,
+          "matched_groups": 9,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15026,41 +15140,52 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 6096,
-            "loop_steps": 54976,
-            "loop_rows": 469664,
-            "gamma": 3.548311990686845,
-            "loop_rows_per_decoded_token": 77.04461942257218,
+            "decoded_tokens": 9144,
+            "loop_steps": 75136,
+            "loop_rows": 658496,
+            "gamma": 3.8943781942078366,
+            "loop_rows_per_decoded_token": 72.01399825021872,
             "readout_rows": {
-              "coda_rows": 37904,
-              "vocabulary_rows": 37904,
-              "requested_rows": 37904
+              "coda_rows": 52432,
+              "vocabulary_rows": 52432,
+              "requested_rows": 52432
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 6.217847769028872,
-              "vocabulary_rows": 6.217847769028872,
-              "requested_rows": 6.217847769028872
+              "coda_rows": 5.7340332458442695,
+              "vocabulary_rows": 5.7340332458442695,
+              "requested_rows": 5.7340332458442695
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 139.3484474214323,
-          "paired_ar_tokens_per_second": 94.25630896461077,
-          "provisional_speedup": 1.4783991538831815,
-          "speedup": null,
-          "tier_complete": false
+          "tokens_per_second": 145.70400339124126,
+          "paired_ar_tokens_per_second": 93.76036123511108,
+          "provisional_speedup": 1.5540042878661446,
+          "speedup": 1.5540042878661446,
+          "tier_complete": true
         }
       },
       "contention_risk": false,
+      "terminal_receipt": {
+        "key": "huginn-3.5b-d4-historical-b8",
+        "returncode": 0,
+        "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+        "groups": 9,
+        "blocked_methods": {},
+        "failure": null,
+        "status": "ok"
+      },
+      "last_phase": "complete",
+      "terminal_status": "ok",
       "execution_coverage": {
-        "status": "pending",
-        "measurements_complete": false,
-        "all_planned_arm_outcomes_recorded": false,
+        "status": "complete",
+        "measurements_complete": true,
+        "all_planned_arm_outcomes_recorded": true,
         "arm_groups": {
-          "successful": 60,
+          "successful": 90,
           "token_drift": 0,
           "classified_failure": 0,
           "capacity_precheck": 0,
-          "missing": 30
+          "missing": 0
         }
       }
     },
@@ -15071,7 +15196,7 @@
       "workload": "historical",
       "batch": 4,
       "expected_groups": 9,
-      "groups": 1,
+      "groups": 4,
       "preparation_stage": "ready",
       "input_failure": null,
       "terminal_published": false,
@@ -15080,8 +15205,8 @@
       ],
       "methods": {
         "ar": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15089,15 +15214,15 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 16256,
-            "loop_rows": 16256,
+            "decoded_tokens": 2032,
+            "loop_steps": 65024,
+            "loop_rows": 65024,
             "gamma": 1.0,
             "loop_rows_per_decoded_token": 32.0,
             "readout_rows": {
-              "coda_rows": 508,
-              "vocabulary_rows": 508,
-              "requested_rows": 508
+              "coda_rows": 2032,
+              "vocabulary_rows": 2032,
+              "requested_rows": 2032
             },
             "readout_rows_per_decoded_token": {
               "coda_rows": 1.0,
@@ -15106,15 +15231,15 @@
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 48.376937169954815,
-          "paired_ar_tokens_per_second": 48.376937169954815,
+          "tokens_per_second": 47.9404205272974,
+          "paired_ar_tokens_per_second": 47.9404205272974,
           "provisional_speedup": 1.0,
           "speedup": null,
           "tier_complete": false
         },
         "wavefront": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15122,32 +15247,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 5616,
-            "loop_rows": 30592,
-            "gamma": 2.8945868945868947,
-            "loop_rows_per_decoded_token": 60.22047244094488,
+            "decoded_tokens": 2032,
+            "loop_steps": 22128,
+            "loop_rows": 121024,
+            "gamma": 2.938539407086045,
+            "loop_rows_per_decoded_token": 59.55905511811024,
             "readout_rows": {
-              "coda_rows": 1912,
-              "vocabulary_rows": 1912,
-              "requested_rows": 1912
+              "coda_rows": 7564,
+              "vocabulary_rows": 7564,
+              "requested_rows": 7564
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 3.763779527559055,
-              "vocabulary_rows": 3.763779527559055,
-              "requested_rows": 3.763779527559055
+              "coda_rows": 3.72244094488189,
+              "vocabulary_rows": 3.72244094488189,
+              "requested_rows": 3.72244094488189
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 92.70075438214452,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 1.9162179295575092,
+          "tokens_per_second": 91.2846423967734,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 1.9041268598133323,
           "speedup": null,
           "tier_complete": false
         },
         "loopspec": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15155,32 +15280,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 5616,
-            "loop_rows": 30128,
-            "gamma": 2.8945868945868947,
-            "loop_rows_per_decoded_token": 59.30708661417323,
+            "decoded_tokens": 2032,
+            "loop_steps": 22576,
+            "loop_rows": 120752,
+            "gamma": 2.880226789510985,
+            "loop_rows_per_decoded_token": 59.425196850393704,
             "readout_rows": {
-              "coda_rows": 1880,
-              "vocabulary_rows": 1880,
-              "requested_rows": 1880
+              "coda_rows": 7536,
+              "vocabulary_rows": 7536,
+              "requested_rows": 7536
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 3.7007874015748032,
-              "vocabulary_rows": 3.7007874015748032,
-              "requested_rows": 3.7007874015748032
+              "coda_rows": 3.7086614173228347,
+              "vocabulary_rows": 3.7086614173228347,
+              "requested_rows": 3.7086614173228347
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 92.872427484098,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 1.919766585425291,
+          "tokens_per_second": 89.9700039706211,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 1.8767045215924198,
           "speedup": null,
           "tier_complete": false
         },
         "loopspec_dual": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15188,32 +15313,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 3984,
-            "loop_rows": 43200,
-            "gamma": 4.080321285140562,
-            "loop_rows_per_decoded_token": 85.03937007874016,
+            "decoded_tokens": 2032,
+            "loop_steps": 14608,
+            "loop_rows": 165280,
+            "gamma": 4.451259583789704,
+            "loop_rows_per_decoded_token": 81.33858267716535,
             "readout_rows": {
-              "coda_rows": 5392,
-              "vocabulary_rows": 5392,
-              "requested_rows": 5392
+              "coda_rows": 20320,
+              "vocabulary_rows": 20320,
+              "requested_rows": 20320
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 10.614173228346457,
-              "vocabulary_rows": 10.614173228346457,
-              "requested_rows": 10.614173228346457
+              "coda_rows": 10.0,
+              "vocabulary_rows": 10.0,
+              "requested_rows": 10.0
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 119.45438812500709,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 2.4692424761275698,
+          "tokens_per_second": 123.09704637746901,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 2.567708940045222,
           "speedup": null,
           "tier_complete": false
         },
         "copyloop": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15221,32 +15346,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 4752,
-            "loop_rows": 48384,
+            "decoded_tokens": 2032,
+            "loop_steps": 19008,
+            "loop_rows": 215568,
             "gamma": 3.420875420875421,
-            "loop_rows_per_decoded_token": 95.24409448818898,
+            "loop_rows_per_decoded_token": 106.08661417322834,
             "readout_rows": {
-              "coda_rows": 5480,
-              "vocabulary_rows": 5480,
-              "requested_rows": 5480
+              "coda_rows": 23460,
+              "vocabulary_rows": 23460,
+              "requested_rows": 23460
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 10.78740157480315,
-              "vocabulary_rows": 10.78740157480315,
-              "requested_rows": 10.78740157480315
+              "coda_rows": 11.545275590551181,
+              "vocabulary_rows": 11.545275590551181,
+              "requested_rows": 11.545275590551181
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 100.84131370257526,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 2.0844914870965456,
+          "tokens_per_second": 94.057483011721,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 1.961966165026951,
           "speedup": null,
           "tier_complete": false
         },
         "loopcache1": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15254,32 +15379,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 3348,
-            "loop_rows": 17928,
-            "gamma": 4.855436081242533,
-            "loop_rows_per_decoded_token": 35.29133858267716,
+            "decoded_tokens": 2032,
+            "loop_steps": 12060,
+            "loop_rows": 69696,
+            "gamma": 5.391708126036484,
+            "loop_rows_per_decoded_token": 34.2992125984252,
             "readout_rows": {
-              "coda_rows": 15296,
-              "vocabulary_rows": 15296,
-              "requested_rows": 15296
+              "coda_rows": 60392,
+              "vocabulary_rows": 60392,
+              "requested_rows": 60392
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 30.11023622047244,
-              "vocabulary_rows": 30.11023622047244,
-              "requested_rows": 30.11023622047244
+              "coda_rows": 29.72047244094488,
+              "vocabulary_rows": 29.72047244094488,
+              "requested_rows": 29.72047244094488
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 94.35563287303978,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 1.9504259341916481,
+          "tokens_per_second": 99.00712521036328,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 2.065211863420939,
           "speedup": null,
           "tier_complete": false
         },
         "loopcache2": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15287,11 +15412,11 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 5376,
-            "loop_rows": 39088,
-            "gamma": 3.0238095238095237,
-            "loop_rows_per_decoded_token": 76.94488188976378,
+            "decoded_tokens": 2032,
+            "loop_steps": 20096,
+            "loop_rows": 154032,
+            "gamma": 3.2356687898089174,
+            "loop_rows_per_decoded_token": 75.80314960629921,
             "readout_rows": {
               "coda_rows": 0,
               "vocabulary_rows": 0,
@@ -15304,15 +15429,15 @@
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 76.87915058259097,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 1.5891694489153783,
+          "tokens_per_second": 79.61503218589496,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 1.6607078392347843,
           "speedup": null,
           "tier_complete": false
         },
         "loopcache3": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15320,11 +15445,11 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 4096,
-            "loop_rows": 35264,
-            "gamma": 3.96875,
-            "loop_rows_per_decoded_token": 69.41732283464567,
+            "decoded_tokens": 2032,
+            "loop_steps": 15104,
+            "loop_rows": 137232,
+            "gamma": 4.305084745762712,
+            "loop_rows_per_decoded_token": 67.53543307086615,
             "readout_rows": {
               "coda_rows": 0,
               "vocabulary_rows": 0,
@@ -15337,15 +15462,15 @@
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 80.4296773532488,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 1.6625624121404858,
+          "tokens_per_second": 82.24390139081183,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 1.715544012468183,
           "speedup": null,
           "tier_complete": false
         },
         "loopfill": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15353,32 +15478,32 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 3152,
-            "loop_rows": 38976,
-            "gamma": 5.157360406091371,
-            "loop_rows_per_decoded_token": 76.7244094488189,
+            "decoded_tokens": 2032,
+            "loop_steps": 11696,
+            "loop_rows": 151552,
+            "gamma": 5.559507523939809,
+            "loop_rows_per_decoded_token": 74.58267716535433,
             "readout_rows": {
-              "coda_rows": 4964,
-              "vocabulary_rows": 4964,
-              "requested_rows": 4964
+              "coda_rows": 20272,
+              "vocabulary_rows": 20272,
+              "requested_rows": 20272
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 9.771653543307087,
-              "vocabulary_rows": 9.771653543307087,
-              "requested_rows": 9.771653543307087
+              "coda_rows": 9.976377952755906,
+              "vocabulary_rows": 9.976377952755906,
+              "requested_rows": 9.976377952755906
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 142.23839720798927,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 2.9402108841303094,
+          "tokens_per_second": 139.98024328931106,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 2.9198793366780325,
           "speedup": null,
           "tier_complete": false
         },
         "packloop": {
-          "completed_groups": 1,
-          "matched_groups": 1,
+          "completed_groups": 4,
+          "matched_groups": 4,
           "failed_groups": 0,
           "expected_groups": 9,
           "failures": [],
@@ -15386,26 +15511,26 @@
           "missing_gpu_process_observations": [],
           "contention_risk": false,
           "observed_work": {
-            "decoded_tokens": 508,
-            "loop_steps": 4736,
-            "loop_rows": 50288,
+            "decoded_tokens": 2032,
+            "loop_steps": 18944,
+            "loop_rows": 225844,
             "gamma": 3.4324324324324325,
-            "loop_rows_per_decoded_token": 98.99212598425197,
+            "loop_rows_per_decoded_token": 111.14370078740157,
             "readout_rows": {
-              "coda_rows": 5984,
-              "vocabulary_rows": 5984,
-              "requested_rows": 5984
+              "coda_rows": 25728,
+              "vocabulary_rows": 25728,
+              "requested_rows": 25728
             },
             "readout_rows_per_decoded_token": {
-              "coda_rows": 11.779527559055119,
-              "vocabulary_rows": 11.779527559055119,
-              "requested_rows": 11.779527559055119
+              "coda_rows": 12.661417322834646,
+              "vocabulary_rows": 12.661417322834646,
+              "requested_rows": 12.661417322834646
             }
           },
           "capacity_precheck": null,
-          "tokens_per_second": 87.12084160759497,
-          "paired_ar_tokens_per_second": 48.376937169954815,
-          "provisional_speedup": 1.8008755143288113,
+          "tokens_per_second": 80.16040749378676,
+          "paired_ar_tokens_per_second": 47.9404205272974,
+          "provisional_speedup": 1.6720839452825247,
           "speedup": null,
           "tier_complete": false
         }
@@ -15416,11 +15541,11 @@
         "measurements_complete": false,
         "all_planned_arm_outcomes_recorded": false,
         "arm_groups": {
-          "successful": 10,
+          "successful": 40,
           "token_drift": 0,
           "classified_failure": 0,
           "capacity_precheck": 0,
-          "missing": 80
+          "missing": 50
         }
       }
     },
@@ -23708,7 +23833,7 @@
   ],
   "all_groups_published": false,
   "all_scheduled_measurements_complete": false,
-  "completed_measurement_tiers": 24,
+  "completed_measurement_tiers": 25,
   "all_method_tiers_complete": false,
   "whole_study_complete": false,
   "goal_complete": false,
