@@ -23,3 +23,10 @@ Ouro 仍按原队列，在 Huginn 主实验之后执行。
 [实际文件验收](readiness-receipt.json)包含逐文件摘要；
 [证据包收据](proof-archive-receipt.json)对应 1,870 字节的独立 n32 PUT/GET
 回读包，只含验收与 CPU 日志，没有模型权重。
+
+后续[队列 CPU 检查](queue-cpu-check.json)又核验了两个面板的全部 14 个
+已准备配置，共 128 批：输入文件与 cell 摘要、跨 batch 配额、每组请求数、
+输入 token 的存在性、10 个执行方法、目标深度 4、草稿深度 1、
+LoopFill 固定深度 (1,2)，以及 Ouro 不启用 Huginn 专用执行模式。
+上游代码固定版本检查通过，CUDA 始终未初始化。该收据证明已准备输入的
+静态一致性；GPU 加载、warmup、正确性与速度仍需按主队列实际执行后确认。
