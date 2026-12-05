@@ -1,0 +1,152 @@
+{
+  "observed_at": "2026-12-05T18:44:14.477275+00:00",
+  "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+  "study": "/data0/gs/LoopSpec_bench_H800_20261205/research/fixed-main-recovery/results/h800-fixed-main-20261206-v3",
+  "stage": "running",
+  "panels": [
+    [
+      "huginn-3.5b",
+      2,
+      "independent"
+    ],
+    [
+      "huginn-3.5b",
+      2,
+      "historical"
+    ],
+    [
+      "huginn-3.5b",
+      4,
+      "independent"
+    ],
+    [
+      "huginn-3.5b",
+      4,
+      "historical"
+    ],
+    [
+      "huginn-3.5b",
+      8,
+      "historical"
+    ],
+    [
+      "ouro-1.4b",
+      1,
+      "independent"
+    ],
+    [
+      "ouro-1.4b",
+      1,
+      "historical"
+    ]
+  ],
+  "planned_new_groups": 448,
+  "reused_original_groups": 64,
+  "completed_recovery_groups": [
+    {
+      "cell": "huginn-3.5b-d2-independent-b32",
+      "slot": 0,
+      "successful_methods": [
+        "wavefront",
+        "loopspec",
+        "loopcache1",
+        "loopcache2",
+        "loopcache3",
+        "loopfill",
+        "packloop"
+      ],
+      "all_successful_outputs_match_AR": true,
+      "failed_methods": {
+        "copyloop": {
+          "kind": "native_frontier_capacity_rejected",
+          "signal": "RuntimeError: no room for mandatory CopyLoop draft row",
+          "exception": "RuntimeError: no room for mandatory CopyLoop draft row",
+          "native_width_cap": 80,
+          "cuda_oom_observed": false,
+          "newly_attempted": false,
+          "source": "d66f961788e6bc8fbd4abf027673b961387116b0"
+        }
+      }
+    },
+    {
+      "cell": "huginn-3.5b-d2-independent-b64",
+      "slot": 0,
+      "successful_methods": [
+        "wavefront",
+        "loopspec",
+        "loopcache1",
+        "loopcache2",
+        "loopcache3",
+        "loopfill",
+        "packloop"
+      ],
+      "all_successful_outputs_match_AR": true,
+      "failed_methods": {
+        "copyloop": {
+          "kind": "native_frontier_capacity_rejected",
+          "signal": "RuntimeError: no room for mandatory CopyLoop draft row",
+          "exception": "RuntimeError: no room for mandatory CopyLoop draft row",
+          "native_width_cap": 80,
+          "cuda_oom_observed": false,
+          "newly_attempted": false,
+          "source": "d66f961788e6bc8fbd4abf027673b961387116b0"
+        }
+      }
+    }
+  ],
+  "active": {
+    "0": {
+      "key": "huginn-3.5b-d2-independent-b64",
+      "stage": "inference",
+      "gpu_uuid": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+      "worker_pid": 2236141
+    },
+    "1": {
+      "key": "huginn-3.5b-d2-independent-b32",
+      "stage": "inference",
+      "gpu_uuid": "GPU-58553de8-0ba1-0c86-d353-c375993c2535",
+      "worker_pid": 2238542
+    }
+  },
+  "max_actual_gpus": 2,
+  "gpu_holders_started": 0,
+  "archive_errors": [],
+  "persistent_timing_groups": [
+    {
+      "identity": {
+        "run": "h800-fixed-main-20261206-v3",
+        "key": "huginn-3.5b-d2-independent-b64",
+        "slot": "slot-00",
+        "batch": 64,
+        "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+        "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+      },
+      "archive": "huginn-3.5b-d2-independent-b64-slot-00-fc99c1eda7b0b28f.tar.gz",
+      "sha256": "fc99c1eda7b0b28fbe8929d3dc7b3c1aee7608f78bd545fbc275a638bbfc4e63",
+      "bytes": 379949,
+      "readback_verified": true,
+      "verified_at": "2026-12-05T18:43:06.087094+00:00",
+      "url": "ssh://gx@n32/home/gx/gs/loopspec-h800-evidence-20261206/archives/h800-fixed-main-20261206-v3-huginn-3.5b-d2-independent-b64-slot-00-fc99c1eda7b0b28f.tar.gz"
+    },
+    {
+      "identity": {
+        "run": "h800-fixed-main-20261206-v3",
+        "key": "huginn-3.5b-d2-independent-b32",
+        "slot": "slot-00",
+        "batch": 32,
+        "execution_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+        "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc"
+      },
+      "archive": "huginn-3.5b-d2-independent-b32-slot-00-0f5742355cbc7f14.tar.gz",
+      "sha256": "0f5742355cbc7f14a9e862cf0c4ec55618f4386389ac766055e2b5b24ab782aa",
+      "bytes": 184264,
+      "readback_verified": true,
+      "verified_at": "2026-12-05T18:42:56.020382+00:00",
+      "url": "ssh://gx@n32/home/gx/gs/loopspec-h800-evidence-20261206/archives/h800-fixed-main-20261206-v3-huginn-3.5b-d2-independent-b32-slot-00-0f5742355cbc7f14.tar.gz"
+    }
+  ],
+  "new_calibration": false,
+  "timed_executions_per_arm_group": 1,
+  "tokens": 128,
+  "scope": "fixed-batch main experiment only"
+}
