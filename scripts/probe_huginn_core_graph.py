@@ -24,7 +24,7 @@ def main():
     cli.add_argument("--batch", required=True, type=int)
     cli.add_argument("--gpu", required=True, type=int)
     cli.add_argument("--measure", action="store_true")
-    cli.add_argument("--graph-span", choices=("segment", "single"), default="segment")
+    cli.add_argument("--graph-span", choices=("segment", "single", "affine"), default="segment")
     cli.add_argument("--graph-entries", type=int, default=16)
     args = cli.parse_args()
     if args.output.exists():

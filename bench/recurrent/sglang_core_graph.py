@@ -21,12 +21,21 @@ class CoreSegmentGraphs:
                 or backend.use_mla or backend.use_sliding_window_kv_pool
                 or (backend.sliding_window_size or -1) > 0
                 or type(max_entries) is not int or max_entries < 1
-                or replay_span not in ("segment", "single")):
+                or replay_span not in ("segment", "single", "affine")):
             raise ValueError("Core segment graphs require ordinary eager Huginn Triton attention")
         self.bridge = bridge
         self.entries = {}
         self.max_entries = max_entries
         self.replay_span = replay_span
+        if replay_span == "affine":
+            owner = getattr(backend, "_bench_affine_graph_owner", None)
+            if owner is None:
+                # Attention scratch has one owner, outside private graph pools.
+                # All calls on a bridge are serialized on one CUDA stream.
+                backend.init_cuda_graph_state(bridge.row_ids.numel(), bridge.row_ids.numel())
+                backend._bench_affine_graph_owner = bridge
+            elif owner is not bridge:
+                raise ValueError("Affine graph scratch belongs to another bridge")
         self.work = dict(captures=0, replays=0, core_rows=0, core_forwards=0,
                          capacity_fallbacks=0, fallback_core_rows=0,
                          capture_warmup_forwards=0, capture_warmup_rows=0,
@@ -38,7 +47,6 @@ class CoreSegmentGraphs:
         if hidden.device.type != "cuda" or injected is None:
             raise ValueError("Huginn segment graphs require CUDA hidden and injected state")
         # _stage validates ownership, causal reads, mapping capacity and writes.
-        batch = self.bridge._stage(rows)
         captured_steps = iterations if self.replay_span == "segment" else 1
         key = (len(rows), captured_steps, stride, tuple(hidden.shape), hidden.dtype)
         entry = self.entries.get(key)
@@ -48,13 +56,17 @@ class CoreSegmentGraphs:
                 self.work["fallback_core_rows"] += len(rows) * iterations
                 return self.bridge.core_quiet(rows, hidden, injected, iterations,
                                               stride, reuse_metadata=True)
-            factory = _Segment if self.replay_span == "segment" else _RollingSegment
+            batch = self.bridge._stage(rows)
+            factory = {"segment": _Segment, "single": _RollingSegment,
+                       "affine": _AffineSegment}[self.replay_span]
             entry = factory(self.bridge, batch, hidden, injected, captured_steps, stride)
             self.entries[key] = entry
             self.work["captures"] += 1
             self.work["capture_warmup_forwards"] += 2 * captured_steps
             self.work["capture_warmup_rows"] += 2 * len(rows) * captured_steps
             batch = self.bridge._stage(rows)  # Warmup wrote later loop timelines.
+        else:
+            batch = self.bridge._stage(rows)
         entry.upload(batch, hidden, injected)
         replay_count = 1 if self.replay_span == "segment" else iterations
         for _ in range(replay_count):
@@ -142,5 +154,58 @@ class _RollingSegment(_Segment):
         # exactly one physical recurrent timeline, with no host metadata edit.
         self.paths.add_(self.paths.ne(0).to(self.paths.dtype) * self.stride)
         self.batch.out_cache_loc.add_(self.stride)
+        self.hidden.copy_(result.hidden)
+        return result
+
+
+class _AffineSegment:
+    """Reuse an indexed attention frontier while only its physical depth shifts."""
+
+    def __init__(self, bridge, batch, hidden, injected, iterations, stride):
+        if iterations != 1:
+            raise ValueError("An affine graph advances one recurrent depth per replay")
+        self.bridge, self.stride = bridge, stride
+        self.batch = copy(batch)
+        self.hidden, self.injected = torch.empty_like(hidden), torch.empty_like(injected)
+        self.batch.hidden_states, self.batch.injected = self.hidden, self.injected
+        self.batch.recurrent_role = "recurrent"
+        for name in ("input_ids", "req_pool_indices", "seq_lens", "orig_seq_lens",
+                     "out_cache_loc", "positions"):
+            setattr(self.batch, name, getattr(batch, name).clone())
+        self.upload(batch, hidden, injected)
+        side = torch.cuda.Stream(device=hidden.device)
+        side.wait_stream(torch.cuda.current_stream(hidden.device))
+        with torch.cuda.stream(side):
+            for _ in range(2):
+                self._execute()
+        torch.cuda.current_stream(hidden.device).wait_stream(side)
+        self.upload(batch, hidden, injected)
+        torch.cuda.synchronize(hidden.device)
+        self.graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self.graph, stream=side):
+            self.output = self._execute()
+
+    def upload(self, batch, hidden, injected):
+        self.hidden.copy_(hidden)
+        self.injected.copy_(injected)
+        for name in ("input_ids", "req_pool_indices", "seq_lens", "orig_seq_lens",
+                     "out_cache_loc", "positions"):
+            getattr(self.batch, name).copy_(getattr(batch, name))
+        # Dynamic request/branch identities and ragged lengths enter here.
+        # Native SGLang builds indptr/indices/splits once for the quiet window.
+        self.bridge.runner.attn_backend.init_forward_metadata_out_graph(self.batch, in_capture=True)
+
+    def _execute(self):
+        from sglang.srt.model_executor.forward_context import ForwardContext, forward_context
+
+        runner, batch = self.bridge.runner, self.batch
+        with forward_context(ForwardContext(attn_backend=runner.attn_backend)):
+            result = runner.model(batch.input_ids, batch.positions, batch)
+        # Every visible address belongs to the caller-proven contiguous depth
+        # lease. Sequence lengths and positions stay fixed inside this window.
+        # Only the prefix addressed by kv_indptr is consumed by attention.
+        indices = runner.attn_backend.cuda_graph_kv_indices
+        indices[:batch.batch_size * runner.attn_backend.max_context_len].add_(self.stride)
+        batch.out_cache_loc.add_(self.stride)
         self.hidden.copy_(result.hidden)
         return result

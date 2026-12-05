@@ -101,3 +101,26 @@ CPU重读两种路径的`.pt`并逐元素比较、记录逐张量SHA后，仅保
 完整包31,586,876字节，已从A800直接传到n32并由n33读回核验。
 包SHA和各精简结果包的独立回读见`graph-final-readback.json`。
 不将31MB张量副本重复写入Git，线上精简结果与存储指针均保留。
+
+## H800接续资格
+
+`ad57faa`在n33独立研究checkout运行成功，使用原H800环境/私有工具链，
+缓存16的一步图，B1原冻结首组，128输出/请求、每臂一次。
+首片段hidden/KV逐元素一致、工作一致，两种WaveFront输出均匹配共同AR。
+metadata 30.293472 token/s、graph 32.459475 token/s、同组AR 11.055398 token/s；
+graph计时没有新增捕获或fallback。这是单组约7.15%差异，不是正式64批结论。
+首次路径预检错误发生在GPU接纳前，修复后才运行；原失败日志保留在包内。
+原始完整包`h800-core-graph-b1-920679bbf493585c.tar.gz`及收据均已归档。
+
+下一实现假设是affine KV metadata复用：quiet window内相同请求、token位置与
+序列长度保持不变，各深度的物理KV地址只加固定stride。
+仅在原连续lease、因果检查和coda边界证明成立时，
+使用SGLang持久attention scratch，在窗口开始构建一次indices/indptr/splits，
+图内推进indices与write slot。此版本尚未进行真实GPU资格与速度检查。
+它不改变候选或目标循环，能否带来净收益仍待测。
+
+实际执行过、后续rebase可能不再处于main祖先链的源提交，另有只读证据tag保全：
+`evidence/core-graph-qualifier-0ca99aa`、
+`evidence/core-graph-speed-51c05af`、
+`evidence/core-graph-rolling-4604854`。
+报告、数据和当前实现继续同步main；证据tag不覆盖任何分支。
