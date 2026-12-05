@@ -49,6 +49,10 @@ ZIP 中最后的 `.bin` 与这份 MD 字节完全相同，是 UTF-8 文档。
 当前外部 goal 保持未完成；这份方向调整不等于已经达到所有 batch 档位的性能目标。
 此轮没有启动新的 Raven GPU 实验，也没有修改已有 baseline 的算法行为。
 
+后续执行已发现一项分类修正：Shared-Coda会改变浅层draft上下文，不能只作为等价的公共kernel优化。
+新[Huginn归因预声明](../experiments/20261205-huginn-attribution-controls/README.md)将coda上下文、
+主机执行与分配范围交叉；其启动/结果状态以实验收据为准。
+
 ## 复核方式
 
 `archive_inputs.py --history <原ZIP绝对路径> --plan <原MD绝对路径>` 重验输入与归档；
