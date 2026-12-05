@@ -457,7 +457,7 @@ PackLoop 调度成本沿用 A800→H800；深度 2 另沿用 D4→D2，实际推
 <div class="plots"><div class="box"><b>输出吞吐量 · token/s</b><svg id="throughput" viewBox="0 0 650 370"></svg></div>
 <div class="box"><b>相对同卡 SGLang AR 的加速</b><svg id="speedup" viewBox="0 0 650 370"></svg></div></div>
 <div class="box" id="legend"></div><div class="box scroll"><table><thead><tr><th>B</th><th>批进度</th><th>方法</th><th>状态</th><th>成功/匹配组</th><th>输出 token/s</th><th>同组 AR 倍率</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p><a href="audit.json">完整核验与状态</a> · <a href="README.md">实验协议和限制</a> · <a href="WORK_DIAGNOSTICS.md">大 batch 工作量诊断</a> · <a href="recovery-v3/carried-bindings-receipt.json">复用计时绑定证据</a></p>
+<p><a href="audit.json">完整核验与状态</a> · <a href="README.md">实验协议和限制</a> · <a href="HUGINN_D2_INDEPENDENT.md">深度 2 独立面板完整汇总</a> · <a href="WORK_DIAGNOSTICS.md">大 batch 工作量诊断</a> · <a href="recovery-v3/carried-bindings-receipt.json">复用计时绑定证据</a></p>
 <script id="data" type="application/json">@@DATA@@</script><script>
 const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
 const names=['ar','wavefront','loopspec','loopspec_dual','copyloop','loopcache1','loopcache2','loopcache3','loopfill','packloop','forest_full','forest'];

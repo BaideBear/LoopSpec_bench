@@ -87,3 +87,7 @@ CopyLoop 成功路径尚未导出逐步截断/接纳上限计数，不能用这�
 
 [工作量诊断](WORK_DIAGNOSTICS.md) 从完整档位的既有计数比较 γ、
 循环行和 coda 读出行；它不增加 GPU 测试，也不把计数当成 kernel 耗时。
+
+[Huginn 深度 2 独立面板汇总](HUGINN_D2_INDEPENDENT.md) 已覆盖完整 64 批；
+[结构化汇总](huginn-d2-independent-summary.json) 保存七档成功数、原生容量失败、
+预检排除、原始吞吐和同组 AR 倍率。该面板完成不代表其余主矩阵或研究目标完成。
