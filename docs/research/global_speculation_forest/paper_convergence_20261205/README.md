@@ -19,6 +19,8 @@
 3. [相关工作核查](primary_work_audit.md)：MFH 代码、LoopFill、PackLoop 的重叠与区别。
 4. [可浏览 HTML](report.html)：上面三份文档的合并阅读版，附现有 Huginn 和最新 native gate 结果图。
 5. [原件与哈希清单](source_manifest.json)：原 ZIP、MD、9 个 manifest 成员逐字节核验。
+6. [coda前缀共享单独归因](coda_prefix_contribution.md)：上下文与轨迹变化、
+   原AR/target验证边界、六个已有单因素开发点及独立64消融合同。
 
 另有[原论文检索清单](literature_manifest.json)。补查SmartSpec等通用工作后，已加入不使用部分stage进度的goodput强控制，
 避免将通用动态预算误认为新的循环模型算法。

@@ -1,0 +1,133 @@
+Forest mixed64 stage: model_load
+Sampling backend is set to pytorch for deterministic inference.
+Multi-thread loading shards:   0% Completed | 0/4 [00:00<?, ?it/s]Multi-thread loading shards:  25% Completed | 1/4 [00:01<00:05,  1.91s/it]Multi-thread loading shards:  50% Completed | 2/4 [00:03<00:03,  1.88s/it]Multi-thread loading shards:  75% Completed | 3/4 [00:05<00:01,  1.92s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.41s/it]Multi-thread loading shards: 100% Completed | 4/4 [00:06<00:00,  1.59s/it]
+1 recurrent checkpoint tensors were not matched; first entries: ['freqs_cis']
+/root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/torch/library.py:363: UserWarning: Warning only once for all operators,  other operators may also be overridden.
+  Overriding a previously registered kernel for the same operator and the same dispatch key
+  operator: aten::mm(Tensor self, Tensor mat2) -> Tensor
+    registered at /pytorch/build/aten/src/ATen/RegisterSchema.cpp:6
+  dispatch key: CUDA
+  previous kernel: registered at /pytorch/aten/src/ATen/LegacyBatchingRegistrations.cpp:1076
+       new kernel: registered at /root/gs/LoopSpec_runtime/.venvs/loopspec/lib/python3.11/site-packages/sglang/srt/batch_invariant_ops/batch_invariant_ops.py:988 (Triggered internally at /pytorch/aten/src/ATen/core/dispatch/OperatorEntry.cpp:208.)
+  self.m.impl(
+Forest mixed64 stage: bind_existing_packloop_inputs
+Forest mixed64 stage: warmup
+Forest mixed64 stage: measure/slot-00/ar
+Forest mixed64 stage: measure/slot-00/wavefront
+Forest mixed64 stage: measure/slot-00/loopspec
+Forest mixed64 stage: measure/slot-00/loopspec_dual
+Forest mixed64 stage: measure/slot-00/copyloop
+Forest mixed64 stage: measure/slot-00/loopcache1
+Forest mixed64 stage: measure/slot-00/loopcache2
+Forest mixed64 stage: measure/slot-00/loopcache3
+Forest mixed64 stage: measure/slot-00/loopfill
+Forest mixed64 stage: measure/slot-00/packloop
+Forest mixed64 stage: measure/slot-00/forest_full
+Forest mixed64 stage: measure/slot-00/forest
+Forest mixed64 slot 1/9 saved
+Forest mixed64 stage: measure/slot-01/forest
+Forest mixed64 stage: measure/slot-01/forest_full
+Forest mixed64 stage: measure/slot-01/packloop
+Forest mixed64 stage: measure/slot-01/loopfill
+Forest mixed64 stage: measure/slot-01/loopcache3
+Forest mixed64 stage: measure/slot-01/loopcache2
+Forest mixed64 stage: measure/slot-01/loopcache1
+Forest mixed64 stage: measure/slot-01/copyloop
+Forest mixed64 stage: measure/slot-01/loopspec_dual
+Forest mixed64 stage: measure/slot-01/loopspec
+Forest mixed64 stage: measure/slot-01/wavefront
+Forest mixed64 stage: measure/slot-01/ar
+Forest mixed64 slot 2/9 saved
+Forest mixed64 stage: measure/slot-02/ar
+Forest mixed64 stage: measure/slot-02/wavefront
+Forest mixed64 stage: measure/slot-02/loopspec
+Forest mixed64 stage: measure/slot-02/loopspec_dual
+Forest mixed64 stage: measure/slot-02/copyloop
+Forest mixed64 stage: measure/slot-02/loopcache1
+Forest mixed64 stage: measure/slot-02/loopcache2
+Forest mixed64 stage: measure/slot-02/loopcache3
+Forest mixed64 stage: measure/slot-02/loopfill
+Forest mixed64 stage: measure/slot-02/packloop
+Forest mixed64 stage: measure/slot-02/forest_full
+Forest mixed64 stage: measure/slot-02/forest
+Forest mixed64 slot 3/9 saved
+Forest mixed64 stage: measure/slot-03/forest
+Forest mixed64 stage: measure/slot-03/forest_full
+Forest mixed64 stage: measure/slot-03/packloop
+Forest mixed64 stage: measure/slot-03/loopfill
+Forest mixed64 stage: measure/slot-03/loopcache3
+Forest mixed64 stage: measure/slot-03/loopcache2
+Forest mixed64 stage: measure/slot-03/loopcache1
+Forest mixed64 stage: measure/slot-03/copyloop
+Forest mixed64 stage: measure/slot-03/loopspec_dual
+Forest mixed64 stage: measure/slot-03/loopspec
+Forest mixed64 stage: measure/slot-03/wavefront
+Forest mixed64 stage: measure/slot-03/ar
+Forest mixed64 slot 4/9 saved
+Forest mixed64 stage: measure/slot-04/ar
+Forest mixed64 stage: measure/slot-04/wavefront
+Forest mixed64 stage: measure/slot-04/loopspec
+Forest mixed64 stage: measure/slot-04/loopspec_dual
+Forest mixed64 stage: measure/slot-04/copyloop
+Forest mixed64 stage: measure/slot-04/loopcache1
+Forest mixed64 stage: measure/slot-04/loopcache2
+Forest mixed64 stage: measure/slot-04/loopcache3
+Forest mixed64 stage: measure/slot-04/loopfill
+Forest mixed64 stage: measure/slot-04/packloop
+Forest mixed64 stage: measure/slot-04/forest_full
+Forest mixed64 stage: measure/slot-04/forest
+Forest mixed64 slot 5/9 saved
+Forest mixed64 stage: measure/slot-05/forest
+Forest mixed64 stage: measure/slot-05/forest_full
+Forest mixed64 stage: measure/slot-05/packloop
+Forest mixed64 stage: measure/slot-05/loopfill
+Forest mixed64 stage: measure/slot-05/loopcache3
+Forest mixed64 stage: measure/slot-05/loopcache2
+Forest mixed64 stage: measure/slot-05/loopcache1
+Forest mixed64 stage: measure/slot-05/copyloop
+Forest mixed64 stage: measure/slot-05/loopspec_dual
+Forest mixed64 stage: measure/slot-05/loopspec
+Forest mixed64 stage: measure/slot-05/wavefront
+Forest mixed64 stage: measure/slot-05/ar
+Forest mixed64 slot 6/9 saved
+Forest mixed64 stage: measure/slot-06/ar
+Forest mixed64 stage: measure/slot-06/wavefront
+Forest mixed64 stage: measure/slot-06/loopspec
+Forest mixed64 stage: measure/slot-06/loopspec_dual
+Forest mixed64 stage: measure/slot-06/copyloop
+Forest mixed64 stage: measure/slot-06/loopcache1
+Forest mixed64 stage: measure/slot-06/loopcache2
+Forest mixed64 stage: measure/slot-06/loopcache3
+Forest mixed64 stage: measure/slot-06/loopfill
+Forest mixed64 stage: measure/slot-06/packloop
+Forest mixed64 stage: measure/slot-06/forest_full
+Forest mixed64 stage: measure/slot-06/forest
+Forest mixed64 slot 7/9 saved
+Forest mixed64 stage: measure/slot-07/forest
+Forest mixed64 stage: measure/slot-07/forest_full
+Forest mixed64 stage: measure/slot-07/packloop
+Forest mixed64 stage: measure/slot-07/loopfill
+Forest mixed64 stage: measure/slot-07/loopcache3
+Forest mixed64 stage: measure/slot-07/loopcache2
+Forest mixed64 stage: measure/slot-07/loopcache1
+Forest mixed64 stage: measure/slot-07/copyloop
+Forest mixed64 stage: measure/slot-07/loopspec_dual
+Forest mixed64 stage: measure/slot-07/loopspec
+Forest mixed64 stage: measure/slot-07/wavefront
+Forest mixed64 stage: measure/slot-07/ar
+Forest mixed64 slot 8/9 saved
+Forest mixed64 stage: measure/slot-08/ar
+Forest mixed64 stage: measure/slot-08/wavefront
+Forest mixed64 stage: measure/slot-08/loopspec
+Forest mixed64 stage: measure/slot-08/loopspec_dual
+Forest mixed64 stage: measure/slot-08/copyloop
+Forest mixed64 stage: measure/slot-08/loopcache1
+Forest mixed64 stage: measure/slot-08/loopcache2
+Forest mixed64 stage: measure/slot-08/loopcache3
+Forest mixed64 stage: measure/slot-08/loopfill
+Forest mixed64 stage: measure/slot-08/packloop
+Forest mixed64 stage: measure/slot-08/forest_full
+Forest mixed64 stage: measure/slot-08/forest
+Forest mixed64 slot 9/9 saved
+Forest mixed64 stage: complete
+[rank0]:[W1205 20:45:51.288698187 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())

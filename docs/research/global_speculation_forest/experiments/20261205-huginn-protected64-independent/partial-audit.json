@@ -5,20 +5,21 @@
   "verified_bindings": [
     "independent-b64",
     "independent-b32",
-    "independent-b16"
+    "independent-b16",
+    "independent-b8"
   ],
-  "verified_completed_groups": 17,
+  "verified_completed_groups": 24,
   "planned_groups": 64,
   "counts_by_batch": {
     "1": 0,
     "2": 0,
     "4": 0,
     "8": 0,
-    "16": 2,
+    "16": 9,
     "32": 9,
     "64": 6
   },
-  "matched_groups": 17,
+  "matched_groups": 24,
   "all_recorded_slots_match": true,
   "binding_verification_scope": "available_bindings_only",
   "witness_verification_scope": "completed_slots_only",
@@ -27,7 +28,8 @@
   "resume_controller_sources_verified": true,
   "verified_completed_cells": [
     "independent-b64",
-    "independent-b32"
+    "independent-b32",
+    "independent-b16"
   ],
   "terminal_controller_verified": false,
   "observed_terminal_failures": [],
@@ -135,6 +137,48 @@
       "slot": 1,
       "matched": true,
       "sha256": "c45183fa1f33d48a48e27b221f81abaa9a626e0fd2c022256cf19d1fa894d478"
+    },
+    {
+      "batch": 16,
+      "slot": 2,
+      "matched": true,
+      "sha256": "5e79fc890c18f93a201ed318ec163eab1f08ed6e007aba32ced24add3f21ad96"
+    },
+    {
+      "batch": 16,
+      "slot": 3,
+      "matched": true,
+      "sha256": "bdf1a157dbc1f6bd9c7717815cf103360a457bb90d84987b317b793860faa987"
+    },
+    {
+      "batch": 16,
+      "slot": 4,
+      "matched": true,
+      "sha256": "7cbb40fc0248549462dc0c697779a6e6d2d6f43eb4e1737007544d9352ab1f4f"
+    },
+    {
+      "batch": 16,
+      "slot": 5,
+      "matched": true,
+      "sha256": "9b9b2b135694fb0b548b9ad3896b0877bab24d7ea0d922d10d03ea429c4288d3"
+    },
+    {
+      "batch": 16,
+      "slot": 6,
+      "matched": true,
+      "sha256": "b2bdabe132473040f1ddd756b204ae508511a18d26b2a5f01cb55ee6ceab5287"
+    },
+    {
+      "batch": 16,
+      "slot": 7,
+      "matched": true,
+      "sha256": "ce660f8f753988d4db7723cef63f7324fa67af6191985ba156ba69c347d3bdc4"
+    },
+    {
+      "batch": 16,
+      "slot": 8,
+      "matched": true,
+      "sha256": "b5af10c8a8eb7fe2b5f62a8207beca97185e67fb9362281d18835a8413aea098"
     }
   ]
 }

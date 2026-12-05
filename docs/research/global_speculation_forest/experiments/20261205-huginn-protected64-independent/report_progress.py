@@ -70,6 +70,9 @@ def main():
                   panel_complete=audit["panel_complete"], goal_complete=False,
                   aggregation="sum(output_tokens)/sum(inclusive_batch_seconds)",
                   scope="audited completed slots only; incomplete tiers are provisional",
+                  coda_attribution=dict(forest_shared_coda=True, full_control_shared_coda=True,
+                      shared_vs_separate_effect_isolated=False,
+                      overall_baseline_speedup_is_composite=True),
                   batches=summaries)
     (HERE / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
     available = [r["batch"] for r in summaries]
@@ -85,7 +88,8 @@ def main():
                 speedups.append(value / ar)
         if xs:
             heavy = method in ("ar", "forest", "forest_full")
-            label = method + (" (treatment)" if method == "forest" else "")
+            label = {"forest": "forest [shared coda + budget]",
+                     "forest_full": "full [shared coda]"}.get(method, method)
             for ax, ys in zip(axes, (rates, speedups), strict=True):
                 ax.plot(xs, ys, marker="D" if method == "forest" else
                         "s" if method == "forest_full" else "o",
@@ -129,6 +133,11 @@ def main():
         "AR 和原九个参考保持冻结输入与配置；forest_full 是相同生成、驻留和上下文的完整执行控制。"
         "forest 为冻结的新规则：活跃请求≥64时保护连续路径、软预算3，否则完整推进。"
         "所有吞吐均为输出总数除以包含选择开销的总墙钟；未测档位留空。</p>",
+        "<p><strong>coda归因：</strong>forest与forest_full均启用shared coda，"
+        "属于包含draft上下文改变的组合候选。二者之差不估计coda共享的独立贡献，"
+        "对原基线的总体加速也不能全部归因于跨请求调度。"
+        '<a href="../../paper_convergence_20261205/coda_prefix_contribution.md">'
+        "coda前缀共享的单独结果与证据边界</a>。</p>",
         img("batch-progress.png"),
         "<h2>覆盖与正确性</h2><table><tr><th>Batch</th><th>已审计/计划</th><th>状态</th></tr>",
     ]

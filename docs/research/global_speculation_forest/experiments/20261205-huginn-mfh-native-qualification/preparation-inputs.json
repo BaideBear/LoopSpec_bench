@@ -1,0 +1,19 @@
+{
+  "kind": "mfh-native-source-only-preparation",
+  "source": "061b91dde835416da085ddc0276d058e33dd818f",
+  "upstream": "d0b01f7386d3b1856845f5ab41798783db2c27cf",
+  "cython_version": "3.1.6",
+  "cython_command": "python -m cython --cplus -3 --module-name loopahead._automaton -o _automaton.cpp loopahead/csrc/_automaton.pyx",
+  "native_flags": [
+    "-std=c++17",
+    "-O2"
+  ],
+  "source_pyx_sha256": "59e1d2a3c44bdfdcb3062b6b9d17cbcfa17115a39a9126b0de748f3970e8b3ef",
+  "no_model_or_environment_transit": true,
+  "files": {
+    "main.bundle": "57b4f37194281b4d472970136153ade3e771e0791c742b9711ca3e5b51a9de5d",
+    "upstream.tar.gz": "4f28049c9182652bd0ec28cd1f49de31da21ac06f445f9a443dded502ce446cd",
+    "_automaton.cpp": "5e80afcf850220f3dd7b87dbc2b18cc4fb7dcfd8afab0e28f3db43c63c748612",
+    "prepare_remote.py": "6d5542e31e08b0cd3bac9629d962eac07576c8749dae4305f0bc9d2802f3046f"
+  }
+}

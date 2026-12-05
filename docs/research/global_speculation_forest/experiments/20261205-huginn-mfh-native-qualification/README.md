@@ -48,3 +48,29 @@
   原/论文profile区别、构造器恢复和参数转发。
 
 本目录尚无GPU结果。原生单请求路径通过后，仍需共享batch适配及强对照，才能支持论文主张。
+
+## 已完成准备与实际队列
+
+2026-12-05 20:31北京时间，在独立源码目录完成原生C++扩展编译。
+环境版本与作者依赖一致：Torch2.11.0、SGLang0.5.14、Transformers5.8.1。
+作者7项FINAL admission测试、我们的7项native资格测试和2项原生automaton场景通过；
+冻结independent B1 slot0输入预检通过，CUDA未初始化、GPU执行数为0。
+只传源码并在集群编译，未安装或替换现有运行环境。
+
+`preparation.json`、`prepare.log`、`input-only.json.gz`记录实际结果；
+`cpu-preparation-backup.json`记录2,221,692字节证据包及PUT/GET一致的SHA。
+其中包含原生成C++、上游源码和集群编译产物；本地与Git只保留小型收据、日志和复现代码。
+
+`driver_native.py`已经作为CPU等待进程排在正式面板之后。
+它要求主面板64组全部通过、原控制器退出、政策租约释放、GPU7无计算进程，
+然后才启动一次native B1，保持作者native profile、原图执行和共同target初始化适配。
+等待进程及其独立归档进程见`queue.json`。2项门控回归测试另外验证了
+未完成、退出中、失败以及不足64组时均不启动GPU。
+
+本资格组的成功/不匹配/失败均封存为一个单独外部资格组，并进入逐组归档及GitHub发布；
+不会计入正式面板64组，也不会作为共享batch SOTA速度点。
+
+作者Huginn profile启用的committed FINAL-prefix coda机制保留，
+不能把该对照移除这项机制后再声称我们独占这一思想。
+它和本地多读出coda共享的细节、target验证边界分别见
+[coda贡献单独归因](../../paper_convergence_20261205/coda_prefix_contribution.md)。

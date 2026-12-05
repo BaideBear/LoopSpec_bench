@@ -1,69 +1,89 @@
 {
   "source": "88d3015e9bb858174444a5c767659dae48c266ec",
   "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
-  "verified_completed_groups": 17,
+  "verified_completed_groups": 24,
   "planned_groups": 64,
   "panel_complete": false,
   "goal_complete": false,
   "aggregation": "sum(output_tokens)/sum(inclusive_batch_seconds)",
   "scope": "audited completed slots only; incomplete tiers are provisional",
+  "coda_attribution": {
+    "forest_shared_coda": true,
+    "full_control_shared_coda": true,
+    "shared_vs_separate_effect_isolated": false,
+    "overall_baseline_speedup_is_composite": true
+  },
   "batches": [
     {
       "batch": 16,
-      "completed_groups": 2,
+      "completed_groups": 9,
       "planned_groups": 9,
-      "complete": false,
+      "complete": true,
       "tokens_per_second": {
-        "ar": 68.85703404163122,
-        "wavefront": 149.11237712239824,
-        "loopspec": 144.64404601022176,
-        "loopspec_dual": 172.6078937122478,
-        "copyloop": 155.28678379764048,
-        "loopcache1": 80.55293293686495,
-        "loopcache2": 88.57086703133227,
-        "loopcache3": 75.89249782604307,
-        "loopfill": 129.1566248482751,
-        "packloop": 148.58184443944137,
-        "forest_full": 180.78870120895508,
-        "forest": 181.57083717737277
+        "ar": 67.86658773602198,
+        "wavefront": 149.25864767026755,
+        "loopspec": 144.9650363932518,
+        "loopspec_dual": 169.52136506886396,
+        "copyloop": 151.56370869670357,
+        "loopcache1": 78.9605015500262,
+        "loopcache2": 89.14729061457918,
+        "loopcache3": 75.99198182995258,
+        "loopfill": 124.42519999857477,
+        "packloop": 137.273790478571,
+        "forest_full": 176.23109925416287,
+        "forest": 176.1681952984929
       },
       "strongest_original_reference": "loopspec_dual",
       "comparisons": {
         "forest_full": {
-          "ratio": 1.0043262436379456,
+          "ratio": 0.9996430598462122,
           "paired_ratios": [
             1.0035313839238607,
-            1.0052266769868288
+            1.0052266769868288,
+            0.9993038062644753,
+            0.993569905837364,
+            0.9948196152355882,
+            1.0057679489619464,
+            1.0019185001218147,
+            0.9926284101951219,
+            1.000867644984074
           ],
-          "faster_slots": 2,
-          "compared_slots": 2
+          "faster_slots": 5,
+          "compared_slots": 9
         },
         "loopspec_dual": {
-          "ratio": 1.0519266139708938,
+          "ratio": 1.0392093953875892,
           "paired_ratios": [
             1.0554988264620893,
-            1.0478799385646904
+            1.0478799385646904,
+            1.012328774818093,
+            1.0721845805366745,
+            1.0460947627889448,
+            0.9870037897083751,
+            1.0744239659496535,
+            1.070931926185998,
+            0.9838737159581978
           ],
-          "faster_slots": 2,
-          "compared_slots": 2
+          "faster_slots": 7,
+          "compared_slots": 9
         }
       },
       "work": {
         "forest_full": {
-          "actual_loop_rows": 144248.0,
-          "core_forwards": 2584.0,
-          "coda_rows": 18031.0,
-          "loop_steps": 37752.0,
-          "decoded_tokens": 4064.0,
+          "actual_loop_rows": 640120.0,
+          "core_forwards": 11448.0,
+          "coda_rows": 80015.0,
+          "loop_steps": 167360.0,
+          "decoded_tokens": 18288.0,
           "execution_selection_seconds": 0.0
         },
         "forest": {
-          "actual_loop_rows": 144248.0,
-          "core_forwards": 2584.0,
-          "coda_rows": 18031.0,
-          "loop_steps": 37752.0,
-          "decoded_tokens": 4064.0,
-          "execution_selection_seconds": 0.0033934186212718487
+          "actual_loop_rows": 640120.0,
+          "core_forwards": 11448.0,
+          "coda_rows": 80015.0,
+          "loop_steps": 167360.0,
+          "decoded_tokens": 18288.0,
+          "execution_selection_seconds": 0.014936934923753142
         }
       }
     },

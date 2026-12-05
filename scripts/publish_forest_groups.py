@@ -59,6 +59,13 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         while True:
             try:
+                # Accept newly prepared experiment roots without losing the
+                # already verified publication journal or repeating timings.
+                refreshed = json.loads(args.config.read_text())
+                if any(refreshed[k] != cfg[k] for k in
+                       ("host", "port", "ssh_control", "repository", "branch")):
+                    raise ValueError("Changing the publication endpoint requires a new reviewed session")
+                cfg = refreshed
                 journal = json.loads(journal_path.read_text()) if journal_path.exists() else {}
                 for run in cfg["runs"]:
                     remote = run["remote_root"] + "/archive-per-group/"

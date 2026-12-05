@@ -85,6 +85,11 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
     已增加逐完成组的原始证据归档、持久存储读回SHA校验及GitHub main发布进程，
     不等待整个batch档位完成。原计时、GPU执行源码与冻结输入保持一致。
     运行规则与依赖见[到期归档说明](expiry_archival.md)。
+15. 正式B16九组也已完成并审计，累计24/64组，进入B8：
+    AR67.867、最强原参考LoopSpec-dual169.521、forest_full176.231、
+    forest176.168 token/s。组合候选对该参考约1.0392倍；
+    本档未启用active≥64的执行剪枝，full/treatment相差约0.04%，不作机制收益解释。
+    这些组合候选包含shared coda，不能从总体领先推出coda或跨请求分配的独立收益。
 
 证据：
 [归因](../experiments/20261205-huginn-attribution-controls/report.html)、
@@ -96,11 +101,18 @@ Huginn是主模型，Raven作为后续结构迁移验证；Ouro不再分配新�
 [正式64进度](../experiments/20261205-huginn-protected64-independent/report.html)、
 [提交前沿守卫诊断](../experiments/20261205-huginn-commit-horizon/findings.md)。
 
-本轮冻结策略当前已完成B64与B32，其他档位继续执行；未测点留空。
+本轮冻结策略当前已完成B64、B32与B16，其他档位继续执行；未测点留空。
 
 ![本轮固定64的已审计吞吐与共同AR对比](../experiments/20261205-huginn-protected64-independent/batch-progress.png)
 
 ## 下一轮机制：先保护提交进度，再讨论跨batch少算
+
+**单列coda上下文机制。** 用户要求将coda前缀共享的贡献独立报告：
+它改变draft条件上下文与实际轨迹，不能合并到公共执行优化或跨请求调度收益。
+当前正式`forest/forest_full`都启用了shared coda，属于包含该机制的组合候选；
+它们之间的控制不足以识别coda独立贡献。
+已有六组单因素结果、新颖性重叠、target验证证据边界及下一轮64消融合同，
+统一见[coda前缀共享单独归因](coda_prefix_contribution.md)。
 
 停止cap3的正式扩展，也不直接扫cap2/4/5。
 先从已经保存的实际轨迹核查：预算暂停的节点有多少属于最可能连续提交的路径，
