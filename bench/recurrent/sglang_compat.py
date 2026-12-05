@@ -136,14 +136,7 @@ class SGLangRecurrentDecode:
         There are no callbacks or coda calls inside this method. Row ownership,
         hidden lifetimes and checkpoint boundaries remain the caller's job.
         """
-        if (type(iterations) is not int or iterations < 2 or type(slot_stride) is not int
-                or slot_stride < 1 or type(reuse_metadata) is not bool or not rows
-                or any(not row.kv_path for row in rows)
-                or max(max(row.kv_path) for row in rows)+(iterations-1)*slot_stride > self.kv_capacity):
-            raise ValueError('Quiet core window exceeds its physical KV bounds')
-        if (hidden.ndim != 2 or len(hidden) != len(rows) or hidden.device != self.mapping.device
-                or injected is not None and (injected.shape != hidden.shape or injected.device != hidden.device)):
-            raise ValueError('Quiet hidden/injected rows do not match the leased decode rows')
+        self.validate_quiet(rows, hidden, injected, iterations, slot_stride, reuse_metadata)
         if not reuse_metadata:
             # Matched tensor-lifetime control: ordinary staging on every call.
             for offset in range(iterations):
@@ -171,6 +164,15 @@ class SGLangRecurrentDecode:
             hidden = result.hidden.contiguous()
         return result
 
+    def validate_quiet(self, rows, hidden, injected, iterations, slot_stride, reuse_metadata):
+        if (type(iterations) is not int or iterations < 2 or type(slot_stride) is not int
+                or slot_stride < 1 or type(reuse_metadata) is not bool or not rows
+                or any(not row.kv_path for row in rows)
+                or max(max(row.kv_path) for row in rows)+(iterations-1)*slot_stride > self.kv_capacity):
+            raise ValueError('Quiet core window exceeds its physical KV bounds')
+        if (hidden.ndim != 2 or len(hidden) != len(rows) or hidden.device != self.mapping.device
+                or injected is not None and (injected.shape != hidden.shape or injected.device != hidden.device)):
+            raise ValueError('Quiet hidden/injected rows do not match the leased decode rows')
     def _forward(self, role, batch, hidden=None, injected=None):
         # The LoopSpec eager state bridge preserves these role-specific fields.
         batch.recurrent_role = role
