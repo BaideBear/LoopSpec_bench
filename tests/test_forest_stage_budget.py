@@ -88,7 +88,8 @@ class StageBudgetTests(TestCase):
 
         requests = [Request(str(i), (2, 3, 1, 2 + i), 9) for i in range(3)]
         for cache in ("separate", "shared"):
-            for allocation, priority in (("independent", "probability"), ("global", "remaining")):
+            for allocation, priority in (("independent", "probability"), ("global", "remaining"),
+                                         ("independent", "protected"), ("global", "protected")):
                 results = []
                 for mode in ("plain", "metadata"):
                     spec = profiles_for(cell(8))[f"{cache}_{mode}_independent"]

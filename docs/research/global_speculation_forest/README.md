@@ -8,6 +8,9 @@ Raven作为后续结构迁移，Ouro旧结果保留、不再分配新搜索算�
 **最新实验终态：**[执行预算B64九臂](experiments/20261205-huginn-stage-budget/report.html)
 全部匹配共同AR，无OOM、中断或重跑。cap3少算约5%–6%却增加约16%–21%的core调用，
 shared吞吐相对完整执行下降约9%–12%；不推广为正式64，也不宣称跨batch分配有效。
+已有轨迹的[一步路径诊断](experiments/20261205-huginn-stage-budget/path-diagnostic.json)
+提示硬上限会暂停大量原轨迹最终提交的行；已实现[保护路径的四臂对照](experiments/20261205-huginn-path-budget/README.md)，
+通过43项CPU检查，GPU状态以新实验收据为准，不把诊断当成加速证据。
 
 **后续状态机会诊断：**[独立B8/B64四条真实轨迹](experiments/20261205-huginn-state-opportunity/report.html)
 已完成并匹配原控制与共同AR；B64约95%的执行步有root进度差异，但祖先多行闭包只占约0.2%，
