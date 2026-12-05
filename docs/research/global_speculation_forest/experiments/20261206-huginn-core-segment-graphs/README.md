@@ -50,3 +50,23 @@ SHA256 `7e2b1a86351da950aba900401b1ad987c64b224b8ee92f58c441366a475d1417`。
 将片段长度从图缓存键移除。返回状态仍clone，避免后续重放覆盖存活节点。
 显式记录图预热的额外forward/rows和容量fallback，不将它们隐入算法工作量。
 它是待测的执行机制，尚无SOTA或论文创新性结论。
+
+## Rolling版本首轮
+
+执行源码`4604854`，缓存上限128。
+B8首组metadata 65.491554 token/s、rolling graph 35.581893 token/s、
+共同AR 30.697382 token/s，两种WaveFront输出均匹配AR。
+graph测速新增21次捕获、1456次一步重放，无容量回退，
+捕获预热额外执行42次core/760行，全部计入inclusive墙钟。
+这仍是负结果，不能通过只报告重放片段来消除。
+
+B64通过短程资格检查，但graph测速在新增图捕获的attention metadata分配处
+发生**CUDA OOM**，申请30MiB失败，GPU剩31MiB，图私有池已占4.90GiB。
+metadata臂已保存；graph没有完整速度值，共同AR尚未执行，
+因此该组不产生完整共同AR加速比，不填0×。
+这是CUDA分配失败，区别于之前coda-only容量预检拒绝和H800 SIGKILL。
+
+原始JSON与日志见`core-graph-rolling1-compact.tar.gz`，
+SHA256 `132d7e8e419279384dd8e703def223fdf474301623951f4c7c7c7401d80ef3c9`。
+下一配置仅将缓存上限改为16，保持B64、冻结输入、128输出和arena；
+额外在B1检查低batch收益。它们是独立开发配置，尚未得到结果。
