@@ -161,11 +161,12 @@ def bind_costs(values, identity, cell, records, tokens, matrix, *, plan_sha=None
                    for k in source.keys() | identity.keys() if source.get(k) != identity.get(k)}
     allowed = TRANSFER_FIELDS
     if allow_h800_transfer:
-        if (cell['model'] != 'huginn-3.5b' or source.get('gpu') != 'NVIDIA A800-SXM4-80GB'
+        if (cell['model'] not in ('huginn-3.5b', 'ouro-1.4b')
+                or source.get('gpu') != 'NVIDIA A800-SXM4-80GB'
                 or identity.get('gpu') != 'NVIDIA H800 PCIe'
                 or tuple(source.get('capability', ())) != (8, 0)
                 or tuple(identity.get('capability', ())) != (9, 0)):
-            raise ValueError('Explicit H800 cost transfer requires Huginn A800 SM80 -> H800 PCIe SM90')
+            raise ValueError('Explicit H800 cost transfer requires Huginn/Ouro-1.4B A800 SM80 -> H800 PCIe SM90')
         allowed = allowed | {'gpu', 'capability'}
     if set(differences) - allowed:
         raise ValueError(f'PackLoop reuse changes incompatible fields: {sorted(set(differences) - allowed)}')

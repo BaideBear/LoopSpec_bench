@@ -95,7 +95,7 @@ def frozen_outputs(evaluation, holdout):
 
 def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
     huginn = depth == HUGINN_DEPTH
-    dual_first = (4 if draft == 4 else 8) if huginn else 1
+    dual_first = draft if huginn else 1
     fill_depths = (4, 8) if huginn else (1, 2)
     return {
         "ar": lambda r: GreedyPipeline(r, depth),
