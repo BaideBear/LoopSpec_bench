@@ -113,7 +113,8 @@ def run(args, *, profiles_factory=profiles_for, arena_forest='forest_wide16q4',
             spec=profiles[name]
             runtime=configure_execution(executor,cell,spec)
             return spec['implementation'],runtime,dict(loopfill=spec.get('loopfill'),forest=spec.get('config'),
-                cyclic=spec.get('cyclic'),packloop=packloop,target_depth=4)
+                cyclic=spec.get('cyclic'),packloop=packloop,target_depth=4,
+                native_gate_threshold=spec.get('native_gate_threshold'))
         warm=[Request(f'warmup/{i}',records[k][0],4) for i,k in enumerate(slots[0])]
         for name in profiles:
             progress('warmup/'+name);arm,runtime,options=configure(name)

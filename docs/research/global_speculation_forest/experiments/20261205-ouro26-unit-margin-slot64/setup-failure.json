@@ -1,0 +1,12 @@
+{
+  "kind": "pre_gpu_setup_revision_error",
+  "observed_exit_code": 1,
+  "git_exit_code": 128,
+  "stage": "snapshot_checkout_before_CPU_or_GPU",
+  "attempted_revision": "eddd51d03dbb3e013616e52c63df03789517a30e",
+  "actual_revision": "eddd51d79e5481a88a56d9500a74566af6e41756",
+  "signal": "fatal: reference is not a tree: eddd51d03dbb3e013616e52c63df03789517a30e",
+  "evidence_scope": "Recorded from local SSH tool output; not an original remote raw log",
+  "preserved_remote_directory": "/root/gs/forest-ouro26-unit-margin-slot64-eddd51d-setup-invalid-revision",
+  "gpu_admission": false
+}

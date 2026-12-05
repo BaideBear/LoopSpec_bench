@@ -1,6 +1,6 @@
 # Global Speculation Forest：近期实验思路与结果审查报告
 
-**更新时间：2026-12-05 14:42（Asia/Shanghai）**
+**更新时间：2026-12-05 15:11（Asia/Shanghai）**
 
 **用途：**供其他 Agent 审查机制、实现、实验公平性、证据完整性与下一步取舍。
 
@@ -8,6 +8,7 @@
 
 **最新补充：**Ouro-2.6B独立资格检查已收回：B16的15臂全部匹配共同AR，候选仍慢于PackLoop；
 B64在计时前被KV容量检查拒绝，原始信号与退出码保留，无速度点。本报告没有将计划、CPU检查或失败启动记作成功测速。
+另存的实际slot0共同arena变体已完成B64的15臂，全部匹配AR，最快Forest仍未超过PackLoop，见4.7。
 
 ## 1. 研究目标、输入思路和测试契约
 
@@ -272,13 +273,39 @@ B64失败阶段为模型加载、任何计时臂之前，退出码1，分类`kv_
 
 定位到开发入口仍按原B64整个cell的九组最坏长度预留arena，而本轮只计时slot0。
 原arena逻辑40064槽、T4物理160256槽；同样5120行预算、按实际slot0输入和128输出重建的arena为逻辑16640槽、
-物理66560槽。**这只是容量修正的推导和待验证代码，尚无该新配置的GPU速度结果**。
-后续应将其作为独立共同arena变体，所有方法一致处理，并保留当前失败；不能覆盖原失败或当作原配置的B64成功点。
+物理66560槽。该容量修正作为独立共同arena变体完成，见4.7；所有方法一致处理。
+当前失败仍保留，不能覆盖原失败或当作原配置的B64成功点。
 B16成本来自原工件的跨卡转移；B64预定按原B16成本表做已披露的批轴估算，未进行新校准。
 
 来源：[Ouro-2.6B报告](experiments/20261205-ouro26-unit-margin-controls/report.html)、
 [独立审计](experiments/20261205-ouro26-unit-margin-controls/audit.json)、
 [原始失败日志](experiments/20261205-ouro26-unit-margin-controls/b64.log)。
+
+### 4.7 Ouro-2.6B B64独立共同arena：15臂完成，仍未胜出
+
+源码`eddd51d79e5481a88a56d9500a74566af6e41756`，原slot0输入/顺序、B64、128输出、5120候选行和各方法参数不变；
+所有方法采用16640逻辑槽/66560物理槽的共同arena。15臂全部精确匹配共同AR，独立核验输入、配置、成本、
+规范KV位置、源码/计划、退出码0及终态GET备份。这是独立配置的一个开发组，不能与原B16拼成未改配置曲线。
+
+| 方法 | 独立共同arena B64 token/s | 相对共同AR | 相对PackLoop |
+| --- | --- | --- | --- |
+| ar | 302.092 | 1.0000× | 0.2948× |
+| packloop | 1024.744 | 3.3922× | 1.0000× |
+| forest_unit | 914.473 | 3.0271× | 0.8924× |
+| forest_unit_fast | 917.572 | 3.0374× | 0.8954× |
+| unit_hold | 868.535 | 2.8751× | 0.8476× |
+| unit_hold_fast | 901.578 | 2.9844× | 0.8798× |
+| linear_split | 947.769 | 3.1374× | 0.9249× |
+
+unit/margin/linear均为136 core、32960实际行；PackLoop为105 core、38656行。
+margin未减少本组工作量；unit fast为PackLoop的0.8954倍，不晋级正式64。
+该结果支持进一步检查每轮执行与读出成本的平衡，不能推导某个未测门控必然提速。
+原生gate阈值0/.1/.5已实现并通过CPU行为检查，GPU速度在独立实验完成前仍未知。
+首次snapshot checkout手工传错revision，发生在CPU测试及GPU之前，部分目录保留；事后工具输出记录不冒充原远端raw log。
+
+来源：[单独图表](experiments/20261205-ouro26-unit-margin-slot64/report.html) ·
+[审计](experiments/20261205-ouro26-unit-margin-slot64/audit.json) ·
+[GET备份](experiments/20261205-ouro26-unit-margin-slot64/terminal-backup.json)。
 
 ## 5. 其他近期尝试：保留失败与机制限制
 
@@ -311,7 +338,7 @@ B16成本来自原工件的跨卡转移；B64预定按原B16成本表做已披�
 **Ouro先检查原生gate的Extend/Wait。**固定跳过成熟R3、增加Top2以及结构margin已未胜出；
 下一机制保留R3，在本次R1/R2 core之后用已加载的原生gate决定是否执行词表读出。
 阈值0作为all-pass成本控制，0.1/0.5作为预声明研究臂，不拟合本轮答案；
-延后必须显式表达，不能伪造token，完整R4不能被gate。该方向尚未实现或测得GPU速度，
+延后必须显式表达，不能伪造token，完整R4不能被gate。该方向已实现并通过CPU行为检查，尚无GPU速度结论，
 详见 [native gate follow-up](native_gate_followup.md)。
 
 **Huginn 先拆归因，再探索动态深度。**保留当前成功候选，
@@ -354,6 +381,8 @@ Ouro 其他 draft/独立面板、跨 draft 最强比较和外部评估仍未覆�
 - [Ouro深度/宽度45臂](experiments/20261205-ouro-depth-breadth-controls/report.html) · [审计](experiments/20261205-ouro-depth-breadth-controls/audit.json) · [终态GET备份](experiments/20261205-ouro-depth-breadth-controls/terminal-backup.json)
 - [Ouro结构margin30臂](experiments/20261205-ouro-unit-margin-controls/report.html) · [审计](experiments/20261205-ouro-unit-margin-controls/audit.json) · [终态GET备份](experiments/20261205-ouro-unit-margin-controls/terminal-backup.json)
 - [Ouro-2.6B：15臂与KV拒绝](experiments/20261205-ouro26-unit-margin-controls/report.html) · [审计](experiments/20261205-ouro26-unit-margin-controls/audit.json) · [终态GET备份](experiments/20261205-ouro26-unit-margin-controls/terminal-backup.json)
+- [Ouro-2.6B：B64实际slot共同arena15臂](experiments/20261205-ouro26-unit-margin-slot64/report.html) · [审计](experiments/20261205-ouro26-unit-margin-slot64/audit.json)
+- [原生gate的独立预声明](experiments/20261205-ouro-native-gate-controls/README.md)
 - [全部实验索引](experiments/index.html) · [按时间保留的研究记录](README.md)
 
 原始输入与已有正式基线证据位于 `docs/benchmarks/shared_a800_mixed64_20261202/`。

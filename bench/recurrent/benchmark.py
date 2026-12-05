@@ -186,8 +186,11 @@ def cyclic_options(method, model, draft, profile):
 
 
 def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cyclic=None, packloop=None,
-            target_depth=OURO_DEPTH, trace_admissions=True, prefill_chunk_tokens=None, forest=None):
+            target_depth=OURO_DEPTH, trace_admissions=True, prefill_chunk_tokens=None, forest=None,
+            native_gate_threshold=None):
     """Dispatch the same model and scheduling path for correctness and timing."""
+    if native_gate_threshold is not None and arm != "forest_native_gate":
+        raise ValueError("Native gate threshold belongs only to its explicit research arm")
     audit = getattr(runtime.executor, "audit", None)
     reused_before = getattr(runtime.executor, "reused_prompt_requests", None)
     layout_before = dict(getattr(getattr(runtime.executor, "bridge", None), "forest_layout_counts", {}))
@@ -222,6 +225,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     narrow_budget = None
     narrow_admission = None
     gap_readout = None
+    gate_readout = None
     if arm in ('ouro_unary_split', 'ouro_unary_packed'):
         from .unary import UnaryChain
         if target_depth != OURO_DEPTH or draft != 1 or history is not None or forest is not None:
@@ -294,6 +298,21 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             config=ForestConfig(**forest),loopfill=loopfill,batch_capacity=runtime.max_active,
             feedback_scope=arm.removeprefix('forest_feedback_'))
         result = runtime.run(requests,forest_controller.make_policy,batch_policy=forest_controller)
+    elif arm == "forest_native_gate":
+        from .forest import ForestConfig
+        from .native_gate import NativeGateForestController, native_gate_readout
+        if (target_depth != 4 or draft != 1 or forest is None or history is not None
+            or type(native_gate_threshold) not in (int, float)
+            or native_gate_threshold not in (0, .1, .5)
+            or any(r.sampling is not None for r in requests)):
+            raise ValueError("Native gate is an explicit greedy Ouro control at thresholds 0/.1/.5")
+        forest_controller = NativeGateForestController(
+            4, (1, 2), config=ForestConfig(**forest), loopfill=loopfill,
+            batch_capacity=runtime.max_active)
+        with native_gate_readout(runtime.executor, native_gate_threshold) as gate_readout:
+            result = runtime.run(requests, forest_controller.make_policy, batch_policy=forest_controller)
+        if result.forwards and not gate_readout.calls:
+            raise ValueError("Executor did not exercise the native draft gate")
     elif arm == "forest":
         from .forest import ForestConfig, ForestController
 
@@ -333,6 +352,8 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if gate_readout is not None:
+        diagnostics["native_gate_readout"] = gate_readout.diagnostics()
     if gap_readout is not None:
         diagnostics['relative_gap_readout']=dict(score_kind='two_candidate_relative_logit_gap',
             full_vocabulary_probability=False,target_selection='unchanged_native',
@@ -396,13 +417,13 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
 def measure_fixed_arm(runtime, requests, targets, arm, draft, synchronize, peak_memory, reset_peak,
                       *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
                       require_full_batch=False, formal=False, prefill_chunk_tokens=None, shared_ar_only=False,
-                      forest=None):
+                      forest=None, native_gate_threshold=None):
     synchronize()
     reset_peak()
     result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
                                   cyclic=cyclic, packloop=packloop, target_depth=target_depth,
                                   trace_admissions=not formal, prefill_chunk_tokens=prefill_chunk_tokens,
-                                  forest=forest)
+                                  forest=forest, native_gate_threshold=native_gate_threshold)
     synchronize()
     peak = peak_memory()
     decoded = 0

@@ -1,6 +1,8 @@
 # 下一轮：用原生 Ouro gate 决定 Extend 与 Wait
 
-状态：预声明研究设计，未实现或获得GPU速度结果。依据是R12/Top2联动45臂和结构margin30臂均未超过强参考；不是继续扫描同一阈值来追逐单遍最快点。
+状态：预声明机制已实现并通过CPU行为检查，GPU速度尚待独立对照。依据是R12/Top2联动45臂、结构margin30臂和Ouro-2.6B独立B16/B64均未超过强参考；不是继续扫描同一阈值来追逐单遍最快点。
+
+新增[正式开发对照预声明](experiments/20261205-ouro-native-gate-controls/README.md)、[代码](../../../bench/recurrent/native_gate.py)和[测试](../../../tests/test_recurrent_native_gate.py)。采用显式DeferredDraft，不含伪token；运行前核对真实checkpoint gate weight/bias，只有R1/R2本次读出可延后。完整target与R3保留。CPU行为证据不能替代GPU速度。
 
 ## 已检查的真实代码路径
 

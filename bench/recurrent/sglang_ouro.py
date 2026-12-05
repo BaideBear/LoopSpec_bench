@@ -261,10 +261,14 @@ class SGLangOuroExecutor(SGLangArena):
             state.completed += 1
 
         readout_rows = [i for i, lane in enumerate(batch) if lane.readout is not None]
+        gate = getattr(self, "draft_readout_gate", None)
+        deferred = {}
+        if gate is not None:
+            readout_rows, deferred = gate(result.hidden, batch, readout_rows)
         if not readout_rows:
             if timer is not None:
                 timer.end()
-            return {}
+            return deferred
         lanes = [batch[i] for i in readout_rows]
         post = self.bridge.post_only([lane.token for lane in lanes], [lane.position for lane in lanes])
         state = self.make_state(hidden=result.hidden.index_select(0, self._indices(readout_rows)),
@@ -272,7 +276,9 @@ class SGLangOuroExecutor(SGLangArena):
         logits = self.bridge.readout(state, post)
         if timer is not None:
             timer.end()
-        return self._readout_selected(logits, lanes, routes, readout_rows)
+        output = self._readout_selected(logits, lanes, routes, readout_rows)
+        output.update(deferred)
+        return output
 
 
 def load_recurrent_runner(path, slots, max_rows, *, dtype, seed=0, context=2048, deterministic=False,

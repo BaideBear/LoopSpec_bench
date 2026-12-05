@@ -1,0 +1,33 @@
+{
+  "role": "observed_ouro26_slot0_common_actual_arena_development",
+  "formal_groups": 0,
+  "completed_groups": 1,
+  "planned_groups": 1,
+  "timed_arms": 15,
+  "missing_batches": [],
+  "terminal_stage": "complete",
+  "failures": [],
+  "source": "eddd51d79e5481a88a56d9500a74566af6e41756",
+  "plan_sha256": "9db34a44f42e2f568bdf623fe3cf011cfc0fe88f960133bbe0b121978bd6710e",
+  "coverage": [
+    {
+      "batch": 64,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "8a144c00e500eacf913b0fd8b4b1e23e3a4c180f8905700203ca818e17797539",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "deacbfb9-4b41-7164-082e-5cf5961071d8",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    }
+  ],
+  "all_outputs_exact": true,
+  "goal_complete": false,
+  "limitations": [
+    "One previously observed historical B64 slot0; separate common-arena configuration, not full64",
+    "Explicit unit/exact-margin/host-fast factors; no post-hoc best-point splice",
+    "PackLoop original cost transfer approximate; B64 batch-axis estimates from B16; no new calibration"
+  ]
+}

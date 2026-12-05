@@ -4,11 +4,11 @@
 
 最新终态：Huginn d8 historical、Huginn d8 independent、Huginn d4 historical、Huginn d4 independent 四个候选面板均已完成各自 64 次冻结批推理；四个面板的候选均在 7/7 档观察超过同轮九个投机基线。B16的0.45%小优势不能声称稳定。Ouro 主面板仍未达到全档最强；Ouro中间四档52臂已收回，linear仍低于PackLoop；gap三档24臂已收回，均慢于原Forest。整体目标尚未完成。下文保留各阶段历史状态，不代表当前仍在运行。
 
-2026-12-05新增：[深度/宽度联动45臂](experiments/20261205-ouro-depth-breadth-controls/report.html)及[结构margin30臂](experiments/20261205-ouro-unit-margin-controls/report.html)均已完成，75臂全部匹配共同AR，但未超过强参考，不扩大完整64。R12/Top2增加了实际行，unit margin虽减少core和行却未带来一致净收益；B64 unit fast仅为同轮最强的0.9487倍。下一轮[原生gate的Extend/Wait](native_gate_followup.md)尚未实现，保留成熟R3并检查实际coda/head节省与同步成本。
+2026-12-05新增：[深度/宽度联动45臂](experiments/20261205-ouro-depth-breadth-controls/report.html)及[结构margin30臂](experiments/20261205-ouro-unit-margin-controls/report.html)均已完成，75臂全部匹配共同AR，但未超过强参考，不扩大完整64。R12/Top2增加了实际行，unit margin虽减少core和行却未带来一致净收益；B64 unit fast仅为同轮最强的0.9487倍。下一轮[原生gate的Extend/Wait](native_gate_followup.md)已通过CPU行为检查、GPU速度待测，保留成熟R3并检查实际coda/head节省与同步成本。
 
 [全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
 
-2026-12-05补充：[Ouro-2.6B资格检查](experiments/20261205-ouro26-unit-margin-controls/report.html)结束，B16的15臂全部匹配共同AR，但unit fast为PackLoop的0.8298倍。B64模型加载阶段KV容量拒绝（need 160256 / available 133734），没有计时点；原日志、退出码和GET回读备份均保留。按实际slot0共同arena修正的变体尚未获得GPU结果。
+2026-12-05补充：[Ouro-2.6B资格检查](experiments/20261205-ouro26-unit-margin-controls/report.html)结束，B16的15臂全部匹配共同AR，但unit fast为PackLoop的0.8298倍。B64模型加载阶段KV容量拒绝（need 160256 / available 133734），没有计时点；原日志、退出码和GET回读备份均保留。按实际slot0共同arena修正的[独立B64变体](experiments/20261205-ouro26-unit-margin-slot64/report.html)已完成15臂、全部匹配AR，unit fast为PackLoop的0.8954倍；不覆盖原失败。
 
 最新确认：新N16/N12/N3候选的Huginn d8 / historical完整64次已结束，704臂全部匹配共同AR，无OOM、中断或重复。B1/2/4/8/16/32/64相对同轮各档最强基线分别领先16.25%/13.97%/13.59%/12.00%/0.45%/4.86%/2.12%；[完整报告与图](experiments/20261204-huginn-middle12-b8/report.html)。同一188c396源码、同一候选计划和GPU7；B8九组与后续55次的队列顺序、依赖、全部终态及服务器备份GET已严格核验，PackLoop原成本也重新绑定核验。B16接近单遍噪声，不能称稳定领先；此结果只覆盖本候选d8历史面板，尚非跨草稿、独立面板或全模型SOTA。
 

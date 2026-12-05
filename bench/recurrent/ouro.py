@@ -264,10 +264,16 @@ class OuroExecutor:
             state.completed += 1
 
         rows = [i for i, lane in enumerate(batch) if lane.readout is not None]
+        gate = getattr(self, "draft_readout_gate", None)
+        deferred = {}
+        if gate is not None:
+            rows, deferred = gate(x, batch, rows)
         if not rows:
-            return {}
+            return deferred
         logits = self.model.lm_head(x.index_select(0, self._indices(rows)))
-        return _readout_batch(logits,[batch[i] for i in rows],draft_top2=getattr(self,'draft_top2',None))
+        output = _readout_batch(logits,[batch[i] for i in rows],draft_top2=getattr(self,'draft_top2',None))
+        output.update(deferred)
+        return output
 
     def retain(self, retention):
         for key in retention.verified:

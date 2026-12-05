@@ -83,6 +83,24 @@ class Readout:
 
 
 @dataclass(frozen=True)
+class DeferredDraft:
+    """A completed core step with an explicitly omitted optional draft head."""
+    checkpoint: int
+
+    def __post_init__(self):
+        if type(self.checkpoint) is not int or self.checkpoint not in (1, 2):
+            raise ValueError("Only optional Ouro R1/R2 draft readouts may be deferred")
+
+    @property
+    def token(self):
+        raise ValueError("Deferred draft has no token; this policy must explicitly handle deferral")
+
+    @property
+    def top(self):
+        raise ValueError("Deferred draft has no candidates; this policy must explicitly handle deferral")
+
+
+@dataclass(frozen=True)
 class Retention:
     # Commit the KV of a verified input node, not the KV of the token it predicts.
     verified: tuple[NodeKey, ...] = ()
@@ -92,7 +110,7 @@ class Retention:
 class Executor(Protocol):
     def prefill(self, batch: tuple[Prefill, ...]) -> Mapping[str, Readout]: ...
 
-    def advance(self, batch: tuple[Lane, ...]) -> Mapping[NodeKey, Readout]:
+    def advance(self, batch: tuple[Lane, ...]) -> Mapping[NodeKey, Readout | DeferredDraft]:
         """Run one iteration for all lanes. Return exactly the requested readouts."""
         ...
 

@@ -6,6 +6,16 @@
 
 共同SGLang AR、九个投机基线、unit Forest、同算法fast、精确margin .125、margin fast、linear split均实际执行一次。PackLoop沿用原B16成本的既有批轴估算，明确是近似调度输入，无新校准。失败单列原始阶段、信号、退出码，不填0×或降低batch。
 
-CPU范围37项检查已通过，包括共同arena保留全部方法行数、读出深度映射、实际输入和完整输出空间，以及未改动原输入。GPU仍需独立通过实际加载、逐token共同AR、规范KV槽、逐臂绑定和终态GET备份检查。不得将本变体拼接成原未改配置的B64曲线。
+状态：15臂已完成并独立审计，全部逐token匹配共同AR。unit fast为917.572 token/s、精确margin fast为901.578、linear为947.769；PackLoop为1024.744、AR为302.092。unit fast仅为最强参考的0.8954倍，不晋级完整64。
+
+所有unit/margin/linear均为136 core、32960实际行；margin本组没有减少工作。PackLoop为105 core、38656行，更多行但较少推进次数，仍获胜。PackLoop的B64批轴成本来自原B16估算，不能当作新精确校准。
+
+CPU范围37项检查已通过，包括共同arena保留全部方法行数、读出深度映射、实际输入和完整输出空间，以及未改动原输入。GPU加载、逐token共同AR、规范KV槽、逐臂绑定、源码/计划、终态GET备份均已核验。不得将本变体拼接成原未改配置的B64曲线。
+
+源码`eddd51d79e5481a88a56d9500a74566af6e41756`；结果SHA256 `8a144c00e500eacf913b0fd8b4b1e23e3a4c180f8905700203ca818e17797539`。
+终态备份587014 bytes，GET回读SHA256 `aed4572ad2d7a8bc0530b9a708832e107b2c5f9b6098d16f72ad44481d0ab80f`。
+最初手工传错完整revision，在snapshot checkout前置阶段失败，未打开CPU测试或GPU；部分目录另名保留，见[事后工具输出记录](setup-failure.json)。修正为实际commit后完成，不重复成功臂。
+
+[图表](report.html) · [CSV](metrics.csv) · [独立审计](audit.json) · [终态](terminal-matrix.json) · [GET备份](terminal-backup.json)
 
 [入口](../../../../../scripts/run_ouro26_unit_margin_controls.py) · [启动器](launcher.py) · [有限驱动](driver.py)
