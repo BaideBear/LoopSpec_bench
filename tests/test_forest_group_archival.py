@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts.archive_forest_groups import archive_bytes, canonical, scan, sha
 from scripts.publish_forest_groups import validate_archive
@@ -68,6 +69,17 @@ class ArchiveTests(unittest.TestCase):
             self.assertEqual(len(failed["errors"]), 1)
             storage.corrupt = False
             self.assertEqual(len(scan(root, storage)["groups"]), 1)
+
+    def test_relay_transport_is_verified_without_publishing_its_private_endpoint(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, storage = Path(temporary), Storage()
+            self.fixture(root)
+            private = "http://localhost:1234/private-relay/archives/"
+            with patch.dict("os.environ", LOOPSPEC_ARCHIVE_TRANSPORT_PREFIX=private):
+                receipt, = scan(root, storage)["groups"]
+            self.assertTrue(next(iter(storage.values)).startswith(private))
+            self.assertNotIn("private-relay", json.dumps(receipt))
+            self.assertTrue(receipt["readback_verified"])
 
     def test_unsealed_or_misbound_group_is_not_archived(self):
         with tempfile.TemporaryDirectory() as temporary:

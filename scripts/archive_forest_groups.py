@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import tarfile
 import time
@@ -106,7 +107,9 @@ def scan(root, opener=None):
                     temporary.write_bytes(raw)
                     temporary.replace(target)
                     url = launch["backup_prefix"] + root.name + "-" + filename
-                    durable_upload(opener, url, raw)
+                    transport = os.environ.get("LOOPSPEC_ARCHIVE_TRANSPORT_PREFIX")
+                    transport_url = transport.rstrip("/") + "/" + root.name + "-" + filename if transport else url
+                    durable_upload(opener, transport_url, raw)
                     receipt = dict(identity=identity, archive=filename, url=url,
                                    sha256=checksum, bytes=len(raw), readback_verified=True,
                                    verified_at=datetime.now(timezone.utc).isoformat())
