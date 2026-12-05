@@ -187,10 +187,12 @@ def cyclic_options(method, model, draft, profile):
 
 def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cyclic=None, packloop=None,
             target_depth=OURO_DEPTH, trace_admissions=True, prefill_chunk_tokens=None, forest=None,
-            native_gate_threshold=None):
+            native_gate_threshold=None, stage_budget=None):
     """Dispatch the same model and scheduling path for correctness and timing."""
     if native_gate_threshold is not None and arm != "forest_native_gate":
         raise ValueError("Native gate threshold belongs only to its explicit research arm")
+    if (stage_budget is not None) != (arm == "forest_stage_budget"):
+        raise ValueError("Execution budget belongs only to its explicit research arm")
     audit = getattr(runtime.executor, "audit", None)
     reused_before = getattr(runtime.executor, "reused_prompt_requests", None)
     layout_before = dict(getattr(getattr(runtime.executor, "bridge", None), "forest_layout_counts", {}))
@@ -313,15 +315,19 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             result = runtime.run(requests, forest_controller.make_policy, batch_policy=forest_controller)
         if result.forwards and not gate_readout.calls:
             raise ValueError("Executor did not exercise the native draft gate")
-    elif arm == "forest":
+    elif arm in ("forest", "forest_stage_budget"):
         from .forest import ForestConfig, ForestController
 
         if forest is None or history is not None:
             raise ValueError("Forest experiments require an explicit config and local history")
-        forest_controller = ForestController(
+        controller_type, controller_options = ForestController, {}
+        if arm == "forest_stage_budget":
+            from .forest_stage_budget import StageBudgetController
+            controller_type, controller_options = StageBudgetController, dict(stage_budget=stage_budget)
+        forest_controller = controller_type(
             target_depth, (4, 8) if target_depth == HUGINN_DEPTH else (1, 2),
             config=ForestConfig(**forest), loopfill=loopfill,
-            batch_capacity=runtime.max_active,
+            batch_capacity=runtime.max_active, **controller_options,
         )
         result = runtime.run(requests, forest_controller.make_policy, batch_policy=forest_controller)
     elif arm in CYCLIC_DIAGNOSTICS:
@@ -417,13 +423,14 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
 def measure_fixed_arm(runtime, requests, targets, arm, draft, synchronize, peak_memory, reset_peak,
                       *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
                       require_full_batch=False, formal=False, prefill_chunk_tokens=None, shared_ar_only=False,
-                      forest=None, native_gate_threshold=None):
+                      forest=None, native_gate_threshold=None, stage_budget=None):
     synchronize()
     reset_peak()
     result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
                                   cyclic=cyclic, packloop=packloop, target_depth=target_depth,
                                   trace_admissions=not formal, prefill_chunk_tokens=prefill_chunk_tokens,
-                                  forest=forest, native_gate_threshold=native_gate_threshold)
+                                  forest=forest, native_gate_threshold=native_gate_threshold,
+                                  stage_budget=stage_budget)
     synchronize()
     peak = peak_memory()
     decoded = 0

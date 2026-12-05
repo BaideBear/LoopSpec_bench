@@ -72,6 +72,24 @@ independent B8仅+0.21%、B64为−2.02%。**当前纯全局path-score分配没�
 
 ![Huginn三因子的匹配对照，单遍开发结果](../experiments/20261205-huginn-attribution-controls/factor-effects.png)
 
+### 2.2 部分状态机会轨迹：两组四条完成
+
+[独立B8/B64的四条轨迹](../experiments/20261205-huginn-state-opportunity/findings.md)已完成。
+逐请求输出、计算量、core次数和读出量均匹配已封存的同语义控制，
+同时匹配已保存共同SGLang AR的输出digest；没有新增速度结论。
+
+B64的root进度差异出现在约95%的执行步，一步假想选择也确实会因进度信息变化。
+但需要多行祖先闭包的动作在B64仅约0.17%–0.26%，B8则约42%：
+依赖闭包本身不足以解释高batch收益。简单path-score/剩余循环数在四条轨迹上
+均未改善事后提交行指标；该hindsight观察也不是改变调度后的因果结果。
+
+实际轨迹没有“保留但未执行”的部分状态。这使下一条可证伪实验更明确：
+保留同一驻留森林，将执行行预算单独设为每请求3行，比较local/global/remaining，
+真实暂停与恢复，保留已资格验证的metadata窗口。
+[首轮计时预声明](../experiments/20261205-huginn-stage-budget/README.md)限定原独立B64 slot0、
+共同AR与两种上下文的匹配控制；未通过同上下文full与local门槛就不扩大正式64。
+它仍是启发式控制，不能冒充完整提交价值或边际时间模型已实现。
+
 ## 3. 最小算法：先固定候选来源，再研究工作选择
 
 ### 3.1 状态与可执行单元
