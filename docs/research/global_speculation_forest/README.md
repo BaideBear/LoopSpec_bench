@@ -8,6 +8,8 @@
 
 [全部 HTML 报告与图表入口](experiments/index.html)同时链接正式基线和后续开发实验。
 
+2026-12-05补充：[Ouro-2.6B资格检查](experiments/20261205-ouro26-unit-margin-controls/report.html)结束，B16的15臂全部匹配共同AR，但unit fast为PackLoop的0.8298倍。B64模型加载阶段KV容量拒绝（need 160256 / available 133734），没有计时点；原日志、退出码和GET回读备份均保留。按实际slot0共同arena修正的变体尚未获得GPU结果。
+
 最新确认：新N16/N12/N3候选的Huginn d8 / historical完整64次已结束，704臂全部匹配共同AR，无OOM、中断或重复。B1/2/4/8/16/32/64相对同轮各档最强基线分别领先16.25%/13.97%/13.59%/12.00%/0.45%/4.86%/2.12%；[完整报告与图](experiments/20261204-huginn-middle12-b8/report.html)。同一188c396源码、同一候选计划和GPU7；B8九组与后续55次的队列顺序、依赖、全部终态及服务器备份GET已严格核验，PackLoop原成本也重新绑定核验。B16接近单遍噪声，不能称稳定领先；此结果只覆盖本候选d8历史面板，尚非跨草稿、独立面板或全模型SOTA。
 
 前一N16/N3候选的Huginn d8 / independent B32也完成原九组、99臂全部匹配共同AR，285.365 token/s比最强WaveFront 259.871高9.81%；[独立面板报告](experiments/20261204-huginn-independent-high/report.html)。

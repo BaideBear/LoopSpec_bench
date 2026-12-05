@@ -1,0 +1,34 @@
+{
+  "stage": "complete_with_failures",
+  "pid": 3628775,
+  "terminal": [
+    {
+      "batch": 16,
+      "returncode": 0,
+      "accepted": true,
+      "complete": true,
+      "failure": null,
+      "result_sha256": "2c192c8dbd4d4ac0a66da0e82fe67c5db9c8d5be58638d271413302023a579cc",
+      "log_sha256": "7377cf3144752af5b25f7084fa1a27aad6981674916371b9dcb4fb4a76d5b614"
+    },
+    {
+      "batch": 64,
+      "returncode": 1,
+      "accepted": false,
+      "complete": false,
+      "failure": {
+        "kind": "kv_capacity_rejected",
+        "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 160256 slots, have 133734 available",
+        "log": "b64.log",
+        "log_offset": 0,
+        "log_sha256": "ea48cd78cb789bbf8255c67e4f3b4bee56972f6d0631802273171f1bb3e7c49d"
+      },
+      "result_sha256": null,
+      "log_sha256": "ea48cd78cb789bbf8255c67e4f3b4bee56972f6d0631802273171f1bb3e7c49d"
+    }
+  ],
+  "updated": "2026-12-05T06:17:54.332229+00:00",
+  "formal_groups": 0,
+  "development_groups": 2,
+  "planned_timed_arms": 30
+}

@@ -1,10 +1,13 @@
 # Global Speculation Forest：近期实验思路与结果审查报告
 
-**更新时间：2026-12-05 14:07（Asia/Shanghai）**
+**更新时间：2026-12-05 14:42（Asia/Shanghai）**
 
 **用途：**供其他 Agent 审查机制、实现、实验公平性、证据完整性与下一步取舍。
 
 **结论：**Huginn 当前候选在 d4/d8 × historical/independent 四个固定 64 次面板中，均观察到七档领先同轮九个投机基线；Ouro-1.4B 首轮完整面板七档均未胜出，新增中间档、相对 gap、深度/宽度联动和结构 margin 对照也未解决这一问题。全模型、全档位目标仍未完成。这里的领先是项目内已测配置的结果，不是外部 SOTA 或跨 draft 最强的证明。
+
+**最新补充：**Ouro-2.6B独立资格检查已收回：B16的15臂全部匹配共同AR，候选仍慢于PackLoop；
+B64在计时前被KV容量检查拒绝，原始信号与退出码保留，无速度点。本报告没有将计划、CPU检查或失败启动记作成功测速。
 
 ## 1. 研究目标、输入思路和测试契约
 
@@ -234,6 +237,49 @@ B64 unit fast为最强参考的约0.9487倍，margin fast约0.9312倍，未达�
 
 ![结构与精确margin开发对照](experiments/20261205-ouro-unit-margin-controls/performance.png)
 
+### 4.6 Ouro-2.6B资格检查：B16负结果，B64计时前KV拒绝
+
+源码`a40d457e3de3d23f44b09db435ac04d577a8e611`、GPU7；实际加载2.6B模型，
+使用原冻结d1/historical的slot0，不能从1.4B结果改标签。本轮计划B16/B64各15臂；
+**仅B16完成15个计时臂且全部匹配共同AR**，队列终态为`complete_with_failures`。
+
+| 方法 | B16 token/s | 相对共同AR | 相对最强参考PackLoop |
+| --- | --- | --- | --- |
+| ar | 79.633 | 1.0000× | 0.2440× |
+| packloop | 326.310 | 4.0977× | 1.0000× |
+| forest_unit | 270.613 | 3.3983× | 0.8293× |
+| forest_unit_fast | 270.765 | 3.4002× | 0.8298× |
+| unit_hold | 266.292 | 3.3440× | 0.8161× |
+| unit_hold_fast | 266.934 | 3.3521× | 0.8180× |
+| linear_split | 269.587 | 3.3854× | 0.8262× |
+
+B16各unit/fast/margin/linear候选均为136 core、8240实际行，当前margin没有降低工作量；
+fast只比普通unit高约0.06%，按单遍测量不能视为稳定收益。最好的unit fast为PackLoop的0.8298倍。
+PackLoop本轮为105 core、9664实际行：它增加了行数但减少推进次数，说明仅追求少算行不能覆盖执行轮次的代价。
+这些总计数不能进一步证明各kernel或主机阶段的精确贡献。
+
+B64失败阶段为模型加载、任何计时臂之前，退出码1，分类`kv_capacity_rejected`，不是CUDA OOM。
+原始信号为：
+
+```text
+[rank0]: ValueError: SGLang KV pool is too small: need 160256 slots, have 133734 available
+```
+
+没有B64吞吐或0×结果，也未降batch补点。原始日志SHA256：
+`ea48cd78cb789bbf8255c67e4f3b4bee56972f6d0631802273171f1bb3e7c49d`。
+终态精简备份444171 bytes，PUT后GET回读SHA256：
+`347e0dee79798aaf4e2b4348245aa2c3727b3ff5ee84f600274e0d5806732c0b`。
+
+定位到开发入口仍按原B64整个cell的九组最坏长度预留arena，而本轮只计时slot0。
+原arena逻辑40064槽、T4物理160256槽；同样5120行预算、按实际slot0输入和128输出重建的arena为逻辑16640槽、
+物理66560槽。**这只是容量修正的推导和待验证代码，尚无该新配置的GPU速度结果**。
+后续应将其作为独立共同arena变体，所有方法一致处理，并保留当前失败；不能覆盖原失败或当作原配置的B64成功点。
+B16成本来自原工件的跨卡转移；B64预定按原B16成本表做已披露的批轴估算，未进行新校准。
+
+来源：[Ouro-2.6B报告](experiments/20261205-ouro26-unit-margin-controls/report.html)、
+[独立审计](experiments/20261205-ouro26-unit-margin-controls/audit.json)、
+[原始失败日志](experiments/20261205-ouro26-unit-margin-controls/b64.log)。
+
 ## 5. 其他近期尝试：保留失败与机制限制
 
 | 方向 | 已有证据 | 当前取舍 |
@@ -273,7 +319,7 @@ B64 unit fast为最强参考的约0.9487倍，margin fast约0.9312倍，未达�
 对 R4 需先证明 shared-coda 路由和8步相位边界足以避免前缀补写，不能仅改配置数字。
 
 **晋级条件。**先做预声明的有限开发对照，保留所有失败；机制和速度均有支持后，
-冻结一个候选配置，再运行原跨 batch 64 次、共同 SGLang AR 和九基线。Ouro-2.6B 新候选、
+冻结一个候选配置，再运行原跨 batch 64 次、共同 SGLang AR 和九基线。Ouro-2.6B 新候选完整64、
 Ouro 其他 draft/独立面板、跨 draft 最强比较和外部评估仍未覆盖。
 完整计划见 [next depth/breadth](next_depth_breadth_candidate.md)。
 
@@ -291,6 +337,7 @@ Ouro 其他 draft/独立面板、跨 draft 最强比较和外部评估仍未覆�
 8. linear split 工作量相同但速度不同，能否定位真正差异？不能仅用总计数断言纯主机优化。
 9. 当前64计划已被多轮用于开发，是否需要在目标达成后做额外的未见输入泛化确认？这应独立于用户约定的主验收。
 10. 对下一深度—宽度方案，最小能证伪的机制测试和晋级门槛是什么？
+11. Ouro-2.6B B64的arena预留范围是否确实过宽？实际slot0的共同arena是否完整保留输入、输出、候选行预算、KV生命周期和各方法公平性？
 
 ## 9. 证据与复核入口
 
@@ -306,6 +353,7 @@ Ouro 其他 draft/独立面板、跨 draft 最强比较和外部评估仍未覆�
 - [Ouro gap 三槽位](experiments/20261205-ouro-gap-controls/report.html) · [独立审计](experiments/20261205-ouro-gap-controls/audit.json) · [事后备份校验](experiments/20261205-ouro-gap-controls/backup.json)
 - [Ouro深度/宽度45臂](experiments/20261205-ouro-depth-breadth-controls/report.html) · [审计](experiments/20261205-ouro-depth-breadth-controls/audit.json) · [终态GET备份](experiments/20261205-ouro-depth-breadth-controls/terminal-backup.json)
 - [Ouro结构margin30臂](experiments/20261205-ouro-unit-margin-controls/report.html) · [审计](experiments/20261205-ouro-unit-margin-controls/audit.json) · [终态GET备份](experiments/20261205-ouro-unit-margin-controls/terminal-backup.json)
+- [Ouro-2.6B：15臂与KV拒绝](experiments/20261205-ouro26-unit-margin-controls/report.html) · [审计](experiments/20261205-ouro26-unit-margin-controls/audit.json) · [终态GET备份](experiments/20261205-ouro26-unit-margin-controls/terminal-backup.json)
 - [全部实验索引](experiments/index.html) · [按时间保留的研究记录](README.md)
 
 原始输入与已有正式基线证据位于 `docs/benchmarks/shared_a800_mixed64_20261202/`。
