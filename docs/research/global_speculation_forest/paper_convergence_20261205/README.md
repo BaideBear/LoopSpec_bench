@@ -1,0 +1,57 @@
+# 论文方向收敛记录 · 2026-12-05
+
+这次调整将主线收窄为：**共享循环执行器中，利用部分循环状态与依赖闭包进行跨请求工作推进，以形成近期有序提交**。
+英文工作标题：**Commitment-Aware Speculative Work Scheduling for Recurrent Serving**。
+这是待验证的研究假设，不是已完成的新算法或论文结论。
+
+当前最需要回答的问题是：在候选来源、公共执行优化和资源约束相同时，
+跨请求联合分配能否胜过充分调优的独立分配与已有成本感知 admission？
+若回答是否定的，就不再用“Forest”包装公共运行时优化的收益。
+
+## 阅读入口
+
+1. [论文方案与实验决策](paper_plan.md)：核心问题、最小算法、实现边界、对照、阶段门槛。
+2. [历史与主张台账](history_and_claims.md)：12 轮历史讨论、证据等级、保留/暂停/否决的想法。
+3. [相关工作核查](primary_work_audit.md)：MFH 代码、LoopFill、PackLoop 的重叠与区别。
+4. [可浏览 HTML](report.html)：上面三份文档的合并阅读版，附现有 Huginn 和最新 native gate 结果图。
+5. [原件与哈希清单](source_manifest.json)：原 ZIP、MD、9 个 manifest 成员逐字节核验。
+
+另有[原论文检索清单](literature_manifest.json)。补查SmartSpec等通用工作后，已加入不使用部分stage进度的goodput强控制，
+避免将通用动态预算误认为新的循环模型算法。
+
+原 ZIP [保存在这里](sources/2026-11-29_loop.zip)，没有改写其中的历史；
+大体积 HTML 只保留在 ZIP 内。另提取了 [完整历史文本](sources/history.md)、
+[原始 Forest](sources/original_forest.md)、[Depth–Breadth 提案](sources/depth_breadth.md)、
+[旧审查报告快照](sources/agent_review_export_snapshot.md)、
+[用户提供的规划 MD](sources/Recurrent_Speculative_Serving_Paper_Plan.md)。
+ZIP 中最后的 `.bin` 与这份 MD 字节完全相同，是 UTF-8 文档。
+
+## 这次实际改变的优先级
+
+- P0：相关工作边界核查与 Huginn 正面结果的因果归因；停止继续扩展 Ouro 参数搜索。
+- P1：最小 Raven-Llama 资格检查；与 P0 的 Huginn 检验共享判断标准。
+- P2：同一生成器、状态容器和执行器中的独立/等额/活跃数/全局分数/全局工作价值对照。
+- P3：前两关成立后，做真实时间到达、共享模型实例的在线 serving。
+- P4：Raven-OLMo 作为注意力/KV 差异检查；复杂深度宽度联动、shadow、训练策略均推迟。
+
+2026-12-05 已在运行的 native gate 有限实验已收尾：3 个开发组、45 个臂全部匹配共同 SGLang AR，
+无失败，但所有 gate 配置均未超过 unit-fast，更未超过本轮 PackLoop。
+[独立实验与审计](../experiments/20261205-ouro-native-gate-controls/README.md)保留全部结果。
+这进一步支持停止以 Ouro 门控作为下一条主线；它不构成对所有 Ouro 调度的普遍否定。
+
+## 约束没有被附件覆盖
+
+附件里的“新校准数据库”“3–5 次重复”等是历史提议，不自动成为执行指令。
+当前仍使用已约定的固定 **64 次 batch 执行、每臂一次**协议、共同 SGLang AR，
+不重新跑 HF AR、不追加独立成本校准。论文阶段需要的稳定性证据列为待满足条件；
+单遍结果不报告置信区间或稳健 SOTA。
+
+当前外部 goal 保持未完成；这份方向调整不等于已经达到所有 batch 档位的性能目标。
+此轮没有启动新的 Raven GPU 实验，也没有修改已有 baseline 的算法行为。
+
+## 复核方式
+
+`archive_inputs.py --history <原ZIP绝对路径> --plan <原MD绝对路径>` 重验输入与归档；
+`build_report.py` 从上述 Markdown 和已保存图表生成 HTML，不运行模型或产生新测速。
+MFH 最小源码快照及逐文件 SHA/blob 见 [primary/mfh/manifest.json](primary/mfh/manifest.json)，
+固定于 `d0b01f7386d3b1856845f5ab41798783db2c27cf`。

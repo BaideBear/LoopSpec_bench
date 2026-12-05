@@ -1,6 +1,19 @@
 # Ouro原生gate：core之后的Extend/Wait
 
-预声明有限开发实验，尚无GPU速度结果。原冻结Ouro-1.4B / d1 / historical的B1/B16/B64各一个slot0，每档15臂（共同SGLang AR、九基线、unit fast、native gate阈值0/.1/.5、linear）。每臂一次，128输出，warmup生成4个输出token排除计时。不是完整64，也不再扫描阈值追逐单遍最快点。
+预声明有限开发实验已完成。原冻结Ouro-1.4B / d1 / historical的B1/B16/B64各一个slot0，每档15臂（共同SGLang AR、九基线、unit fast、native gate阈值0/.1/.5、linear）。每臂一次，128输出，warmup生成4个输出token排除计时。不是完整64，也不再扫描阈值追逐单遍最快点。
+
+45臂均匹配本轮共同AR、没有失败。独立复核通过输入、配置、共同arena、规范KV、源码/计划、checkpoint gate权重、实际读出/deferred守恒、all-pass工作一致与终态GET备份。
+源提交为`34645cf4f9d428f53acd541bbdfed46b872b4c15`，结果见[图表](report.html)、[CSV](metrics.csv)、[审计](audit.json)。
+
+| B | PackLoop token/s | unit-fast | gate0 | gate.1 | gate.5 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 39.756 | 31.192 | 29.675 | 22.205 | 12.241 |
+| 16 | 537.155 | 472.716 | 438.025 | 333.541 | 183.234 |
+| 64 | 1575.805 | 1463.930 | 1375.520 | 1042.393 | 675.859 |
+
+阈值0保留unit-fast的146 core与全部逻辑工作，但观察到额外判断路径开销。
+阈值.1/.5减少部分读出与token-loop工作，core却升至201/383；净吞吐均未胜出。
+因此不扩大正式64，不继续Ouro阈值搜索。结果只限制这三个预声明配置，不证明所有门控策略均无效。
 
 背景：[Ouro-2.6B B64共同arena](../20261205-ouro26-unit-margin-slot64/report.html)中，少行的unit需要136 core，而PackLoop为105 core；精确margin没有省工作。尝试原生gate只是一条可证伪的读出成本控制，不能假定会解决推进轮次缺口。
 

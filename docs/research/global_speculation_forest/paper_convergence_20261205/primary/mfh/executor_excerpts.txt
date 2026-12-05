@@ -1,0 +1,83 @@
+--- loopahead/engine/executor.py:180-244 @ d0b01f7386d3b1856845f5ab41798783db2c27cf ---
+        retained = set(slots)
+        released = self._live - retained
+        self._live.intersection_update(retained)
+        for slot in released:
+            heapq.heappush(self._free, slot)
+
+
+class LoopAheadExecutor:
+    """Execute one external request and implement pipeline.py's executor interface."""
+
+    def __init__(
+        self,
+        runner: ModelRunner,
+        prompt_ids: Sequence[int],
+        max_new_tokens: int,
+        *,
+        sampling: _SamplingOptions | None = None,
+        generator: torch.Generator | None = None,
+        draft_ngram: int | None = None,
+        draft_max_breadth: int = 8,
+        draft_chain_depth: int = 0,
+        draft_q1_graph_prefetch: bool = False,
+        draft_q1_tree_nodes: int = 0,
+        draft_q1_tree_depth: int = 3,
+        draft_q1_tree_min_mean_accepted: float = 2.0,
+        draft_q1_tree_min_history_support: int = 1,
+        draft_q1_tree_warmup_tokens: int = 0,
+        draft_q1_tree_early_launch: bool = False,
+        shallow_verify_consume: bool = False,
+        shallow_verify_commit: bool = False,
+        shallow_verify_bonus_prefetch: bool = False,
+        shallow_verify_bonus_q2_overlap: bool = False,
+        shallow_verify_bonus_wavefront: bool = False,
+        shallow_verify_bonus_tree_cache: bool = False,
+        shallow_verify_min_tokens: int | None = None,
+        shallow_verify_min_acceptance_ratio: float = 0.75,
+        draft_q1_tree_static_memory: bool = False,
+        draft_q1_tree_history_only: bool = False,
+        draft_q1_tree_committed_logits_only: bool = False,
+        draft_q1_tree_adaptive_budget: bool = False,
+        draft_q1_tree_target_logits: bool = False,
+        draft_q2_tree_prefetch: bool = False,
+        draft_chain_branches: int = 1,
+        draft_chain_logit_gap: float = 1.0,
+        draft_history_min_support: int = 1,
+        draft_history_min_agreement: float = 0.0,
+        draft_history_logit_gap: float | None = None,
+        candidates_logit_gap: float | None = None,
+        should_stop: Callable[[Sequence[int]], bool],
+    ) -> None:
+        """Set up lane state, eagerly prefill the prompt, and select the first token.
+
+        runner must have LoopAhead role graphs and a PipelineSchedule. prompt_ids
+        supplies the nonempty prompt; max_new_tokens includes the first completion.
+        sampling=None selects greedy decisions; otherwise use the supplied request
+        temperature/top-k/top-p. generator controls stochastic token selection,
+        not Raven's hidden initializer. should_stop receives committed completion
+        IDs only and may also update the server request or emit streaming output.
+        """
+        schedule: PipelineSchedule | None = runner.pipeline_schedule
+        if schedule is None:
+            raise ValueError("LoopAhead requires a pipeline schedule")
+        graph_runner = runner.decode_cuda_graph_runner
+        if not graph_runner.manages_recurrent_mapping("recurrent"):
+            raise RuntimeError("LoopAhead requires graph-managed decode KV")
+--- loopahead/engine/executor.py:1340-1355 @ d0b01f7386d3b1856845f5ab41798783db2c27cf ---
+        ))
+        if state_bank_capacity < schedule.max_rows:
+            raise ValueError(
+                "recurrent state bank is smaller than the live-lane capacity: "
+                f"{state_bank_capacity} < {schedule.max_rows}"
+            )
+        self._state_slots = _StateSlotPool(state_bank_capacity)
+        self.request = RecurrentRequest(runner, prompt_ids, max_new_tokens)
+        if self._stochastic_q1_tree:
+            self.request.q1_tree_sampling = dict(sampling)
+            self.request.q1_tree_generator = generator
+        stable = getattr(graph_runner, 'raven_stable_wavefront', None)
+        self._stable_wavefront = bool(stable is not None and stable.enabled)
+        if self._stable_wavefront and (sampling is not None or shallow_verify_consume
+                or shallow_verify_commit or draft_q2_tree_prefetch or self.ordinary_two_cycle
+                or self.ordinary_patch_batches or self.ordinary_coalesced_passes

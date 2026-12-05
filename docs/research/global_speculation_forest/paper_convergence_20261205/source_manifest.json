@@ -1,0 +1,163 @@
+{
+  "source_role": "User-supplied research discussion; assertions are not independent evidence",
+  "archive_policy": "Original ZIP retained; large HTML remains in ZIP; Markdown extracted verbatim",
+  "history": {
+    "filename": "2026-11-29_loop.zip",
+    "bytes": 1789648,
+    "sha256": "3f63e580b47c7f296663ed608ce9fa416110f20099412c5e142672e30b8f7412"
+  },
+  "plan": {
+    "filename": "Recurrent_Speculative_Serving_Paper_Plan.md",
+    "bytes": 39851,
+    "sha256": "9c657b0a74261522690752ed9807ed1a5fce936b4acbfff8b7039ebe30ebbb08"
+  },
+  "exported_at": "2026-12-05T07:18:17.449Z",
+  "zip_entry_count": 10,
+  "verified_entries": [
+    {
+      "path": "2026-11-29_loop.md",
+      "size": 234878,
+      "sha256": "598ca1765728677b305f529c711db86c43c247d574b6fe728bb67d56fb52ec39",
+      "verified": true
+    },
+    {
+      "path": "2026-11-29_loop.html",
+      "size": 292948,
+      "sha256": "9f55d82617da017658075f928c64333a33f22d646c98dbfcbc50a4c356a7289e",
+      "verified": true
+    },
+    {
+      "path": "files/001-下载 Loop_Global_Speculation_Forest.md",
+      "size": 27074,
+      "sha256": "7bf3689f45c92edf44a1d9717b79894b516b99c480a2a45fd9880f0e1cab66e2",
+      "verified": true
+    },
+    {
+      "path": "files/002-loop_rejection_report.html",
+      "size": 1133372,
+      "sha256": "833189f8ffa5eedf7435e60915f05d2b375419ae91e43cfa5ca051700d3aa8b6",
+      "verified": true
+    },
+    {
+      "path": "files/003-下载 Loop_Depth_Breadth_Forest_Research.md",
+      "size": 25475,
+      "sha256": "9f905f93a893c10e89cec3a308041d7e027056d431b760e948d281717c9544de",
+      "verified": true
+    },
+    {
+      "path": "files/004-agent_review_report_20261205.md",
+      "size": 28199,
+      "sha256": "0e18ff443f57977ebc6d0f48aaab047bcf90ad4066d7a8f3f06cabc5a8ba2150",
+      "verified": true
+    },
+    {
+      "path": "files/005-下载完整研究规划文档.bin",
+      "size": 39851,
+      "sha256": "9c657b0a74261522690752ed9807ed1a5fce936b4acbfff8b7039ebe30ebbb08",
+      "verified": true
+    },
+    {
+      "path": "2026-11-29_loop.metadata.json",
+      "size": 1970,
+      "sha256": "79286f003f3c0e69007ef449de05d6fe953e9418cfcdc3bf5bcbfe8c70774784",
+      "verified": true
+    },
+    {
+      "path": "_capabilities.json",
+      "size": 1330,
+      "sha256": "5396ca82fb682a26cb2108a58994cc7d27168f5b728560bccb047c8e84c1f21e",
+      "verified": true
+    }
+  ],
+  "embedded_plan_identical": true,
+  "historical_turn_count": 12,
+  "historical_turns": [
+    {
+      "turn": 1,
+      "user_line": 3,
+      "end_line_inclusive": 948,
+      "source_prompt": "我们已经分析过很多的Loop Transformers+投机解码的论文，分类总结一下",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 2,
+      "user_line": 949,
+      "end_line_inclusive": 1608,
+      "source_prompt": "思考一个问题：像LoopFill这类工作，把不同的draft路径组织成树，实际上任何一个工作的draft路径都能画成一个树。LoopFill这类工作相较于Wavefront这类只做一条draft线的思路有什么优势？它的优势来源到底是每轮做更多的draft（也就是树的宽度增加）还是说来自提前检查到错误并纠正错误的draft路径（purn的时机）？如果Wavefront这类单分支的投机解码加上和Loopfill这种工作一样的验证频率，能有多少更好的表现？",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 3,
+      "user_line": 1609,
+      "end_line_inclusive": 2992,
+      "source_prompt": "从投机树的角度，分析每一篇论文。从一个统一的结构分析所有的工作",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 4,
+      "user_line": 2993,
+      "end_line_inclusive": 3586,
+      "source_prompt": "和普通AR的spec工作相比，Loop的一次verify相对来说比较昂贵（需要跑完所有的Loop层），因为Verify和Draft是组批绑定的，这从某种意义上来说也是Loop AR的一个优化点。但是一旦draft没能命中，像Wavefront这类工作就会失去整条验证链，像LoopFill这种工作，我们计算整个draft树，最后只有一条路径是有效计算路径。能不能从这个角度思考一下怎么做",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 5,
+      "user_line": 3587,
+      "end_line_inclusive": 4760,
+      "source_prompt": "首先，我要搭一个baseline架构。你看一下这些论文，有开源的分析一下代码，看看我怎么在一个统一的推理平台下搭建出不同算法的测试框架",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 6,
+      "user_line": 4761,
+      "end_line_inclusive": 4790,
+      "source_prompt": "总结一下我们之前对采样Forest的角度在动态负载做优化的思路，总结成一个md文档",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 7,
+      "user_line": 4791,
+      "end_line_inclusive": 5293,
+      "source_prompt": "看看这个思路是什么意思，具体怎么样 Attachment: loop_rejection_report.html",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 8,
+      "user_line": 5294,
+      "end_line_inclusive": 5318,
+      "source_prompt": "总结一个md文档",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 9,
+      "user_line": 5319,
+      "end_line_inclusive": 5828,
+      "source_prompt": "怎么看目前的思路和进度 Attachment: agent_review_report_20261205.md",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 10,
+      "user_line": 5829,
+      "end_line_inclusive": 6399,
+      "source_prompt": "1、Ouro如果有负结果，我们可以考虑只用Huggin和Raven，你可以看看其他论文用的哪些Raven模型；2、思路上、实验上思考一下后面怎么推进",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 11,
+      "user_line": 6400,
+      "end_line_inclusive": 6703,
+      "source_prompt": "我们的方法和LoopFill关系大吗",
+      "status": "historical_source_not_current_instruction"
+    },
+    {
+      "turn": 12,
+      "user_line": 6704,
+      "end_line_inclusive": 6744,
+      "source_prompt": "我们的最终目标是论文，思考一下应该怎么做，实验和尝试思路的优先级是什么，根据我们这两轮的判断，总结一个详实的md文档。注意，我们的是要以论文为目标。",
+      "status": "historical_source_not_current_instruction"
+    }
+  ],
+  "recognized_credential_patterns_found": false,
+  "credential_scan_scope": "Listed private-key, OpenAI-key and bearer-JWT signatures only; not a general security audit",
+  "raw_rejection_json_in_export": false
+}

@@ -1,0 +1,57 @@
+{
+  "role": "observed_ouro14_slot0_native_gate_development",
+  "formal_groups": 0,
+  "completed_groups": 3,
+  "planned_groups": 3,
+  "timed_arms": 45,
+  "missing_batches": [],
+  "terminal_stage": "complete",
+  "failures": [],
+  "source": "34645cf4f9d428f53acd541bbdfed46b872b4c15",
+  "plan_sha256": "eb2279387faa2c22b67285bb1961cf565968e00e97b275c2632854f9b1bf6f2e",
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "ea31867a7f88758796cbc3c906da98ff9867d422188ac89d6edfe91b9b63a697",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    },
+    {
+      "batch": 16,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "c76c24fed8cda25085fa6a59c478d57733ebfdecea783ef1c5d0b953e111d107",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "dec5ccc15f07697fb827cd3f25c4af86a1b2c7eaa5403a2a5d57f120327183e1",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    }
+  ],
+  "all_outputs_exact": true,
+  "goal_complete": false,
+  "limitations": [
+    "Three previously observed historical slot0 batches, not full64",
+    "Predeclared native gate 0/.1/.5 with same unit-fast control; no best-point splice",
+    "PackLoop original cross-GPU cost transfer approximate; no new calibration"
+  ]
+}

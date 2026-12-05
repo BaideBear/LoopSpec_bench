@@ -1,5 +1,11 @@
 # Global Speculation Forest 研究记录
 
+**2026-12-05方向调整：**已归档用户提供的规划MD与12轮ChatGPT历史，进入[论文收敛方案](paper_convergence_20261205/README.md)（[合并HTML](paper_convergence_20261205/report.html)）。
+主线收窄为共享循环执行器中的跨请求投机工作调度；优先Huginn因果归因、MFH强对手核查及Raven-Llama资格检查。
+暂停Ouro新机制搜索、任意深宽联动和shadow扩展，不追加独立成本校准。原性能goal保持未完成。
+既有原生gate有限检查已完成45臂、全部匹配共同AR，但三阈值均未胜出；
+[结果与审计](experiments/20261205-ouro-native-gate-controls/README.md)已收取。下面的历史“待测/运行中”叙述按当时状态保留。
+
 [近期算法与实验审查报告](agent_review_report_20261205.md)（[HTML及汇总图](agent_review_report_20261205.html)）汇总当前实现、正负结果、证据边界和交给其他 Agent 的审查问题。
 
 最新终态：Huginn d8 historical、Huginn d8 independent、Huginn d4 historical、Huginn d4 independent 四个候选面板均已完成各自 64 次冻结批推理；四个面板的候选均在 7/7 档观察超过同轮九个投机基线。B16的0.45%小优势不能声称稳定。Ouro 主面板仍未达到全档最强；Ouro中间四档52臂已收回，linear仍低于PackLoop；gap三档24臂已收回，均慢于原Forest。整体目标尚未完成。下文保留各阶段历史状态，不代表当前仍在运行。

@@ -1,10 +1,12 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forest 近期算法与实验审查报告</title><style>body{font:16px system-ui;line-height:1.7;max-width:1300px;margin:40px auto;padding:0 24px;color:#1f2937}h1,h2,h3{line-height:1.3}h2{margin-top:2em;border-bottom:1px solid #ddd;padding-bottom:12px}table{display:block;overflow:auto;border-collapse:collapse;max-width:100%;font-size:14px}td,th{padding:9px 12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{background:#eef4fb}img{max-width:100%;height:auto}a{color:#1755b0}code{background:#f1f5f9;padding:2px 4px;overflow-wrap:anywhere}pre{overflow:auto}@media print{body{font-size:11px}h2{break-after:avoid}img,table{break-inside:avoid}}</style><p><a href="agent_review_report_20261205.md">Markdown 原文</a> · <a href="experiments/index.html">实验索引</a></p><h1 id="global-speculation-forest">Global Speculation Forest：近期实验思路与结果审查报告</h1>
-<p><strong>更新时间：2026-12-05 15:11（Asia/Shanghai）</strong></p>
+<p><strong>更新时间：2026-12-05 15:43（Asia/Shanghai）</strong></p>
 <p><strong>用途：</strong>供其他 Agent 审查机制、实现、实验公平性、证据完整性与下一步取舍。</p>
 <p><strong>结论：</strong>Huginn 当前候选在 d4/d8 × historical/independent 四个固定 64 次面板中，均观察到七档领先同轮九个投机基线；Ouro-1.4B 首轮完整面板七档均未胜出，新增中间档、相对 gap、深度/宽度联动和结构 margin 对照也未解决这一问题。全模型、全档位目标仍未完成。这里的领先是项目内已测配置的结果，不是外部 SOTA 或跨 draft 最强的证明。</p>
 <p><strong>最新补充：</strong>Ouro-2.6B独立资格检查已收回：B16的15臂全部匹配共同AR，候选仍慢于PackLoop；
 B64在计时前被KV容量检查拒绝，原始信号与退出码保留，无速度点。本报告没有将计划、CPU检查或失败启动记作成功测速。
-另存的实际slot0共同arena变体已完成B64的15臂，全部匹配AR，最快Forest仍未超过PackLoop，见4.7。</p>
+另存的实际slot0共同arena变体已完成B64的15臂，全部匹配AR，最快Forest仍未超过PackLoop，见4.7。
+原生gate有限检查现也完成45臂，全部匹配AR但均未胜出，见4.8。
+用户提供的规划MD与ChatGPT历史包已归档，研究优先级调整见<a href="paper_convergence_20261205/README.md">论文收敛方案</a>。</p>
 <h2 id="1">1. 研究目标、输入思路和测试契约</h2>
 <p>用户的核心判断是：大 batch 时，即便将 LoopFill 的 N 降到 8，额外投机工作仍可能抵消收益。研究要联合处理各请求的置信度、候选预算、循环进度与执行形状，使高 batch 超过现有强基线，B1 达到或尽量接近最强。</p>
 <p>原始材料已归档：<a href="Loop_Global_Speculation_Forest.md">Global Speculation Forest</a>、
@@ -729,11 +731,64 @@ B16成本来自原工件的跨卡转移；B64预定按原B16成本表做已披�
 <p>unit/margin/linear均为136 core、32960实际行；PackLoop为105 core、38656行。
 margin未减少本组工作量；unit fast为PackLoop的0.8954倍，不晋级正式64。
 该结果支持进一步检查每轮执行与读出成本的平衡，不能推导某个未测门控必然提速。
-原生gate阈值0/.1/.5已实现并通过CPU行为检查，GPU速度在独立实验完成前仍未知。
+原生gate阈值0/.1/.5的独立GPU检查现已完成，见4.8。
 首次snapshot checkout手工传错revision，发生在CPU测试及GPU之前，部分目录保留；事后工具输出记录不冒充原远端raw log。</p>
 <p>来源：<a href="experiments/20261205-ouro26-unit-margin-slot64/report.html">单独图表</a> ·
 <a href="experiments/20261205-ouro26-unit-margin-slot64/audit.json">审计</a> ·
 <a href="experiments/20261205-ouro26-unit-margin-slot64/terminal-backup.json">GET备份</a>。</p>
+<h3 id="48-ouro-14bgate45">4.8 Ouro-1.4B原生gate：45臂完成，未通过净收益门槛</h3>
+<p>源码<code>34645cf4f9d428f53acd541bbdfed46b872b4c15</code>，原historical slot0 B1/B16/B64每档15臂；
+全部匹配共同AR，无失败。独立核验配置、arena、规范KV、checkpoint权重、
+eligible/deferred/readout守恒、all-pass工作一致、退出码及终态GET备份。
+这是3个已知输入开发组，不是完整64或45个独立样本。</p>
+<table>
+<thead>
+<tr>
+<th>B</th>
+<th>共同AR</th>
+<th>PackLoop</th>
+<th>unit-fast</th>
+<th>gate0</th>
+<th>gate.1</th>
+<th>gate.5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>9.962</td>
+<td>39.756</td>
+<td>31.192</td>
+<td>29.675</td>
+<td>22.205</td>
+<td>12.241</td>
+</tr>
+<tr>
+<td>16</td>
+<td>155.029</td>
+<td>537.155</td>
+<td>472.716</td>
+<td>438.025</td>
+<td>333.541</td>
+<td>183.234</td>
+</tr>
+<tr>
+<td>64</td>
+<td>578.471</td>
+<td>1575.805</td>
+<td>1463.930</td>
+<td>1375.520</td>
+<td>1042.393</td>
+<td>675.859</td>
+</tr>
+</tbody>
+</table>
+<p>gate0与unit-fast保持146次core及相同计算/生成行为，但观察到额外判断路径开销；
+gate.1/.5减少部分读出和token-loop工作，却将core增至201/383。三阈值均未胜出，
+不扩展Ouro阈值扫描或正式64。PackLoop仍沿用原跨卡成本近似，无新校准。</p>
+<p>来源：<a href="experiments/20261205-ouro-native-gate-controls/report.html">完整图表</a> ·
+<a href="experiments/20261205-ouro-native-gate-controls/audit.json">独立审计</a> ·
+<a href="experiments/20261205-ouro-native-gate-controls/README.md">预声明和限制</a>。</p>
 <h2 id="5">5. 其他近期尝试：保留失败与机制限制</h2>
 <table>
 <thead>
@@ -806,19 +861,15 @@ margin未减少本组工作量；unit fast为PackLoop的0.8954倍，不晋级正
 <li><strong>统计限制：</strong>按要求单遍测速，不额外重复/校准；小优势按观察值报告，不能凭空添加误差条。</li>
 <li><strong>SOTA 范围：</strong>当前只相对本项目的统一实现与指定配置；LoopFill/PackLoop 复刻及近似成本仍需审查，不是论文原报告加速比已复现的证明。</li>
 </ol>
-<h2 id="7">7. 下一步实验建议（尚未执行的内容）</h2>
-<p><strong>Ouro先检查原生gate的Extend/Wait。</strong>固定跳过成熟R3、增加Top2以及结构margin已未胜出；
-下一机制保留R3，在本次R1/R2 core之后用已加载的原生gate决定是否执行词表读出。
-阈值0作为all-pass成本控制，0.1/0.5作为预声明研究臂，不拟合本轮答案；
-延后必须显式表达，不能伪造token，完整R4不能被gate。该方向已实现并通过CPU行为检查，尚无GPU速度结论，
-详见 <a href="native_gate_followup.md">native gate follow-up</a>。</p>
-<p><strong>Huginn 先拆归因，再探索动态深度。</strong>保留当前成功候选，
-分别固定共享执行路径，比较全局预算与逐请求预算、固定宽度与在线宽度；
-对 R4 需先证明 shared-coda 路由和8步相位边界足以避免前缀补写，不能仅改配置数字。</p>
-<p><strong>晋级条件。</strong>先做预声明的有限开发对照，保留所有失败；机制和速度均有支持后，
-冻结一个候选配置，再运行原跨 batch 64 次、共同 SGLang AR 和九基线。Ouro-2.6B 新候选完整64、
-Ouro 其他 draft/独立面板、跨 draft 最强比较和外部评估仍未覆盖。
-完整计划见 <a href="next_depth_breadth_candidate.md">next depth/breadth</a>。</p>
+<h2 id="7">7. 论文方向收敛后的实验顺序</h2>
+<p><strong>暂停Ouro新机制搜索。</strong>原生gate检查已收尾，负结果保留。任意深度/宽度联动与shadow扩展暂缓。</p>
+<p><strong>先拆Huginn归因，再做Raven-Llama资格检查。</strong>公共Shared-Coda/Quiet优化、
+活跃数规则与真正跨请求分配需要分开。固定候选生成器，比较独立预算、等额回收、
+活跃数规则、全局分数与提交价值/边际成本工作调度。</p>
+<p><strong>晋级条件。</strong>跨请求机制要超过强per-request和MFH式yield/cost admission，
+再扩大正式64及真实共享在线服务。当前未证明Raven兼容性、在线goodput或全局机制独立收益。
+不追加独立成本校准，每臂一次的协议不变。详细机制、强对手审计、历史来源和Go/No-Go见
+<a href="paper_convergence_20261205/paper_plan.md">论文收敛方案</a>。</p>
 <h2 id="8-agent">8. 提交给审查 Agent 的问题</h2>
 <p>请按“已证实 / 有反例 / 证据不足”给出结论，并引用文件、函数、收据和必要的反例。</p>
 <ol>
