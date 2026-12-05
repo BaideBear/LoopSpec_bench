@@ -1,7 +1,10 @@
 # 无树循环片段图：真实GPU资格与首次负结果
 
-2026-12-06，Huginn-3.5B，A800 GPU6。
-此开发实验独立于运行中的H800正式64批，不更新原baseline结果。
+2026-12-06，Huginn-3.5B，A800 GPU6/7及H800 GPU0。
+此开发实验与H800正式64批分别归档，原baseline结果保持冻结。
+最新完整开发汇总见[HTML与配对图](report.html)及[机器可读数据](screen-summary.json)：
+8个配置组中6组完整、2组保留CUDA OOM。H800正式64批现已另行完成。
+当前图路线没有足够净收益，不扩大为正式64批候选；原组合原型继续保留。
 
 ## 真实资格检查
 
@@ -124,3 +127,24 @@ graph计时没有新增捕获或fallback。这是单组约7.15%差异，不是�
 `evidence/core-graph-speed-51c05af`、
 `evidence/core-graph-rolling-4604854`。
 报告、数据和当前实现继续同步main；证据tag不覆盖任何分支。
+
+## Affine KV版本结果与阶段纠正
+
+源码`466196f`，固定原组，cache=128，每臂一次。
+B8 metadata 67.198418 token/s、affine graph 40.573380 token/s、
+共同AR 31.877636 token/s，全部输出匹配共同AR。
+图计时新增21次捕获，无容量回退；仍没有inclusive净收益。
+
+B64 metadata臂与graph臂都已保存：分别327.297337、77.974593 token/s。
+图计时新增99次捕获，无容量回退；捕获预热额外198次core、28,824行，
+这些开销均进入105.059863秒graph墙钟。
+之后共同AR在prefill阶段申请48MiB失败，原始CUDA OOM当时显示
+图私有池仍占3.21GiB。**失败阶段是AR prefill，不能写成graph臂未完成。**
+由于共同AR缺失，该组不发布完整AR加速比，保留两条已有测时和失败信号；
+开发图中失败配置不画0×柱。
+
+精简包SHA与n33独立读回见`graph-affine-readback.json`。
+本轮停止扩大普通片段图/一步图/affine图的参数搜索。
+下一轮先依据已归档墙钟、core/coda工作与prefill/decode分布定位真实收益空间，
+检查确定性算子配置对公共SGLang性能底座的影响。
+任何公共执行收益都要对兼容baseline开放，不能把开关或图接入本身当作新算法贡献。

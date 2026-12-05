@@ -1,0 +1,264 @@
+{
+  "cases": [
+    {
+      "case": "b1-rolling16",
+      "hardware": "A800",
+      "batch": 1,
+      "source": "460485495244645d1f4e2678b7755f604e4b60f5",
+      "graph_span": "single",
+      "graph_entries": 16,
+      "inclusive_tokens_per_second": {
+        "metadata": 11.194392757012109,
+        "graph": 11.679129760847498,
+        "ar": 3.8725189404530806
+      },
+      "complete": true,
+      "failure": null,
+      "failure_stage": null,
+      "tokens_match_AR": true,
+      "first_segment_tensor_exact": true,
+      "graph_vs_metadata": 1.0433017685154697,
+      "graph_matches_metadata": true,
+      "graph_work": {
+        "captures": 0,
+        "replays": 1141,
+        "core_rows": 4060,
+        "core_forwards": 1141,
+        "capacity_fallbacks": 0,
+        "fallback_core_rows": 0,
+        "capture_warmup_forwards": 0,
+        "capture_warmup_rows": 0,
+        "output_clones": 163
+      },
+      "archive": "core-graph-rolling16-compact.tar.gz",
+      "archive_sha256": "2da95796cf9d667600ba5ef01461144bdcf3457d4cebcdff526cf592f22dde78"
+    },
+    {
+      "case": "b8-affine128",
+      "hardware": "A800",
+      "batch": 8,
+      "source": "466196ffbebdc2dea911423adea66775dbf41c0c",
+      "graph_span": "affine",
+      "graph_entries": 128,
+      "inclusive_tokens_per_second": {
+        "metadata": 67.19841788400414,
+        "graph": 40.573380271264675,
+        "ar": 31.877635954119164
+      },
+      "complete": true,
+      "failure": null,
+      "failure_stage": null,
+      "tokens_match_AR": true,
+      "first_segment_tensor_exact": true,
+      "graph_vs_metadata": 0.6037847548926107,
+      "graph_matches_metadata": true,
+      "graph_work": {
+        "captures": 21,
+        "replays": 1456,
+        "core_rows": 34832,
+        "core_forwards": 1456,
+        "capacity_fallbacks": 0,
+        "fallback_core_rows": 0,
+        "capture_warmup_forwards": 42,
+        "capture_warmup_rows": 760,
+        "output_clones": 208
+      },
+      "archive": "core-graph-affine128-compact.tar.gz",
+      "archive_sha256": "c07159949b0ed046cb38a66bf968151aa150012bbd766fbb1689b1c6ae6d4ee9"
+    },
+    {
+      "case": "b8-rolling1",
+      "hardware": "A800",
+      "batch": 8,
+      "source": "460485495244645d1f4e2678b7755f604e4b60f5",
+      "graph_span": "single",
+      "graph_entries": 128,
+      "inclusive_tokens_per_second": {
+        "metadata": 65.49155372186748,
+        "graph": 35.58189289462891,
+        "ar": 30.69738220783987
+      },
+      "complete": true,
+      "failure": null,
+      "failure_stage": null,
+      "tokens_match_AR": true,
+      "first_segment_tensor_exact": true,
+      "graph_vs_metadata": 0.543305065653805,
+      "graph_matches_metadata": true,
+      "graph_work": {
+        "captures": 21,
+        "replays": 1456,
+        "core_rows": 34832,
+        "core_forwards": 1456,
+        "capacity_fallbacks": 0,
+        "fallback_core_rows": 0,
+        "capture_warmup_forwards": 42,
+        "capture_warmup_rows": 760,
+        "output_clones": 208
+      },
+      "archive": "core-graph-rolling1-compact.tar.gz",
+      "archive_sha256": "132d7e8e419279384dd8e703def223fdf474301623951f4c7c7c7401d80ef3c9"
+    },
+    {
+      "case": "b8-speed1",
+      "hardware": "A800",
+      "batch": 8,
+      "source": "51c05af3d056bac2a61fb08abee9a3ff975c5214",
+      "graph_span": "segment",
+      "graph_entries": 16,
+      "inclusive_tokens_per_second": {
+        "metadata": 67.04064465384346,
+        "graph": 41.72272455767571,
+        "ar": 29.375812516618716
+      },
+      "complete": true,
+      "failure": null,
+      "failure_stage": null,
+      "tokens_match_AR": true,
+      "first_segment_tensor_exact": true,
+      "graph_vs_metadata": 0.6223496920876302,
+      "graph_matches_metadata": true,
+      "graph_work": {
+        "captures": 9,
+        "replays": 167,
+        "core_rows": 30639,
+        "core_forwards": 1169,
+        "capacity_fallbacks": 41,
+        "output_clones": 167
+      },
+      "archive": "core-graph-b8-speed1-compact.tar.gz",
+      "archive_sha256": "7e2b1a86351da950aba900401b1ad987c64b224b8ee92f58c441366a475d1417"
+    },
+    {
+      "case": "b64-affine128",
+      "hardware": "A800",
+      "batch": 64,
+      "source": "466196ffbebdc2dea911423adea66775dbf41c0c",
+      "graph_span": "affine",
+      "graph_entries": 128,
+      "inclusive_tokens_per_second": {
+        "metadata": 327.29733668035243,
+        "graph": 77.97459278134278
+      },
+      "complete": false,
+      "failure": {
+        "kind": "cuda_oom",
+        "signal": "[rank0]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 48.00 MiB. GPU 0 has a total capacity of 79.32 GiB of which 35.00 MiB is free. Including non-PyTorch memory, this process has 79.28 GiB memory in use. Of the allocated memory 78.66 GiB is allocated by PyTorch, with 3.21 GiB allocated in private pools (e.g., CUDA Graphs), and 53.65 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+      },
+      "failure_stage": "ar_prefill",
+      "tokens_match_AR": null,
+      "first_segment_tensor_exact": true,
+      "graph_vs_metadata": 0.2382377857767138,
+      "graph_matches_metadata": true,
+      "graph_work": {
+        "captures": 99,
+        "replays": 1582,
+        "core_rows": 270844,
+        "core_forwards": 1582,
+        "capacity_fallbacks": 0,
+        "fallback_core_rows": 0,
+        "capture_warmup_forwards": 198,
+        "capture_warmup_rows": 28824,
+        "output_clones": 226
+      },
+      "archive": "core-graph-affine128-compact.tar.gz",
+      "archive_sha256": "c07159949b0ed046cb38a66bf968151aa150012bbd766fbb1689b1c6ae6d4ee9"
+    },
+    {
+      "case": "b64-rolling1",
+      "hardware": "A800",
+      "batch": 64,
+      "source": "460485495244645d1f4e2678b7755f604e4b60f5",
+      "graph_span": "single",
+      "graph_entries": 128,
+      "inclusive_tokens_per_second": {
+        "metadata": 331.76584315766775
+      },
+      "complete": false,
+      "failure": {
+        "kind": "cuda_oom",
+        "signal": "[rank0]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 30.00 MiB. GPU 0 has a total capacity of 79.32 GiB of which 31.00 MiB is free. Including non-PyTorch memory, this process has 79.28 GiB memory in use. Of the allocated memory 78.66 GiB is allocated by PyTorch, with 4.90 GiB allocated in private pools (e.g., CUDA Graphs), and 80.85 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+      },
+      "failure_stage": "graph_capture",
+      "tokens_match_AR": null,
+      "first_segment_tensor_exact": true,
+      "graph_vs_metadata": null,
+      "graph_matches_metadata": null,
+      "graph_work": null,
+      "archive": "core-graph-rolling1-compact.tar.gz",
+      "archive_sha256": "132d7e8e419279384dd8e703def223fdf474301623951f4c7c7c7401d80ef3c9"
+    },
+    {
+      "case": "b64-rolling16",
+      "hardware": "A800",
+      "batch": 64,
+      "source": "460485495244645d1f4e2678b7755f604e4b60f5",
+      "graph_span": "single",
+      "graph_entries": 16,
+      "inclusive_tokens_per_second": {
+        "metadata": 329.2657319499348,
+        "graph": 277.36530506328444,
+        "ar": 222.35656742558587
+      },
+      "complete": true,
+      "failure": null,
+      "failure_stage": null,
+      "tokens_match_AR": true,
+      "first_segment_tensor_exact": true,
+      "graph_vs_metadata": 0.8423752554531188,
+      "graph_matches_metadata": true,
+      "graph_work": {
+        "captures": 4,
+        "replays": 203,
+        "core_rows": 40621,
+        "core_forwards": 203,
+        "capacity_fallbacks": 197,
+        "fallback_core_rows": 230223,
+        "capture_warmup_forwards": 8,
+        "capture_warmup_rows": 1708,
+        "output_clones": 29
+      },
+      "archive": "core-graph-rolling16-compact.tar.gz",
+      "archive_sha256": "2da95796cf9d667600ba5ef01461144bdcf3457d4cebcdff526cf592f22dde78"
+    },
+    {
+      "case": "h800-b1-rolling16",
+      "hardware": "H800",
+      "batch": 1,
+      "source": "ad57faa39fcd43495c009e842ea305b799945f8e",
+      "graph_span": "single",
+      "graph_entries": 16,
+      "inclusive_tokens_per_second": {
+        "metadata": 30.293471558853213,
+        "graph": 32.45947473203793,
+        "ar": 11.05539771098568
+      },
+      "complete": true,
+      "failure": null,
+      "failure_stage": null,
+      "tokens_match_AR": true,
+      "first_segment_tensor_exact": true,
+      "graph_vs_metadata": 1.0715006587797862,
+      "graph_matches_metadata": true,
+      "graph_work": {
+        "captures": 0,
+        "replays": 1204,
+        "core_rows": 4186,
+        "core_forwards": 1204,
+        "capacity_fallbacks": 0,
+        "fallback_core_rows": 0,
+        "capture_warmup_forwards": 0,
+        "capture_warmup_rows": 0,
+        "output_clones": 172
+      },
+      "archive": "h800-core-graph-b1-920679bbf493585c.tar.gz",
+      "archive_sha256": "920679bbf493585c0f9f90e8759bfb7b6c957567c9f7f0f0ca20b043dc3a0cd4"
+    }
+  ],
+  "formal64": false,
+  "comparisons": "same-case paired arms only",
+  "timings_per_arm_group": 1,
+  "missing_arm_rates_are_absent": true,
+  "incomplete_screens_are_not_plotted_as_zero": true,
+  "all_successful_graph_outputs_match_AR": true
+}
