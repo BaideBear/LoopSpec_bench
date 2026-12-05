@@ -20,6 +20,9 @@ SOURCE = """#include <cuda_runtime.h>
 #include <cuda/std/utility>
 __global__ void qualify(int *out) { *out = cuda::std::pair<int,int>(1,2).first; }
 """
+LINK_SOURCE = """#include <cuda_runtime.h>
+extern "C" int qualify_runtime_link() { return static_cast<int>(cudaFree(nullptr)); }
+"""
 
 
 def qualify(root, toolkit):
@@ -35,9 +38,23 @@ def qualify(root, toolkit):
     (work / "compiler.log").write_text(process.stdout + process.stderr)
     if process.returncode or not cubin.is_file():
         raise ValueError("CPU CUDA/CCCL compile failed; inspect " + str(work / "compiler.log"))
+    # TVM-FFI/SGL-kernel use CUDA_HOME/lib64. The NVIDIA wheels instead ship
+    # lib/. Also qualify the host link, without loading or executing the .so.
+    link_source, shared = work / "qualify.cpp", work / "qualify.so"
+    link_source.write_text(LINK_SOURCE)
+    link_command = ["c++", str(link_source), "-shared", "-fPIC", "-Wl,--no-undefined",
+                    "-I" + str(toolkit / "include"), "-L" + str(toolkit / "lib64"),
+                    "-lcudart", "-o", str(shared)]
+    linked = subprocess.run(link_command, capture_output=True, text=True, timeout=120,
+                            env=dict(os.environ, CUDA_VISIBLE_DEVICES="", TMPDIR=str(root / "tmp")))
+    (work / "linker.log").write_text(linked.stdout + linked.stderr)
+    if linked.returncode or not shared.is_file():
+        raise ValueError("CPU CUDA runtime link failed; inspect " + str(work / "linker.log"))
     return dict(command=command, returncode=process.returncode,
                 source_sha256=sha256(source.read_bytes()).hexdigest(),
-                cubin_sha256=sha256(cubin.read_bytes()).hexdigest(), gpu_executions=0)
+                cubin_sha256=sha256(cubin.read_bytes()).hexdigest(),
+                link_command=link_command, link_returncode=linked.returncode,
+                shared_sha256=sha256(shared.read_bytes()).hexdigest(), gpu_executions=0)
 
 
 def main():
@@ -95,6 +112,7 @@ def main():
                 target.chmod((member.external_attr >> 16) & 0o777 or 0o644)
         provenance.append(dict(name=name, version=version, metadata_url=metadata_url,
                                url=item["url"], bytes=wheel.stat().st_size, sha256=expected))
+    (toolkit / "lib64").symlink_to("lib", target_is_directory=True)
     nvcc = subprocess.check_output([str(toolkit / "bin/nvcc"), "--version"], text=True)
     header = (toolkit / "include/cuda_runtime_api.h").read_text()
     if "release 13.0" not in nvcc or not re.search(r"#define\s+CUDART_VERSION\s+13000\b", header):

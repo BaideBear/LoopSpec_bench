@@ -40,3 +40,19 @@ class H800AdmissionTests(TestCase):
                     qualify(root, root / "toolchain")
             self.assertEqual(compiler.call_args.kwargs["env"]["CUDA_VISIBLE_DEVICES"], "")
             self.assertIn("incompatible", (root / "toolchains/cpu-qualification/compiler.log").read_text())
+
+    def test_missing_runtime_link_library_rejects_even_after_successful_cubin(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tmp").mkdir()
+
+            def compile_or_link(command, **kwargs):
+                if command[0].endswith("/nvcc"):
+                    Path(command[-1]).write_bytes(b"cubin")
+                    return SimpleNamespace(returncode=0, stdout="", stderr="")
+                self.assertEqual(kwargs["env"]["CUDA_VISIBLE_DEVICES"], "")
+                return SimpleNamespace(returncode=1, stdout="", stderr="cannot find -lcudart")
+
+            with patch("scripts.prepare_h800_toolchain.subprocess.run", side_effect=compile_or_link):
+                with self.assertRaisesRegex(ValueError, "CPU CUDA runtime link failed"):
+                    qualify(root, root / "toolchain")
