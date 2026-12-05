@@ -487,6 +487,7 @@ td,th{text-align:left;padding:7px;border-bottom:1px solid #e5e9f0}th{position:st
 .scroll{max-height:680px;overflow:auto}.muted{color:#64748b}button{padding:6px 12px;margin:4px}
 @media(max-width:850px){.plots{grid-template-columns:1fr}}</style>
 <h1>H800 固定批主实验</h1><p>@@TOTAL@@ / 512 组原始证据已核验，其中新增补测 @@NEW@@ / 448，已完成的深度 8 独立面板复用 64 组。</p>
+<p>新增补测中 @@TIERS@@ / 49 档测速执行已核验完成，包含保留明确失败结果的档位；这不表示所有方法成功。</p>
 <p class="muted">快照时间 @@TIME@@。每面板跨 B=1/2/4/8/16/32/64 合计 64 次批推理；128 输出 token，每臂每组计时一次。同卡全深度 SGLang AR。</p>
 <div class="box note">进行中的档位默认不画正式加速点。勾选临时结果后可查看已有组的吞吐；临时倍率仅使用同一组的 AR。
 容量预检、原生前沿容量拒绝、CUDA OOM 分别记录，失败不填 0×。
@@ -535,6 +536,7 @@ rows.push(`<tr><td>${c.batch}${c.contention_risk?'*':''}</td><td>${c.groups}/${c
 $('rows').innerHTML=rows.join('');chart('throughput',cells,false);chart('speedup',cells,true);}
 for(let id of ['model','draft','panel','partial'])$(id).onchange=update;update();</script></html>'''
     page = page.replace("@@TOTAL@@", str(total)).replace("@@NEW@@", str(report["verified_published_new_groups"]))
+    page = page.replace("@@TIERS@@", str(report["completed_measurement_tiers"]))
     page = page.replace("@@TIME@@", html.escape(report["observed_at"])).replace("@@DATA@@", data)
     return page
 
