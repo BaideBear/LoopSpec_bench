@@ -135,3 +135,21 @@ class UnitIncumbentTests(TestCase):
             self.assertEqual(digest(cell), before)
         with self.assertRaises(ValueError):
             profiles_for(unseal(root/'b1.json.gz')['cell'])
+
+    def test_ouro26_qualification_is_explicit_and_does_not_relabel_the_model(self):
+        from copy import deepcopy
+        from scripts.run_ouro26_unit_margin_controls import profiles_for as ouro26_profiles
+        root = ROOT/'docs/research/global_speculation_forest/experiments/20261204-frozen64-ouro14-d1-historical'
+        cell = deepcopy(unseal(root/'b16.json.gz')['cell'])
+        with self.assertRaises(ValueError):
+            ouro26_profiles(cell)
+        cell['model'] = 'ouro-2.6b'  # Metadata-only fixture, never used for model inference.
+        before = digest(cell)
+        with self.assertRaises(ValueError):
+            profiles_for(cell)
+        qualified = ouro26_profiles(cell)
+        self.assertEqual(tuple(qualified), ORDER)
+        self.assertEqual(cell['model'], 'ouro-2.6b')
+        self.assertEqual(digest(cell), before)
+        for name in ORDER[:10]:
+            self.assertEqual(digest(qualified[name]), digest(cell['arms'][name]))

@@ -1,0 +1,81 @@
+{
+  "code_commit": "8aed5401a27aafb17e75f1734f3ab2753492a7e8",
+  "gpu": 7,
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "model": "ouro-1.4b",
+  "draft": 1,
+  "workload": "historical",
+  "formal_groups": 0,
+  "development_groups": 2,
+  "timed_arms": 30,
+  "slot": 0,
+  "batch_order": [
+    16,
+    64
+  ],
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "49df2867089b1289a19a43b1ba26a5090234f4b20bcfaff9e3b1e936f34518e7",
+  "jobs": [
+    {
+      "batch": 16,
+      "output": "/root/gs/forest-ouro-unit-margin-8aed540/repo/results/controls/b16",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_ouro_unit_margin_controls",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/forest-ouro-unit-margin-8aed540/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/forest-ouro-unit-margin-8aed540/repo/results/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/forest-ouro-unit-margin-8aed540/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+        "--model",
+        "ouro-1.4b",
+        "--batch",
+        "16",
+        "--gpu",
+        "7",
+        "--output",
+        "/root/gs/forest-ouro-unit-margin-8aed540/repo/results/controls/b16"
+      ],
+      "preflight": "/root/gs/forest-ouro-unit-margin-8aed540/repo/results/controls/b16.input.json",
+      "preflight_sha256": "df01a64e5382e215ec882d034297d82bf6b61a58a145d4227dcdc8fe49cd7e0b"
+    },
+    {
+      "batch": 64,
+      "output": "/root/gs/forest-ouro-unit-margin-8aed540/repo/results/controls/b64",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_ouro_unit_margin_controls",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/forest-ouro-unit-margin-8aed540/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/forest-ouro-unit-margin-8aed540/repo/results/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/forest-ouro-unit-margin-8aed540/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+        "--model",
+        "ouro-1.4b",
+        "--batch",
+        "64",
+        "--gpu",
+        "7",
+        "--output",
+        "/root/gs/forest-ouro-unit-margin-8aed540/repo/results/controls/b64"
+      ],
+      "preflight": "/root/gs/forest-ouro-unit-margin-8aed540/repo/results/controls/b64.input.json",
+      "preflight_sha256": "2abac868c54220689ad9b436f2d2a426ebe776baf697781f563de7dbb5072000"
+    }
+  ],
+  "backup_prefix": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/"
+}

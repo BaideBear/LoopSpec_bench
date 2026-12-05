@@ -100,6 +100,17 @@ def main():
             f"{gap[b,'forest_gap']['selected_reference']} / "
             f"{number(gap,b,gap[b,'forest_gap']['selected_reference']):.3f}",
             f"{number(gap,b,'linear_split'):.3f}"] for b in (1,16,64)])
+    depth = load("20261205-ouro-depth-breadth-controls")
+    depth_table = table(["B", "原 Forest", "R12 single", "R12 Top2", "在线联动", "在线/最强参考"], [
+        [b, *[f"{number(depth,b,m):.3f}" for m in ("forest","r12_single","r12_all","depth_breadth")],
+            f"{number(depth,b,'depth_breadth','relative_to_selected_reference'):.4f}×"]
+        for b in (1,16,64)])
+    unit = load("20261205-ouro-unit-margin-controls")
+    unit_table = table(["B", "unit", "unit fast", "unit+margin", "margin fast", "linear", "最强参考"], [
+        [b, *[f"{number(unit,b,m):.3f}" for m in ("forest_unit","forest_unit_fast","unit_hold","unit_hold_fast","linear_split")],
+            f"{unit[b,'forest_unit']['selected_reference']} / "
+            f"{number(unit,b,unit[b,'forest_unit']['selected_reference']):.3f}"]
+        for b in (16,64)])
     now = datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d %H:%M")
     text = f"""# Global Speculation Forest：近期实验思路与结果审查报告
 
@@ -107,7 +118,7 @@ def main():
 
 **用途：**供其他 Agent 审查机制、实现、实验公平性、证据完整性与下一步取舍。
 
-**结论：**Huginn 当前候选在 d4/d8 × historical/independent 四个固定 64 次面板中，均观察到七档领先同轮九个投机基线；Ouro-1.4B 首轮完整面板七档均未胜出，新增中间档和相对 gap 对照也未解决这一问题。全模型、全档位目标仍未完成。这里的领先是项目内已测配置的结果，不是外部 SOTA 或跨 draft 最强的证明。
+**结论：**Huginn 当前候选在 d4/d8 × historical/independent 四个固定 64 次面板中，均观察到七档领先同轮九个投机基线；Ouro-1.4B 首轮完整面板七档均未胜出，新增中间档、相对 gap、深度/宽度联动和结构 margin 对照也未解决这一问题。全模型、全档位目标仍未完成。这里的领先是项目内已测配置的结果，不是外部 SOTA 或跨 draft 最强的证明。
 
 ## 1. 研究目标、输入思路和测试契约
 
@@ -252,6 +263,38 @@ B1/B16 仍未胜过同轮 PackLoop。
 三个 sealed 结果齐全，但原外层 driver 退出码/终态收据未保存，早期启动配置错误日志也未完整保留。
 现有事后清单和 GET 备份不会补造这些信息。这是该开发实验的证据缺口。
 
+### 4.4 在线深度/宽度：45臂完成，未晋级
+
+源码 `20b22108727b92df6e33d4100cf3f9eacb697539`、GPU7，原B1/B16/B64各一个slot0；
+每组共同AR、九基线、原Forest、固定R12 single、固定R12 Top2、在线联动和linear，共45臂，全部匹配AR。
+在线规则A≤2时R12/N16/Top2/Q4，较高负载回退原R123窄链；三组的退出码、sealed结果和GET备份均已核验。
+
+{depth_table}
+
+B1在线与静态Top2对照均为115 core、1869行；原Forest为116 core、1530行。
+少一次成熟读出与稍高γ没有抵消22.2%的实际行增长。B16/B64在线回退与原Forest的core和行完全相同，
+它们的单遍时间差不能当作新的算法节省。所有候选仍低于同轮最强参考。
+初次误传短Git ref在CPU测试/GPU准入前失败；失败目录和日志保留，以完整SHA重新准备后完成，没有重复成功计时臂。
+
+![深度与宽度开发对照](experiments/20261205-ouro-depth-breadth-controls/performance.png)
+
+### 4.5 原生argmax + 精确旧子margin：30臂完成，仍未晋级
+
+源码 `8aed5401a27aafb17e75f1734f3ab2753492a7e8`、GPU7，只测原B16/B64各一个slot0。
+每组共同AR、九基线、unit Forest、同算法fast、unit+.125精确margin、同margin的fast和linear，共30臂，全部匹配AR。
+不支付全词表softmax/Top2；只比较argmax与既有子token的精确logit差，严格低于0.125时保留旧子，
+等于阈值时不hold。完整T4不变，无suffix，0/1权重是结构标记而非概率。
+
+{unit_table}
+
+fast与非fast的CPU逐Lane/Retention检查通过；GPU收据中的core、实际行、loop steps、
+工作及反馈诊断也分别相同。结构快速路径省去了不必要的路径乘积/元组构建，不能将其观察速度差扩大为普遍纯主机收益。
+margin将B16/B64从146 core降到142，实际行从8400/33600降到8336/33344；
+但B64普通margin吞吐反而低于普通unit。少算与更少迭代仍不足以证明端到端加速。
+B64 unit fast为最强参考的约0.9487倍，margin fast约0.9312倍，未达到SOTA；不扩大正式64。
+
+![结构与精确margin开发对照](experiments/20261205-ouro-unit-margin-controls/performance.png)
+
 ## 5. 其他近期尝试：保留失败与机制限制
 
 | 方向 | 已有证据 | 当前取舍 |
@@ -265,6 +308,7 @@ B1/B16 仍未胜过同轮 PackLoop。
 | 单路径/原生 argmax 特化 | [unit readout](experiments/20261204-unit-readout/README.md)、新增 middle/gap | 大 batch 有局部收益，中间档和 B1 不够 |
 | 全词表融合读出 kernel | [regressions](experiments/20261204-readout-regressions/README.md)：microbench约3.30×；实际 B1/B8/B64 为 −1.50%/+0.48%/−3.32%，边界反例违反 ID/概率契约 | 未作为通用等价替换 |
 | 相对 logit gap | 本报告三槽位负结果，排序是算法变化 | 停止直接扩大测量 |
+| 在线R12/Top2联动、unit精确margin | 本报告新增45+30个开发臂，全部匹配AR，均未超过强参考 | 不晋级；完整收据和备份已保存 |
 
 这些开发组来自已知冻结输入，不能累计成“额外正式64”，也不能把各方向最快点拼成最终策略。
 
@@ -279,10 +323,11 @@ B1/B16 仍未胜过同轮 PackLoop。
 
 ## 7. 下一步实验建议（尚未执行的内容）
 
-**优先 Ouro 的深度—宽度联动。**先检查低活跃数 R1/R2、N16/Top2/Q4，
-高负载保持 R1/R2/R3 窄链，能否同时缓解 B1 候选质量损失和中高 batch 管理成本。
-必须证明跳过 R3 时物理 head/coda 工作真的减少，完整 R4 和 KV 因果不变。
-不要默认继续叠加本轮失败的 gap 评分。
+**Ouro先检查原生gate的Extend/Wait。**固定跳过成熟R3、增加Top2以及结构margin已未胜出；
+下一机制保留R3，在本次R1/R2 core之后用已加载的原生gate决定是否执行词表读出。
+阈值0作为all-pass成本控制，0.1/0.5作为预声明研究臂，不拟合本轮答案；
+延后必须显式表达，不能伪造token，完整R4不能被gate。该方向尚未实现或测得GPU速度，
+详见 [native gate follow-up](native_gate_followup.md)。
 
 **Huginn 先拆归因，再探索动态深度。**保留当前成功候选，
 分别固定共享执行路径，比较全局预算与逐请求预算、固定宽度与在线宽度；
@@ -317,6 +362,8 @@ Ouro 其他 draft/独立面板、跨 draft 最强比较和外部评估仍未覆�
 - [Ouro 首轮完整64](experiments/20261204-frozen64-ouro14-d1-historical/report.html)
 - [Ouro 四个中间档](experiments/20261204-ouro-middle-controls/report.html) · [终态](experiments/20261204-ouro-middle-controls/terminal-matrix.json)
 - [Ouro gap 三槽位](experiments/20261205-ouro-gap-controls/report.html) · [独立审计](experiments/20261205-ouro-gap-controls/audit.json) · [事后备份校验](experiments/20261205-ouro-gap-controls/backup.json)
+- [Ouro深度/宽度45臂](experiments/20261205-ouro-depth-breadth-controls/report.html) · [审计](experiments/20261205-ouro-depth-breadth-controls/audit.json) · [终态GET备份](experiments/20261205-ouro-depth-breadth-controls/terminal-backup.json)
+- [Ouro结构margin30臂](experiments/20261205-ouro-unit-margin-controls/report.html) · [审计](experiments/20261205-ouro-unit-margin-controls/audit.json) · [终态GET备份](experiments/20261205-ouro-unit-margin-controls/terminal-backup.json)
 - [全部实验索引](experiments/index.html) · [按时间保留的研究记录](README.md)
 
 原始输入与已有正式基线证据位于 `docs/benchmarks/shared_a800_mixed64_20261202/`。

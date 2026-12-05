@@ -13,8 +13,10 @@ from scripts.run_ouro_mid_controls import run as run_controls
 ORDER = ('ar', *BASELINES, 'forest', 'r12_single', 'r12_all', 'depth_breadth', 'linear_split')
 
 
-def profiles_for(cell):
-    if (cell['model'] != 'ouro-1.4b' or cell['target_depth'] != 4 or cell['draft'] != 1
+def profiles_for(cell, *, allowed_models=('ouro-1.4b',)):
+    if not allowed_models or not set(allowed_models) <= {'ouro-1.4b', 'ouro-2.6b'}:
+        raise ValueError('Explicit Ouro model qualification is required')
+    if (cell['model'] not in allowed_models or cell['target_depth'] != 4 or cell['draft'] != 1
             or cell['workload'] != 'historical' or cell['batch'] not in (1, 16, 64)):
         raise ValueError('Depth/breadth screen requires original Ouro14 d1 historical B1/B16/B64')
     base = cell['arms']['forest']

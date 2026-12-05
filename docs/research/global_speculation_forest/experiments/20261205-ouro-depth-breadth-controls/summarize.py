@@ -151,10 +151,13 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), layout="constrained")
-    for name in ORDER:
+    plot_methods = ('ar', 'loopcache1', 'packloop', 'forest', 'r12_single', 'r12_all',
+                    'depth_breadth', 'linear_split')
+    for name in plot_methods:
         data = [r for r in rows if r["method"] == name]
         for ax, field in zip(axes, ("tokens_per_second", "relative_to_selected_reference")):
-            ax.plot([r["batch"] for r in data], [r[field] for r in data], "o-", label=name)
+            ax.plot([r["batch"] for r in data], [r[field] for r in data],
+                    "o--" if name in ORDER[11:] else "o-", label=name)
     for ax in axes:
         ax.set_xscale("log", base=2)
         ax.set_xticks([1, 16, 64], ["1", "16", "64"])

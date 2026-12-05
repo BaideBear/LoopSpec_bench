@@ -13,10 +13,10 @@ ORDER = ('ar', *BASELINES, 'forest_unit', 'forest_unit_fast',
          'unit_hold', 'unit_hold_fast', 'linear_split')
 
 
-def profiles_for(cell):
+def profiles_for(cell, *, model='ouro-1.4b'):
     if cell['batch'] not in (16, 64):
         raise ValueError('Unit margin screen qualifies only original B16/B64 slots')
-    original = original_profiles(cell)
+    original = original_profiles(cell, allowed_models=(model,))
     profiles = {name: deepcopy(original[name]) for name in ORDER[:10]}
     for name, alias in (('forest_unit', 'ouro_readout_unit'),
                         ('forest_unit_fast', 'ouro_readout_unit_fast'),
