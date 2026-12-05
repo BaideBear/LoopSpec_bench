@@ -179,7 +179,10 @@ def worker(args):
     if git_revision(ROOT) != launch["code_commit"] or sha256_file(job["input"]) != job["input_sha256"]:
         raise ValueError("Prepared source or inputs changed")
     packet = read_json(job["input"])
-    cell, records, slots = packet["cell"], packet["records"], packet["slots"]
+    cell = packet["cell"]
+    records = {key: (tuple(value[0]), None if value[1] is None else tuple(value[1]))
+               for key, value in packet["records"].items()}
+    slots = tuple(tuple(case) for case in packet["slots"])
     methods = [name for name in BASELINES if name not in packet["blocked_methods"]]
     if torch.cuda.device_count() != 1 or str(torch.cuda.get_device_properties(0).uuid) != args.gpu_uuid.removeprefix("GPU-"):
         raise ValueError("Expected exactly the admitted physical device")
