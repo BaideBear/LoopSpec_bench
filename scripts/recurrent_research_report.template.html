@@ -1,0 +1,80 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>循环模型投机解码：基线、消融与 Huginn 原型</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:white;color:#222d2c;font:16px/1.7 system-ui,"PingFang SC",sans-serif}main,nav div{max-width:1060px;margin:auto;padding:0 5%}header{padding:44px 0 18px;border-bottom:3px solid #25483e}h1{font-size:32px;line-height:1.35;margin:8px 0}h2{font-size:24px;line-height:1.4;margin:4px 0 12px}h3{font-size:18px;margin:21px 0 4px}p{margin:8px 0}.k,small{color:#576560}.k{font:600 12px/1.7 ui-monospace,monospace;color:#367458}section{padding:32px 0;border-bottom:1px solid #d6dcd8;scroll-margin:20px}nav{background:#f3f6f3;border-bottom:1px solid #d6dcd8}nav div{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:9px;padding-bottom:9px}a,summary{color:#146351}a{text-underline-offset:3px}nav a{text-decoration:none}summary{cursor:pointer}label{display:inline-flex;align-items:center;gap:7px;margin:6px 14px 6px 0;font-size:14px}select{font:inherit;background:#fff;border:1px solid #a7b4ac;border-radius:4px;padding:4px;max-width:100%}.controls{margin-top:14px;border-top:1px solid #ced9d2;padding-top:8px}.plot{width:100%;display:block;max-height:350px}.legend{display:flex;flex-wrap:wrap;gap:0 10px}.legend label{font-size:13px;cursor:pointer;margin:2px}.legend input{accent-color:var(--col)}.value{overflow-x:auto}.value table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:5px 8px;border-bottom:1px solid #dde3df;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead{background:#eef3ef}.notes{font-size:13px;color:#7d4c0c}.call{padding:8px 14px;border-left:3px solid #278765;background:#f2f7f2}.sources{font-size:14px;columns:2}li{break-inside:avoid;margin-bottom:5px}code{overflow-wrap:anywhere}.mini{color:#54635e;font-size:14px}footer{margin:24px 0;color:#52645d}.findings td,.findings th{white-space:normal;text-align:left;vertical-align:top}.findings th:first-child{min-width:115px}details{margin:12px 0}svg text{font:13px system-ui;fill:#56625e}@media(max-width:640px){h1{font-size:25px}h2{font-size:21px}.sources{columns:1}main,nav div{padding-left:4%;padding-right:4%}.controls label{display:flex}.plot{min-height:170px}section{padding:24px 0}}@media print{nav,.controls,.legend input{display:none}section{break-inside:auto}.plot{break-inside:avoid}}
+</style>
+<main><header><div class="k">实验报告　/　2026年12月6日</div><h1>循环模型投机解码：基线、消融与 Huginn 原型</h1>
+<p>在 Huginn 的独立请求负载上，A800 的 LoopFill 即使只保留 8 个候选，B64 也只有同卡 AR 的 <b>0.793×</b>。我们按活跃请求数收窄树、调整读出与执行路径后，在 H800 B64 达到 <b>610.68 token/s</b>，项目内完整跨深度最强参考为 <b>587.21 token/s</b>。这是两项独立实验，不是跨卡相除得到的加速。</p></header></main>
+<nav><div><a href="#protocol">实验协议</a><a href="#a800">A800</a><a href="#h800">H800</a><a href="#topn">LoopFill Top-N</a><a href="#pack">PackLoop</a><a href="#forest">我们的改动</a><a href="#next">下一假说</a><a href="#sources">证据</a></div></nav>
+<main><noscript>交互图需要浏览器启用 JavaScript；下方实验结论、H800 跨深度表与证据索引不依赖脚本。</noscript>
+<section id="protocol"><div class="k">01 / 对比口径</div><h2>每面板 64 次批推理，不是每档 64 道题</h2>
+<p>固定批面板由模型、草稿深度标签和负载确定。在 B=1/2/4/8/16/32/64，独立请求面板的组数为 <b>10/10/10/10/9/9/6</b>；历史面板为 <b>10/9/9/9/9/9/9</b>。历史面板用同一输入填满一批；独立面板在同一数据集内组不同请求。条目来自 GSM8K、MATH-500、HumanEval。</p>
+<p>每请求生成 128 token，每组每方法只计时一次，排除 4-token 预热。固定批吞吐为总输出 token ÷ 总端到端时间；加速比的分母是同组、同物理卡的全深度 SGLang AR，不是 HF AR。正式速度只显示覆盖整档且通过输出校验的点；断线不等于零。</p>
+<p class="mini">Huginn 的 D2/D4/D8 是比较面板标签：标准 LoopFill 仍用 (4,8) 草稿、目标深度 32、N=16。H800 使用 SGLang ModelRunner 的固定批执行器，不是完整在线服务；该轮关闭 CUDA Graph、overlap 和 radix cache。不同硬件、物理卡、精度、运行时或测量时段的绝对速度不能作单因素归因。</p></section>
+<section id="a800"><div class="k">02 / 基线矩阵</div><h2>A800：12 个面板，756 个方法档位</h2><p>Huginn-3.5B、Ouro-1.4B 和 Ouro-2.6B 各两档深度、两种负载，共 768 次批推理。九个投机方法的 756 个档位均逐 token 匹配配对 AR。Huginn 历史面板 B64 的 PackLoop 吞吐是真机计时，但调度使用了部分估算的成本点；不能把成本表近似说成吞吐估算。</p><div class="explore"></div></section>
+<section id="h800"><div class="k">03 / 迁移复验</div><h2>H800：8 个面板完成执行，但并非每种方法都有速度</h2>
+<p>Huginn D2/D4/D8、Ouro-1.4B D1 各测两种负载：448 个新批次加 64 个复用批次。AR 与基线共 5,120 个预期结果，4,978 个成功，无输出漂移；其余为 91 个 CopyLoop 原生候选容量拒绝、51 个 LoopSpec-dual KV 容量预检，均不是实测 CUDA OOM。未用局部成功组补出整档速度。</p><div class="explore"></div>
+<h3>Huginn 独立面板：组合原型对完整跨深度最强参考</h3><p class="mini">按各档实测吞吐选参考，AR 也参选；原型固定用 forest_full，不逐档挑版本。两列均为 token/s。B2 几乎打平，不解读为有效领先。</p>
+<div class="value"><table><thead><tr><th>Batch</th><th>最强参考</th><th>参考</th><th>组合原型</th><th>原型 / 参考</th><th>比较条件</th></tr></thead><tbody>@@BEST@@</tbody></table></div></section>
+<section id="topn"><div class="k">04 / 单因素消融 · A800</div><h2>LoopFill：树越宽，串行推进越快，但吞吐未必越高</h2>
+<p>同一模型、负载、B 和冻结条目下比较 AR 与 N=8/16/32/64。独立、历史两种负载，三种模型，B=1/16/32/64，共 24 个条件、120 个分支。N 是每请求的非根候选上限，不是 batch 大小。</p>
+<p class="call">Huginn 独立面板：B1 从 N8 到 N64，吞吐由 <b>15.47 升至 23.78</b> token/s；B64 则由 <b>153.55 降至 50.52</b>，同卡 AR 为 193.70。B64 的 γ 从 4.49 升至 8.03，而每个解码 token 的实际循环行数从 51.96 升至 177.93。γ 衡量串行步数节省，不是墙钟加速比。</p><div class="explore"></div></section>
+<section id="pack"><div class="k">05 / 调度对照 · A800</div><h2>PackLoop：持续并发与调度方式的对照</h2>
+<p>这一专项是 Ouro 两种规模、BF16、GSM8K、上下文 256/1024/4096、七档持续并发；计时窗口在初始 prefill 之后、最后一次补位之前，不与固定批端到端曲线拼接。对照包括 Wave、带筛选的 Wave、固定块 Q2/Q4 以及共享 AR。</p>
+<p class="call">42 个条件中 36 个成功、6 个 KV 容量预检。36 个成功点全部快于 AR，中位数 <b>2.951×</b>；与每个条件下最快的四种调度对照相比，32/36 点领先，中位数 <b>1.213×</b>。这不是所有条件都快于强对照。</p>
+<div class="explore"></div><p class="mini"><b>归因边界：</b>这是负载和调度对照，不是锁定相同准入轨迹、只开关 packing 的组件消融。已有 packed/split 小批正确性诊断，但各自用了实测轮时；没有把它作为严格的 packing-only 吞吐收益。也没有把这组 Ouro 数据外推到 H800 Huginn。</p></section>
+<section id="forest"><div class="k">06 / Huginn 原型与归因</div><h2>从每请求固定 N，改成随负载收窄的候选树</h2>
+<p>保留 LoopFill 的逐请求树、后缀候选、路径分数和全深度验证。令 A 为当步活跃请求数：A≤4、5≤A≤8、A&gt;8 的平均预算分别为 <b>16、12、3</b>；前两档后缀预算 Q=4，最后一档关闭后缀检索。非根候选参与同批预算竞争，根受保护；不跨请求共享隐藏状态或未来 token。新浅层提议只走一条分支，固定在 8/16/24 循环读出，32 循环的 target 决定提交。</p>
+<p>下图为四个完整 A800 面板中<b>同轮同卡</b>的数据。默认保留原型、LoopFill、AR 与同档较强对照；可切换到“相对 LoopFill”直接读出改动后差别。组合在四个面板的七档均领先同草稿标签的九个投机参考；不据此宣称对外部实现全档 SOTA。</p><div class="explore"></div>
+<h3>能归因到什么？</h3><div class="value"><table class="findings"><thead><tr><th>改动</th><th>证据与边界</th></tr></thead><tbody>
+<tr><th>按负载调宽度</th><td>在 A800 Huginn B8 单组宽度消融，N8/N12/N16 分别为 151.39/168.40/145.78 token/s。该点 N12 对 N16 快 15.52%，解释为何保留中间档，不证明 N12 普适最优。</td></tr>
+<tr><th>合并 metadata、减少主机同步</th><td>54 臂开发对照中，24 对 plain/metadata 的工作计数相同，吞吐改善 5.07%–42.52%。这部分是公共执行优化，应给强对照相同机会。</td></tr>
+<tr><th>共享 coda 前缀</th><td>单独开关时，B1–B32 的 58/64 个独立组完成，六档聚合收益约 +0.17% 至 +2.47%；B64 未取得速度，模型加载时 KV 容量预检拒绝。它改变草稿前缀上下文和运行轨迹，不是纯 kernel 优化，也不等价于证明所有 target 内部状态不变。</td></tr>
+<tr><th>跨请求置信度剪枝</th><td>在 shared-coda、metadata 相同的 B64 独立开发组，global 393.07、逐请求 401.16 token/s。后续冻结的保护式剪枝在 B64 六组反而慢 2.11%。不能把组合的领先归给全局剪枝。</td></tr>
+<tr><th>无树链（独立于 LoopFill）</th><td>去掉 suffix、分叉和 Top-N，保留共享 coda 和全深度提交；A800 独立 B64 六组，382.03 对原型 376.99 token/s（+1.34%，四快两慢）。两者均匹配同卡 AR；只说明此档基本保住性能，不是全档结论。</td></tr>
+</tbody></table></div></section>
+<section id="next"><div class="k">07 / 待验证的论文问题</div><h2>一个已经计算了一半的草稿，什么时候值得替换？</h2>
+<p>已有 B64 对照中，硬性限制候选使行数减少约 5%–6%，却使串行 core 调用增加约 16%–21%，吞吐下降约 9%–12%。这提示下一步应优化到正确 token 提交的时间，而不只是候选数或命中率。</p>
+<p><b>假说，尚非实测贡献：</b>在无树链第 16/24 循环出现新旧草稿分歧时，用已发生的全深度裁决和候选进度决定保留还是替换，不增加 target 调用。先检查可归因的轨迹，再在同 coda、同 metadata 下与简单链和仅置信度决策比较。若没有减少串行调用或端到端时间，就不把它列为论文贡献。主模型为 Huginn，Raven 属于后续泛化验证。</p></section>
+<section id="sources"><div class="k">08 / 可复查来源</div><h2>数据和归档</h2><p>本页图表数据已内嵌，离线可用。下列证据链接固定到同一仓库快照；打开证据链接需要访问仓库的权限。冻结计划 SHA-256：<code>1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc</code>。</p><ul class="sources">@@SOURCES@@</ul></section><footer>LoopSpec_bench · 固定批、连续并发和开发单点分别解读 · 单次计时不作显著性主张</footer></main>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent);
+const names={ar:"SGLang AR",wavefront:"WaveFront",loopspec:"LoopSpec",loopspec_dual:"LoopSpec dual",copyloop:"CopyLoop",loopfill:"LoopFill",packloop:"PackLoop",forest:"组合原型",loopcache1:"LoopCache M1",loopcache2:"LoopCache M2",loopcache3:"LoopCache M3",wave:"Wave",wave_screened:"Wave screened",block_q2:"Block Q2",block_q4:"Block Q4"};
+const colors=["#414847","#007b61","#aa4b00","#4064ae","#a03566","#007d96","#836100","#65519d","#297441","#af433a","#6e6260"];
+const metrics={speed:"相对同组 AR（×）",rate:"输出吞吐（token/s）",lf:"相对同轮 LoopFill（×）",gamma:"串行推进 γ",work:"实际循环行 / 解码 token",rows:"循环行总数",calls:"前向调用总数"};
+const fmt=x=>Number.isFinite(x)?x.toLocaleString("en-US",{maximumFractionDigits:3}):"—";
+const safe=s=>String(s).replace(/[<>&"']/g,x=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&#39;"}[x]));
+function explorer(id){
+ const host=document.querySelector("#"+id+" .explore"), panels=D[id], keys=Object.keys(panels).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ const first=keys.find(k=>id==="pack"?k.includes("1.4b")&&k.endsWith("256"):k.startsWith("huginn")&&k.endsWith("independent")&&(id==="topn"||k.includes("D8")))||keys[0];
+ const fields=id==="topn"?["speed","rate","gamma","work"]:id==="pack"?["rate","speed","rows","calls"]:id==="forest"?["speed","lf","rate"]:["speed","rate"];
+ host.innerHTML=`<div class="controls"><label>面板<select class="panel">${keys.map(k=>`<option ${k===first?"selected":""}>${safe(k)}</option>`).join("")}</select></label><label>指标<select class="metric">${fields.map(k=>`<option value="${k}">${metrics[k]}</option>`).join("")}</select></label></div><div class="legend"></div><svg class="plot" viewBox="0 0 780 255" role="img" aria-label="随批大小变化的结果"></svg><div class="notes"></div><details><summary>逐档数值与测量状态</summary><div class="value"></div></details>`;
+ const q=k=>host.querySelector(k), panel=q(".panel"), metric=q(".metric");
+ function refresh(){
+  const rows=panels[panel.value], ms=[...new Set(rows.map(r=>r.m))].sort((a,b)=>(a==="ar"?-1:b==="ar"?1:a.localeCompare(b,undefined,{numeric:true})));
+  const bs=[...new Set(rows.map(r=>r.b))].sort((a,b)=>a-b);
+  const at=(b,m)=>rows.find(r=>r.b===b&&r.m===m);
+  const col=m=>colors[ms.indexOf(m)%colors.length];
+  q(".legend").innerHTML=ms.map(m=>`<label style="--col:${col(m)};color:${col(m)}"><input type="checkbox" value="${safe(m)}" ${id!=="forest"||["forest","loopfill","ar","copyloop","wavefront","loopspec_dual"].includes(m)?"checked":""}>${safe(names[m]||m)}</label>`).join("");
+  function draw(){
+   const sel=[...host.querySelectorAll(":checked")].filter(i=>i.type==="checkbox").map(i=>i.value), f=metric.value;
+   const val=r=>!r?null:f==="lf"?(Number.isFinite(r.rate)?r.rate/at(r.b,"loopfill").rate:null):r[f];
+   const maximum=Math.max(1,...sel.flatMap(m=>bs.map(b=>val(at(b,m))||0)));
+   const mag=10**Math.floor(Math.log10(maximum/4)),step=([1,2,2.5,5,10].find(i=>i*mag>=maximum/4)||10)*mag,top=step*4;
+   const x=i=>72+i*676/(bs.length-1), y=v=>210-174*v/top; let svg=`<title>${safe(panel.value)} · ${metrics[f]}</title><text x="7" y="19">${metrics[f]}</text>`;
+   for(let i=0;i<=4;i++){const v=i*step;svg+=`<path d="M72 ${y(v)}H748" stroke="#dce3df"/><text x="63" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
+   if(["speed","lf"].includes(f))svg+=`<path d="M72 ${y(1)}H748" stroke="#75867d" stroke-dasharray="4 5"/>`;
+   bs.forEach((b,i)=>svg+=`<text x="${x(i)}" y="232" text-anchor="middle">${b}</text>`);svg+='<text x="409" y="251" text-anchor="middle">Batch size（离散档位）</text>';
+   for(const m of sel){let path="",dots="",prev=false;bs.forEach((b,i)=>{const n=val(at(b,m));if(!Number.isFinite(n)){prev=false;return}path+=`${prev?"L":"M"}${x(i)} ${y(n)} `;prev=true;dots+=`<circle cx="${x(i)}" cy="${y(n)}" r="3.5" fill="${col(m)}"><title>${safe(names[m]||m)} · B${b}: ${fmt(n)}</title></circle>`});svg+=`<path d="${path}" fill="none" stroke="${col(m)}" stroke-width="${m==="forest"?3.5:2}"/>${dots}`}
+   q("svg").innerHTML=svg;
+   q(".value").innerHTML=`<table><thead><tr><th>${metrics[f]}</th>${bs.map(b=>`<th>B${b}</th>`).join("")}</tr></thead><tbody>${ms.map(m=>`<tr><th>${safe(names[m]||m)}</th>${bs.map(b=>`<td>${fmt(val(at(b,m)))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+   const notes=[...new Set(rows.filter(r=>r.note).map(r=>`B${r.b} ${names[r.m]||r.m}：${r.note}`))];q(".notes").innerHTML=notes.length?`<details><summary>测量限制 / 容量记录（${notes.length}）</summary><ul>${notes.map(n=>`<li>${safe(n)}</li>`).join("")}</ul></details>`:"";
+  }
+  q(".legend").onchange=draw;metric.onchange=draw;draw();
+ }
+ panel.onchange=refresh;refresh();
+}
+Object.keys(D).forEach(explorer);
+</script></html>
