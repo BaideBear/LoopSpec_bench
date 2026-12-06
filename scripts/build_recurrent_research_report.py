@@ -47,15 +47,16 @@ def build():
     for r in rows(fixed):
         p, b = panel(r["model"], r["draft"], r["workload"]), r["batch"]
         if (p, b) not in seen:
-            add("a800", p, b, "ar", r["ar_tokens_per_second"], 1)
+            add("a800", p, b, "ar", r["ar_tokens_per_second"], 1, gpu=r["gpu_uuid"])
             seen.add((p, b))
         add("a800", p, b, r["method"], r["method_tokens_per_second"], r["batch_speedup"],
-            "调度成本：最近形状估计" if r["packloop_cost_approximation"] else "")
+            "调度成本：最近形状估计" if r["packloop_cost_approximation"] else "", gpu=r["gpu_uuid"])
     assert len(seen) == 84
 
     source("H800 固定批：逐方法成功数、失败信号、设备竞争和工作量", H / "audit.json")
     source("H800 矩阵终态（含复用面板）", H / "execution-completion.json")
-    for c in read(H / "audit.json")["cells"]:
+    audit = read(H / "audit.json")
+    for c in audit["cells"]:
         p = panel(c["model"], c["draft"], c["workload"])
         for m, v in c["methods"].items():
             notes = list(c["scheduling_caveats"]) if m == "packloop" else []
@@ -66,7 +67,7 @@ def build():
                 f = v["capacity_precheck"] or v["failures"][0]
                 notes.append(f'{v["completed_groups"]}/{v["expected_groups"]} 组；{f["signal"]}')
             add("h800", p, c["batch"], m, v["tokens_per_second"] if ok else None,
-                v["speedup"] if ok else None, "；".join(notes))
+                v["speedup"] if ok else None, "；".join(notes), gpu=c["terminal_receipt"]["gpu_uuid"])
     reused = E / "20261205-huginn-h800-fixed64/comparison.json"
     source("H800 复用：Huginn D8 独立面板", reused)
     for c in read(reused)["batches"]:
@@ -77,14 +78,15 @@ def build():
             if m == "packloop":
                 note += "调度成本沿用 A800→H800"
             add("h800", panel("huginn-3.5b", 8, "independent"), c["batch"], m, rate,
-                rate / c["tokens_per_second"]["ar"], note.strip("；"))
+                rate / c["tokens_per_second"]["ar"], note.strip("；"),
+                gpu=audit["reused_original_audit"]["gpu_uuids"][str(c["batch"])])
     top = A / "loopfill_node_ablation.csv"
     source("LoopFill Top-N：全部 120 个分支及原始容量信号", top)
     for r in rows(top):
         assert r["status"] == "ok"
         add("topn", f'{r["model"]} · {r["workload"]}', r["batch"],
             "ar" if r["arm"] == "ar" else "N=" + r["arm"], r["tokens_per_second"],
-            r["speedup"], r["previous_signal"], gamma=float(r["gamma"]), work=float(r["rows_per_decode_token"]))
+            r["speedup"], r["previous_signal"], gpu=r["gpu_uuid"], gamma=float(r["gamma"]), work=float(r["rows_per_decode_token"]))
 
     original = A / "a800-report.html"
     source("PackLoop：连续队列及四个逐调度对照的原始图表数据", original)
@@ -94,21 +96,22 @@ def build():
     for r in pack:
         p = f'{r["model"]} · 上下文 {r["context"]}'
         if r["status"] != "ok":
-            add("pack", p, r["batch"], "packloop", note=r["signal"] or r["failure_kind"])
+            add("pack", p, r["batch"], "packloop", note=r["signal"] or r["failure_kind"] or r["status"], gpu=r["gpu_uuid"])
             continue
         assert len(r["schedules"]) == 6
         for m, v in r["schedules"].items():
             add("pack", p, r["batch"], m, v["rate"], v["rate"]/r["ar_tokens_per_second"],
-                rows=v["rows"], calls=v["forwards"])
+                gpu=r["gpu_uuid"], rows=v["rows"], calls=v["forwards"])
 
     for d, w, name in [(8,"historical","middle12-b8"),(8,"independent","middle12-independent64"),
                        (4,"historical","middle12-d4-historical64"),(4,"independent","middle12-d4-independent64")]:
         path = E / f"20261204-huginn-{name}/metrics.csv"
         source(f"A800 原型：D{d} {w} 同轮全部方法", path)
         group = panel("huginn-3.5b", d, w)
+        devices = {b: read(path.parent / f"b{b}-binding.json")["gpu_uuid"] for b in (1,2,4,8,16,32,64)}
         for r in rows(path):
             assert r["exact"] == "True"
-            add("forest", group, r["batch"], r["method"], r["tokens_per_second"], r["speedup_vs_ar"])
+            add("forest", group, r["batch"], r["method"], r["tokens_per_second"], r["speedup_vs_ar"], gpu=devices[int(r["batch"])])
 
     best = H / "available-depths.json"
     source("H800 跨深度参考（含 AR、仅完整成功档）", best)
@@ -118,7 +121,8 @@ def build():
         summary.append(f'<tr><th>{c["batch"]}</th><td>{ref["method"]} / D{ref["draft"]}</td>'
                        f'<td>{ref["tokens_per_second"]:.2f}</td><td>{proto["tokens_per_second"]:.2f}</td>'
                        f'<td>{proto["observed_ratio_to_best_reference"]:.4f}×</td>'
-                       f'<td>{ {2:"跨卡、并发风险",8:"并发风险"}.get(c["batch"],"同卡")}</td></tr>')
+                       f'<td>{ {2:"跨卡、并发风险",8:"并发风险"}.get(c["batch"],"同卡")}</td>'
+                       f'<td title="{ref["gpu_uuid"]} / {proto["gpu_uuid"]}">{ref["gpu_uuid"][4:12]} / {proto["gpu_uuid"][4:12]}</td></tr>')
     for label, path in [
         ("固定批采样与计时协议", ROOT/"docs/paired64_a800.md"),
         ("H800：SGLang 运行范围与禁用项", H/"RUNTIME_SCOPE.md"),
@@ -134,6 +138,7 @@ def build():
     for section in data.values():
         for group in section.values():
             assert len(group) == len({(r["b"],r["m"]) for r in group})
+            assert all(r["gpu"] for r in group if r["rate"] is not None)
     payload = json.dumps(data, ensure_ascii=False, separators=(",",":"), allow_nan=False).replace("<","\\u003c")
     OUT.write_text(TEMPLATE.read_text().replace("@@DATA@@", payload).replace(
         "@@SOURCES@@", "".join(sources)).replace("@@BEST@@", "".join(summary)))

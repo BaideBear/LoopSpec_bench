@@ -15,7 +15,7 @@
 <section id="h800"><div class="k">03 / 迁移复验</div><h2>H800：8 个面板完成执行，但并非每种方法都有速度</h2>
 <p>Huginn D2/D4/D8、Ouro-1.4B D1 各测两种负载：448 个新批次加 64 个复用批次。AR 与基线共 5,120 个预期结果，4,978 个成功，无输出漂移；其余为 91 个 CopyLoop 原生候选容量拒绝、51 个 LoopSpec-dual KV 容量预检，均不是实测 CUDA OOM。未用局部成功组补出整档速度。</p><div class="explore"></div>
 <h3>Huginn 独立面板：组合原型对完整跨深度最强参考</h3><p class="mini">按各档实测吞吐选参考，AR 也参选；原型固定用 forest_full，不逐档挑版本。两列均为 token/s。B2 几乎打平，不解读为有效领先。</p>
-<div class="value"><table><thead><tr><th>Batch</th><th>最强参考</th><th>参考</th><th>组合原型</th><th>原型 / 参考</th><th>比较条件</th></tr></thead><tbody>@@BEST@@</tbody></table></div></section>
+<div class="value"><table><caption>NVIDIA H800 PCIe · Huginn 独立面板 · token/s</caption><thead><tr><th>Batch</th><th>最强参考</th><th>参考</th><th>组合原型</th><th>原型 / 参考</th><th>比较条件</th><th>卡 UUID 前缀（参考 / 原型）</th></tr></thead><tbody>@@BEST@@</tbody></table></div></section>
 <section id="topn"><div class="k">04 / 单因素消融 · A800</div><h2>LoopFill：树越宽，串行推进越快，但吞吐未必越高</h2>
 <p>同一模型、负载、B 和冻结条目下比较 AR 与 N=8/16/32/64。独立、历史两种负载，三种模型，B=1/16/32/64，共 24 个条件、120 个分支。N 是每请求的非根候选上限，不是 batch 大小。</p>
 <p class="call">Huginn 独立面板：B1 从 N8 到 N64，吞吐由 <b>15.47 升至 23.78</b> token/s；B64 则由 <b>153.55 降至 50.52</b>，同卡 AR 为 193.70。B64 的 γ 从 4.49 升至 8.03，而每个解码 token 的实际循环行数从 51.96 升至 177.93。γ 衡量串行步数节省，不是墙钟加速比。</p><div class="explore"></div></section>
@@ -26,7 +26,7 @@
 <section id="forest"><div class="k">06 / Huginn 原型与归因</div><h2>从每请求固定 N，改成随负载收窄的候选树</h2>
 <p>保留 LoopFill 的逐请求树、后缀候选、路径分数和全深度验证。令 A 为当步活跃请求数：A≤4、5≤A≤8、A&gt;8 的平均预算分别为 <b>16、12、3</b>；前两档后缀预算 Q=4，最后一档关闭后缀检索。非根候选参与同批预算竞争，根受保护；不跨请求共享隐藏状态或未来 token。新浅层提议只走一条分支，固定在 8/16/24 循环读出，32 循环的 target 决定提交。</p>
 <p>下图为四个完整 A800 面板中<b>同轮同卡</b>的数据。默认保留原型、LoopFill、AR 与同档较强对照；可切换到“相对 LoopFill”直接读出改动后差别。组合在四个面板的七档均领先同草稿标签的九个投机参考；不据此宣称对外部实现全档 SOTA。</p><div class="explore"></div>
-<h3>能归因到什么？</h3><div class="value"><table class="findings"><thead><tr><th>改动</th><th>证据与边界</th></tr></thead><tbody>
+<h3>能归因到什么？</h3><div class="value"><table class="findings"><caption>NVIDIA A800-SXM4-80GB · Huginn 改动与归因对照</caption><thead><tr><th>改动</th><th>证据与边界</th></tr></thead><tbody>
 <tr><th>按负载调宽度</th><td>在 A800 Huginn B8 单组宽度消融，N8/N12/N16 分别为 151.39/168.40/145.78 token/s。该点 N12 对 N16 快 15.52%，解释为何保留中间档，不证明 N12 普适最优。</td></tr>
 <tr><th>合并 metadata、减少主机同步</th><td>54 臂开发对照中，24 对 plain/metadata 的工作计数相同，吞吐改善 5.07%–42.52%。这部分是公共执行优化，应给强对照相同机会。</td></tr>
 <tr><th>共享 coda 前缀</th><td>单独开关时，B1–B32 的 58/64 个独立组完成，六档聚合收益约 +0.17% 至 +2.47%；B64 未取得速度，模型加载时 KV 容量预检拒绝。它改变草稿前缀上下文和运行轨迹，不是纯 kernel 优化，也不等价于证明所有 target 内部状态不变。</td></tr>
@@ -34,7 +34,7 @@
 <tr><th>无树链（独立于 LoopFill）</th><td>去掉 suffix、分叉和 Top-N，保留共享 coda 和全深度提交；A800 独立 B64 六组，382.03 对原型 376.99 token/s（+1.34%，四快两慢）。两者均匹配同卡 AR；只说明此档基本保住性能，不是全档结论。</td></tr>
 </tbody></table></div></section>
 <section id="next"><div class="k">07 / 待验证的论文问题</div><h2>一个已经计算了一半的草稿，什么时候值得替换？</h2>
-<p>已有 B64 对照中，硬性限制候选使行数减少约 5%–6%，却使串行 core 调用增加约 16%–21%，吞吐下降约 9%–12%。这提示下一步应优化到正确 token 提交的时间，而不只是候选数或命中率。</p>
+<p>已有 A800 B64 对照中，硬性限制候选使行数减少约 5%–6%，却使串行 core 调用增加约 16%–21%，吞吐下降约 9%–12%。这提示下一步应优化到正确 token 提交的时间，而不只是候选数或命中率。</p>
 <p><b>假说，尚非实测贡献：</b>在无树链第 16/24 循环出现新旧草稿分歧时，用已发生的全深度裁决和候选进度决定保留还是替换，不增加 target 调用。先检查可归因的轨迹，再在同 coda、同 metadata 下与简单链和仅置信度决策比较。若没有减少串行调用或端到端时间，就不把它列为论文贡献。主模型为 Huginn，Raven 属于后续泛化验证。</p></section>
 <section id="sources"><div class="k">08 / 可复查来源</div><h2>数据和归档</h2><p>本页图表数据已内嵌，离线可用。下列证据链接固定到同一仓库快照；打开证据链接需要访问仓库的权限。冻结计划 SHA-256：<code>1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc</code>。</p><ul class="sources">@@SOURCES@@</ul></section><footer>LoopSpec_bench · 固定批、连续并发和开发单点分别解读 · 单次计时不作显著性主张</footer></main>
 <script id="data" type="application/json">@@DATA@@</script>
@@ -48,6 +48,7 @@ const fmt=x=>Number.isFinite(x)?x.toLocaleString("en-US",{maximumFractionDigits:
 const safe=s=>String(s).replace(/[<>&"']/g,x=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&#39;"}[x]));
 function explorer(id){
  const host=document.querySelector("#"+id+" .explore"), panels=D[id], keys=Object.keys(panels).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ const hardware=id==="h800"?"NVIDIA H800 PCIe":"NVIDIA A800-SXM4-80GB";
  const first=keys.find(k=>id==="pack"?k.includes("1.4b")&&k.endsWith("256"):k.startsWith("huginn")&&k.endsWith("independent")&&(id==="topn"||k.includes("D8")))||keys[0];
  const fields=id==="topn"?["speed","rate","gamma","work"]:id==="pack"?["rate","speed","rows","calls"]:id==="forest"?["speed","lf","rate"]:["speed","rate"];
  host.innerHTML=`<div class="controls"><label>面板<select class="panel">${keys.map(k=>`<option ${k===first?"selected":""}>${safe(k)}</option>`).join("")}</select></label><label>指标<select class="metric">${fields.map(k=>`<option value="${k}">${metrics[k]}</option>`).join("")}</select></label></div><div class="legend"></div><svg class="plot" viewBox="0 0 780 255" role="img" aria-label="随批大小变化的结果"></svg><div class="notes"></div><details><summary>逐档数值与测量状态</summary><div class="value"></div></details>`;
@@ -63,13 +64,14 @@ function explorer(id){
    const val=r=>!r?null:f==="lf"?(Number.isFinite(r.rate)?r.rate/at(r.b,"loopfill").rate:null):r[f];
    const maximum=Math.max(1,...sel.flatMap(m=>bs.map(b=>val(at(b,m))||0)));
    const mag=10**Math.floor(Math.log10(maximum/4)),step=([1,2,2.5,5,10].find(i=>i*mag>=maximum/4)||10)*mag,top=step*4;
-   const x=i=>72+i*676/(bs.length-1), y=v=>210-174*v/top; let svg=`<title>${safe(panel.value)} · ${metrics[f]}</title><text x="7" y="19">${metrics[f]}</text>`;
+   const x=i=>72+i*676/(bs.length-1), y=v=>210-174*v/top; let svg=`<title>${hardware} · ${safe(panel.value)} · ${metrics[f]}</title><text x="7" y="19">${metrics[f]}</text><text x="748" y="19" text-anchor="end">${hardware} · ${safe(panel.value)}</text>`;
    for(let i=0;i<=4;i++){const v=i*step;svg+=`<path d="M72 ${y(v)}H748" stroke="#dce3df"/><text x="63" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
    if(["speed","lf"].includes(f))svg+=`<path d="M72 ${y(1)}H748" stroke="#75867d" stroke-dasharray="4 5"/>`;
    bs.forEach((b,i)=>svg+=`<text x="${x(i)}" y="232" text-anchor="middle">${b}</text>`);svg+='<text x="409" y="251" text-anchor="middle">Batch size（离散档位）</text>';
    for(const m of sel){let path="",dots="",prev=false;bs.forEach((b,i)=>{const n=val(at(b,m));if(!Number.isFinite(n)){prev=false;return}path+=`${prev?"L":"M"}${x(i)} ${y(n)} `;prev=true;dots+=`<circle cx="${x(i)}" cy="${y(n)}" r="3.5" fill="${col(m)}"><title>${safe(names[m]||m)} · B${b}: ${fmt(n)}</title></circle>`});svg+=`<path d="${path}" fill="none" stroke="${col(m)}" stroke-width="${m==="forest"?3.5:2}"/>${dots}`}
    q("svg").innerHTML=svg;
-   q(".value").innerHTML=`<table><thead><tr><th>${metrics[f]}</th>${bs.map(b=>`<th>B${b}</th>`).join("")}</tr></thead><tbody>${ms.map(m=>`<tr><th>${safe(names[m]||m)}</th>${bs.map(b=>`<td>${fmt(val(at(b,m)))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+   const device=b=>[...new Set(rows.filter(r=>r.b===b&&r.gpu).map(r=>r.gpu))];
+   q(".value").innerHTML=`<table><caption>${hardware} · ${safe(panel.value)}</caption><thead><tr><th>${metrics[f]}</th>${bs.map(b=>`<th>B${b}</th>`).join("")}</tr><tr><th>物理卡 UUID 前缀</th>${bs.map(b=>`<td title="${safe(device(b).join(', '))}">${device(b).map(u=>safe(u.replace(/^GPU-/, "").slice(0,8))).join(", ")||"未记录"}</td>`).join("")}</tr></thead><tbody>${ms.map(m=>`<tr><th>${safe(names[m]||m)}</th>${bs.map(b=>`<td>${fmt(val(at(b,m)))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
    const notes=[...new Set(rows.filter(r=>r.note).map(r=>`B${r.b} ${names[r.m]||r.m}：${r.note}`))];q(".notes").innerHTML=notes.length?`<details><summary>测量限制 / 容量记录（${notes.length}）</summary><ul>${notes.map(n=>`<li>${safe(n)}</li>`).join("")}</ul></details>`:"";
   }
   q(".legend").onchange=draw;metric.onchange=draw;draw();
