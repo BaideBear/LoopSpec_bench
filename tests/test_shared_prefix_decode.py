@@ -2,7 +2,7 @@ from unittest import TestCase
 from types import SimpleNamespace
 
 from bench.recurrent.shared_prefix_decode import SharedPrefixDecode, pair_plan, split_stride
-from bench.recurrent.sglang_compat import DecodeRow
+from bench.recurrent.sglang_compat import DecodeRow, SGLangRecurrentDecode
 
 
 def row(request, path):
@@ -64,4 +64,21 @@ class SharedPrefixPlanTests(TestCase):
         with self.assertRaises(RuntimeError):
             with adapter.scope("device-plan", 2):
                 raise RuntimeError("model failure")
+        self.assertFalse(adapter.in_scope)
+
+    def test_bridge_passes_plan_outside_reconstructed_batch(self):
+        adapter = SharedPrefixDecode(SimpleNamespace(forward_decode=lambda *a: None), None)
+        bridge = object.__new__(SGLangRecurrentDecode)
+        bridge.shared_prefix_decode = adapter
+        def eager_forward(batch):
+            rebuilt = SimpleNamespace(recurrent_role=batch.recurrent_role)
+            self.assertFalse(hasattr(rebuilt, "shared_prefix_decode_plan"))
+            self.assertEqual(adapter.active, "device-plan")
+            adapter.calls += 2
+            return SimpleNamespace(logits_output="result")
+        bridge.runner = SimpleNamespace(model=SimpleNamespace(
+            attention_layers={"recurrent": [1, 2]}), forward=eager_forward)
+        result = bridge._forward("recurrent", SimpleNamespace(shared_prefix_decode_plan="device-plan"))
+        self.assertEqual(result, "result")
+        self.assertEqual(adapter.calls, 2)
         self.assertFalse(adapter.in_scope)

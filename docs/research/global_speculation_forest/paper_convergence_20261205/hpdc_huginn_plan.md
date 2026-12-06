@@ -63,6 +63,29 @@ B64 普通模式相对自身 AR 的 token 漂移逐方法保留；
 暂不扩成普通模式正式64批。后续优先定位固定循环工作中实际的主机/GPU开销与
 多余工作，再决定独立于 LoopFill 的机制；旧正面原型与公共执行设置继续保留。
 
+## 2026-12-06：优先实测执行层机会
+
+完成[单次 B64 DECODE 剖析](../experiments/20261206-huginn-decode-profile/report.html)后，
+观察到推测宽度增大时 attention stage1 成为原型中最大的单个 kernel。
+这是诊断窗口，不能用窗口长度直接排名方法，也不能从GPU空隙反推可移除CPU时间。
+
+[Pinned metadata 对照](../experiments/20261206-huginn-pinned-metadata/report.html)
+复用原独立负载 B64 slot-00，同卡、每模式每臂一次、128输出、warmup4。
+AR/WaveFront/forest_full 的吞吐变化分别为 +1.56% / −0.57% / +3.78%；
+完整tokens、计算量和读出计数严格相同。匹配64-core的前后诊断中，
+stream同步调用72→14，kernel union 312.529→312.304ms，
+支持减少上传等待的解释，不能把单次窗口缩短作为额外吞吐结果。
+公共优化继续保持可选，不因单个方法收益而设为所有方法默认。
+
+下一项小原型为[只读 KV 前缀加载复用](../experiments/20261206-huginn-shared-prefix/README.md)：
+同请求的多个就绪query在物理路径相同的tile复用K/V加载，
+保留各query的独立归约和分歧尾部；不更改LoopFill候选、coda、目标深度或状态初始化。
+先通过原生attention与独立dense oracle的CUDA资格检查，再跑一次B64开发组。
+首轮发现SGLang eager batch重建丢弃附加字段，真实kernel调用数为0；
+其计时只作为接线控制保留，不能评价优化。修正版使用显式forward scope，
+并在计时前检查真实dispatch，另存独立运行。
+这是执行机制的研究筛选，尚无独立新颖性或全部档位SOTA结论。
+
 ## 投稿边界
 
 用户指定HPDC，未另行指定年份；按当前日期暂以2027届安排。
