@@ -87,7 +87,14 @@ class SparseChainTests(TestCase):
                                   "huginn_shared_progress_chain", 8, target_depth=32)
         self.assertTrue(observed["sparse_chain"]["shared_coda"])
         self.assertTrue(bridge.coda_decode)
-        self.assertTrue(all(depth == 32 for call in bridge.coda_decode for _, depth in call))
+        # Hidden depth remains shallow. It is the physical KV timeline,
+        # not the state depth recorded by the bridge, that maps to target.
+        target_group = executor.coda_group[32]
+        self.assertTrue(all((slot - 1) // executor.capacity == target_group
+                            for call in bridge.coda_decode for row, _ in call
+                            for slot in row.kv_path))
+        self.assertTrue({8, 16, 24, 32}.issubset(
+            {depth for call in bridge.coda_decode for _, depth in call}))
         for request in requests:
             first = (request.prompt[-1] + 1) % 10
             self.assertEqual(result.requests[request.request_id].tokens,
