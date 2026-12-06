@@ -15,6 +15,7 @@ from bench.recurrent.benchmark import run_arm
 from bench.recurrent.forest_evaluation import unseal
 from bench.recurrent import paired64
 from bench.recurrent.nsys_window import summarize_sqlite, trace_decode_window
+from bench.recurrent.pinned_metadata import set_pinned_metadata
 from bench.recurrent.runtime import Request
 from scripts.a800_failure import memory_failure
 from scripts.archive_forest_groups import archive_bytes, atomic_json, durable_upload
@@ -48,6 +49,7 @@ def child(args):
     write_json(out / "progress.json", dict(stage="model_load", pid=os.getpid(), gpu_uuid=uuid))
     plan, cell, records, slots, option = selected_inputs(args.root, 64)
     executor, backend_hash, options = load_executor(args.root, plan, cell, option, "deterministic")
+    uploader = set_pinned_metadata(executor, args.pinned_metadata)
     spec = cell["arms"][args.child_arm]
     reference_root = ROOT / "results/huginn-operator-modes-b64-20261206-v4/deterministic/timing"
     reference_header = unseal(reference_root / "binding.json")
@@ -55,7 +57,7 @@ def child(args):
         raise ValueError("Profiler changes the prior deterministic development configuration")
     header = dict(source=git_revision(ROOT), arm=args.child_arm, batch=64, gpu_uuid=uuid,
         backend_hash=backend_hash, options=options, cell=cell,
-        reference_binding_sha256=digest(reference_header),
+        reference_binding_sha256=digest(reference_header), pinned_metadata=args.pinned_metadata,
         execution_environment=execution_environment(args.root),
         frozen_plan_sha256=ORIGINAL_FROZEN_SHA, samples=slots[0], formal_timing=False)
     write_json(out / "setup.json", header)
@@ -89,11 +91,13 @@ def child(args):
         work=work, reference_work=expected, work_matches_prior=work == expected,
         max_forward_requests=result.max_forward_requests,
         external_gpu_pids_before=before, external_gpu_pids_after=after,
+        pinned_metadata_uploads=uploader.snapshot() if uploader else None,
         diagnostics=diagnostics, not_for_speed_comparison=True)
     write_json(out / "execution.json.gz", output)
     if (not output["matches_prior_unprofiled_output"] or not output["work_matches_prior"]
             or result.max_forward_requests != 64):
         raise ValueError("Profiling changed the saved output, work or real batch coverage")
+    set_pinned_metadata(executor, False)
     write_json(out / "progress.json", dict(stage="complete", gpu_uuid=uuid))
 
 
@@ -177,6 +181,7 @@ def main():
     cli.add_argument("--cores", type=int, default=64)
     cli.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS))
     cli.add_argument("--recover-ar", action="store_true")
+    cli.add_argument("--pinned-metadata", action="store_true")
     cli.add_argument("--child-arm", choices=ARMS)
     cli.add_argument("--guard", nargs=4)
     args = cli.parse_args()
@@ -202,6 +207,7 @@ def main():
         input_tokens=[records[k][0] for k in slots[0]], cell=cell, arms=args.arms,
         formal64=False, no_new_calibration=True, outputs_per_request=128,
         first_decode_core=args.first, captured_decode_cores=args.cores,
+        pinned_metadata=args.pinned_metadata,
         execution_environment=execution_environment(args.root),
         nsys_version=subprocess.check_output([str(args.nsys), "--version"], text=True).strip()))
     pinned = None
@@ -221,6 +227,8 @@ def main():
                 "--gpu", str(args.gpu), "--first", str(args.first), "--cores", str(args.cores),
                 "--child-arm", arm, "--guard", str(os.getpid()), str(fd),
                 str(os.fstat(fd).st_ino), uuid]
+            if args.pinned_metadata:
+                command.append("--pinned-metadata")
             write_json(directory / "command.json", dict(command=command))
             with (directory / "nsys.log").open("xb") as log:
                 process = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
