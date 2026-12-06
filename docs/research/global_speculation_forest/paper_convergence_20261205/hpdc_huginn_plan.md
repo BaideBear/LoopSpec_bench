@@ -97,6 +97,17 @@ AR走原生回退，其 +0.85% 单次波动不能归因为新kernel。
 
 ## 投稿边界
 
+### 2026-12-06下一项高batch机制：无树稀疏反馈
+
+新增显式研究策略，在LoopCache动态线性链原语上仅于D8/16/24反馈，
+与“子节点已完成循环数不小于父节点剩余target循环数则保留旧状态”的规则对照。
+两个版本均无LoopFill树、后缀检索、全局path-score或shared-coda；
+所有提交仍由T32 target授权。这是待验证的机制，不是已建立的新颖性或性能贡献。
+Huginn attention-bearing coda的KV写入仍保留，不能把跳过决策直接说成减少物理coda/GEMM。
+首轮仅用原B64 slot00，各候选一次计时，复用同卡既存pinned控制与SGLang AR；
+26项定向CPU测试通过，当前等待GPU0空闲，尚无GPU结果。
+[协议与状态](../experiments/20261206-huginn-sparse-chain/README.md)。
+
 ### 2026-12-06补充：原生MFH外部B1配额
 
 固定上游LoopAhead源码212文件SHA保持不变，满足公开profile三个依赖的显式兼容变体

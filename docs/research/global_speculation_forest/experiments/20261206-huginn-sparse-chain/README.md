@@ -29,6 +29,14 @@ metadata bulk。两候选都使用独立coda bank；不使用原生MFH的profile
 模型、总depth、初始化、容量及请求输入不变。
 这不是“相同工作”或“只改kernel”的对照，新增checkpoint的prefill和读出开销计入墙钟。
 
+这里“跳过读出”仅指跳过policy的浅层决策。Huginn coda带有attention，
+后续位置仍需要该checkpoint的历史KV，因此统一executor仍执行其coda写入。
+本轮保持原控制的普通logits路径，未启用selective vocabulary head；
+不能把suppressed计数解释为已省去相同数量的coda或词表GEMM。
+CPU测试调用真实SGLangHuginnExecutor路由与显式KV oracle，
+确认D24写入仍发生、物理coda/vocabulary行数相同且大于请求决策行数。
+该证据证明路由合同，不替代实际GPU数值或性能验证。
+
 记录完整输出、首次不同位置、吞吐、loop steps/rows、forward次数、
 目标/浅层读出、被跳过读出、替换数、pinned上传、峰值显存及外部进程快照。
 发生数值差异时先标为未分类；没有依据不得自动归为kernel精度。
@@ -36,3 +44,18 @@ metadata bulk。两候选都使用独立coda bank；不使用原生MFH的profile
 
 每个候选终态立即从H800上传独立n32、GET读回SHA，并逐组发布GitHub main。
 不启动占卡进程，不扩展Ouro搜索；若本轮两个候选都无净收益，先保留负结果再迭代机制。
+
+## 已核验的执行准备
+
+两候选与Runtime定向测试共26项通过，包含真实Huginn执行路由的coda写入检查。
+扩展到旧Huginn路由套件后共37项：34通过、2跳过、1个已有错误。
+该错误调用旧的LoopSpec-dual T32/q1=16，导致q2=32不在target之前；
+已从本轮之前的`23c4ffd`源码独立复现，`policy_for`的AST逐项未变。
+本轮显式T32/D8不使用这个组合，没有为让套件全绿而修改baseline行为。
+记录见[cpu-validation.json](cpu-validation.json)。
+
+执行源`11ccb4f8b84399403f56f380cf8bac7f5ede220b`已部署并启动等待进程。
+最近一次[进程/GPU观测](launch-observation.json)确认其仍活着、处于gpu_admission，
+没有出现在GPU计算进程列表中；GPU0当前由外部Ray/vLLM工作使用。
+最多等待1800秒，空闲后才加载模型；超时原样记录，不挤占或终止外部任务。
+当前没有新的GPU性能结论，后续[结果页](report.html)只纳入线上归档的实测包。

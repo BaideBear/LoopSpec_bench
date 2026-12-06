@@ -1,0 +1,46 @@
+{
+  "kind": "huginn-sparse-chain-development-audit-v1",
+  "observed_at": "2026-12-06T05:03:50.974494+00:00",
+  "formal64": false,
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "batch": 64,
+  "slot": 0,
+  "expected_new_timings": 2,
+  "archived_new_timings": 0,
+  "all_arms_archived": false,
+  "all_archived_outputs_match": true,
+  "references": {
+    "ar": {
+      "output_tokens": 8192,
+      "seconds": 14.61210185289383,
+      "tokens_per_second": 560.6311865652393,
+      "loop_rows": 260096,
+      "recurrent_forwards": 4064
+    },
+    "wavefront": {
+      "output_tokens": 8192,
+      "seconds": 12.78008078224957,
+      "tokens_per_second": 640.9975132064878,
+      "loop_rows": 311264,
+      "recurrent_forwards": 1784
+    },
+    "forest_full": {
+      "output_tokens": 8192,
+      "seconds": 11.97742017917335,
+      "tokens_per_second": 683.9536292000896,
+      "loop_rows": 293288,
+      "recurrent_forwards": 1432
+    }
+  },
+  "arms": [],
+  "failures": [],
+  "reference_archive_sha256": "54d327fa4265f47751e8e8e2222371144376c6d85f0661094965a3deed5cc19b",
+  "complete": false,
+  "caveats": [
+    "one development slot, not formal64 or SOTA",
+    "controls reused across process/time on same physical GPU",
+    "candidate separate coda banks use D24 instead of unused D4",
+    "suppressed decisions do not suppress mandatory coda KV or vocabulary rows"
+  ],
+  "goal_complete": false
+}

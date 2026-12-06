@@ -66,3 +66,24 @@ class SparseChainTests(TestCase):
         self.assertFalse(candidate.share_readout_cache)
         self.assertEqual(baseline.draft_depths, tuple(range(8, 32)))
         self.assertEqual(candidate.draft_depths, (8, 16, 24))
+
+    def test_real_huginn_routing_keeps_skipped_checkpoint_kv_writes(self):
+        from bench.recurrent.benchmark import run_arm
+        from test_recurrent_sglang_huginn import HuginnTimelineTests, _RecordingBridge
+        bridge = _RecordingBridge(self)
+        executor = HuginnTimelineTests.executor(32, 512, (8, 16, 24, 32), bridge)
+        executor.readout_work = dict(coda_rows=0, vocabulary_rows=0, requested_rows=0)
+        requests = [Request("a", (1, 2), 12), Request("b", (5,), 9)]
+        result, observed = run_arm(Runtime(executor, 2, 16), requests,
+                                   "huginn_progress_chain", 8, target_depth=32)
+        self.assertGreater(observed["sparse_chain"]["suppressed_readouts"], 0)
+        self.assertTrue(any(depth == 24 for call in bridge.coda_decode for _, depth in call))
+        # This first variant skips decisions, not attention-bearing coda KV
+        # writes or the unselected vocabulary head. Account for that honestly.
+        work = executor.readout_work
+        self.assertEqual(work["coda_rows"], work["vocabulary_rows"])
+        self.assertGreater(work["coda_rows"], work["requested_rows"])
+        for request in requests:
+            first = (request.prompt[-1] + 1) % 10
+            self.assertEqual(result.requests[request.request_id].tokens,
+                tuple((first + i) % 10 for i in range(request.max_new_tokens)))

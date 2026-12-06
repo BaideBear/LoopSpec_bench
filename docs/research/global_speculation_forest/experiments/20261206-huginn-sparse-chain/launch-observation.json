@@ -1,0 +1,35 @@
+{
+  "observed_at": "2026-12-06T05:04:35.581336+00:00",
+  "launch": {
+    "pid": 3421269,
+    "command": [
+      "/data0/gs/LoopSpec_bench_H800_20261205/runtime/.venvs/loopspec/bin/python",
+      "-u",
+      "-m",
+      "scripts.probe_huginn_sparse_chain",
+      "--root",
+      "/data0/gs/LoopSpec_bench_H800_20261205",
+      "--output",
+      "/data0/gs/LoopSpec_bench_H800_20261205/research/repo/results/huginn-sparse-chain-b64-20261206-v1",
+      "--gpu",
+      "0",
+      "--wait-gpu-seconds",
+      "1800"
+    ],
+    "log": "/data0/gs/LoopSpec_bench_H800_20261205/tools/huginn-sparse-chain-b64-v1.log",
+    "source": "11ccb4f8b84399403f56f380cf8bac7f5ede220b",
+    "gpu_holders_started": 0
+  },
+  "status": {
+    "stage": "gpu_admission",
+    "pid": 3421269,
+    "wait_gpu_seconds": 1800,
+    "gpu_holders_started": 0
+  },
+  "process_live": true,
+  "gpu0_processes": [
+    "3391397, 884 MiB",
+    "3394947, 51024 MiB"
+  ],
+  "own_pid_in_gpu_apps": false
+}

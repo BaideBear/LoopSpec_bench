@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>Huginn无树稀疏反馈链</title><style>body{font:16px system-ui;max-width:1100px;margin:32px auto}
+td,th{padding:8px;border:1px solid #ccd}table{border-collapse:collapse}img{max-width:100%}</style>
+<h1>B64原冻结slot00：归档新计时 0/2</h1>
+<p>每请求128输出，warmup4排除，每个新候选只计时一次，直接复用同卡pinned控制与SGLang AR。
+只显示已归档的实测值，缺失值不补0×；未归档不意味着未运行。</p>
+<img src="throughput.svg" alt="已归档的开发组吞吐">
+<table><tr><th>候选</th><th>token/s</th><th>完整输出匹配</th><th>跳过浅层决策数</th></tr></table>
+<p>这不是正式64批或SOTA证据。候选无树、无suffix、无shared-coda；
+D24替换未用D4，checkpoint改变的真实成本计入墙钟。
+跳过浅层决策仍保留attention-bearing coda KV写入，本版未跳过词表投影。</p>
+<p>归档失败数：0。原始OOM/容量/其他失败及逐请求差异见
+<a href="audit.json">审计</a>；协议见<a href="README.md">预声明</a>。</p></html>
