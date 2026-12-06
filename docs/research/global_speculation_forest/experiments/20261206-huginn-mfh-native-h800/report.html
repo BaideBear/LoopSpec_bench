@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>H800 原生 MFH 资格与配置依赖</title>
+<style>body{font:16px system-ui;max-width:1200px;margin:35px auto;padding:0 20px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd3dc;padding:8px}
+th{background:#eef3f8}.note{background:#fff4d6;padding:15px}</style>
+<h1>Huginn B1：原生 MFH/LoopAhead 外部资格</h1>
+<p class="note">原冻结独立负载B1 slot-00，同物理GPU，直接复用已封存SGLang AR；
+没有重跑AR。每个完成的native臂仅计时一次，失败原件不覆盖。
+这是显式profile兼容变体，不是完全原样作者配置，不是共享batch移植或完整64批，
+也不能由单组结果宣布SOTA或论文加速比复现。</p>
+<table><tr><th>尝试</th><th>终态</th><th>完成计时数</th><th>实测或原始失败</th></tr>
+<tr><td>v1</td><td>failed_before_timing</td><td>0</td><td>ValueError: ordinary causal wide requires supported greedy q1 trees, no private/q2-tree/diagnostics</td></tr><tr><td>v2</td><td>failed_before_timing</td><td>0</td><td>ValueError: joint core requires raven TP1/page1/per-node DECODE</td></tr><tr><td>v3</td><td>matched</td><td>1</td><td>44.826 tok/s；完整输出匹配：True</td></tr></table>
+<p>兼容设置保留作者computed Q1 reuse、causal-wide与joint core，
+显式满足ordinary Q1 top-k、parallel-tree图与per-node DECODE attention的前置条件。
+作者源码212文件SHA不变，target初始bank在图捕获前适配为共同配方。
+0.82内存比例与共同底座0.94分开记录。64个图shape的setup不等于64个推理批次。</p>
+<p>若输出不同，先保留未分类差异；初始化bank一致或CPU guard通过都不单独证明所有
+生成差异属于kernel精度。失败没有0×速度，setup成功也不算吞吐结果。</p>
+<p><a href="README.md">完整协议及依赖修复</a> · <a href="audit.json">可重建审计</a> ·
+<a href="group-archives/">v1原始证据</a> ·
+<a href="continuation-v2/group-archives/">v2原始证据</a> ·
+<a href="continuation-v3/group-archives/">v3原始证据</a></p></html>

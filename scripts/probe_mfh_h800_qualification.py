@@ -23,15 +23,15 @@ from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu
 from scripts.plan_forest_mixed64 import ORIGINAL_FROZEN_SHA
 
 
-def control(records, case):
+def control(records, case, slot=0):
     path = ROOT / "docs/research/global_speculation_forest/experiments/20261205-huginn-h800-fixed64/group-archives"
-    receipt = read_json(path / "independent-b1-slot-00.json")
+    receipt = read_json(path / f"independent-b1-slot-{slot:02d}.json")
     files = contents(path / receipt["archive"], receipt)
     prefix = "repo/results/h80064/independent-b1"
     binding = sealed("binding.json", files[f"{prefix}/binding.json"])
-    arm = sealed("arm.json.gz", files[f"{prefix}/slot-00/ar.json.gz"])
+    arm = sealed("arm.json.gz", files[f"{prefix}/slot-{slot:02d}/ar.json.gz"])
     from bench.recurrent.forest_evaluation import validate_arm
-    validate_arm(arm, case, records, 128, 0, False)
+    validate_arm(arm, case, records, 128, slot, False)
     if arm["key"]["binding_sha256"] != digest(binding):
         raise ValueError("Archived AR arm differs from its sealed binding")
     if (receipt["identity"]["frozen_plan_sha256"] != ORIGINAL_FROZEN_SHA

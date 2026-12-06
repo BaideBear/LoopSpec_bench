@@ -61,3 +61,40 @@ v3明确补齐该环境项；新增CPU检查直接执行固定上游
 - 扩展只传源码并在H800编译，环境和权重不经本机中转。
 
 所有终态逐组上传独立n32并读回SHA核验，发布GitHub main。
+
+## v3完成的有限结果
+
+2026-12-06 12:21:59，北京时间，v3完成一次128-token推理：
+2.855515秒，44.825537 token/s，完整输出与同卡共同SGLang AR逐token相同。
+初始bank逐元素匹配共同配方，SHA256为
+`30ab59d5ea2d466e843dd7784c3e81cb00a9c6b6aeb45d8499d19cf9002afcee`。
+外部GPU进程前后快照均为空，峰值分配69,549,146,624 bytes；
+无CUDA OOM或容量拒绝。快照不等于持续隔离证明。
+
+原生统计确认 causal-wide 已启用、FINAL-prefix mode=committed，
+joint-core CUDA Graph实际launch4次。统计中的`joint_core_checks=0`表示该检查未开启，
+其`max_error=0`不能当作已完成张量一致性检查。
+模型/图setup成功、CPU mock guard和完整输出匹配的证据分别解释。
+
+同一原B1 slot-00的已归档速度为：AR 12.140、CopyLoop 50.059、
+LoopFill 45.715、forest_full 56.146 token/s。MFH兼容变体的44.826作为外部
+原生资格点单独保留，不与完整10组B1均值或整套64批混比，也不宣布SOTA。
+详见[审计报告](report.html)。
+
+编译来源、固定上游源码、Cython3.1.6生成C++、H800现场编译扩展及build log
+另以2,216,618字节包独立保存至n32，读回SHA一致；
+Git仅保留约1.4KB的压缩元数据收据，位于 `preparation/group-archives/`。
+该来源观察在资格运行之后完成，不伪称为执行前测得的二进制绑定。
+
+## 下一阶段预声明：仅补齐原B1配额
+
+现已通过有限资格，下一阶段复用v3的slot-00，不重新计时；
+只新增原冻结64批计划中B1尚余的slot-01至slot-09，共9次native推理。
+不扩成每档64次，不另抽输入，不运行新AR，不测试原实现不支持的共享batch。
+同GPU0、同初始化bank、同native profile和三项显式兼容设置、同128输出；
+新进程仅做一次排除的warmup4。每个完成组立即单独封存、独立备份并发布。
+任何失败保留原始阶段和信号，不补0×、不重跑已完成组。
+
+slot-00与后续9组的profile、generation options、bank摘要、源码和物理GPU
+逐项核对；跨进程carry明确披露，不择优挑点。完成后按总token/总时长
+汇总这10个B1组，仍作为外部native单请求面板，不能称共享batch全64结果。
