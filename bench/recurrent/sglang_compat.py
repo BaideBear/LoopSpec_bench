@@ -105,7 +105,7 @@ class SGLangRecurrentDecode:
         fields = self._metadata_tensor([[row.token for row in rows], lengths, writes], torch.int64)
         tokens, sequence_lengths, write_locations = fields.unbind()
         seq_lens = sequence_lengths.int()
-        return self.batch_type(
+        batch = self.batch_type(
             forward_mode=self.mode, global_forward_mode=self.mode, batch_size=len(rows),
             input_ids=tokens, req_pool_indices=live, seq_lens=seq_lens,
             orig_seq_lens=seq_lens, seq_lens_sum=sum(lengths),
@@ -113,6 +113,10 @@ class SGLangRecurrentDecode:
             out_cache_loc=write_locations, positions=sequence_lengths - 1,
             capture_hidden_mode=self.capture_mode, spec_algorithm=self.spec_algorithm,
         )
+        prefix = getattr(self, "shared_prefix_decode", None)
+        if prefix is not None:
+            batch.shared_prefix_decode_plan = prefix.prepare(rows, self._metadata_tensor)
+        return batch
 
     def _metadata_tensor(self, values, dtype):
         uploader = getattr(self, "metadata_uploader", None)

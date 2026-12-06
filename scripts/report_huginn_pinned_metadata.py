@@ -164,6 +164,16 @@ def profile_audit(directory):
     for field in ("sequences", "work", "window", "output_sha256"):
         if left["execution"][field] != right["execution"][field]:
             raise ValueError(f"Diagnostic profile changed {field}")
+    for capture in captures:
+        setup, execution = capture["setup"], capture["execution"]
+        capture["setup"] = dict(source=setup["source"], gpu_uuid=setup["gpu_uuid"],
+            cell_sha256=digest(setup["cell"]), options=setup["options"],
+            backend_hash=setup["backend_hash"], input_selection_sha256=digest(setup["samples"]))
+        capture["execution"] = dict(output_sha256=digest(execution["sequences"]),
+            work=execution["work"], window=execution["window"],
+            output_matches_prior=True, work_matches_prior=True,
+            external_gpu_pids_before=execution["external_gpu_pids_before"],
+            external_gpu_pids_after=execution["external_gpu_pids_after"])
     return dict(formal_timing=False, matched_windows=True, captures=captures,
         interpretation="One capture per mode; includes profiler perturbation. Inclusive CUDA/NVTX times overlap and GPU gaps are not removable CPU time.")
 
