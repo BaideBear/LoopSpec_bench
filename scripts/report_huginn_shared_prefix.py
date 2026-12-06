@@ -140,6 +140,9 @@ def render(report):
                 if report["model_kernel_dispatch_qualified"] else
                 "接线失败：真实模型新kernel调用数为0。EagerRunner重建batch时丢掉附加字段；"
                 "本次数据只保留为接线控制，不能判断前缀复用优化的收益。修正版另存，不覆盖本次。")
+    decision = ("有效执行后，WaveFront未获得正收益，forest_full回退；停止将当前成对scalar实现扩展至正式64批。"
+                if report["model_kernel_dispatch_qualified"] else
+                "本轮不作优化收益判断；修复接线后另存新实验。")
     return """<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <title>Huginn B64 只读 KV 前缀加载复用</title>
 <style>body{font:16px system-ui;max-width:1200px;margin:35px auto;padding:0 20px}
@@ -150,6 +153,8 @@ th{background:#eef3f8}.note{background:#fff4d6;padding:15px}</style>
 两侧都启用 pinned metadata。直接复用已归档控制，不重复测速。
 不是正式64批结果，也没有统计显著性或外部 SOTA 结论。
 forest_full 的 shared-coda 贡献继续单列。</p><p class="note">""" + dispatch + """</p>
+<p>""" + decision + """</p><img src="shared-prefix-change.png"
+alt="当前实现相对已归档pinned控制的单批吞吐变化" style="max-width:100%">
 <table><tr><th>方法</th><th>Pinned 控制 tok/s</th><th>Prefix tok/s</th><th>变化</th>
 <th>Prefix / 自身AR</th><th>漂移请求</th><th>工作相同</th><th>复用attention调用</th>
 </tr>""" + "".join(rows) + """</table>
@@ -157,11 +162,37 @@ forest_full 的 shared-coda 贡献继续单列。</p><p class="note">""" + dispa
 attention和独立FP64 dense oracle比较，确认KV没有被写入。
 这不能单独证明每个真实生成漂移都是kernel数值问题；输出与工作差异在表中独立报告。
 prepared pairs/common positions是计划计数，不是实际HBM流量测量。</p>
+<p>AR本轮没有可复用查询，使用原生attention；它的单次吞吐波动不能归因为新kernel收益。
+完整生成tokens和工作计数是否相同单独核对，不用kernel精度解释真实状态或路径变化。
+本组未出现CUDA OOM或容量失败。</p>
 <p>机制只在物理KV路径逐位置相同的完整tile上共同加载K/V；
 独立保留QK、softmax、PV和各自尾部，不修改候选/深度/循环状态/coda规则。
 没有可复用对时回退原生DECODE。单批出现性能回退即停止扩大此原型。</p>
 <p><a href="audit.json">完整审计</a> · <a href="README.md">实验协议</a> ·
 <a href="group-archives/">逐组原始证据及独立备份回执</a></p></html>"""
+
+
+def plot(report, directory):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    methods = list(report["comparisons"])
+    changes = [(report["comparisons"][m]["prefix_over_pinned"]-1)*100 for m in methods]
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    bars = ax.bar(["AR\n(native fallback)", "WaveFront", "forest_full\n(shared coda)"],
+                  changes, color=["#5485bd", "#6e9d77", "#d09942"])
+    ax.bar_label(bars, labels=[f"{v:+.2f}%" for v in changes], padding=4)
+    ax.axhline(0, color="#555", lw=1)
+    ax.set_ylabel("Throughput change vs archived pinned control (%)")
+    title = ("Prefix kernel active" if report["model_kernel_dispatch_qualified"]
+             else "INTEGRATION FAILURE: prefix kernel inactive")
+    ax.set_title(f"Huginn B64 single development batch — {title}", fontsize=11)
+    ax.set_ylim(min(-2, min(changes)-2), max(2, max(changes)+1.5))
+    ax.grid(axis="y", alpha=.2)
+    ax.set_axisbelow(True)
+    fig.tight_layout()
+    fig.savefig(directory / "shared-prefix-change.png", dpi=160)
+    plt.close(fig)
 
 
 def main():
@@ -170,6 +201,7 @@ def main():
     args = cli.parse_args()
     report = audit(args.directory)
     write_json(args.directory / "audit.json", report)
+    plot(report, args.directory)
     (args.directory / "report.html").write_text(render(report))
     print(json.dumps(report["comparisons"]))
 

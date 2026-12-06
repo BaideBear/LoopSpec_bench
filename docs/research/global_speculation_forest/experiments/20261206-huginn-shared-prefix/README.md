@@ -27,3 +27,25 @@ AR、WaveFront、forest_full均开放该路径，使用其自己的同卡完整S
 每组完成立即独立备份至n32并校验，发布GitHub main。若B64无正收益，
 不展开完整64批；若有收益，先核对完整输出和计算量，再扩展档位。
 已有 shared-coda 原型的贡献继续单列。
+
+## 实测终态
+
+v1完成了计时但真实新kernel调用数为0：SGLang EagerRunner重建ForwardBatch，
+丢弃附加计划。原始数据完整保留，但只当接线控制，不作为优化性能结果。
+根目录[报告](report.html)明确标注此问题。
+
+v2通过显式forward scope传递计划，并在计时前验证kernel真实dispatch。
+WaveFront实际调用440次，forest_full调用5,038次，AR回退原生。
+逐query合成资格检查通过；真实完整生成tokens和工作计数都与pinned控制严格一致。
+对应吞吐：
+
+| 方法 | 已归档pinned控制 tok/s | v2 tok/s | 相对变化 |
+| --- | ---: | ---: | ---: |
+| AR | 560.631 | 565.404 | +0.85%（原生回退，不能归为新kernel收益） |
+| WaveFront | 640.998 | 639.817 | −0.18% |
+| forest_full | 683.954 | 630.494 | −7.82% |
+
+仅一个原冻结B64开发组、每臂一次，没有重复控制测速；没有CUDA OOM。
+结论：当前成对scalar kernel实现无正收益，停止扩大至完整64批。
+该结果既不证明所有前缀复用路线无效，也不能写成已减少HBM流量；
+需要新的具体实现假说才重开实验。详见[v2报告](continuation-v2/report.html)。

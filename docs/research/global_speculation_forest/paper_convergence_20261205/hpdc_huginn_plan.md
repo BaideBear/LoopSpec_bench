@@ -86,6 +86,15 @@ stream同步调用72→14，kernel union 312.529→312.304ms，
 并在计时前检查真实dispatch，另存独立运行。
 这是执行机制的研究筛选，尚无独立新颖性或全部档位SOTA结论。
 
+修正后的B64开发组现已完成并独立归档。
+WaveFront实际调用新kernel440次，forest_full调用5,038次，
+完整tokens、循环步数、计算行数、forward和读出计数都与pinned控制一致。
+吞吐相对已归档pinned控制为 WaveFront −0.18%、forest_full −7.82%；
+AR走原生回退，其 +0.85% 单次波动不能归因为新kernel。
+停止扩大当前成对scalar实现，不把合成正确性通过或理论共享字节当作性能成立。
+[修正版报告](../experiments/20261206-huginn-shared-prefix/continuation-v2/report.html)
+保留负面证据；后续只有提出可验证的新计算/执行结构才重新下注。
+
 ## 投稿边界
 
 用户指定HPDC，未另行指定年份；按当前日期暂以2027届安排。
