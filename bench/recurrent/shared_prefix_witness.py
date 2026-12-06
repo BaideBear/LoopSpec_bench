@@ -2,16 +2,17 @@
 from itertools import accumulate
 
 
-def qualify_shared_prefix():
+def qualify_shared_prefix(*, dimensions=(64, 80, 128, 256), heads=2, launch=None):
     import torch
     from sglang.srt.layers.attention.triton_ops.decode_attention import decode_attention_fwd
     from .sglang_compat import DecodeRow
     from .shared_prefix_decode import pair_plan
     from .shared_prefix_decode_kernel import launch_shared
+    launch = launch or launch_shared
 
     torch.manual_seed(81723)
     reports = []
-    for dimension in (64, 80, 128, 256):
+    for dimension in dimensions:
         paths, owners, cursor = [], [], 1
         for length, common in ((99, 97), (194, 129), (256, 193), (258, 193), (514, 449)):
             prefix = tuple(range(cursor, cursor + common))
@@ -34,7 +35,6 @@ def qualify_shared_prefix():
         indices = torch.tensor([s for p in paths for s in p], device="cuda", dtype=torch.int64)
         counts = torch.tensor([(n + 255)//256 for n in lengths], device="cuda", dtype=torch.int32)
         groups = torch.tensor(plan, device="cuda", dtype=torch.int32)
-        heads = 2
         q = torch.randn(len(rows), heads, dimension, device="cuda", dtype=torch.bfloat16)
         k = torch.randn(cursor, heads, dimension, device="cuda", dtype=torch.bfloat16)
         v = torch.randn_like(k)
@@ -51,7 +51,7 @@ def qualify_shared_prefix():
                              splits, scale, 1.0, 1.0)
         scratch.fill_(float("nan"))
         lse.fill_(float("nan"))
-        launch_shared(q, k, v, groups, ptr, indices, counts, scratch, lse, actual, scale, splits)
+        launch(q, k, v, groups, ptr, indices, counts, scratch, lse, actual, scale, splits)
         oracle = []
         for qi, path in enumerate(paths):
             keys, values = k[list(path)].double(), v[list(path)].double()
