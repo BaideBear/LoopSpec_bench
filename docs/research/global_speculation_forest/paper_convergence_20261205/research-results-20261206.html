@@ -2,6 +2,8 @@
 <title>循环模型投机解码：基线、消融与 Huginn 原型</title>
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:white;color:#222d2c;font:16px/1.7 system-ui,"PingFang SC",sans-serif}main,nav div{max-width:1060px;margin:auto;padding:0 5%}header{padding:44px 0 18px;border-bottom:3px solid #25483e}h1{font-size:32px;line-height:1.35;margin:8px 0}h2{font-size:24px;line-height:1.4;margin:4px 0 12px}h3{font-size:18px;margin:21px 0 4px}p{margin:8px 0}.k,small{color:#576560}.k{font:600 12px/1.7 ui-monospace,monospace;color:#367458}section{padding:32px 0;border-bottom:1px solid #d6dcd8;scroll-margin:20px}nav{background:#f3f6f3;border-bottom:1px solid #d6dcd8}nav div{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:9px;padding-bottom:9px}a,summary{color:#146351}a{text-underline-offset:3px}nav a{text-decoration:none}summary{cursor:pointer}label{display:inline-flex;align-items:center;gap:7px;margin:6px 14px 6px 0;font-size:14px}select{font:inherit;background:#fff;border:1px solid #a7b4ac;border-radius:4px;padding:4px;max-width:100%}.controls{margin-top:14px;border-top:1px solid #ced9d2;padding-top:8px}.plot{width:100%;display:block;max-height:350px}.legend{display:flex;flex-wrap:wrap;gap:0 10px}.legend label{font-size:13px;cursor:pointer;margin:2px}.legend input{accent-color:var(--col)}.value{overflow-x:auto}.value table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:5px 8px;border-bottom:1px solid #dde3df;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead{background:#eef3ef}.notes{font-size:13px;color:#7d4c0c}.call{padding:8px 14px;border-left:3px solid #278765;background:#f2f7f2}.sources{font-size:14px;columns:2}li{break-inside:avoid;margin-bottom:5px}code{overflow-wrap:anywhere}.mini{color:#54635e;font-size:14px}footer{margin:24px 0;color:#52645d}.findings td,.findings th{white-space:normal;text-align:left;vertical-align:top}.findings th:first-child{min-width:115px}details{margin:12px 0}svg text{font:13px system-ui;fill:#56625e}@media(max-width:640px){h1{font-size:25px}h2{font-size:21px}.sources{columns:1}main,nav div{padding-left:4%;padding-right:4%}.controls label{display:flex}.plot{min-height:170px}section{padding:24px 0}}@media print{nav,.controls,.legend input{display:none}section{break-inside:auto}.plot{break-inside:avoid}}
+.explore .plot{height:clamp(490px,65vh,660px);max-height:none}
+@media(max-width:640px){.explore .plot{height:440px}}
 </style>
 <main><header><div class="k">实验报告　/　2026年12月6日</div><h1>循环模型投机解码：基线、消融与 Huginn 原型</h1>
 <p>在 Huginn 的独立请求负载上，A800 的 LoopFill 即使只保留 8 个候选，B64 也只有同卡 AR 的 <b>0.793×</b>。我们按活跃请求数收窄树、调整读出与执行路径后，在 H800 B64 达到 <b>610.68 token/s</b>，项目内完整跨深度最强参考为 <b>587.21 token/s</b>。这是两项独立实验，不是跨卡相除得到的加速。</p></header></main>
@@ -51,32 +53,43 @@ function explorer(id){
  const hardware=id==="h800"?"NVIDIA H800 PCIe":"NVIDIA A800-SXM4-80GB";
  const first=keys.find(k=>id==="pack"?k.includes("1.4b")&&k.endsWith("256"):k.startsWith("huginn")&&k.endsWith("independent")&&(id==="topn"||k.includes("D8")))||keys[0];
  const fields=id==="topn"?["speed","rate","gamma","work"]:id==="pack"?["rate","speed","rows","calls"]:id==="forest"?["speed","lf","rate"]:["speed","rate"];
- host.innerHTML=`<div class="controls"><label>面板<select class="panel">${keys.map(k=>`<option ${k===first?"selected":""}>${safe(k)}</option>`).join("")}</select></label><label>指标<select class="metric">${fields.map(k=>`<option value="${k}">${metrics[k]}</option>`).join("")}</select></label></div><div class="legend"></div><svg class="plot" viewBox="0 0 780 255" role="img" aria-label="随批大小变化的结果"></svg><div class="notes"></div><details><summary>逐档数值与测量状态</summary><div class="value"></div></details>`;
+ host.innerHTML=`<div class="controls"><label>面板<select class="panel">${keys.map(k=>`<option ${k===first?"selected":""}>${safe(k)}</option>`).join("")}</select></label><label>指标<select class="metric">${fields.map(k=>`<option value="${k}">${metrics[k]}</option>`).join("")}</select></label><label>Batch<select class="band"><option value="all">全部</option><option value="low">B1–8</option><option value="high">B16–64</option></select></label><label>纵轴<select class="scale"><option value="zero">从零开始</option><option value="focus">放大已选曲线</option></select></label></div><div class="legend"></div><svg class="plot" role="img" aria-label="随批大小变化的结果"></svg><div class="notes"></div><details><summary>逐档数值与测量状态</summary><div class="value"></div></details>`;
  const q=k=>host.querySelector(k), panel=q(".panel"), metric=q(".metric");
  function refresh(){
   const rows=panels[panel.value], ms=[...new Set(rows.map(r=>r.m))].sort((a,b)=>(a==="ar"?-1:b==="ar"?1:a.localeCompare(b,undefined,{numeric:true})));
-  const bs=[...new Set(rows.map(r=>r.b))].sort((a,b)=>a-b);
+  const allB=[...new Set(rows.map(r=>r.b))].sort((a,b)=>a-b);
   const at=(b,m)=>rows.find(r=>r.b===b&&r.m===m);
   const col=m=>colors[ms.indexOf(m)%colors.length];
   q(".legend").innerHTML=ms.map(m=>`<label style="--col:${col(m)};color:${col(m)}"><input type="checkbox" value="${safe(m)}" ${id!=="forest"||["forest","loopfill","ar","copyloop","wavefront","loopspec_dual"].includes(m)?"checked":""}>${safe(names[m]||m)}</label>`).join("");
   function draw(){
    const sel=[...host.querySelectorAll(":checked")].filter(i=>i.type==="checkbox").map(i=>i.value), f=metric.value;
    const val=r=>!r?null:f==="lf"?(Number.isFinite(r.rate)?r.rate/at(r.b,"loopfill").rate:null):r[f];
-   const maximum=Math.max(1,...sel.flatMap(m=>bs.map(b=>val(at(b,m))||0)));
-   const mag=10**Math.floor(Math.log10(maximum/4)),step=([1,2,2.5,5,10].find(i=>i*mag>=maximum/4)||10)*mag,top=step*4;
-   const x=i=>72+i*676/(bs.length-1), y=v=>210-174*v/top; let svg=`<title>${hardware} · ${safe(panel.value)} · ${metrics[f]}</title><text x="7" y="19">${metrics[f]}</text><text x="748" y="19" text-anchor="end">${hardware} · ${safe(panel.value)}</text>`;
-   for(let i=0;i<=4;i++){const v=i*step;svg+=`<path d="M72 ${y(v)}H748" stroke="#dce3df"/><text x="63" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
-   if(["speed","lf"].includes(f))svg+=`<path d="M72 ${y(1)}H748" stroke="#75867d" stroke-dasharray="4 5"/>`;
-   bs.forEach((b,i)=>svg+=`<text x="${x(i)}" y="232" text-anchor="middle">${b}</text>`);svg+='<text x="409" y="251" text-anchor="middle">Batch size（离散档位）</text>';
+   const band=q(".band").value,bs=allB.filter(b=>band==="all"||(band==="low"?b<=8:b>=16));
+   const values=sel.flatMap(m=>bs.map(b=>val(at(b,m)))).filter(Number.isFinite);
+   const focus=q(".scale").value==="focus"&&values.length>0,hi=values.length?Math.max(...values):1,lo=focus?Math.min(...values):0;
+   const span=hi-lo||Math.max(hi*.04,.001),pad=span*.05,lower=focus?Math.max(0,lo-pad):0;
+   const upper=hi+pad,raw=(upper-lower)/8,mag=10**Math.floor(Math.log10(raw));
+   const step=([1,2,2.5,5,10].find(i=>i*mag>=raw)||10)*mag,min=Math.floor(lower/step)*step,top=Math.ceil(upper/step)*step;
+   const plot=q("svg"),w=plot.clientWidth,h=plot.clientHeight,L=w<500?58:78,R=w-18,T=76,B=h-54;
+   plot.setAttribute("viewBox",`0 0 ${w} ${h}`);
+   const x=i=>bs.length===1?(L+R)/2:L+i*(R-L)/(bs.length-1),y=v=>B-(B-T)*(v-min)/(top-min);
+   let svg=`<title>${hardware} · ${safe(panel.value)} · ${metrics[f]}</title><text x="7" y="21">${hardware}</text><text x="7" y="41">${safe(panel.value)}</text><text x="7" y="62">${metrics[f]}${focus?" · 局部放大":""}</text>`;
+   for(let i=0;i<=Math.round((top-min)/step);i++){const v=min+i*step;svg+=`<path d="M${L} ${y(v)}H${R}" stroke="#dce3df"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${step<.001?Number(v.toPrecision(7)):fmt(v)}</text>`}
+   if(["speed","lf"].includes(f)&&min<=1&&1<=top)svg+=`<path d="M${L} ${y(1)}H${R}" stroke="#75867d" stroke-dasharray="4 5"/>`;
+   bs.forEach((b,i)=>svg+=`<text x="${x(i)}" y="${B+23}" text-anchor="middle">${b}</text>`);svg+=`<text x="${(L+R)/2}" y="${h-8}" text-anchor="middle">Batch size（离散档位）</text>`;
+   if(!values.length)svg+=`<text x="${(L+R)/2}" y="${(T+B)/2}" text-anchor="middle">当前选择无可绘制数据</text>`;
    for(const m of sel){let path="",dots="",prev=false;bs.forEach((b,i)=>{const n=val(at(b,m));if(!Number.isFinite(n)){prev=false;return}path+=`${prev?"L":"M"}${x(i)} ${y(n)} `;prev=true;dots+=`<circle cx="${x(i)}" cy="${y(n)}" r="3.5" fill="${col(m)}"><title>${safe(names[m]||m)} · B${b}: ${fmt(n)}</title></circle>`});svg+=`<path d="${path}" fill="none" stroke="${col(m)}" stroke-width="${m==="forest"?3.5:2}"/>${dots}`}
    q("svg").innerHTML=svg;
    const device=b=>[...new Set(rows.filter(r=>r.b===b&&r.gpu).map(r=>r.gpu))];
    q(".value").innerHTML=`<table><caption>${hardware} · ${safe(panel.value)}</caption><thead><tr><th>${metrics[f]}</th>${bs.map(b=>`<th>B${b}</th>`).join("")}</tr><tr><th>物理卡 UUID 前缀</th>${bs.map(b=>`<td title="${safe(device(b).join(', '))}">${device(b).map(u=>safe(u.replace(/^GPU-/, "").slice(0,8))).join(", ")||"未记录"}</td>`).join("")}</tr></thead><tbody>${ms.map(m=>`<tr><th>${safe(names[m]||m)}</th>${bs.map(b=>`<td>${fmt(val(at(b,m)))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
    const notes=[...new Set(rows.filter(r=>r.note).map(r=>`B${r.b} ${names[r.m]||r.m}：${r.note}`))];q(".notes").innerHTML=notes.length?`<details><summary>测量限制 / 容量记录（${notes.length}）</summary><ul>${notes.map(n=>`<li>${safe(n)}</li>`).join("")}</ul></details>`:"";
   }
-  q(".legend").onchange=draw;metric.onchange=draw;draw();
+  q(".legend").onchange=draw;metric.onchange=draw;q(".band").onchange=draw;q(".scale").onchange=draw;draw();
+  return draw;
  }
- panel.onchange=refresh;refresh();
+ let redraw=refresh();
+ panel.onchange=()=>{redraw=refresh()};
+ new ResizeObserver(()=>redraw()).observe(q("svg"));
 }
 Object.keys(D).forEach(explorer);
 </script></html>
