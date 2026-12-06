@@ -33,6 +33,12 @@ MODES = ("deterministic", "native")
 METHODS = ("ar", "wavefront", "loopspec", "loopspec_dual", "copyloop", "forest_full")
 
 
+def execution_environment(root):
+    """Record the named runtime settings without capturing unrelated credentials."""
+    names = read_json(root / "launch.json")["execution_environment"].keys()
+    return {name: os.environ.get(name) for name in names if name != "HOME"}
+
+
 def selected_inputs(root, batch):
     launch = read_json(root / "launch.json")
     command = next(job["command"] for job in launch["jobs"] if job["batch"] == batch)
@@ -107,6 +113,7 @@ def worker(args, plan, cell, records, slots, option):
         header = dict(kind="huginn-ordinary-operator-modes-v2", mode=mode,
             code_commit=git_revision(ROOT), gpu_uuid=gpu, backend_hash=backend_hash,
             options=options, cell=cell, selected_profiles=profiles, tokens=128,
+            execution_environment=execution_environment(args.root),
             fixed64_plan_sha256=ORIGINAL_FROZEN_SHA, diagnostic_only=True, formal64=False,
             source_slot=0, timed_executions_per_successful_arm=1,
             runtime={name:version(name) for name in ("torch", "triton", "sglang", "transformers")},
@@ -215,6 +222,7 @@ def main():
         frozen_plan_sha256=ORIGINAL_FROZEN_SHA, batch=args.batch, samples=slots[0],
         input_tokens=[records[key][0] for key in slots[0]], groups=1, source_slot=0,
         methods=METHODS, operator_modes=MODES, output_tokens_per_request=128,
+        execution_environment=execution_environment(args.root),
         excluded_warmup_tokens=4, timings_per_arm=1, no_new_calibration=True,
         scope="ordinary DECODE policies only; no native PackLoop/cyclic qualification"))
     atomic_json(args.output/"archive-per-group/catalog.json", dict(groups=[],errors=[]))
