@@ -42,3 +42,23 @@ kernel 时长不能单独证明带宽/算力利用率或优化的因果收益。
 每个方法完成后立即将原始 `.nsys-rep`、输入、输出核验、运行环境和日志
 上传独立 n32 并读回 SHA；GitHub 发布精简包和原包指针。
 不把可从 `.nsys-rep` 重新导出的 SQLite 再重复备份。失败阶段和原始信号单独保留。
+
+## 已完成的三个剖面
+
+三个方法均在同一物理 H800 上完成一次采集。完整输出 token 与原确定性开发组一致，loop rows、loop steps、recurrent forwards 也全部一致，前后没有记录到外部 GPU 进程。原始报告和精简证据已发布 main 并在独立 n32 读回。
+
+| 方法 | 窗口平均行数/core | 窗口 ms | kernel union ms | CUDA 活动比例 | attention stage1 合计 ms |
+|---|---:|---:|---:|---:|---:|
+| ar | 64.00 | 230.625 | 170.762 | 74.06% | 28.712 |
+| wavefront | 212.62 | 386.338 | 293.432 | 75.99% | 103.085 |
+| forest_full | 233.62 | 439.709 | 312.529 | 71.12% | 117.124 |
+
+AR 的 GPU kernel 时间主要由 GEMM 构成；WaveFront、forest_full 中 attention stage1 排在单 kernel 时长首位。三者的捕获工作量不同，上表不能用于推导端到端谁快或多少倍。
+
+另一个待核查点是 decode_metadata 的 inclusive CPU 范围：AR 9.68ms、WaveFront 82.56ms、forest_full 100.72ms。该范围包含 CUDA 同步等待，不能全部解释成可消除的 CPU 准备时间。当前 `_stage` 用直接 CUDA tensor 构造传入每行路径和标量字段；下一控制实验可保持值与形状完全相同，检验显式 pinned 异步上传能否减少串行等待。这个公共执行优化即使有效，也应对兼容 baseline 开放，不作为独立论文创新。
+
+更接近独立机制的下一方向是只读 recurrent KV 前缀的物理复用：多个 ready queries 在同一深度读到完全相同的路径前缀时，减少重复路径准备及 attention 读取。必须保持每个 query 的原可见 KV，不改变 coda 上下文、不改变候选和提交规则；先量化收益，再核查与已有 PackLoop 原生链式打包的差异，不能提前宣称新颖性或 SOTA。
+
+AR 原验收失败来自 tuple/list 容器比较。原始剖面与失败包均保留；CPU 校正重新对照序列、摘要和工作计数，证明原数据有效，没有重跑 AR 模型。校正收据单独保存在 ar-qualified 包中。后续两组使用修正后的检查。
+
+[详细 HTML](report.html) · [独立核验与 kernel/API/NVTX 明细](audit.json)
