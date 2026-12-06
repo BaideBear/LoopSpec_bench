@@ -2,15 +2,15 @@
 <title>A800 Huginn无树链：原高batch配额</title><style>
 body{font:16px system-ui;max-width:1150px;margin:32px auto;padding:0 20px}
 table{border-collapse:collapse}td,th{border:1px solid #ccd;padding:9px}img{max-width:100%}
-.note{background:#fff3d4;padding:15px}</style><h1>高batch原配额：已归档8/48臂</h1>
+.note{background:#fff3d4;padding:15px}</style><h1>高batch原配额：已归档12/48臂</h1>
 <p class="note">原计划总计64次batch推理；这里只补其中B16/B32/B64的24组。
 每个方法每组一次计时，128输出；warmup4排除；AR复用；B64 slot00的两臂原SHA携入。
 未满配额的曲线为部分结果，不是每档64组或已完成全档SOTA。</p>
 <img src="batch-throughput.svg" alt="吞吐和相对原型的比值随batch变化">
 <table><tr><th>B</th><th>配对组/原配额</th><th>原型 token/s</th><th>无树链 token/s</th>
-<th>链/原型</th><th>已归档输出匹配</th></tr><tr><td>16</td><td>0/9</td><td>—</td><td>—</td><td>—</td><td>未测</td></tr><tr><td>32</td><td>0/9</td><td>—</td><td>—</td><td>—</td><td>未测</td></tr><tr><td>64</td><td>4/6</td><td>395.722</td><td>395.608</td><td>0.9997×</td><td>True</td></tr></table>
+<th>链/原型</th><th>已归档输出匹配</th></tr><tr><td>16</td><td>0/9</td><td>—</td><td>—</td><td>—</td><td>未测</td></tr><tr><td>32</td><td>0/9</td><td>—</td><td>—</td><td>—</td><td>未测</td></tr><tr><td>64</td><td>6/6</td><td>376.993</td><td>382.028</td><td>1.0134×</td><td>True</td></tr></table>
 <p>吞吐按总输出token/总时长重算，不平均每组速度。只用共同完成的同组作配对。
-已归档新臂6、携入2、失败包1。
+已归档新臂10、携入2、失败包2。
 共享coda改变浅层轨迹，单独归因；无树链没有suffix或LoopFill候选树。
 单次接近结果不提供显著性或新颖性证明，A800结果不充作H800结果。</p>
 <p><a href="audit.json">逐臂SHA、来源、计算量、差异和失败信号</a> ·

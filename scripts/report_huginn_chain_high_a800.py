@@ -113,6 +113,7 @@ def audit(directory=DIRECTORY):
         summary = dict(batch=batch, quota=quotas[batch], paired_slots=paired,
             paired_groups=len(paired), complete=len(paired) == quotas[batch],
             rates={}, total_output_tokens={}, total_seconds={},
+            total_work={},
             all_outputs_match=all(row["matched"] for row in local) if local else None,
             external_contention=any(row["external_contention"] for row in local))
         for slot in paired:
@@ -128,6 +129,9 @@ def audit(directory=DIRECTORY):
                 summary["rates"][method] = tokens/seconds
                 summary["total_output_tokens"][method] = tokens
                 summary["total_seconds"][method] = seconds
+                summary["total_work"][method] = {
+                    key:sum(row["timing"][key] for row in selected)
+                    for key in ("loop_steps", "loop_rows", "decoded_tokens", "recurrent_forwards")}
         if summary["rates"]:
             summary["candidate_over_prototype"] = summary["rates"][METHODS[1]]/summary["rates"][METHODS[0]]
         summaries.append(summary)
