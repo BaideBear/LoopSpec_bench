@@ -74,6 +74,11 @@ class SparseFeedbackChain(LoopCacheDynamic):
         return Retention()
 
 
+class SharedCodaFeedbackChain(SparseFeedbackChain):
+    """Explicit attribution factor; it changes draft coda trajectories."""
+    share_readout_cache = True
+
+
 def diagnostics(policies):
     counters = ("draft_readouts", "target_readouts", "suppressed_readouts",
                 "suppressed_invested_loops", "dynamic_replacements", "target_replacements")
@@ -83,6 +88,8 @@ def diagnostics(policies):
     return dict(kind="sparse-linear-feedback-v1", target_depth=32, draft_depths=depths,
         progress_guard=policies[0].progress_guard if policies else None,
         guard="child_completed >= target_depth - current_draft_depth",
-        tree=False, suffix=False, shared_coda=False, full_target_commit_required=True,
+        tree=False, suffix=False,
+        shared_coda=policies[0].share_readout_cache if policies else None,
+        full_target_commit_required=True,
         maximum_chain_width=5,
         **{key:sum(getattr(p, key) for p in policies) for key in counters})

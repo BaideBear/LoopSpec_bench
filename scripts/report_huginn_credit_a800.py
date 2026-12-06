@@ -12,7 +12,8 @@ from scripts.report_huginn_operator_modes import frozen_case
 
 DIRECTORY = ROOT / "docs/research/global_speculation_forest/experiments/20261206-huginn-sparse-credit-a800"
 BIRTH_METHODS = ("huginn_birth_chain_selected",)
-CONTROL_METHODS = tuple(name for name in ALL_METHODS if name not in (*METHODS, *BIRTH_METHODS))
+SHARED_METHODS = ("huginn_shared_chain", "huginn_shared_progress_chain")
+CONTROL_METHODS = tuple(name for name in ALL_METHODS if name not in (*METHODS, *BIRTH_METHODS, *SHARED_METHODS))
 
 
 def compact_timing(timing):
@@ -36,7 +37,8 @@ def compact_timing(timing):
 def audit(directory=DIRECTORY):
     records, case = frozen_case(64)
     observations, failures, sequence_store, references = [], [], {}, {}
-    for group, methods in (("screen", METHODS), ("controls", CONTROL_METHODS), ("birth", BIRTH_METHODS)):
+    for group, methods in (("screen", METHODS), ("controls", CONTROL_METHODS),
+                           ("birth", BIRTH_METHODS), ("shared", SHARED_METHODS)):
         archive_dir = directory / ("group-archives" if group == "screen" else f"{group}/group-archives")
         for path in sorted(archive_dir.glob("*-slot-00.json")):
             receipt = read_json(path)
@@ -83,6 +85,17 @@ def audit(directory=DIRECTORY):
                 enumerate(zip(seq, ref, strict=True)) if a != b), None)
                 for seq, ref in zip(arm["sequences"], ar["sequences"], strict=True)]
             timing = arm["timing"]
+            if method.startswith("huginn_"):
+                policy = timing["sparse_chain"]
+                expected_depths = [4, 16, 24] if group == "birth" else [8, 16, 24]
+                guard = method in ("huginn_progress_chain", "huginn_progress_chain_selected",
+                                   "huginn_birth_chain_selected", "huginn_shared_progress_chain")
+                if (policy["draft_depths"] != expected_depths
+                        or policy["shared_coda"] != (group == "shared")
+                        or policy["progress_guard"] != guard
+                        or policy["tree"] or policy["suffix"]
+                        or not policy["full_target_commit_required"]):
+                    raise ValueError("Measured chain differs from its explicit attribution factors")
             rate = timing["output_tokens"] / timing["batch_seconds"]
             if (validation["first_differences"] != differences
                     or validation["matched"] != (not any(differences))
@@ -119,6 +132,11 @@ def audit(directory=DIRECTORY):
         ("huginn_birth_chain_selected", "huginn_progress_chain_selected", "early birth with unchanged five-entry cap"),
         ("huginn_birth_chain_selected", "forest_full_selected", "early birth vs equally optimized prototype"),
         ("huginn_birth_chain_selected", "forest_full", "early birth vs faster prototype variant"),
+        ("huginn_shared_chain", "huginn_sparse_chain", "explicit shared-coda factor on sparse chain"),
+        ("huginn_shared_progress_chain", "huginn_progress_chain", "explicit shared-coda factor on guard"),
+        ("huginn_shared_progress_chain", "huginn_shared_chain", "guard effect within shared-coda chain"),
+        ("huginn_shared_chain", "forest_full", "tree-free shared-coda chain vs prototype"),
+        ("huginn_shared_progress_chain", "forest_full", "tree-free shared-coda guard vs prototype"),
     ):
         if candidate not in by_name or control not in by_name:
             continue

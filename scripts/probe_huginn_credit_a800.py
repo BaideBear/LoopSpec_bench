@@ -26,7 +26,8 @@ from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu
 METHODS = ("wavefront", "huginn_sparse_chain", "huginn_progress_chain", "huginn_credit_chain")
 ALL_METHODS = (*METHODS, "loopspec", "loopspec_dual", "forest_full",
                "forest_full_selected", "huginn_progress_chain_selected",
-               "huginn_birth_chain_selected")
+               "huginn_birth_chain_selected", "huginn_shared_chain",
+               "huginn_shared_progress_chain")
 DEADLINE = datetime.fromisoformat("2026-12-06T14:25:04+08:00")
 
 
@@ -118,7 +119,7 @@ def main():
         no_new_ar=True, no_new_calibration=True, source_run=str(args.source_run),
         reference_gpu_uuid=binding["gpu_uuid"], reference_binding_sha256=digest(binding),
         coda_depths=coda_depths,
-        method_features={name:dict(shared_coda=name.startswith("forest_full"),
+        method_features={name:dict(shared_coda=name.startswith(("forest_full", "huginn_shared_")),
             tree=name.startswith("forest_full"), suffix_capability=name.startswith("forest_full"),
             selective_vocabulary=name.endswith("_selected")) for name in args.methods},
         source_dependencies="clean pinned submodules linked from existing A800 checkout",

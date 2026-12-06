@@ -61,6 +61,25 @@ D4只允许出生，不允许覆写已有后继；全深度T32始终提交并覆
 bank数量相同但深度不同，完整披露，不重跑已经完成的配置。
 每项一次计时、原同卡AR复用、原输入不变、逐项备份与到期截止继续适用。
 
+提前出生实测310.636 token/s，完整输出匹配，loop rows307,388，
+core forwards1,584，浅层替换1,960次；旧D8保护链分别为279,920/1,528/1,206。
+这个开发输入不支持“更早出生可以减少串行等待”的假设，停止该配置扩展。
+十项原始packet合计约1.11MB，报告只存摘要，逐请求/trace继续保留在packet里。
+
+## 单独的coda因素归因，不计作新策略贡献
+
+下一项仅测试`huginn_shared_chain`、`huginn_shared_progress_chain`，顺序固定，
+新目录`shared/`。分别与已测独立coda的稀疏链、硬保护链配对；
+checkpoint仍为8/16/24，宽度仍为5，原四bank arena不变，
+显式将policy的`share_readout_cache`置为True，实际读出映射到target32的位置cache。
+两者仍无树、无suffix、无LoopFill候选生成；代码沿用LoopCache的动态单链primitive。
+
+共享会改变浅层coda所见的前缀，不属于算法等价kernel优化。
+完整target输出继续逐token与原同卡SGLang AR核对；任何差异先保留原始信号，
+不能自动称为精度漂移。本项若提速，首先归入已知shared-coda因素，
+不能写成新的跨batch剪枝或计算信用算法贡献。
+这项归因用于判断无树路线与原型差距来源，不能替代正式64批竞争力验证。
+
 补充强控制单独保存到`controls/`，不重复原四臂：
 固定顺序LoopSpec、LoopSpec-dual、forest_full、forest_full+selected vocabulary、
 硬保护链+selected vocabulary，各计时一次。

@@ -67,6 +67,32 @@ class SparseChainTests(TestCase):
         self.assertEqual(baseline.draft_depths, tuple(range(8, 32)))
         self.assertEqual(candidate.draft_depths, (8, 16, 24))
 
+    def test_shared_coda_is_an_explicit_separate_factor(self):
+        from bench.recurrent.sparse_chain import SharedCodaFeedbackChain, diagnostics
+        separate = SparseFeedbackChain(Request("a", (1,), 20), progress_guard=True)
+        shared = SharedCodaFeedbackChain(Request("b", (1,), 20), progress_guard=True)
+        self.assertEqual(shared.draft_depths, separate.draft_depths)
+        self.assertEqual(shared.width, separate.width)
+        self.assertFalse(diagnostics([separate])["shared_coda"])
+        self.assertTrue(diagnostics([shared])["shared_coda"])
+        self.assertFalse(diagnostics([shared])["tree"])
+
+    def test_shared_coda_huginn_routing_preserves_full_target_oracle(self):
+        from bench.recurrent.benchmark import run_arm
+        from test_recurrent_sglang_huginn import HuginnTimelineTests, _RecordingBridge
+        bridge = _RecordingBridge(self)
+        executor = HuginnTimelineTests.executor(32, 512, (8, 16, 24, 32), bridge)
+        requests = [Request("a", (1, 2), 12), Request("b", (5,), 9)]
+        result, observed = run_arm(Runtime(executor, 2, 16), requests,
+                                  "huginn_shared_progress_chain", 8, target_depth=32)
+        self.assertTrue(observed["sparse_chain"]["shared_coda"])
+        self.assertTrue(bridge.coda_decode)
+        self.assertTrue(all(depth == 32 for call in bridge.coda_decode for _, depth in call))
+        for request in requests:
+            first = (request.prompt[-1] + 1) % 10
+            self.assertEqual(result.requests[request.request_id].tokens,
+                tuple((first + i) % 10 for i in range(request.max_new_tokens)))
+
     def test_real_huginn_routing_keeps_skipped_checkpoint_kv_writes(self):
         from bench.recurrent.benchmark import run_arm
         from test_recurrent_sglang_huginn import HuginnTimelineTests, _RecordingBridge

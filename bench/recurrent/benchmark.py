@@ -230,7 +230,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     gap_readout = None
     gate_readout = None
     if arm in ("huginn_sparse_chain", "huginn_progress_chain", "huginn_credit_chain",
-               "huginn_birth_chain"):
+               "huginn_birth_chain", "huginn_shared_chain", "huginn_shared_progress_chain"):
         from .sparse_chain import SparseFeedbackChain
         if target_depth != HUGINN_DEPTH or draft != 8 or history is not None or forest is not None:
             raise ValueError("Sparse chain is an explicit Huginn T32/D8 research arm")
@@ -241,6 +241,10 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             elif arm == "huginn_credit_chain":
                 from .credit_chain import SparseCreditChain
                 policy = SparseCreditChain(request, target_depth, draft)
+            elif arm in ("huginn_shared_chain", "huginn_shared_progress_chain"):
+                from .sparse_chain import SharedCodaFeedbackChain
+                policy = SharedCodaFeedbackChain(request, target_depth, draft,
+                    progress_guard=arm == "huginn_shared_progress_chain")
             else:
                 policy = SparseFeedbackChain(request, target_depth, draft,
                                              progress_guard=arm == "huginn_progress_chain")
