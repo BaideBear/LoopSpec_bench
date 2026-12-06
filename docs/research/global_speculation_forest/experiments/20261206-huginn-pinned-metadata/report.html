@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>Huginn B64 pinned metadata 开发对照</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:35px auto;padding:0 20px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd3dc;padding:8px}
+th{background:#eef3f8}.note{background:#fff4d6;padding:15px}</style>
+<h1>Huginn B64：可选元数据上传优化</h1>
+<p class="note">原冻结计划的独立负载 slot-00，每模式一个批次、每方法计时一次；
+输出128 token/request，warmup4 不计时。同一张 H800，各模式使用自己的完整 SGLang AR。
+这是开发筛选，不是正式64批结果，没有重复测量或统计显著性结论。
+forest_full 仍含 shared-coda，其语义贡献单列。</p>
+<img src="pinned-metadata-change.png" alt="B64 单开发批吞吐变化" style="max-width:100%">
+<table><tr><th>方法</th><th>Blocking tok/s</th><th>Pinned tok/s</th><th>变化</th>
+<th>Blocking / AR</th><th>Pinned / AR</th><th>计算行数</th></tr><tr><td>ar</td><td>552.005</td><td>560.631</td><td>+1.56%</td><td>1.0000×</td><td>1.0000×</td><td>260096</td></tr><tr><td>wavefront</td><td>644.653</td><td>640.998</td><td>-0.57%</td><td>1.1678×</td><td>1.1433×</td><td>311264</td></tr><tr><td>forest_full</td><td>659.029</td><td>683.954</td><td>+3.78%</td><td>1.1939×</td><td>1.2200×</td><td>293288</td></tr>
+</table><p>两模式所有 token、循环步数、计算行数、forward 数与读出计数一致。
+每个 measured arm 结束后，pending 与 outstanding bytes 都为0。
+两端 GPU 进程快照未见外部进程；该观测不等于连续隔离证明。</p>
+<p>优化仅改变两个 DECODE 元数据 tensor 的上传方式，同 stream、CPU 源持有至 CUDA event 完成。
+默认保持原路径；WaveFront 的小幅回退和单组样本不足以支持统一默认启用。
+不改变候选、目标深度、KV可见范围、coda或浮点算术，不能作为独立论文创新。</p>
+<table><tr><th>诊断窗口</th><th>窗口 ms</th><th>Kernel union ms</th>
+<th>Metadata inclusive ms</th><th>Stream sync 次数</th><th>Stream sync inclusive ms</th>
+</tr><tr><td>blocking</td><td>439.709</td><td>312.529</td><td>100.719</td><td>72</td><td>33.551</td></tr><tr><td>pinned</td><td>413.041</td><td>312.304</td><td>76.840</td><td>14</td><td>10.072</td></tr></table>
+<p>两次诊断捕获的64个core及逐core行数、完整输出、工作计数均匹配。
+Kernel union 基本不变，metadata inclusive 与同步调用减少，支持减少主机等待的解释。
+这些时间受 profiler 扰动，inclusive区间相互重叠；窗口缩短不是额外测速结果，
+也不能把所有GPU空隙都解释为可移除CPU开销。</p>
+<p>原始证据、输入、配置、上传计数与独立备份回执见
+<a href="group-archives/">group-archives</a>；
+<a href="audit.json">完整审计</a>。
+优化后单次诊断捕获见 <a href="diagnostic-profile/">diagnostic-profile</a>，
+不能把不同工作窗口时长直接当作加速比。</p></html>
