@@ -1,0 +1,11 @@
+{
+  "host": "n33",
+  "effective_date": "2026-12-06",
+  "authority": "User: 之后n33最多用一张卡",
+  "max_concurrent_physical_gpus": 1,
+  "gpu_holder_processes_allowed": false,
+  "execution": "Serialize this project's GPU experiments on at most one physical GPU. Admit work only after confirming the device is available. Do not interfere with unrelated processes.",
+  "scope": "All current and future experiments for this project on n33, including independent launchers and worktrees.",
+  "enforcement": "Operator scheduling policy; this file alone does not enforce a runtime lock.",
+  "supersedes": "Earlier permission to use two GPUs on n33."
+}
