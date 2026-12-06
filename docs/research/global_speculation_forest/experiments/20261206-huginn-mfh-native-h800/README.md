@@ -35,6 +35,17 @@ v2增加这个显式runner设置，保留而非关闭profile要求的并行树�
 该检查仅验证参数组合，不证明真实图已捕获；GPU加载后还要检查
 `raven_q1_tree_parallel` 实际值。完整CPU结果随该组归档。
 
+v2的CPU请求前检查通过，但在真实parallel-tree图捕获阶段发现第三项
+公开profile依赖：joint Q1 core要求per-node DECODE attention，profile没有
+`LOOPAHEAD_TREE_DECODE_ATTENTION=1`。错误为
+`joint core requires raven TP1/page1/per-node DECODE`，
+发生于模型/图加载，warmup和计时均未开始，原始失败单独保留。
+
+v3明确补齐该环境项；新增CPU检查直接执行固定上游
+`RavenJointCoreGraphs.__init__` 的三个配置前置guard，
+验证原配置拒绝、补齐后通过。它仍不替代GPU图捕获和输出检查。
+三项兼容设置均逐项记录，不关闭computed reuse、causal-wide或joint core来绕过错误。
+
 ## 冻结合同
 
 - H800 GPU0，与已归档独立B1 slot-00的共同SGLang AR物理UUID相同；

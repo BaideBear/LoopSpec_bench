@@ -55,6 +55,21 @@ def raven_profile_runner_settings(profile, environment):
     return {"draft_raven_parallel_tree": True}
 
 
+def raven_joint_graph_prerequisite(environment, *, repair=False):
+    """Joint Q1 graphs explicitly require per-node DECODE attention."""
+    joint = (environment.get("LOOPAHEAD_RAVEN_JOINT_Q1_CORE", "off") != "off"
+             or environment.get("LOOPAHEAD_RAVEN_JOINT_Q1_CAPTURE", "0") == "1")
+    key = "LOOPAHEAD_TREE_DECODE_ATTENTION"
+    if not joint or environment.get(key, "0") == "1":
+        return dict(compatible=True, changes={})
+    if not repair:
+        raise ValueError("Native Raven joint graph profile requires per-node DECODE attention")
+    before = environment.get(key)
+    environment[key] = "1"
+    return dict(compatible=True, changes={key: dict(before=before, after="1")},
+        exact_author_configuration=False, upstream_source_modified=False)
+
+
 def pre_request_profile_probe(profile, root, *, pre_layers, post_layers):
     """Execute actual native constructor guards, stopping before request/GPU work.
 
@@ -67,6 +82,7 @@ def pre_request_profile_probe(profile, root, *, pre_layers, post_layers):
         raise ValueError("Configuration probe must run in an isolated CPU process")
     profile.apply_environment()
     repair = computed_q1_prerequisite(profile, os.environ, repair=True)
+    graph_repair = raven_joint_graph_prerequisite(os.environ, repair=True)
     settings = raven_profile_runner_settings(profile, os.environ)
     module = import_native("loopahead.engine.executor", root)
     pipeline = import_native("loopahead.engine.pipeline", root)
@@ -107,6 +123,7 @@ def pre_request_profile_probe(profile, root, *, pre_layers, post_layers):
         raise ValueError("Native configuration probe did not reach the request boundary")
     return dict(actual_native_pre_request_guards_passed=True, gpu_executions=0,
         mock_graph_capabilities_not_actual_capture=True, repair=repair,
+        graph_prerequisite_repair=graph_repair,
         runner_settings=settings, expected_graph_widths=widths)
 
 

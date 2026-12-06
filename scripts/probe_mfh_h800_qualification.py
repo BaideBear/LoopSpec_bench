@@ -14,7 +14,8 @@ from types import SimpleNamespace
 from bench.common import ROOT, digest, git_revision, read_json, write_json
 from bench.recurrent.mfh_native import (
     computed_q1_prerequisite, generation_options, huginn_profile, import_native,
-    pre_request_profile_probe, profile_record, raven_profile_runner_settings, source_identity)
+    pre_request_profile_probe, profile_record, raven_joint_graph_prerequisite,
+    raven_profile_runner_settings, source_identity)
 from scripts.probe_huginn_operator_modes import archive_mode, execution_environment, gpu_apps, selected_inputs
 from scripts.report_h800_fixed_main import contents, sealed
 from scripts.run_mfh_native_qualifier import load_native_runner
@@ -53,6 +54,7 @@ def worker(args):
         raise ValueError("Native worker requires a clean LOOPAHEAD environment")
     profile.apply_environment()
     repair = computed_q1_prerequisite(profile, os.environ, repair=True)
+    graph_repair = raven_joint_graph_prerequisite(os.environ, repair=True)
     runner_settings = raven_profile_runner_settings(profile, os.environ)
     os.environ["LOOPAHEAD_RAVEN_POSITION_SEED"] = "20261125"
     manifest = read_json(option("--assets")/"models/Huginn-3.5B/benchmark_manifest.json")
@@ -71,6 +73,7 @@ def worker(args):
             cell=cell, original_frozen_sha256=ORIGINAL_FROZEN_SHA, native_source=source,
             native_profile=profile_record(profile, paper=True), compatibility_repair=repair,
             declared_runner_overrides=runner_settings,
+            graph_prerequisite_repair=graph_repair,
             selected_samples=list(slots[0]), input_tokens=list(records[slots[0][0]][0]),
             common_ar=reference, warmup=4, tokens=128, formal64=False,
             shared_batch_port=False, external_native_qualification=True,
@@ -90,6 +93,8 @@ def worker(args):
             if runner_settings.get("draft_raven_parallel_tree") and not getattr(
                     runner.decode_cuda_graph_runner, "raven_q1_tree_parallel", False):
                 raise ValueError("Native profile did not capture its required parallel tree graphs")
+            if graph_repair["changes"] and not runner.decode_cuda_graph_runner.tree_decode_attention:
+                raise ValueError("Native joint graphs lack the declared per-node attention path")
             from bench.huginn_state import state_bank
             pre = runner.model.pre_executor
             bank = pre.initial_hidden_by_position

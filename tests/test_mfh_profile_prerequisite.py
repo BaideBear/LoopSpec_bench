@@ -1,10 +1,12 @@
+import ast
+import os
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
 from bench.recurrent.mfh_native import (
     computed_q1_prerequisite, huginn_profile, pre_request_profile_probe,
-    raven_profile_runner_settings)
+    raven_joint_graph_prerequisite, raven_profile_runner_settings, UPSTREAM)
 
 
 class MFHProfilePrerequisiteTests(TestCase):
@@ -50,3 +52,46 @@ class MFHProfilePrerequisiteTests(TestCase):
         with patch.dict("os.environ", {"CUDA_VISIBLE_DEVICES": "0"}):
             with self.assertRaisesRegex(ValueError, "isolated CPU"):
                 pre_request_profile_probe(None, None, pre_layers=2, post_layers=2)
+
+    def test_joint_graph_profile_requires_and_records_its_attention_mode(self):
+        environment = dict(huginn_profile(paper=True).environment)
+        with self.assertRaisesRegex(ValueError, "per-node"):
+            raven_joint_graph_prerequisite(environment)
+        before = dict(environment)
+        receipt = raven_joint_graph_prerequisite(environment, repair=True)
+        self.assertEqual(environment, before | {"LOOPAHEAD_TREE_DECODE_ATTENTION": "1"})
+        self.assertEqual(receipt["changes"],
+                         {"LOOPAHEAD_TREE_DECODE_ATTENTION": dict(before=None, after="1")})
+
+    def test_repair_satisfies_actual_upstream_joint_graph_guards_on_cpu(self):
+        path = UPSTREAM/"loopahead/engine/joint_core.py"
+        parsed = ast.parse(path.read_text())
+        cls, = [n for n in parsed.body if isinstance(n, ast.ClassDef)
+                and n.name == "RavenJointCoreGraphs"]
+        init, = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "__init__"]
+        guards = []
+        for statement in init.body:
+            if isinstance(statement, ast.Assign) and any(
+                    isinstance(target, ast.Attribute) and target.attr == "graph"
+                    for target in statement.targets):
+                break
+            guards.append(statement)
+        self.assertEqual(len(guards), 3)
+        init.body = guards
+        cls.body = [n for n in cls.body if isinstance(n, ast.Assign)] + [init]
+        module = ast.fix_missing_locations(ast.Module(body=[cls], type_ignores=[]))
+        scope = {"os": os}
+        exec(compile(module, str(path), "exec"), scope)
+        native = scope["RavenJointCoreGraphs"]
+        profile = huginn_profile(paper=True)
+        environment = dict(profile.environment)
+        graph = SimpleNamespace(tree_decode_attention=False,
+            model_runner=SimpleNamespace(model=SimpleNamespace(spec=SimpleNamespace(family="raven")),
+                tp_group=SimpleNamespace(world_size=1), server_args=SimpleNamespace(page_size=1)),
+            attn_backend=SimpleNamespace(sliding_window_size=None))
+        with patch.dict(os.environ, environment, clear=True):
+            with self.assertRaisesRegex(ValueError, "TP1/page1/per-node"):
+                native(graph)
+            raven_joint_graph_prerequisite(os.environ, repair=True)
+            graph.tree_decode_attention = os.environ["LOOPAHEAD_TREE_DECODE_ATTENTION"] == "1"
+            native(graph)
