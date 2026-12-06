@@ -76,7 +76,7 @@ def child(args):
             target_depth=32, forest=spec.get("config"), trace_admissions=False)
     torch.cuda.synchronize()
     after = gpu_apps(uuid)
-    sequences = [result.requests[r.request_id].tokens for r in requests]
+    sequences = [list(result.requests[r.request_id].tokens) for r in requests]
     if not window["complete"] or len(window["captured"]) != args.cores:
         raise ValueError("Generation did not cover the requested physical core window")
     reference = unseal(reference_root / f"slot-00/{args.child_arm}.json.gz")
@@ -129,6 +129,44 @@ def archive(args, arm, status):
         ("catalog", "github-publication")], errors=[]))
 
 
+def recover_ar(args):
+    """CPU-only attestation of a valid capture rejected by tuple/list comparison."""
+    source = args.output / "ar"
+    directory = args.output / "ar-qualified"
+    directory.mkdir()
+    observed = read_json(source / "execution.json.gz")
+    reference_root = ROOT / "results/huginn-operator-modes-b64-20261206-v4/deterministic/timing"
+    reference = unseal(reference_root / "slot-00/ar.json.gz")
+    setup = read_json(source / "setup.json")
+    binding = unseal(reference_root / "binding.json")
+    if (setup["cell"] != binding["cell"] or setup["options"] != binding["options"]
+            or observed["sequences"] != reference["sequences"]
+            or observed["output_sha256"] != [digest(s) for s in reference["sequences"]]
+            or not observed["work_matches_prior"] or observed["max_forward_requests"] != 64
+            or observed["work"] != {k: reference["timing"][k] for k in observed["work"]}
+            or not observed["window"]["complete"]
+            or len(observed["window"]["captured"]) != args.cores):
+        raise ValueError("CPU recovery cannot establish matching output and work")
+    with (directory / "export.log").open("xb") as log:
+        subprocess.run([str(args.nsys), "export", "--type=sqlite", "--output",
+            str(directory / "capture.sqlite"), str(source / "capture.nsys-rep")],
+            check=True, stdout=log, stderr=subprocess.STDOUT)
+    write_json(directory / "profile-summary.json",
+               summarize_sqlite(directory / "capture.sqlite"))
+    write_json(directory / "verification-correction.json", dict(
+        source=git_revision(ROOT), role="CPU_only_requalification_no_inference_rerun",
+        matches_prior_unprofiled_output=True, work_matches_prior=True,
+        original_flag=observed["matches_prior_unprofiled_output"],
+        explanation="Original current tokens were tuples, deserialized reference tokens lists; serialized token values and digests agree.",
+        original_archive_receipt=read_json(args.output / "archive-per-group/ar.json"),
+        source_files={p.name: sha256(p.read_bytes()).hexdigest() for p in
+                      (source / "execution.json.gz", source / "setup.json", source / "capture.nsys-rep")},
+        reference_output_sha256=[digest(s) for s in reference["sequences"]]))
+    for name in ("setup.json", "execution.json.gz"):
+        (directory / name).write_bytes((source / name).read_bytes())
+    archive(args, "ar-qualified", "complete")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--root", type=Path, required=True)
@@ -137,16 +175,23 @@ def main():
     cli.add_argument("--nsys", type=Path, default=Path("/usr/local/cuda/bin/nsys"))
     cli.add_argument("--first", type=int, default=128)
     cli.add_argument("--cores", type=int, default=64)
+    cli.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS))
+    cli.add_argument("--recover-ar", action="store_true")
     cli.add_argument("--child-arm", choices=ARMS)
     cli.add_argument("--guard", nargs=4)
     args = cli.parse_args()
     if ROOT != args.root.resolve() / "research/repo" or not args.output.resolve().is_relative_to(ROOT / "results"):
         raise ValueError("Keep profiling in the independent H800 research checkout")
+    if args.recover_ar:
+        if args.child_arm or args.guard:
+            raise ValueError("CPU recovery cannot be a GPU child")
+        return recover_ar(args)
     if args.child_arm:
         if not args.guard:
             raise ValueError("Profile child requires the parent's GPU lease")
         return child(args)
-    if args.output.exists() or args.guard or args.first < 0 or args.cores < 1:
+    if (args.output.exists() or args.guard or args.first < 0 or args.cores < 1
+            or len(set(args.arms)) != len(args.arms)):
         raise ValueError("Choose a new result path and a nonempty capture")
     args.output.mkdir(parents=True)
     (args.output / "archive-per-group").mkdir()
@@ -154,13 +199,13 @@ def main():
     _, cell, records, slots, _ = selected_inputs(args.root, 64)
     write_json(args.output / "inputs.json", dict(source=git_revision(ROOT),
         frozen_plan_sha256=ORIGINAL_FROZEN_SHA, samples=slots[0],
-        input_tokens=[records[k][0] for k in slots[0]], cell=cell, arms=ARMS,
+        input_tokens=[records[k][0] for k in slots[0]], cell=cell, arms=args.arms,
         formal64=False, no_new_calibration=True, outputs_per_request=128,
         first_decode_core=args.first, captured_decode_cores=args.cores,
         execution_environment=execution_environment(args.root),
         nsys_version=subprocess.check_output([str(args.nsys), "--version"], text=True).strip()))
     pinned = None
-    for arm in ARMS:
+    for arm in args.arms:
         directory = args.output / arm
         directory.mkdir()
         env = dict(os.environ, DISPLAY="")
@@ -204,7 +249,7 @@ def main():
         if status != "complete":
             write_json(args.output / "status.json", dict(stage="failed", arm=arm))
             return
-    write_json(args.output / "status.json", dict(stage="complete", arms=ARMS,
+    write_json(args.output / "status.json", dict(stage="complete", arms=args.arms,
         gpu_uuid=pinned, observed_at=datetime.now(timezone.utc).isoformat(), formal_timing=False))
 
 
