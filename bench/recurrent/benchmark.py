@@ -229,13 +229,17 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     narrow_admission = None
     gap_readout = None
     gate_readout = None
-    if arm in ("huginn_sparse_chain", "huginn_progress_chain"):
+    if arm in ("huginn_sparse_chain", "huginn_progress_chain", "huginn_credit_chain"):
         from .sparse_chain import SparseFeedbackChain
         if target_depth != HUGINN_DEPTH or draft != 8 or history is not None or forest is not None:
             raise ValueError("Sparse chain is an explicit Huginn T32/D8 research arm")
         def make_sparse(request):
-            policy = SparseFeedbackChain(request, target_depth, draft,
-                                         progress_guard=arm == "huginn_progress_chain")
+            if arm == "huginn_credit_chain":
+                from .credit_chain import SparseCreditChain
+                policy = SparseCreditChain(request, target_depth, draft)
+            else:
+                policy = SparseFeedbackChain(request, target_depth, draft,
+                                             progress_guard=arm == "huginn_progress_chain")
             sparse_policies.append(policy)
             return policy
         result = runtime.run(requests, make_sparse)
@@ -372,6 +376,8 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     if sparse_policies:
         from .sparse_chain import diagnostics as sparse_diagnostics
         diagnostics["sparse_chain"] = sparse_diagnostics(sparse_policies)
+        if arm == "huginn_credit_chain":
+            diagnostics["progress_credit"] = [p.credit_diagnostics() for p in sparse_policies]
     if gate_readout is not None:
         diagnostics["native_gate_readout"] = gate_readout.diagnostics()
     if gap_readout is not None:

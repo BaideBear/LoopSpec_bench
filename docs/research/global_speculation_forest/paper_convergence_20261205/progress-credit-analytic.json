@@ -1,0 +1,51 @@
+{
+  "observed_at": "2026-12-06T05:14:45.455462+00:00",
+  "kind": "analytic-local-surrogate-not-measured",
+  "assumptions": [
+    "constant loop cost",
+    "calibrated mutually exclusive target token events",
+    "one next token only",
+    "common parent wait excluded"
+  ],
+  "shallow_odds_are_not_calibrated_target_acceptance": true,
+  "new_gpu_executions": 0,
+  "performance_measurements": 0,
+  "rows": [
+    {
+      "invested": 16,
+      "remaining": 8,
+      "p_old": 0.4,
+      "p_new": 0.55,
+      "threshold": 1.0986122886681098,
+      "keep": 22.4,
+      "replace": 27.6
+    },
+    {
+      "invested": 16,
+      "remaining": 8,
+      "p_old": 0.02,
+      "p_new": 0.95,
+      "threshold": 1.0986122886681098,
+      "keep": 31.52,
+      "replace": 24.4
+    },
+    {
+      "invested": 4,
+      "remaining": 24,
+      "p_old": 0.4,
+      "p_new": 0.55,
+      "threshold": 0.1541506798272583,
+      "keep": 20.799999999999997,
+      "replace": 18.799999999999997
+    },
+    {
+      "invested": 8,
+      "remaining": 16,
+      "p_old": 0.35,
+      "p_new": 0.6,
+      "threshold": 0.4054651081081644,
+      "keep": 23.6,
+      "replace": 22.4
+    }
+  ]
+}

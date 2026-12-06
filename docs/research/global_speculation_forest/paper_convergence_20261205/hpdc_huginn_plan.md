@@ -108,6 +108,13 @@ Huginn attention-bearing coda的KV写入仍保留，不能把跳过决策直接�
 26项定向CPU测试通过，当前等待GPU0空闲，尚无GPU结果。
 [协议与状态](../experiments/20261206-huginn-sparse-chain/README.md)。
 
+等待同卡资源期间，对硬保护规则找到了“旧候选已投资多、但新候选高度可信”的反例。
+新增局部单token计算信用推导：在恒定循环成本与校准接受概率的假设下，
+替换阈值为`log(p_new/p_old)>log1p(c/r)`。浅层logit并不是校准接受概率；
+当前仅实现为未验证代理，31项CPU策略/Runtime测试通过，未部署或新增GPU计时。
+它不改变正在等待的v1两臂实验，须根据其真实结果决定下一步。
+[推导、相关工作重叠及限制](progress_credit_analysis_20261206.md)。
+
 ### 2026-12-06补充：原生MFH外部B1配额
 
 固定上游LoopAhead源码212文件SHA保持不变，满足公开profile三个依赖的显式兼容变体
