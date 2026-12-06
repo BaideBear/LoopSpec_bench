@@ -33,7 +33,7 @@ DEADLINE = datetime.fromisoformat("2026-12-06T14:25:04+08:00")
 
 def archive(args, method, status):
     identity = dict(run=args.output.name, key=f"a800-b{args.batch}-{method}",
-        slot="slot-00", batch=args.batch, execution_source=git_revision(ROOT),
+        slot=f"slot-{args.source_slot:02d}", batch=args.batch, execution_source=git_revision(ROOT),
         frozen_plan_sha256=ORIGINAL_FROZEN_SHA)
     files = [(str(p.relative_to(args.output)), p.read_bytes())
              for p in sorted((args.output/method).rglob("*")) if p.is_file()]
@@ -45,7 +45,7 @@ def archive(args, method, status):
     # Reuse the already working private endpoint entirely on the old host.
     # Never copy its URL/token into the public packet or tool output.
     prefix = read_json(args.source_run/"launch.json")["backup_prefix"]
-    backup_filename = args.output.parent.parent.parent.name+"-"+filename
+    backup_filename = ROOT.parent.name+"-"+filename
     durable_upload(urllib.request.build_opener(urllib.request.ProxyHandler({})),
                    prefix+backup_filename, raw)
     destination = args.output/"archive-per-group"
@@ -60,6 +60,20 @@ def archive(args, method, status):
     atomic_json(destination/"catalog.json", dict(groups=[read_json(p)
         for p in destination.glob("*.json") if p.stem not in ("catalog", "github-publication")],
         errors=[]))
+    if args.publish_root is not None:
+        shared = args.publish_root/"archive-per-group"
+        shared.mkdir(parents=True, exist_ok=True)
+        target = shared/filename
+        if target.exists() and target.read_bytes() != raw:
+            raise ValueError("Never overwrite an aggregate archive")
+        target.write_bytes(raw)
+        receipt_name = identity["key"]+"-"+identity["slot"]+".json"
+        if (shared/receipt_name).exists():
+            raise ValueError("Aggregate receipt already exists; never repeat a timed group")
+        atomic_json(shared/receipt_name, receipt)
+        atomic_json(shared/"catalog.json", dict(groups=[read_json(p)
+            for p in sorted(shared.glob("*.json"))
+            if p.stem not in ("catalog", "github-publication")], errors=[]))
 
 
 def main():
@@ -68,6 +82,8 @@ def main():
     cli.add_argument("--output", type=Path, required=True)
     cli.add_argument("--assets", type=Path, required=True)
     cli.add_argument("--batch", type=int, default=64, choices=(16, 32, 64))
+    cli.add_argument("--source-slot", type=int, default=0)
+    cli.add_argument("--publish-root", type=Path)
     cli.add_argument("--gpu", type=int, required=True)
     cli.add_argument("--methods", nargs="+", choices=ALL_METHODS, default=list(METHODS))
     args = cli.parse_args()
@@ -78,6 +94,7 @@ def main():
         raise ValueError("Birth-only checkpoint banks need their own declared screen")
     coda_depths = [4, 16, 24, 32] if birth else [8, 16, 24, 32]
     if (args.output.exists() or not args.output.resolve().is_relative_to(ROOT/"results")
+            or (args.publish_root is not None and not args.publish_root.resolve().is_relative_to(ROOT/"results"))
             or datetime.now(timezone.utc) >= DEADLINE):
         raise ValueError("Use a new output and leave a ten-minute expiry backup margin")
     launch = read_json(args.source_run/"launch.json")
@@ -92,14 +109,16 @@ def main():
                                         "huginn-3.5b", "independent", args.batch)
     slots = paired64.frozen_slots((option("--mixed64-plan"), ORIGINAL_FROZEN_SHA),
         config, "huginn-3.5b", "independent", args.batch, records, cases)
-    case = slots[0]
+    if not 0 <= args.source_slot < len(slots):
+        raise ValueError("Use only the original frozen quota's slots")
+    case = slots[args.source_slot]
     original, = [c for c in plan["cells"] if
         (c["model"], c["draft"], c["workload"], c["batch"]) ==
         ("huginn-3.5b", 8, "independent", args.batch)]
     cell = protected_execution_cell(original, 64)
     previous = Path(job["output"])
-    binding, ar = unseal(previous/"binding.json"), unseal(previous/"slot-00/ar.json.gz")
-    validate_arm(ar, case, records, 128, 0, False)
+    binding, ar = unseal(previous/"binding.json"), unseal(previous/f"slot-{args.source_slot:02d}/ar.json.gz")
+    validate_arm(ar, case, records, 128, args.source_slot, False)
     if (ar["key"]["binding_sha256"] != digest(binding) or binding["seed"] != 20261125
             or binding["context"] != 2048 or binding["tokens"] != 128
             or binding["cell"]["model_manifest_sha256"] != cell["model_manifest_sha256"]):
@@ -113,7 +132,7 @@ def main():
     seal(args.output/"reference-binding.json", binding)
     seal(args.output/"reference-ar.json.gz", ar)
     write_json(args.output/"inputs.json", dict(source=git_revision(ROOT), hardware="A800",
-        formal64=False, frozen_plan_sha256=ORIGINAL_FROZEN_SHA, batch=args.batch, source_slot=0,
+        formal64=False, frozen_plan_sha256=ORIGINAL_FROZEN_SHA, batch=args.batch, source_slot=args.source_slot,
         samples=list(case), input_tokens=[list(records[k][0]) for k in case],
         methods=args.methods, output_tokens=128, warmup=4, timings_per_successful_arm=1,
         no_new_ar=True, no_new_calibration=True, source_run=str(args.source_run),
@@ -155,6 +174,7 @@ def main():
             write_json(args.output/"setup.json", header)
             for method in args.methods:
                 if datetime.now(timezone.utc) >= DEADLINE:
+                    stage = "deadline_precheck"
                     raise TimeoutError("Stop new measurements before expiry backup margin")
                 directory = args.output/method
                 directory.mkdir()
@@ -172,11 +192,11 @@ def main():
                     trace_admissions=False, forest=profile["forest"], loopfill=profile["loopfill"])
                 canonical_free_slot_placement(executor)
                 runtime = configure_execution(executor, cell, profile["spec"])
-                requests = [Request(paired64.request_id(0, k, i), records[k][0], 128)
+                requests = [Request(paired64.request_id(args.source_slot, k, i), records[k][0], 128)
                             for i, k in enumerate(case)]
                 before, physical = gpu_apps(uuid), dict(executor.readout_work)
                 uploaded = uploader.snapshot()
-                key = dict(binding_sha256=digest(header), slot=0, arm=method,
+                key = dict(binding_sha256=digest(header), slot=args.source_slot, arm=method,
                     request_ids=[r.request_id for r in requests],
                     input_sha256=[digest(r.prompt) for r in requests], tokens=128)
                 stage = "measure_once"
@@ -188,7 +208,7 @@ def main():
                     formal=True, shared_ar_only=True, forest=profile["forest"], loopfill=profile["loopfill"])
                 timing["physical_readout"] = {k:executor.readout_work[k]-v for k,v in physical.items()}
                 arm = dict(key=key, timing=timing, sequences=sequences)
-                validate_arm(arm, case, records, 128, 0, False)
+                validate_arm(arm, case, records, 128, args.source_slot, False)
                 seal(directory/"arm.json.gz", arm)
                 differences = [next((dict(index=i, actual=a, ar=b) for i, (a,b) in
                     enumerate(zip(seq, ref, strict=True)) if a != b), None)
