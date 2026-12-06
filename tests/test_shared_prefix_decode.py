@@ -1,6 +1,7 @@
 from unittest import TestCase
+from types import SimpleNamespace
 
-from bench.recurrent.shared_prefix_decode import pair_plan, split_stride
+from bench.recurrent.shared_prefix_decode import SharedPrefixDecode, pair_plan, split_stride
 from bench.recurrent.sglang_compat import DecodeRow
 
 
@@ -40,3 +41,27 @@ class SharedPrefixPlanTests(TestCase):
     def test_rejects_inconsistent_length(self):
         with self.assertRaises(ValueError):
             pair_plan([DecodeRow("a", 1, 10, (1, 2))])
+
+    def test_scope_detects_dropped_eager_batch_plan(self):
+        adapter = SharedPrefixDecode(SimpleNamespace(forward_decode=lambda *a: None), None)
+        with self.assertRaisesRegex(ValueError, "every planned"):
+            with adapter.scope("device-plan", 2):
+                pass
+        self.assertIsNone(adapter.active)
+        self.assertFalse(adapter.in_scope)
+
+    def test_scope_survives_batch_reconstruction_and_clears_on_error(self):
+        adapter = SharedPrefixDecode(SimpleNamespace(forward_decode=lambda *a: None), None)
+        with adapter.scope("device-plan", 2):
+            rebuilt_batch = SimpleNamespace()
+            self.assertFalse(hasattr(rebuilt_batch, "shared_prefix_decode_plan"))
+            self.assertEqual(adapter.active, "device-plan")
+            adapter.calls += 2
+            with self.assertRaisesRegex(ValueError, "cannot nest"):
+                with adapter.scope(None, 0):
+                    pass
+        self.assertIsNone(adapter.active)
+        with self.assertRaises(RuntimeError):
+            with adapter.scope("device-plan", 2):
+                raise RuntimeError("model failure")
+        self.assertFalse(adapter.in_scope)

@@ -1,5 +1,6 @@
 """Optional DECODE KV-load reuse; never aliases or removes a query's KV tail."""
 from collections import defaultdict
+from contextlib import contextmanager
 
 
 def split_stride(length):
@@ -50,6 +51,20 @@ class SharedPrefixDecode:
         self.backend, self.launch = backend, launch
         self.native = backend.forward_decode
         self.calls = self.pairs = self.shared_positions = 0
+        self.active, self.in_scope = None, False
+
+    @contextmanager
+    def scope(self, plan, expected_calls):
+        if self.in_scope:
+            raise ValueError("Prefix attention scopes cannot nest")
+        before = self.calls
+        self.active, self.in_scope = plan, True
+        try:
+            yield
+            if plan is not None and self.calls - before != expected_calls:
+                raise ValueError("Prefix kernel did not run for every planned attention layer")
+        finally:
+            self.active, self.in_scope = None, False
 
     def prepare(self, rows, upload):
         plan = pair_plan(rows)
@@ -61,7 +76,9 @@ class SharedPrefixDecode:
         return upload(plan, torch.int32)
 
     def forward(self, q, k, v, layer, batch, save_kv_cache=True, sinks=None):
-        plan = getattr(batch, "shared_prefix_decode_plan", None)
+        # SGLang EagerRunner reconstructs ForwardBatch and drops undeclared
+        # fields. The bridge's serialized forward owns this explicit scope.
+        plan = self.active
         if plan is None:
             return self.native(q, k, v, layer, batch, save_kv_cache, sinks)
         import torch

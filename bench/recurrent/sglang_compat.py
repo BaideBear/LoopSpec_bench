@@ -187,7 +187,12 @@ class SGLangRecurrentDecode:
         batch.recurrent_role = role
         batch.hidden_states = hidden
         batch.injected = injected
-        return self.runner.forward(batch).logits_output
+        prefix = getattr(self, "shared_prefix_decode", None)
+        scope = (prefix.scope(getattr(batch, "shared_prefix_decode_plan", None),
+                              len(self.runner.model.attention_layers[role]))
+                 if prefix is not None else nullcontext())
+        with scope:
+            return self.runner.forward(batch).logits_output
 
     @torch.inference_mode()
     def cyclic_role(self, role, tokens, positions, layers, hidden=None, injected=None, *, native_rows=()):

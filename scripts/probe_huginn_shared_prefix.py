@@ -58,6 +58,8 @@ def worker(args, plan, cell, records, slots, option):
             requests = [Request(f"warmup/{i}", records[k][0], 4) for i, k in enumerate(slots[0])]
             run_arm(runtime, requests, spec["implementation"], 8, target_depth=32,
                     forest=spec.get("config"), trace_admissions=False)
+        if adapter.calls < 1:
+            raise ValueError("Warmup did not dispatch the new prefix kernel; do not time an inactive adapter")
         observations, counters = [], []
 
         def measure(requests, method):
@@ -70,6 +72,8 @@ def worker(args, plan, cell, records, slots, option):
                 torch.cuda.synchronize, torch.cuda.max_memory_allocated,
                 torch.cuda.reset_peak_memory_stats, target_depth=32, require_full_batch=True,
                 formal=True, shared_ar_only=True, forest=spec.get("config"))
+            if method != "ar" and adapter.calls <= initial["attention_calls"]:
+                raise ValueError("Measured speculative method did not dispatch prefix reuse")
             observations.append(dict(arm=method, external_gpu_pids_before=before,
                                       external_gpu_pids_after=gpu_apps(uuid)))
             counters.append(dict(arm=method, before=initial, after=adapter.snapshot(),
