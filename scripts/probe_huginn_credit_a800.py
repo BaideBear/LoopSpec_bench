@@ -85,6 +85,7 @@ def main():
     cli.add_argument("--source-slot", type=int, default=0)
     cli.add_argument("--publish-root", type=Path)
     cli.add_argument("--gpu", type=int, required=True)
+    cli.add_argument("--wait-gpu-seconds", type=int, default=0)
     cli.add_argument("--methods", nargs="+", choices=ALL_METHODS, default=list(METHODS))
     args = cli.parse_args()
     if len(args.methods) != len(set(args.methods)):
@@ -146,7 +147,7 @@ def main():
     stage, method = "gpu_admission", "setup"
     try:
         with lease_directory(args.output.with_name(args.output.name+".lease")), lease_idle_gpu(
-                args.gpu, wait_seconds=0) as (uuid, _):
+                args.gpu, wait_seconds=args.wait_gpu_seconds) as (uuid, _):
             if uuid != binding["gpu_uuid"]:
                 raise ValueError("Use the existing AR's physical A800")
             os.environ["CUDA_VISIBLE_DEVICES"] = uuid

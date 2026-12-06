@@ -43,6 +43,7 @@ def main():
     cli.add_argument("--source-run", type=Path, required=True)
     cli.add_argument("--assets", type=Path, required=True)
     cli.add_argument("--gpu", type=int, required=True)
+    cli.add_argument("--continue-from", type=Path)
     args = cli.parse_args()
     if (args.output.exists() or not args.output.resolve().is_relative_to(ROOT/"results")
             or datetime.now(timezone.utc) >= DEADLINE):
@@ -57,14 +58,39 @@ def main():
              read_json(frozen)["models"]["huginn-3.5b"]["independent"].items()}
     if sum(quota.values()) != 64:
         raise ValueError("Original allocation no longer totals 64 executions")
-    jobs = [dict(batch=batch, slot=slot) for batch in (64, 32, 16)
-            for slot in range(1 if batch == 64 else 0, quota[batch])]
     args.output.mkdir(parents=True)
     (args.output/"archive-per-group").mkdir()
     atomic_json(args.output/"archive-per-group/catalog.json", dict(groups=[], errors=[]))
-    carried = [adopt(args.output, path) for path in (
+    carry_paths = list((
         ROOT/"results/controls-b64-v1/archive-per-group/forest_full.json",
-        ROOT/"results/shared-b64-v1/archive-per-group/huginn_shared_chain.json")]
+        ROOT/"results/shared-b64-v1/archive-per-group/huginn_shared_chain.json"))
+    if args.continue_from is not None:
+        status = read_json(args.continue_from/"status.json")
+        if status["stage"] != "child_failed":
+            raise ValueError("Only continue an explicitly terminal failed queue")
+        failed = status["job"]
+        failed_directory = args.continue_from/f"b{failed['batch']}-slot-{failed['slot']:02d}"
+        if list(failed_directory.rglob("attempt.json")):
+            raise ValueError("Do not automatically repeat a group that entered timing")
+        carry_paths += [path for path in (args.continue_from/"archive-per-group").glob("*.json")
+                        if path.stem not in ("catalog", "github-publication")
+                        and read_json(path)["status"] == "complete"]
+    carried, covered = [], {}
+    for path in carry_paths:
+        receipt = read_json(path)
+        identity = receipt["identity"]
+        key = identity["batch"], identity["slot"], identity["key"]
+        if key in covered:
+            if covered[key] != receipt["sha256"]:
+                raise ValueError("Ambiguous carried measurement")
+            continue
+        covered[key] = receipt["sha256"]
+        carried.append(adopt(args.output, path))
+    jobs = [dict(batch=batch, slot=slot,
+                 methods=[method for method in ("forest_full", "huginn_shared_chain")
+                          if (batch, f"slot-{slot:02d}", f"a800-b{batch}-{method}") not in covered])
+            for batch in (64, 32, 16) for slot in range(quota[batch])]
+    jobs = [job for job in jobs if job["methods"]]
     write_json(args.output/"declaration.json", dict(
         kind="huginn-chain-high-original-quota-v1", source=git_revision(ROOT),
         frozen_plan_sha256=ORIGINAL_FROZEN_SHA, original_all_batch_quotas=quota,
@@ -73,6 +99,7 @@ def main():
         warmup_tokens=4, output_tokens=128, timings_per_new_arm=1,
         no_new_ar=True, no_new_calibration=True, no_holders=True,
         shared_coda_separate_factor=True, start_new_arm_before=DEADLINE.isoformat(),
+        continuation_source=str(args.continue_from) if args.continue_from else None,
         note="High-batch subset of original64, not 64 groups per batch or completed all-tier SOTA"))
     completed = []
     for job in jobs:
@@ -85,7 +112,8 @@ def main():
             "--source-run", str(args.source_run), "--output", str(child_output),
             "--assets", str(args.assets), "--batch", str(job["batch"]),
             "--source-slot", str(job["slot"]), "--gpu", str(args.gpu),
-            "--publish-root", str(args.output), "--methods", "forest_full", "huginn_shared_chain"]
+            "--publish-root", str(args.output), "--wait-gpu-seconds", "60",
+            "--methods", *job["methods"]]
         write_json(args.output/"status.json", dict(stage="running", job=job, command=command,
             completed=completed))
         process = subprocess.Popen(command, cwd=ROOT)

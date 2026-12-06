@@ -19,7 +19,7 @@ from bench.recurrent.matrix import CONFIG
 DIRECTORY = ROOT / "docs/research/global_speculation_forest/experiments/20261206-huginn-operator-modes"
 
 
-def frozen_case(batch):
+def frozen_case(batch, slot=0):
     """Rebuild the development selection independently of its saved input packet."""
     config = read_json(CONFIG)
     with tempfile.TemporaryDirectory() as temporary:
@@ -34,7 +34,7 @@ def frozen_case(batch):
         records, cases = paired64.load_cases(config, assets, assets / "cohort.json",
                                              "huginn-3.5b", "independent", batch)
         case = paired64.frozen_slots((FROZEN, ORIGINAL_FROZEN_SHA), config,
-                                    "huginn-3.5b", "independent", batch, records, cases)[0]
+                                    "huginn-3.5b", "independent", batch, records, cases)[slot]
     return records, case
 
 
