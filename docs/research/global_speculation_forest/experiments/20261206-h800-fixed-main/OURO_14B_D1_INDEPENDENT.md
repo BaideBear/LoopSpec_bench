@@ -38,6 +38,6 @@ Ouro 的完整目标深度为 4；“深度 1”是本面板草稿标签。LoopF
 
 本面板采用批内不同输入的固定负载，prompt KV 共享关闭。它与历史面板分别解读，也不与 Huginn 的不同模型、目标循环深度或输入条件拼接比较。运行范围及输入准备审计见[说明](RUNTIME_SCOPE.md)，模型文件验收见[资产证据](asset-readiness/ouro-1.4b/README.md)。
 
-Ouro 历史面板继续执行。独立面板完成不代表主矩阵或 Huginn/HPDC/SOTA 研究目标完成；本轮仅补齐用户要求的小参数 Ouro 基线，不恢复 Ouro 算法搜索。
+[Ouro 历史面板](OURO_14B_D1_HISTORICAL.md)现也已执行并归档，整个固定批主矩阵已收齐，详见[最终验收](execution-completion.json)。Huginn D2 的失败与预检继续保留，Huginn/HPDC/SOTA 研究目标仍未完成；本轮仅补齐用户要求的小参数 Ouro 基线，不恢复 Ouro 算法搜索。
 
 [交互曲线及逐档状态](report.html) · [独立审计](audit.json)
