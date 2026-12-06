@@ -32,3 +32,21 @@ stored coda depths从原`[4,8,16,32]`改为`[8,16,24,32]`，仍为4个bank；
 每个arm完成立即上传既有独立n32端点、GET/SHA读回，并发布main。
 不把私有上传URL写入证据或仓库。失败阶段与原始CUDA OOM/容量/进程信号单独保留。
 14:25:04（比14:35:04到期提前10分钟）后禁止启动新arm，给封存留出时间。
+
+## 首轮已完成与后续强控制
+
+首轮四臂均输出完全匹配同卡AR且独立备份。观测token/s：
+WaveFront351.834616、稀疏链395.325458、硬保护400.892669、信用链389.218679。
+硬保护约比本轮WaveFront快13.94%，但未超过历史同组forest_full402.707309；
+信用阈值没有形成净收益，不按解析推导宣布更好。
+硬保护跳过7,279个决策，但physical coda/vocabulary仍各34,990行，
+印证“跳过决策不等于省掉词表投影”。
+
+补充强控制单独保存到`controls/`，不重复原四臂：
+固定顺序LoopSpec、LoopSpec-dual、forest_full、forest_full+selected vocabulary、
+硬保护链+selected vocabulary，各计时一次。
+共同物理GPU、bank、4个coda group、pinned metadata和冻结输入保持相同。
+selected只在完成所有coda KV写入后选择需要词表投影的行；
+对原组合原型也开放相同优化，不将公共head优化全部归于新算法。
+原型的shared-coda、树与suffix能力逐方法显式记录，不能将其混写为无树候选。
+新控制执行源与首轮不同，完整配置和原始输出都分别封存。

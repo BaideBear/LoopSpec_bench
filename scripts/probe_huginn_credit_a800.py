@@ -24,6 +24,8 @@ from scripts.run_forest_mixed64 import configure_execution, protected_execution_
 from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu
 
 METHODS = ("wavefront", "huginn_sparse_chain", "huginn_progress_chain", "huginn_credit_chain")
+ALL_METHODS = (*METHODS, "loopspec", "loopspec_dual", "forest_full",
+               "forest_full_selected", "huginn_progress_chain_selected")
 DEADLINE = datetime.fromisoformat("2026-12-06T14:25:04+08:00")
 
 
@@ -65,7 +67,10 @@ def main():
     cli.add_argument("--assets", type=Path, required=True)
     cli.add_argument("--batch", type=int, default=64, choices=(16, 32, 64))
     cli.add_argument("--gpu", type=int, required=True)
+    cli.add_argument("--methods", nargs="+", choices=ALL_METHODS, default=list(METHODS))
     args = cli.parse_args()
+    if len(args.methods) != len(set(args.methods)):
+        raise ValueError("Every selected configuration is timed once")
     if (args.output.exists() or not args.output.resolve().is_relative_to(ROOT/"results")
             or datetime.now(timezone.utc) >= DEADLINE):
         raise ValueError("Use a new output and leave a ten-minute expiry backup margin")
@@ -104,10 +109,13 @@ def main():
     write_json(args.output/"inputs.json", dict(source=git_revision(ROOT), hardware="A800",
         formal64=False, frozen_plan_sha256=ORIGINAL_FROZEN_SHA, batch=args.batch, source_slot=0,
         samples=list(case), input_tokens=[list(records[k][0]) for k in case],
-        methods=list(METHODS), output_tokens=128, warmup=4, timings_per_successful_arm=1,
+        methods=args.methods, output_tokens=128, warmup=4, timings_per_successful_arm=1,
         no_new_ar=True, no_new_calibration=True, source_run=str(args.source_run),
         reference_gpu_uuid=binding["gpu_uuid"], reference_binding_sha256=digest(binding),
-        coda_depths=[8, 16, 24, 32], shared_coda=False, tree=False, suffix=False,
+        coda_depths=[8, 16, 24, 32],
+        method_features={name:dict(shared_coda=name.startswith("forest_full"),
+            tree=name.startswith("forest_full"), suffix_capability=name.startswith("forest_full"),
+            selective_vocabulary=name.endswith("_selected")) for name in args.methods},
         source_dependencies="clean pinned submodules linked from existing A800 checkout",
         start_new_arm_before=DEADLINE.isoformat()))
     stage, method = "gpu_admission", "setup"
@@ -125,23 +133,39 @@ def main():
             write_json(args.output/"status.json", dict(stage=stage, pid=os.getpid()))
             executor, backend, options = load_executor(args.assets, plan, cell, option, "deterministic")
             uploader = set_pinned_metadata(executor, True)
+            profiles = {}
+            for name in args.methods:
+                base = name.removesuffix("_selected")
+                profile = deepcopy(cell["arms"].get(base, spec))
+                implementation = profile["implementation"] if base in cell["arms"] else base
+                profiles[name] = dict(spec=profile, implementation=implementation,
+                    forest=profile.get("config") if base == "forest_full" else None,
+                    loopfill=profile.get("loopfill") if base == "forest_full" else None,
+                    selective_vocabulary=name.endswith("_selected"))
             header = dict(source=git_revision(ROOT), hardware=props.name, gpu_uuid=uuid,
                 backend=backend, options=options, cell=cell, spec=spec, pinned_metadata=True,
+                method_profiles=profiles,
                 reference_binding_sha256=digest(binding), formal64=False)
             write_json(args.output/"setup.json", header)
-            for method in METHODS:
+            for method in args.methods:
                 if datetime.now(timezone.utc) >= DEADLINE:
                     raise TimeoutError("Stop new measurements before expiry backup margin")
                 directory = args.output/method
                 directory.mkdir()
                 stage = "warmup4"
                 write_json(args.output/"status.json", dict(stage=stage, method=method, pid=os.getpid()))
+                profile = profiles[method]
+                selected = profile["selective_vocabulary"]
+                if selected:
+                    executor.bridge.install_selective_logits()
+                executor.selective_logits = selected
                 canonical_free_slot_placement(executor)
-                runtime = configure_execution(executor, cell, spec)
+                runtime = configure_execution(executor, cell, profile["spec"])
                 warmup = [Request(f"warmup/{i}", records[k][0], 4) for i, k in enumerate(case)]
-                run_arm(runtime, warmup, method, 8, target_depth=32, trace_admissions=False)
+                run_arm(runtime, warmup, profile["implementation"], 8, target_depth=32,
+                    trace_admissions=False, forest=profile["forest"], loopfill=profile["loopfill"])
                 canonical_free_slot_placement(executor)
-                runtime = configure_execution(executor, cell, spec)
+                runtime = configure_execution(executor, cell, profile["spec"])
                 requests = [Request(paired64.request_id(0, k, i), records[k][0], 128)
                             for i, k in enumerate(case)]
                 before, physical = gpu_apps(uuid), dict(executor.readout_work)
@@ -152,10 +176,10 @@ def main():
                 stage = "measure_once"
                 seal(directory/"attempt.json", dict(key=key, status="started"))
                 write_json(args.output/"status.json", dict(stage=stage, method=method, pid=os.getpid()))
-                timing, sequences = measure_fixed_arm(runtime, requests, None, method, 8,
+                timing, sequences = measure_fixed_arm(runtime, requests, None, profile["implementation"], 8,
                     torch.cuda.synchronize, torch.cuda.max_memory_allocated,
                     torch.cuda.reset_peak_memory_stats, target_depth=32, require_full_batch=True,
-                    formal=True, shared_ar_only=True)
+                    formal=True, shared_ar_only=True, forest=profile["forest"], loopfill=profile["loopfill"])
                 timing["physical_readout"] = {k:executor.readout_work[k]-v for k,v in physical.items()}
                 arm = dict(key=key, timing=timing, sequences=sequences)
                 validate_arm(arm, case, records, 128, 0, False)
@@ -170,7 +194,7 @@ def main():
                     tokens_per_second=timing["output_tokens"]/timing["batch_seconds"]))
                 stage = "archive"
                 archive(args, method, "complete")
-            write_json(args.output/"status.json", dict(stage="complete", arms=len(METHODS),
+            write_json(args.output/"status.json", dict(stage="complete", arms=len(args.methods),
                 gpu_holders_started=0, formal64=False))
     except BaseException as error:
         name = method+"-failed"
