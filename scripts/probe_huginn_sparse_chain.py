@@ -82,6 +82,7 @@ def main():
     cli.add_argument("--root", type=Path, required=True)
     cli.add_argument("--output", type=Path, required=True)
     cli.add_argument("--gpu", type=int, required=True)
+    cli.add_argument("--wait-gpu-seconds", type=int, default=1800)
     args = cli.parse_args()
     if (ROOT != args.root.resolve()/"research/repo" or args.output.exists()
             or not args.output.resolve().is_relative_to(ROOT/"results")):
@@ -107,8 +108,10 @@ def main():
         execution_environment=execution_environment(args.root)))
     stage, method = "gpu_admission", "setup-failure"
     try:
+        write_json(args.output/"status.json", dict(stage=stage, pid=os.getpid(),
+            wait_gpu_seconds=args.wait_gpu_seconds, gpu_holders_started=0))
         with lease_directory(args.output.with_name(args.output.name+".lease")), lease_idle_gpu(
-                args.gpu, wait_seconds=60) as (uuid, _):
+                args.gpu, wait_seconds=args.wait_gpu_seconds) as (uuid, _):
             if uuid != control["setup"]["gpu_uuid"]:
                 raise ValueError("Use the archived control's physical GPU")
             os.environ["CUDA_VISIBLE_DEVICES"] = uuid
