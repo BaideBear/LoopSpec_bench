@@ -42,6 +42,25 @@ WaveFront351.834616、稀疏链395.325458、硬保护400.892669、信用链389.2
 硬保护跳过7,279个决策，但physical coda/vocabulary仍各34,990行，
 印证“跳过决策不等于省掉词表投影”。
 
+## 根据强控制登记的单项后续：提前出生，保持宽度
+
+五项强控制已经结束，正在从独立封存包收齐报告。本轮forest_full观测414.797 token/s，
+硬保护400.893，硬保护+selected vocabulary400.035；后者输出与循环工作均不变，
+vocabulary行34,990→27,711但没有净墙钟收益。因此不扩大全64的信用阈值或selected-head试验。
+
+仅增加一个预声明的开发arm `huginn_birth_chain_selected`，单独输出`birth/`：
+沿单条因果链在D4首次产生后继，D16/D24纠错，仍用硬进度保护和独立coda。
+链宽保持最多5个entry，与旧D8链相同，不引入树、suffix或shared-coda。
+D4只允许出生，不允许覆写已有后继；全深度T32始终提交并覆盖浅层分歧。
+四个bank明确改成`[4,16,24,32]`，不是默认D8标签的等价实现。
+记录的`draft_depths`必须报告真实`[4,16,24]`。
+
+假设是更早出生可以减少串行forward，在固定链宽下也可能增加错误行/回滚；
+一次B64 slot00只筛选这个成本权衡，不能凭参数变化认定新颖性。
+与已完成selected硬保护和selected原型比较；这些参考在更早的进程运行，
+bank数量相同但深度不同，完整披露，不重跑已经完成的配置。
+每项一次计时、原同卡AR复用、原输入不变、逐项备份与到期截止继续适用。
+
 补充强控制单独保存到`controls/`，不重复原四臂：
 固定顺序LoopSpec、LoopSpec-dual、forest_full、forest_full+selected vocabulary、
 硬保护链+selected vocabulary，各计时一次。

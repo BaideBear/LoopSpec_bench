@@ -77,7 +77,10 @@ class SparseFeedbackChain(LoopCacheDynamic):
 def diagnostics(policies):
     counters = ("draft_readouts", "target_readouts", "suppressed_readouts",
                 "suppressed_invested_loops", "dynamic_replacements", "target_replacements")
-    return dict(kind="sparse-linear-feedback-v1", target_depth=32, draft_depths=[8, 16, 24],
+    depths = list(policies[0].draft_depths) if policies else []
+    if any(list(p.draft_depths) != depths for p in policies):
+        raise ValueError("Report distinct checkpoint schedules separately")
+    return dict(kind="sparse-linear-feedback-v1", target_depth=32, draft_depths=depths,
         progress_guard=policies[0].progress_guard if policies else None,
         guard="child_completed >= target_depth - current_draft_depth",
         tree=False, suffix=False, shared_coda=False, full_target_commit_required=True,

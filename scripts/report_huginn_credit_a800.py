@@ -11,14 +11,15 @@ from scripts.report_h800_fixed_main import contents, sealed
 from scripts.report_huginn_operator_modes import frozen_case
 
 DIRECTORY = ROOT / "docs/research/global_speculation_forest/experiments/20261206-huginn-sparse-credit-a800"
-CONTROL_METHODS = tuple(name for name in ALL_METHODS if name not in METHODS)
+BIRTH_METHODS = ("huginn_birth_chain_selected",)
+CONTROL_METHODS = tuple(name for name in ALL_METHODS if name not in (*METHODS, *BIRTH_METHODS))
 
 
 def audit(directory=DIRECTORY):
     records, case = frozen_case(64)
     observations, failures, sequence_store, references = [], [], {}, {}
-    for group, methods in (("screen", METHODS), ("controls", CONTROL_METHODS)):
-        archive_dir = directory / ("group-archives" if group == "screen" else "controls/group-archives")
+    for group, methods in (("screen", METHODS), ("controls", CONTROL_METHODS), ("birth", BIRTH_METHODS)):
+        archive_dir = directory / ("group-archives" if group == "screen" else f"{group}/group-archives")
         for path in sorted(archive_dir.glob("*-slot-00.json")):
             receipt = read_json(path)
             identity = receipt["identity"]
@@ -43,7 +44,7 @@ def audit(directory=DIRECTORY):
                     or inputs["input_tokens"] != [list(records[key][0]) for key in case]
                     or inputs["output_tokens"] != 128 or inputs["warmup"] != 4
                     or inputs["timings_per_successful_arm"] != 1 or not inputs["no_new_ar"]
-                    or inputs["coda_depths"] != [8, 16, 24, 32]
+                    or inputs["coda_depths"] != ([4, 16, 24, 32] if group == "birth" else [8, 16, 24, 32])
                     or inputs["source"] != identity["execution_source"]
                     or setup["source"] != identity["execution_source"]
                     or "A800" not in setup["hardware"]
@@ -83,7 +84,7 @@ def audit(directory=DIRECTORY):
                 matched=validation["matched"], first_differences=differences,
                 external_contention=bool(validation["external_gpu_pids_before"]
                     or validation["external_gpu_pids_after"]),
-                timing=timing, profile=profile,
+                timing={key:value for key, value in timing.items() if key != "requests"}, profile=profile,
                 archive=str((archive_dir/receipt["archive"]).relative_to(directory)),
                 archive_sha256=receipt["sha256"], execution_source=identity["execution_source"],
                 validation=validation))
@@ -96,6 +97,8 @@ def audit(directory=DIRECTORY):
         ("forest_full_selected", "forest_full", "public selected vocabulary on prototype"),
         ("huginn_progress_chain_selected", "huginn_progress_chain", "public selected vocabulary on guard"),
         ("huginn_progress_chain_selected", "forest_full_selected", "candidate vs equally optimized prototype"),
+        ("huginn_birth_chain_selected", "huginn_progress_chain_selected", "early birth with unchanged five-entry cap"),
+        ("huginn_birth_chain_selected", "forest_full_selected", "early birth vs equally optimized prototype"),
     ):
         if candidate not in by_name or control not in by_name:
             continue
@@ -119,6 +122,7 @@ def audit(directory=DIRECTORY):
                  "AR reused on the same physical device, not retimed",
                  "screen and controls run in separate processes at different times",
                  "four coda banks [8,16,24,32]; old reference had [4,8,16,32]",
+                 "early-birth followup replaces the D8 coda bank with D4; still four banks",
                  "forest_full includes shared coda; attribute it separately",
                  "selected vocabulary is a common execution optimization, not candidate novelty",
                  "credit uses uncalibrated draft odds and a local cost surrogate"],

@@ -25,7 +25,8 @@ from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu
 
 METHODS = ("wavefront", "huginn_sparse_chain", "huginn_progress_chain", "huginn_credit_chain")
 ALL_METHODS = (*METHODS, "loopspec", "loopspec_dual", "forest_full",
-               "forest_full_selected", "huginn_progress_chain_selected")
+               "forest_full_selected", "huginn_progress_chain_selected",
+               "huginn_birth_chain_selected")
 DEADLINE = datetime.fromisoformat("2026-12-06T14:25:04+08:00")
 
 
@@ -71,6 +72,10 @@ def main():
     args = cli.parse_args()
     if len(args.methods) != len(set(args.methods)):
         raise ValueError("Every selected configuration is timed once")
+    birth = "huginn_birth_chain_selected" in args.methods
+    if birth and args.methods != ["huginn_birth_chain_selected"]:
+        raise ValueError("Birth-only checkpoint banks need their own declared screen")
+    coda_depths = [4, 16, 24, 32] if birth else [8, 16, 24, 32]
     if (args.output.exists() or not args.output.resolve().is_relative_to(ROOT/"results")
             or datetime.now(timezone.utc) >= DEADLINE):
         raise ValueError("Use a new output and leave a ten-minute expiry backup margin")
@@ -99,7 +104,7 @@ def main():
             or binding["cell"]["model_manifest_sha256"] != cell["model_manifest_sha256"]):
         raise ValueError("Existing same-card SGLang AR differs from frozen target")
     cell = deepcopy(cell)
-    cell["arena"]["stored_readout_depths"] = [8, 16, 24, 32]
+    cell["arena"]["stored_readout_depths"] = coda_depths
     spec = deepcopy(cell["arms"]["wavefront"])
     args.output.mkdir(parents=True)
     (args.output/"archive-per-group").mkdir()
@@ -112,7 +117,7 @@ def main():
         methods=args.methods, output_tokens=128, warmup=4, timings_per_successful_arm=1,
         no_new_ar=True, no_new_calibration=True, source_run=str(args.source_run),
         reference_gpu_uuid=binding["gpu_uuid"], reference_binding_sha256=digest(binding),
-        coda_depths=[8, 16, 24, 32],
+        coda_depths=coda_depths,
         method_features={name:dict(shared_coda=name.startswith("forest_full"),
             tree=name.startswith("forest_full"), suffix_capability=name.startswith("forest_full"),
             selective_vocabulary=name.endswith("_selected")) for name in args.methods},

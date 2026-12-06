@@ -229,12 +229,16 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     narrow_admission = None
     gap_readout = None
     gate_readout = None
-    if arm in ("huginn_sparse_chain", "huginn_progress_chain", "huginn_credit_chain"):
+    if arm in ("huginn_sparse_chain", "huginn_progress_chain", "huginn_credit_chain",
+               "huginn_birth_chain"):
         from .sparse_chain import SparseFeedbackChain
         if target_depth != HUGINN_DEPTH or draft != 8 or history is not None or forest is not None:
             raise ValueError("Sparse chain is an explicit Huginn T32/D8 research arm")
         def make_sparse(request):
-            if arm == "huginn_credit_chain":
+            if arm == "huginn_birth_chain":
+                from .birth_chain import BirthCorrectionChain
+                policy = BirthCorrectionChain(request, target_depth, draft)
+            elif arm == "huginn_credit_chain":
                 from .credit_chain import SparseCreditChain
                 policy = SparseCreditChain(request, target_depth, draft)
             else:
