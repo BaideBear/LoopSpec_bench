@@ -113,7 +113,7 @@ def audit(directory=DIRECTORY):
         summary = dict(batch=batch, quota=quotas[batch], paired_slots=paired,
             paired_groups=len(paired), complete=len(paired) == quotas[batch],
             rates={}, total_output_tokens={}, total_seconds={},
-            all_outputs_match=all(row["matched"] for row in local),
+            all_outputs_match=all(row["matched"] for row in local) if local else None,
             external_contention=any(row["external_contention"] for row in local))
         for slot in paired:
             a, b = ([row for row in local if row["slot"] == slot and row["method"] == method][0]
@@ -188,7 +188,8 @@ def main():
         values = [f"{row['rates'][name]:.3f}" if name in row["rates"] else "—" for name in METHODS]
         ratio = f"{row['candidate_over_prototype']:.4f}×" if row["rates"] else "—"
         table += f"<tr><td>{row['batch']}</td><td>{row['paired_groups']}/{row['quota']}</td>"
-        table += f"<td>{values[0]}</td><td>{values[1]}</td><td>{ratio}</td><td>{row['all_outputs_match']}</td></tr>"
+        matched = row["all_outputs_match"] if row["all_outputs_match"] is not None else "未测"
+        table += f"<td>{values[0]}</td><td>{values[1]}</td><td>{ratio}</td><td>{matched}</td></tr>"
     (DIRECTORY/"report.html").write_text(f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <title>A800 Huginn无树链：原高batch配额</title><style>
 body{{font:16px system-ui;max-width:1150px;margin:32px auto;padding:0 20px}}
