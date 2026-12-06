@@ -1,0 +1,1075 @@
+{
+  "kind": "fixed-main-input-workload-semantics-v1",
+  "observed_at": "2026-12-06T00:01:23.534112+00:00",
+  "source_commit": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+  "source_files": {
+    "bench/recurrent/paired64.py": "bf2efd9dd50ce8bd7fe809e46c79415ad0a8991f0b0910be9943b46b5a59fdeb",
+    "bench/recurrent/matrix.py": "1faf61a64002720c8af2ea60afef8fd48c246624a7400d9cb6ce960ba8ec1694",
+    "scripts/plan_forest_mixed64.py": "9d0284364912e0eef8c6b78be58017edbfa57957a5d5ca991448131416cf1fa9",
+    "scripts/run_h800_fixed_main.py": "4eda87a2e942ee932e8b565ba7aa2d8f9559bc22068ab2590afeb7feb1cbd407"
+  },
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "launch_sha256": "a88182ce4157614c43b4e8007e26bce850b57bac5eb4582c14f0d4c3e9a18816",
+  "new_prepared_cells": 49,
+  "new_prepared_batches": 448,
+  "scope": "Prepared input validation only; includes queued cells and is not inference completion or correctness evidence.",
+  "panels": [
+    {
+      "model": "huginn-3.5b",
+      "draft": 2,
+      "workload": "historical",
+      "batches": 64,
+      "logical_requests": 1144,
+      "distinct_case_ids_across_batch_tiers": 10,
+      "tiers": [
+        {
+          "key": "huginn-3.5b-d2-historical-b1",
+          "batch": 1,
+          "batches": 10,
+          "logical_requests": 10,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "8347d6b14347efbe6900db54272cf3f7ca2de77f58719a939e4d99bc922049d8",
+          "input_sha256": "27356554544c67071ca2df136e9d898dd343fec1c37d0ad814e4ad62d05adaaa"
+        },
+        {
+          "key": "huginn-3.5b-d2-historical-b2",
+          "batch": 2,
+          "batches": 9,
+          "logical_requests": 18,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "a82666c8b7d7b4ff51c52c5fc91937d9707add540cec6e1839e838114c66095f",
+          "input_sha256": "138aaffe0e44c34fc5cf9654fc92e790039bb5c0da3e9b1ac50f0eb5a6a0a3ef"
+        },
+        {
+          "key": "huginn-3.5b-d2-historical-b4",
+          "batch": 4,
+          "batches": 9,
+          "logical_requests": 36,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "5ddbd719a3105bce04934f1e82e98aa80c7ddefdebaa0fa71f2b381e0babbd02",
+          "input_sha256": "b572eb235aa6355dd2acff789d293e1a50eb5700cf61824054633b84dca1c453"
+        },
+        {
+          "key": "huginn-3.5b-d2-historical-b8",
+          "batch": 8,
+          "batches": 9,
+          "logical_requests": 72,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "82f0ad0f615f01ea05473daa5de48e410c9d8bf00890720ed490d15630ac44d7",
+          "input_sha256": "5aeeaac12a5f9c18c18461dffdba4180c36bba6041b7cb4c9a7cd6d18690b8d0"
+        },
+        {
+          "key": "huginn-3.5b-d2-historical-b16",
+          "batch": 16,
+          "batches": 9,
+          "logical_requests": 144,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "b99e61a1f3a352f2bc7cb647c2e4479a134cd9257b70cb662a0cafa78764014d",
+          "input_sha256": "36c99ce804d1bb96e44f6d74c20141fc73efd11db1c39a01f089ba16163a6799"
+        },
+        {
+          "key": "huginn-3.5b-d2-historical-b32",
+          "batch": 32,
+          "batches": 9,
+          "logical_requests": 288,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "fa1a828250cc69b91ca41fa637f225bb15121be69c530de8d51d735f89d432b5",
+          "input_sha256": "654d6cccc9f567b1b42e89a810d7eef784af93cd2c3626e7f958d5841feaa7b8"
+        },
+        {
+          "key": "huginn-3.5b-d2-historical-b64",
+          "batch": 64,
+          "batches": 9,
+          "logical_requests": 576,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "9fabb864fd843d05d61a17a871a0ec8252bf6f7846ae72885361bc765bb27a94",
+          "input_sha256": "983e357495d78acd7b5663d5575517d9d0eafc2e03b44b3648f63536beee4fa6"
+        }
+      ]
+    },
+    {
+      "model": "huginn-3.5b",
+      "draft": 2,
+      "workload": "independent",
+      "batches": 64,
+      "logical_requests": 966,
+      "distinct_case_ids_across_batch_tiers": 384,
+      "tiers": [
+        {
+          "key": "huginn-3.5b-d2-independent-b1",
+          "batch": 1,
+          "batches": 10,
+          "logical_requests": 10,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "b74562809ac70ff98e4b1d00ee53706290650dd8bcef48b0149e7c19ad884d5f",
+          "input_sha256": "58121ebc80a3067d092a18b192042832e1795069d395af916701ccf48c0832d5"
+        },
+        {
+          "key": "huginn-3.5b-d2-independent-b2",
+          "batch": 2,
+          "batches": 10,
+          "logical_requests": 20,
+          "distinct_prompts_per_batch": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "d895058f6955f69b8efac8408ddbc3f541e60223ed2c4c4cdca4b6fe5fad467d",
+          "input_sha256": "bd5f6c33d5d2a24d43db1cedf4a846077eb10a699d9859a7b09e06a3ac482b79"
+        },
+        {
+          "key": "huginn-3.5b-d2-independent-b4",
+          "batch": 4,
+          "batches": 10,
+          "logical_requests": 40,
+          "distinct_prompts_per_batch": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "a3d6b1d6b9e8cb3d78954addb475412679f415ef6aae893071fd1333e7635fe2",
+          "input_sha256": "7d7d3f9c751f067568b8b79233ccfe22786fdaac334a0537671623a476e0f22d"
+        },
+        {
+          "key": "huginn-3.5b-d2-independent-b8",
+          "batch": 8,
+          "batches": 10,
+          "logical_requests": 80,
+          "distinct_prompts_per_batch": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "8bccfa1a031a0afacf813a30cd78306ff354cebe5c92a46c916ec909bc2e1aba",
+          "input_sha256": "c5446e0f710d6a0f9ae24ff398cff668d02cecda1603722cda0b9af368338895"
+        },
+        {
+          "key": "huginn-3.5b-d2-independent-b16",
+          "batch": 16,
+          "batches": 9,
+          "logical_requests": 144,
+          "distinct_prompts_per_batch": [
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "ef7a805da4004a83af893829c82fd41a162766a0c8dfbda8eed20161ebb9dac8",
+          "input_sha256": "08a091e88a2642db47b03942750dac2135b17c88392d076a6ba1750b1e0b6d30"
+        },
+        {
+          "key": "huginn-3.5b-d2-independent-b32",
+          "batch": 32,
+          "batches": 9,
+          "logical_requests": 288,
+          "distinct_prompts_per_batch": [
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "2aa502c0f8d5ab83f9ffd2de9c1cba73e77cf22b8c2ae72948bff14afdedd120",
+          "input_sha256": "3494e4f81fdf19004163da492f8428b9724abb6b48313540490919b89e2d18f0"
+        },
+        {
+          "key": "huginn-3.5b-d2-independent-b64",
+          "batch": 64,
+          "batches": 6,
+          "logical_requests": 384,
+          "distinct_prompts_per_batch": [
+            64,
+            64,
+            64,
+            64,
+            64,
+            64
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "382b6dcdfe23a94be76bc4cb351f207c31123021b302be95dce9b4dfb049c50f",
+          "input_sha256": "1b515cca083ca97199c98ba8c8ce79e1dd558b43b8393b2cd2a4823c9e697e91"
+        }
+      ]
+    },
+    {
+      "model": "huginn-3.5b",
+      "draft": 4,
+      "workload": "historical",
+      "batches": 64,
+      "logical_requests": 1144,
+      "distinct_case_ids_across_batch_tiers": 10,
+      "tiers": [
+        {
+          "key": "huginn-3.5b-d4-historical-b1",
+          "batch": 1,
+          "batches": 10,
+          "logical_requests": 10,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "b3e75fc15a1ea315d8526cd65aa18d6a102a0c3f662cd77fb13d283b96a08776",
+          "input_sha256": "6d8fa9fedac5c986b7422e810ce909d46575017e98f07e8fef6cc0fc5f568d8c"
+        },
+        {
+          "key": "huginn-3.5b-d4-historical-b2",
+          "batch": 2,
+          "batches": 9,
+          "logical_requests": 18,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "b61b1b31ad455989516f7a2b6a45fdba11fb345d4ed1b0370d9720100621103b",
+          "input_sha256": "a43505f0bb7d19d47aec7ff628d3521cde79ded37f90e0315fe3f663bf5c4b77"
+        },
+        {
+          "key": "huginn-3.5b-d4-historical-b4",
+          "batch": 4,
+          "batches": 9,
+          "logical_requests": 36,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "98ee31f650f540817018096613b89ddc1ea03eb9e8ea7c9b79476ef211379919",
+          "input_sha256": "68c96fbe26d63ee947e47aedcff070ea12287a63cebce950074a54d61b8dce35"
+        },
+        {
+          "key": "huginn-3.5b-d4-historical-b8",
+          "batch": 8,
+          "batches": 9,
+          "logical_requests": 72,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "098ad805af89bbd087ffdfee686120e89c3287d917a2c7654012a8067c3c8f1c",
+          "input_sha256": "e1c646af92046b9becc4d40852ae9d2aa57cf52cca18c50bffd44a463d98e6c8"
+        },
+        {
+          "key": "huginn-3.5b-d4-historical-b16",
+          "batch": 16,
+          "batches": 9,
+          "logical_requests": 144,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "48f7e263f2baea238cc0ce8227c8822ed6105ff04625e6c670d1af89e313920d",
+          "input_sha256": "decf0bb8ffcccc7c0ca85b0248c116f7bad2f79e8e100aa530934aab13cfd6ff"
+        },
+        {
+          "key": "huginn-3.5b-d4-historical-b32",
+          "batch": 32,
+          "batches": 9,
+          "logical_requests": 288,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "e183da6143f58e744c1d362904b49ae1a60d4e72c1caf03ddeeb2aeced4b4929",
+          "input_sha256": "f500fcb7edadf32c12d971ce582d6390c3f4140039523518352460d822249c08"
+        },
+        {
+          "key": "huginn-3.5b-d4-historical-b64",
+          "batch": 64,
+          "batches": 9,
+          "logical_requests": 576,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "4cb990a2ad49eef618448f44e58af83251593888ae392dec2964125beb4ec8a0",
+          "input_sha256": "bdbf91eeb3f02216a33718501af56c62b9fe1a7bc84410bff0a94b0372a0a9e1"
+        }
+      ]
+    },
+    {
+      "model": "huginn-3.5b",
+      "draft": 4,
+      "workload": "independent",
+      "batches": 64,
+      "logical_requests": 966,
+      "distinct_case_ids_across_batch_tiers": 384,
+      "tiers": [
+        {
+          "key": "huginn-3.5b-d4-independent-b1",
+          "batch": 1,
+          "batches": 10,
+          "logical_requests": 10,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "efaf1ced38c53edc9693b8f9eb3cdd8ff99f8c554da2e6bfdd6866a2ac8d35d0",
+          "input_sha256": "43995ed9c3b301d26bca5db22b271fcc9a2726dc6ec03188760714bf37943e10"
+        },
+        {
+          "key": "huginn-3.5b-d4-independent-b2",
+          "batch": 2,
+          "batches": 10,
+          "logical_requests": 20,
+          "distinct_prompts_per_batch": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "8ffa7153c1c4a29ee1264d58748fa9e69a5fc9e117a6124b6474c3dee5bee363",
+          "input_sha256": "c074fb375638b4dbb3b7d425c8890d001e540ed5c05a168639f304227bf2cc83"
+        },
+        {
+          "key": "huginn-3.5b-d4-independent-b4",
+          "batch": 4,
+          "batches": 10,
+          "logical_requests": 40,
+          "distinct_prompts_per_batch": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "17577098d236cda09b5a60cc296e5661ca51dcd36ae5ecfa2323babf3ed1fe13",
+          "input_sha256": "2579c668da78edbb26ec9dae260b198ab28d1d1db28a7bc966754ddbba134843"
+        },
+        {
+          "key": "huginn-3.5b-d4-independent-b8",
+          "batch": 8,
+          "batches": 10,
+          "logical_requests": 80,
+          "distinct_prompts_per_batch": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "5222a0216b7d83c16a046be92dd0db2d6501f01127f79951f6a448dd04e01739",
+          "input_sha256": "de72fe64e2e3e5738f66397ca8a3ced886e741b158fde7597eab0ad8af888b92"
+        },
+        {
+          "key": "huginn-3.5b-d4-independent-b16",
+          "batch": 16,
+          "batches": 9,
+          "logical_requests": 144,
+          "distinct_prompts_per_batch": [
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "717e05a31f28db1fc264db9963246de7863ec224e2eb06034eef2c170b2b0ae5",
+          "input_sha256": "6d80114aeba3020e6c60a6642e32c93d50ff7d3e787b05040b1e655c7b7c9974"
+        },
+        {
+          "key": "huginn-3.5b-d4-independent-b32",
+          "batch": 32,
+          "batches": 9,
+          "logical_requests": 288,
+          "distinct_prompts_per_batch": [
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "eacb0af9af760a1300a7d77d4ea2ac62c0ed985c0841a975693d0f6672abb81c",
+          "input_sha256": "346b04e79bd265fb1311365b92b4aeef499d3d7c3c5ec6cb790efd06cd745ff5"
+        },
+        {
+          "key": "huginn-3.5b-d4-independent-b64",
+          "batch": 64,
+          "batches": 6,
+          "logical_requests": 384,
+          "distinct_prompts_per_batch": [
+            64,
+            64,
+            64,
+            64,
+            64,
+            64
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "1c3189a22449b1d35c1a55520701a0239105fa630f601c37398f6b639cf4451c",
+          "input_sha256": "8c018fe4131ad430b4f1edb475141004f83e272657f7fdc56b168480cb375c17"
+        }
+      ]
+    },
+    {
+      "model": "huginn-3.5b",
+      "draft": 8,
+      "workload": "historical",
+      "batches": 64,
+      "logical_requests": 1144,
+      "distinct_case_ids_across_batch_tiers": 10,
+      "tiers": [
+        {
+          "key": "huginn-3.5b-d8-historical-b1",
+          "batch": 1,
+          "batches": 10,
+          "logical_requests": 10,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "f03aeab9e3db2578e5f42b2e175a23c9feb3b00d99c8fb50f8ecb71628a31b46",
+          "input_sha256": "18c175e1dec835b82a65e08fad56d149c29eb88eca289ba44b36a2f09e391398"
+        },
+        {
+          "key": "huginn-3.5b-d8-historical-b2",
+          "batch": 2,
+          "batches": 9,
+          "logical_requests": 18,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "f673f6058f46379e5541fdd1ed79108c83db2f1d99b6400cf9e267446926a9f7",
+          "input_sha256": "93c955cbc60e1a38a729e79aa6f220eb34fa23baa9f8c35bc896fee21d86f952"
+        },
+        {
+          "key": "huginn-3.5b-d8-historical-b4",
+          "batch": 4,
+          "batches": 9,
+          "logical_requests": 36,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "2c1812fcc5f8ef1534eece1f9266f6c782259c159453a67cbbc496a82a7a05af",
+          "input_sha256": "6027b37af491e625d85b21286b8137aec9844575a20b643efa9cbf2cb93c41fe"
+        },
+        {
+          "key": "huginn-3.5b-d8-historical-b8",
+          "batch": 8,
+          "batches": 9,
+          "logical_requests": 72,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "06d67626a3283f85e7f6342f42ae1305bb388d0e291b083136bbe09cf9edac3a",
+          "input_sha256": "9145f3b4d1b0d0b279d19294ae571eb64b0305abdd9625452b2c04602df429db"
+        },
+        {
+          "key": "huginn-3.5b-d8-historical-b16",
+          "batch": 16,
+          "batches": 9,
+          "logical_requests": 144,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "41f8baf03fd858a6739c4b208c6ef60fef77025f5d2299d96716d0406c851a77",
+          "input_sha256": "9de78b521e9b4c4d1e2eb21a6d3fa5ec237101b32ce411d3f57e524dc2460721"
+        },
+        {
+          "key": "huginn-3.5b-d8-historical-b32",
+          "batch": 32,
+          "batches": 9,
+          "logical_requests": 288,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "a1e53bac8fc8c9f88d62336b2767f7f601ebb2bc7d0710a3ec9c03e31772b6a4",
+          "input_sha256": "94d779b4efdb9e02412341c5eb457eab1fe2b15969e7648a8f4a90e070351a14"
+        },
+        {
+          "key": "huginn-3.5b-d8-historical-b64",
+          "batch": 64,
+          "batches": 9,
+          "logical_requests": 576,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": true,
+          "archive_sha256": "264355e589750c752d1e137c1806e467e77dd48ddb363f2c867b6d234aa5cc6b",
+          "input_sha256": "82fd733d06f0d168075e0b6a0b483cf8359aaa87d84b6395194c6727f97f802c"
+        }
+      ]
+    },
+    {
+      "model": "ouro-1.4b",
+      "draft": 1,
+      "workload": "historical",
+      "batches": 64,
+      "logical_requests": 1144,
+      "distinct_case_ids_across_batch_tiers": 10,
+      "tiers": [
+        {
+          "key": "ouro-1.4b-d1-historical-b1",
+          "batch": 1,
+          "batches": 10,
+          "logical_requests": 10,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "8ac71744a7a3e310b3bae5bcd3e1890c868fc3a192190bcc8c33e3adf7977677",
+          "input_sha256": "7d34164f75219deac4192b2908493dc96c1866fce22d22480b7373c51581dcce"
+        },
+        {
+          "key": "ouro-1.4b-d1-historical-b2",
+          "batch": 2,
+          "batches": 9,
+          "logical_requests": 18,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "595ef38e3df3094ba1cefc3fff15fe135ad48605d9a7bc32b3cae7f1cd18c66f",
+          "input_sha256": "de0d9b8b110a6f938310252c8a19306da65f53959363dd1ed325e042bf1aef7d"
+        },
+        {
+          "key": "ouro-1.4b-d1-historical-b4",
+          "batch": 4,
+          "batches": 9,
+          "logical_requests": 36,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "12c0e521e081858dc61435648e229db3e3e3aeb7bac12cbfacebed498567fffa",
+          "input_sha256": "0e4f728cbd3b5bba37b08aa7ca817032806efa387bd4aa6eb41c138f6f06c4aa"
+        },
+        {
+          "key": "ouro-1.4b-d1-historical-b8",
+          "batch": 8,
+          "batches": 9,
+          "logical_requests": 72,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "13696d34b6e900675f8df34d8c8ca617686ed29c40186de8961ceea6fd0fc37a",
+          "input_sha256": "6b74b7da48e23f3837058dbd920198c9520338a8fb744c9484328553ce5a01c4"
+        },
+        {
+          "key": "ouro-1.4b-d1-historical-b16",
+          "batch": 16,
+          "batches": 9,
+          "logical_requests": 144,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "6127345b43e638ceb4585b508d8692aa9b55c5a4fe4c910b15035d5fdc8172f7",
+          "input_sha256": "e3ad8ec927888e1a9dad7a925cc77c2712a2c47beba58ba4564864051e904c77"
+        },
+        {
+          "key": "ouro-1.4b-d1-historical-b32",
+          "batch": 32,
+          "batches": 9,
+          "logical_requests": 288,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "a3eba1ace9d00188407be7281502342bc4de01b8a6c2552b479589a67a4678ef",
+          "input_sha256": "59f716bf6d14f0541d5f002257e1efa8033980b4d17ce586ac10ef07980954d0"
+        },
+        {
+          "key": "ouro-1.4b-d1-historical-b64",
+          "batch": 64,
+          "batches": 9,
+          "logical_requests": 576,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "d21d3f76142fd8a1e290821798d7020f264474ddefc646a5dd69e41bec84d4b6",
+          "input_sha256": "3d4b7c231a6c87b1901f7b94da9e5b77ef329e02f9805c9fdbe61b50b2654288"
+        }
+      ]
+    },
+    {
+      "model": "ouro-1.4b",
+      "draft": 1,
+      "workload": "independent",
+      "batches": 64,
+      "logical_requests": 966,
+      "distinct_case_ids_across_batch_tiers": 384,
+      "tiers": [
+        {
+          "key": "ouro-1.4b-d1-independent-b1",
+          "batch": 1,
+          "batches": 10,
+          "logical_requests": 10,
+          "distinct_prompts_per_batch": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "eb76fafb21cb2e3df5d9d0f882339ef11720aba47dae6ca0ed07481e082dfd6c",
+          "input_sha256": "fa7e91fb302e1ca96b0d0bfd05961f9d18f184d6ddb5d058928c2bf13c5aa9d7"
+        },
+        {
+          "key": "ouro-1.4b-d1-independent-b2",
+          "batch": 2,
+          "batches": 10,
+          "logical_requests": 20,
+          "distinct_prompts_per_batch": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "0d29ad7dc22baa0c62018b285c24e40decbc5968768f57d00d42e809041b9415",
+          "input_sha256": "79b30bd485d45a0a18983740c1890851241fabb114e28e24e7cfb23a6a363350"
+        },
+        {
+          "key": "ouro-1.4b-d1-independent-b4",
+          "batch": 4,
+          "batches": 10,
+          "logical_requests": 40,
+          "distinct_prompts_per_batch": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "291bfebf270029e3dba913b7c198596224fc3fa59217a98a75d29563d37d548b",
+          "input_sha256": "088bf6cbdd78e5625a1d24ea2eb5e50618a0e2d47d067959660b5fa1f0635da7"
+        },
+        {
+          "key": "ouro-1.4b-d1-independent-b8",
+          "batch": 8,
+          "batches": 10,
+          "logical_requests": 80,
+          "distinct_prompts_per_batch": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "ea6d3a0f0cbc8688b3ee5594f0a1b366a24b6f51ba7b11d2bd991d44f63ec21d",
+          "input_sha256": "5d5219603bf3f28784367494a9fa42357c3fc745e6e3d2136b0c188ac85a6c66"
+        },
+        {
+          "key": "ouro-1.4b-d1-independent-b16",
+          "batch": 16,
+          "batches": 9,
+          "logical_requests": 144,
+          "distinct_prompts_per_batch": [
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "062517db2ebe6529b69ab032041f7787098ebcaab0d925fbaf7826350456b0ae",
+          "input_sha256": "f4d84cbd18a9528b1b541e683376499a97e30e795909d7b2371b25dfdc42f23f"
+        },
+        {
+          "key": "ouro-1.4b-d1-independent-b32",
+          "batch": 32,
+          "batches": 9,
+          "logical_requests": 288,
+          "distinct_prompts_per_batch": [
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32,
+            32
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "046f187d53dce1bf8a96281664518d9e4d32d8a3221cefdf98820b52f733ebae",
+          "input_sha256": "8eda825059e71beafc30c0c6ecca1cec498e5a7e912713fc442960853c06b6cf"
+        },
+        {
+          "key": "ouro-1.4b-d1-independent-b64",
+          "batch": 64,
+          "batches": 6,
+          "logical_requests": 384,
+          "distinct_prompts_per_batch": [
+            64,
+            64,
+            64,
+            64,
+            64,
+            64
+          ],
+          "share_prompt_kv": false,
+          "archive_sha256": "0c38ebe4091618feffcab180f70a387c50d2aa38c2be9f93b8054533088d898c",
+          "input_sha256": "a1528ce26667aa58d909739e909b3b16a865acbd78e8cff1b7f9f4bd91acca54"
+        }
+      ]
+    }
+  ]
+}

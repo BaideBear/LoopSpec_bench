@@ -97,6 +97,10 @@ CopyLoop 成功路径尚未导出逐步截断/接纳上限计数，不能用这�
 
 [工作量诊断](WORK_DIAGNOSTICS.md) 从完整档位的既有计数比较 γ、
 循环行和 coda 读出行；它不增加 GPU 测试，也不把计数当成 kernel 耗时。
+两种负载的批内输入重复方式、样本覆盖和共同 prompt KV 共享设置见
+[运行范围说明](RUNTIME_SCOPE.md#两种固定批负载的实际含义)；
+[输入审计](workload-input-audit.json)覆盖全部 49 个新增已准备配置，
+包括尚未执行的队列项，不把输入就绪算作测速完成。
 
 [Huginn 深度 2 独立面板汇总](HUGINN_D2_INDEPENDENT.md) 已覆盖完整 64 批；
 [结构化汇总](huginn-d2-independent-summary.json) 保存七档成功数、原生容量失败、
