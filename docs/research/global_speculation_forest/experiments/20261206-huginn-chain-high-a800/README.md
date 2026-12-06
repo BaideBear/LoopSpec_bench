@@ -53,3 +53,10 @@ A800队列PID4189069已退出，14:26检查GPU7没有计算进程，
 终态launch、declaration、status、catalog汇成5,813字节证据包，
 已独立上传并GET/SHA读回；原始逐臂packet另行独立保存和main发布。
 见[终态receipt](terminal/receipt.json)与[重算报告](report.html)。
+
+14:29再次直接GET核对全部25个独立存储对象：22个成功计时包、
+2个失败信号包、1个终态元数据包，共2,602,825字节，全部SHA/字节数一致。
+核验记录本身也独立上传并读回，见[独立GET记录](terminal/independent-get-verification.json)。
+14:31从已fetch的`origin/main`直接读取所有24个逐臂tar字节与终态包，
+逐成员SHA、manifest及执行源的main祖先关系均验证通过，
+见[main字节核验](terminal/main-readback.json)。
