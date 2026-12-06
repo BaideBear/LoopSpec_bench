@@ -100,10 +100,9 @@ class SGLangRecurrentDecode:
         live = self.row_ids[:len(rows)]
         padded = [row.kv_path + (0,) * (width - length)
                   for row, length in zip(rows, lengths, strict=True)]
-        self.mapping[live, :width] = torch.tensor(padded, device=self.mapping.device, dtype=self.mapping.dtype)
+        self.mapping[live, :width] = self._metadata_tensor(padded, self.mapping.dtype)
         # Pack the changing scalar metadata together; no per-lane GPU calls.
-        fields = torch.tensor([[row.token for row in rows], lengths, writes],
-                              device=self.mapping.device, dtype=torch.int64)
+        fields = self._metadata_tensor([[row.token for row in rows], lengths, writes], torch.int64)
         tokens, sequence_lengths, write_locations = fields.unbind()
         seq_lens = sequence_lengths.int()
         return self.batch_type(
@@ -114,6 +113,12 @@ class SGLangRecurrentDecode:
             out_cache_loc=write_locations, positions=sequence_lengths - 1,
             capture_hidden_mode=self.capture_mode, spec_algorithm=self.spec_algorithm,
         )
+
+    def _metadata_tensor(self, values, dtype):
+        uploader = getattr(self, "metadata_uploader", None)
+        if uploader is not None:
+            return uploader.upload(values, dtype)
+        return torch.tensor(values, device=self.mapping.device, dtype=dtype)
 
     @torch.inference_mode()
     def core(self, rows, hidden, injected=None):
