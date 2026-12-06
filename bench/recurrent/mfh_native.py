@@ -1,7 +1,7 @@
 """Qualification helpers for the pinned native MFH implementation.
 
 This is an external single-request control. It is not a shared-batch port.
-Only the initializer is adapted to the benchmark's fixed target definition.
+The initializer adapter and any explicitly declared profile repair are recorded.
 """
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -19,6 +19,30 @@ from bench.common import ROOT
 UPSTREAM = ROOT / "third_party/loopahead"
 REVISION = "d0b01f7386d3b1856845f5ab41798783db2c27cf"
 INITIALIZER = "position_bank_fp32_truncated_then_cast"
+
+
+def computed_q1_prerequisite(profile, environment, *, repair=False):
+    """Expose the pinned profile/constructor conflict before allocating a model.
+
+    The published Raven profile enables computed logits but omits both ways
+    the executor enables ordinary Q1 top-k. Repair is an explicit compatibility
+    variant, never silently called an unmodified author configuration.
+    """
+    computed = environment.get("LOOPAHEAD_Q1_TREE_COMPUTED_LOGITS", "off")
+    witness = environment.get("LOOPAHEAD_Q1_TREE_CONTEXT_WITNESS", "off")
+    levels = set(filter(None, environment.get("LOOPAHEAD_LOOPAHEAD_UPDATE_LEVELS", "").split(",")))
+    ordinary = "q1" in levels or environment.get("LOOPAHEAD_LOOPAHEAD_ORDINARY_Q1_TOPK", "0") == "1"
+    if computed == "off" and witness == "off" or ordinary:
+        return dict(compatible=True, changes={}, repair_requested=repair)
+    if profile.tree_nodes <= 0 or not repair:
+        raise ValueError("Pinned native profile enables computed Q1 reuse without ordinary Q1 top-k")
+    key = "LOOPAHEAD_LOOPAHEAD_ORDINARY_Q1_TOPK"
+    before = environment.get(key)
+    environment[key] = "1"
+    return dict(compatible=True, repair_requested=True,
+        changes={key: dict(before=before, after="1")},
+        reason="Satisfy the pinned executor's computed-Q1 prerequisite; keep computed reuse enabled.",
+        exact_author_configuration=False, upstream_source_modified=False)
 
 
 def source_identity(root=UPSTREAM):

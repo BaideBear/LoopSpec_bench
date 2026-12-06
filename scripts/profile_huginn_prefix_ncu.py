@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from types import SimpleNamespace
 
 from bench.common import ROOT, git_revision, read_json, write_json
 from scripts.probe_huginn_operator_modes import archive_mode, execution_environment
@@ -20,6 +19,7 @@ def main():
     cli.add_argument("--output", required=True, type=Path)
     cli.add_argument("--gpu", required=True, type=int)
     cli.add_argument("--hardware-gate", type=Path)
+    cli.add_argument("--ncu", type=Path, default=Path("/usr/local/cuda/bin/ncu"))
     cli.add_argument("--worker", action="store_true")
     args = cli.parse_args()
     args.batch = 64  # Archive namespace only; this is NOT a batch inference timing.
@@ -47,7 +47,8 @@ def main():
                     args.gpu, wait_seconds=60) as (uuid, _):
                 os.environ["CUDA_VISIBLE_DEVICES"] = uuid
                 write_json(out / "setup.json", dict(source=git_revision(ROOT), gpu_uuid=uuid,
-                    diagnostic_only=True, formal64=False))
+                    diagnostic_only=True, formal64=False, ncu=str(args.ncu)))
+                os.environ["PATH"] = str(args.ncu.parent) + os.pathsep + os.environ["PATH"]
                 hardware = subprocess.run([sys.executable, str(args.hardware_gate),
                     "--backend", "triton", "--out", str(out / "hardware.json"), "--attempts", "1"],
                     stdout=log, stderr=subprocess.STDOUT)
@@ -55,7 +56,7 @@ def main():
                     raise RuntimeError("Hardware/tool gate rejected kernel generation")
                 # One profiled baseline launch; internal NCU replay is diagnostic,
                 # not repeated end-to-end benchmark timing or parameter selection.
-                command = ["/usr/local/cuda/bin/ncu", "--set", "basic", "--kernel-name",
+                command = [str(args.ncu), "--set", "basic", "--kernel-name",
                     "regex:_shared_stage1", "--launch-count", "1", "--export", str(out/"baseline"),
                     sys.executable, "-u", "-m", "scripts.profile_huginn_prefix_ncu",
                     "--root", str(args.root), "--output", str(args.output),
@@ -65,7 +66,7 @@ def main():
                                         timeout=180)
                 if result.returncode:
                     raise RuntimeError(f"NCU capture returned {result.returncode}; no candidate generation")
-                exported = subprocess.run(["/usr/local/cuda/bin/ncu", "--import",
+                exported = subprocess.run([str(args.ncu), "--import",
                     str(out/"baseline.ncu-rep"), "--csv", "--page", "details"],
                     capture_output=True, text=True, timeout=30)
                 (out/"metrics.csv").write_text(exported.stdout)

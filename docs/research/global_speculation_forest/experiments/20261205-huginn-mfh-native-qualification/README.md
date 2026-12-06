@@ -47,7 +47,11 @@
 - `tests/test_mfh_native_qualification.py`：使用真实上游PreExecutor类的CPU初始化合同，
   原/论文profile区别、构造器恢复和参数转发。
 
-本目录尚无GPU结果。原生单请求路径通过后，仍需共享batch适配及强对照，才能支持论文主张。
+后续封存收据已经记录GPU尝试：模型与graph加载通过，但warmup4构造executor失败，
+错误为 `computed q1 reuse requires greedy trees and existing ordinary q1 readouts`。
+实际计时和输出资格没有完成，失败不是CUDA OOM。旧记录完整保留。
+H800的新显式兼容变体见[后续资格协议](../20261206-huginn-mfh-native-h800/README.md)，
+不把修改配置后的结果称为原作者配置。原生单请求资格仍不能代替共享batch强对照。
 
 ## 已完成准备与实际队列
 

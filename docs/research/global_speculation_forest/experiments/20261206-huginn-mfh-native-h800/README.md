@@ -1,0 +1,41 @@
+# H800 原生 MFH/LoopAhead：显式 profile 兼容变体
+
+补齐强相关工作资格，保持既有固定64主矩阵与计时不变。
+不是新的共享batch实现，也不将外部并发/MPS副本数算成batch size。
+
+## 为何需要新资格组
+
+旧A800组的封存收据已经包含实际GPU结果：
+模型和原生图加载完成，但在warmup4的executor构造时失败，
+错误为 `computed q1 reuse requires greedy trees and existing ordinary q1 readouts`。
+没有完成warmup、没有正式计时、没有输出正确性结论，且不是CUDA OOM。
+旧README中“尚无GPU结果”已经过时，旧失败档案继续保留。
+
+固定上游 `d0b01f7386d3b1856845f5ab41798783db2c27cf` 的paper profile
+启用 `LOOPAHEAD_Q1_TREE_COMPUTED_LOGITS=available`，但未启用executor要求的
+ordinary Q1 top-k，也没有设置包含q1的update levels。
+严格配置检查应在加载模型前报告冲突。
+
+本次明确增加一个兼容设置：
+`LOOPAHEAD_LOOPAHEAD_ORDINARY_Q1_TOPK=1`。
+保留computed reuse、FINAL-prefix机制、作者树参数、graph执行和其余profile环境；
+上游212个文件逐一SHA验证，不修改作者源码。
+这是满足公开executor前置条件的兼容变体，
+**不能称为完全原样的作者配置或直接复现论文加速比**。
+设置前后及理由写入每次绑定；不默认改变旧资格脚本。
+
+## 冻结合同
+
+- H800 GPU0，与已归档独立B1 slot-00的共同SGLang AR物理UUID相同；
+  直接复用该AR完整sealed输出，不重跑AR，不运行HF。
+- 原冻结输入与顺序，输出128，ignore EOS，warmup4在计时外，
+  native方法只计时一次。作者树内部warmup32保留，不与warmup4混淆。
+- T32、context2048、seed20261125；图捕获前绑定共同target的device-FP32初始化bank，
+  与独立重建bank逐元素比较，记录摘要。
+- 保留作者0.82内存比例，主矩阵0.94；外部native资格速度单独解读。
+- 保存effective环境、profile/override、原生统计、输出IDs、输入、
+  权重manifest、初始bank、峰值内存、外部GPU进程观测与所有失败原始信号。
+- 输出不匹配先标为未分类，不能自动归为kernel误差；不自动重跑。
+- 扩展只传源码并在H800编译，环境和权重不经本机中转。
+
+所有终态逐组上传独立n32并读回SHA核验，发布GitHub main。
