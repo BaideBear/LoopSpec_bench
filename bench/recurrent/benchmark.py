@@ -224,11 +224,22 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
     forest_controller = None
     shadow_controller = None
     narrow_policies = []
+    sparse_policies = []
     narrow_budget = None
     narrow_admission = None
     gap_readout = None
     gate_readout = None
-    if arm in ('ouro_unary_split', 'ouro_unary_packed'):
+    if arm in ("huginn_sparse_chain", "huginn_progress_chain"):
+        from .sparse_chain import SparseFeedbackChain
+        if target_depth != HUGINN_DEPTH or draft != 8 or history is not None or forest is not None:
+            raise ValueError("Sparse chain is an explicit Huginn T32/D8 research arm")
+        def make_sparse(request):
+            policy = SparseFeedbackChain(request, target_depth, draft,
+                                         progress_guard=arm == "huginn_progress_chain")
+            sparse_policies.append(policy)
+            return policy
+        result = runtime.run(requests, make_sparse)
+    elif arm in ('ouro_unary_split', 'ouro_unary_packed'):
         from .unary import UnaryChain
         if target_depth != OURO_DEPTH or draft != 1 or history is not None or forest is not None:
             raise ValueError('Unary specialization is an explicit Ouro T4/R1 implementation control')
@@ -358,6 +369,9 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
             **chunk_options,
         )
     diagnostics = {}
+    if sparse_policies:
+        from .sparse_chain import diagnostics as sparse_diagnostics
+        diagnostics["sparse_chain"] = sparse_diagnostics(sparse_policies)
     if gate_readout is not None:
         diagnostics["native_gate_readout"] = gate_readout.diagnostics()
     if gap_readout is not None:

@@ -1,0 +1,68 @@
+from unittest import TestCase
+
+from bench.recurrent.policies import GreedyPipeline
+from bench.recurrent.runtime import Readout, Request, Runtime
+from bench.recurrent.sparse_chain import SparseFeedbackChain
+from test_recurrent_runtime import OracleExecutor
+
+
+def predict(prefix, role):
+    target = (sum(prefix) * 3 + len(prefix)) % 11
+    return Readout((target + (role == "draft" and sum(prefix) % 3 != 0)) % 11)
+
+
+class SparseChainTests(TestCase):
+    def test_mixed_rollbacks_and_eos_preserve_full_target_outputs(self):
+        requests = [Request("a", (2, 3), 25), Request("b", (7,), 17),
+                    Request("eos", (1, 2), 20, frozenset({6}))]
+        target = Runtime(OracleExecutor(predict), 3, 24).run(
+            requests, lambda r: GreedyPipeline(r, 32))
+        for guard in (False, True):
+            policies = {}
+            def make(request):
+                policy = SparseFeedbackChain(request, progress_guard=guard)
+                policies[request.request_id] = policy
+                return policy
+            executor = OracleExecutor(predict)
+            result = Runtime(executor, 3, 24).run(requests, make)
+            self.assertTrue(sum(p.dynamic_replacements + p.target_replacements
+                                for p in policies.values()))
+            for request in requests:
+                self.assertEqual(result.requests[request.request_id].tokens,
+                                 target.requests[request.request_id].tokens)
+            suppressed = sum(p.suppressed_readouts for p in policies.values())
+            self.assertGreater(suppressed, 0) if guard else self.assertEqual(suppressed, 0)
+            self.assertFalse(executor.nodes or executor.prompts)
+
+    def test_guard_suppresses_only_shallow_feedback_on_invested_child(self):
+        policy = SparseFeedbackChain(Request("a", (1,), 20), progress_guard=True)
+        policy.start(3)
+        parent = policy.frontier[0]
+        child = policy._birth(4, parent)
+        policy.frontier.append(child)
+        parent.completed, child.completed = 23, 16
+        self.assertIsNone(policy.plan()[0].readout)
+        parent.completed = 31
+        self.assertEqual(policy.plan()[0].readout, "target")
+        policy.progress_guard = False
+        parent.completed = 23
+        self.assertEqual(policy.plan()[0].readout, "draft")
+
+    def test_quiet_execution_cannot_cross_feedback_or_target_checkpoint(self):
+        policy = SparseFeedbackChain(Request("a", (1,), 20))
+        policy.start(3)
+        lanes = policy.plan()
+        self.assertEqual(policy.quiet_horizon(lanes, 32), 7)
+        policy.step_quiet(lanes, 7)
+        self.assertEqual(policy.plan()[0].readout, "draft")
+        with self.assertRaises(ValueError):
+            policy.step_quiet(policy.plan(), 2)
+
+    def test_baseline_coda_and_checkpoint_contract_remain_explicit(self):
+        from bench.recurrent.loopcache import LoopCacheDynamic
+        baseline = LoopCacheDynamic(Request("b", (1,), 20), 32, 8, margin=None)
+        candidate = SparseFeedbackChain(Request("a", (1,), 20))
+        self.assertTrue(baseline.share_readout_cache)
+        self.assertFalse(candidate.share_readout_cache)
+        self.assertEqual(baseline.draft_depths, tuple(range(8, 32)))
+        self.assertEqual(candidate.draft_depths, (8, 16, 24))
