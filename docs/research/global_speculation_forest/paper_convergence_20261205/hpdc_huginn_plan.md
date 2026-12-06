@@ -97,6 +97,18 @@ AR走原生回退，其 +0.85% 单次波动不能归因为新kernel。
 
 ## 投稿边界
 
+### 2026-12-06补充：原生MFH外部B1配额
+
+固定上游LoopAhead源码212文件SHA保持不变，满足公开profile三个依赖的显式兼容变体
+已完成原冻结B1的10批：复用已完成slot00，新执行slot01–09各一次，未重跑AR。
+同物理H800上总token/总时长观测为native MFH49.465432、共同AR12.124290、
+CopyLoop51.962946、LoopFill44.843262、forest_full56.604608 token/s。
+其中MFH有5组完整匹配、5组未分类token差异，无OOM或缺失；
+因此不能把原型相对MFH的观测优势当作正确性已建立的外部SOTA。
+这是原生单请求面板，不是共享batch或全64复现，仍需区分kernel精度与状态/算法差异。
+原始每批结果、显式配置、差异位置及图表见
+[B1报告](../experiments/20261206-huginn-mfh-native-h800/b1-completion/report.html)。
+
 用户指定HPDC，未另行指定年份；按当前日期暂以2027届安排。
 按2026-12-05核对的HPDC 2027官方CFP：
 

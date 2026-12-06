@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>Huginn H800 原生MFH B1配额</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:32px auto;padding:0 20px}
+td,th{padding:8px;border:1px solid #ccd}table{border-collapse:collapse}img{max-width:100%}</style>
+<h1>原冻结B1配额：10/10</h1>
+<p>复用已资格通过的slot-00，其余9组各执行一次。输出128，warmup4排除，
+同物理GPU、共同SGLang AR，无新抽样或AR复测。完整配额：True；
+所有已完成输出匹配：False。</p>
+<p>完整匹配5批，未分类token差异5批。
+MFH斜线柱表示含未分类差异的原始观测吞吐，尚未证明这些差异来自kernel精度，
+不能当作正确性已通过的速度或SOTA证据。first difference使用从0开始的输出位置。</p>
+<p>MFH为三项显式兼容设置的原生单请求外部面板；不是共享batch移植、全64批结果
+或完全原样作者配置。forest_full包含单独归因的shared-coda设计。
+图表只比较相同已完成slot，未完成时不得称完整档位结果；单次计时不建立稳健SOTA。</p>
+<img src="throughput.svg" alt="同输入吞吐比较">
+<table><tr><th>方法</th><th>输出token/s</th></tr><tr><td>ar</td><td>12.124</td></tr><tr><td>wavefront</td><td>32.094</td></tr><tr><td>loopspec</td><td>32.275</td></tr><tr><td>copyloop</td><td>51.963</td></tr><tr><td>loopfill</td><td>44.843</td></tr><tr><td>forest_full</td><td>56.605</td></tr><tr><td>native_mfh_compatibility</td><td>49.465</td></tr></table>
+<h2>逐批输出检查</h2><table><tr><th>slot</th><th>状态</th><th>首次差异</th></tr><tr><td>00</td><td>matched</td><td>None</td></tr><tr><td>01</td><td>matched</td><td>None</td></tr><tr><td>02</td><td>matched</td><td>None</td></tr><tr><td>03</td><td>unclassified_token_mismatch</td><td>{&#x27;index&#x27;: 1, &#x27;native&#x27;: 1873, &#x27;ar&#x27;: 786}</td></tr><tr><td>04</td><td>matched</td><td>None</td></tr><tr><td>05</td><td>unclassified_token_mismatch</td><td>{&#x27;index&#x27;: 58, &#x27;native&#x27;: 7586, &#x27;ar&#x27;: 14513}</td></tr><tr><td>06</td><td>unclassified_token_mismatch</td><td>{&#x27;index&#x27;: 17, &#x27;native&#x27;: 1896, &#x27;ar&#x27;: 861}</td></tr><tr><td>07</td><td>matched</td><td>None</td></tr><tr><td>08</td><td>unclassified_token_mismatch</td><td>{&#x27;index&#x27;: 1, &#x27;native&#x27;: 35, &#x27;ar&#x27;: 459}</td></tr><tr><td>09</td><td>unclassified_token_mismatch</td><td>{&#x27;index&#x27;: 11, &#x27;native&#x27;: 532, &#x27;ar&#x27;: 384}</td></tr></table>
+<p><a href="audit.json">逐组审计与失败原始信号</a> ·
+<a href="group-archives/">不可变证据</a> · <a href="../README.md">协议</a></p></html>

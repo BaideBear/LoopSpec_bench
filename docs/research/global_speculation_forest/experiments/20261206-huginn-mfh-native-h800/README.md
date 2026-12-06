@@ -98,3 +98,22 @@ Git仅保留约1.4KB的压缩元数据收据，位于 `preparation/group-archive
 slot-00与后续9组的profile、generation options、bank摘要、源码和物理GPU
 逐项核对；跨进程carry明确披露，不择优挑点。完成后按总token/总时长
 汇总这10个B1组，仍作为外部native单请求面板，不能称共享batch全64结果。
+
+## 原B1十组配额已执行完成
+
+2026-12-06 12:39（北京时间），slot-01至09全部完成一次计时，
+与carry的slot-00组成原冻结B1的10组。每组128输出，warmup4和模型/图加载排除；
+没有重跑AR、重抽输入或择优重测。9个新组均已独立上传n32并读回SHA，
+线上main逐组发布。GPU0工作进程已经退出，未启动占卡进程。
+
+按总输出token除以总墙钟，原生MFH兼容变体观测49.465432 token/s；
+同10组共同AR为12.124290，CopyLoop为51.962946，LoopFill为44.843262，
+含shared-coda的forest_full为56.604608 token/s。
+后四项直接复用已封存结果，无本轮新AR计时。
+
+5组完整输出匹配；5组未分类token差异，slot03/05/06/08/09首次不同的
+0基输出位置分别为1/58/17/1/11。所有组均生成128token、无OOM或运行失败，
+外部GPU进程前后快照为空。首token均相同，不足以证明后续差异来自kernel精度；
+共同初始化bank和固定作者源码也不证明每次状态/KV行为相同。
+目前49.465432仅作含差异的观测吞吐，不能标成正确性通过或稳健SOTA。
+详见[完整B1审计与图表](b1-completion/report.html)。
