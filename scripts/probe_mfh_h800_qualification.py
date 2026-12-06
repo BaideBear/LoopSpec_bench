@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from bench.common import ROOT, digest, git_revision, read_json, write_json
 from bench.recurrent.mfh_native import (
     computed_q1_prerequisite, generation_options, huginn_profile, import_native,
-    profile_record, source_identity)
+    pre_request_profile_probe, profile_record, raven_profile_runner_settings, source_identity)
 from scripts.probe_huginn_operator_modes import archive_mode, execution_environment, gpu_apps, selected_inputs
 from scripts.report_h800_fixed_main import contents, sealed
 from scripts.run_mfh_native_qualifier import load_native_runner
@@ -53,6 +53,7 @@ def worker(args):
         raise ValueError("Native worker requires a clean LOOPAHEAD environment")
     profile.apply_environment()
     repair = computed_q1_prerequisite(profile, os.environ, repair=True)
+    runner_settings = raven_profile_runner_settings(profile, os.environ)
     os.environ["LOOPAHEAD_RAVEN_POSITION_SEED"] = "20261125"
     manifest = read_json(option("--assets")/"models/Huginn-3.5B/benchmark_manifest.json")
     if (not manifest["weights_verified"]
@@ -69,6 +70,7 @@ def worker(args):
         write_json(out/"setup.json", dict(source=git_revision(ROOT), gpu_uuid=uuid,
             cell=cell, original_frozen_sha256=ORIGINAL_FROZEN_SHA, native_source=source,
             native_profile=profile_record(profile, paper=True), compatibility_repair=repair,
+            declared_runner_overrides=runner_settings,
             selected_samples=list(slots[0]), input_tokens=list(records[slots[0][0]][0]),
             common_ar=reference, warmup=4, tokens=128, formal64=False,
             shared_batch_port=False, external_native_qualification=True,
@@ -80,10 +82,14 @@ def worker(args):
             if str(torch.cuda.get_device_properties(0).uuid) != uuid.removeprefix("GPU-"):
                 raise ValueError("Native CUDA device differs from archived SGLang control")
             init = []
-            runner_args = SimpleNamespace(assets=option("--assets"), upstream=args.upstream)
+            runner_args = SimpleNamespace(assets=option("--assets"), upstream=args.upstream,
+                                          declared_runner_overrides=runner_settings)
             runner = load_native_runner(runner_args, profile, init)
             if len(init) != 1 or runner.recurrent_stages != 32:
                 raise ValueError("Native model did not bind the common initializer and T32")
+            if runner_settings.get("draft_raven_parallel_tree") and not getattr(
+                    runner.decode_cuda_graph_runner, "raven_q1_tree_parallel", False):
+                raise ValueError("Native profile did not capture its required parallel tree graphs")
             from bench.huginn_state import state_bank
             pre = runner.model.pre_executor
             bank = pre.initial_hidden_by_position
@@ -144,10 +150,19 @@ def main():
     cli.add_argument("--upstream", type=Path, required=True)
     cli.add_argument("--gpu", type=int, required=True)
     cli.add_argument("--worker", action="store_true")
+    cli.add_argument("--cpu-preflight", action="store_true")
     args = cli.parse_args()
     args.batch = 1
     if ROOT != args.root.resolve()/"research/repo" or not args.output.resolve().is_relative_to(ROOT/"results"):
         raise ValueError("Keep native H800 evidence in the independent research checkout")
+    if args.cpu_preflight:
+        profile = huginn_profile(paper=True, root=args.upstream)
+        _, _, _, _, option = selected_inputs(args.root, 1)
+        config = read_json(option("--assets")/"models/Huginn-3.5B/config.json")
+        write_json(args.output/"cpu-preflight.json", pre_request_profile_probe(
+            profile, args.upstream, pre_layers=config["n_layers_in_prelude"],
+            post_layers=config["n_layers_in_coda"]))
+        return
     if args.worker:
         return worker(args)
     if args.output.exists():
@@ -163,10 +178,21 @@ def main():
         "--root", str(args.root), "--output", str(args.output), "--upstream", str(args.upstream),
         "--gpu", str(args.gpu), "--worker"]
     with (args.output/"native.log").open("xb") as log:
-        p = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
-        write_json(args.output/"status.json", dict(stage="actual_work", pid=p.pid,
-            controller_pid=os.getpid(), gpu_holders_started=0))
-        rc = p.wait()
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES="")
+        cpu = subprocess.Popen(command[:-1] + ["--cpu-preflight"], cwd=ROOT, env=env,
+            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+        write_json(args.output/"status.json", dict(stage="cpu_configuration_preflight",
+            pid=cpu.pid, controller_pid=os.getpid(), gpu_holders_started=0))
+        rc = cpu.wait()
+        if rc == 0:
+            p = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL,
+                                 stdout=log, stderr=subprocess.STDOUT)
+            write_json(args.output/"status.json", dict(stage="actual_work", pid=p.pid,
+                controller_pid=os.getpid(), gpu_holders_started=0))
+            rc = p.wait()
+    preflight = args.output/"cpu-preflight.json"
+    if preflight.exists():
+        write_json(args.output/"native/cpu-preflight.json", read_json(preflight))
     if rc:
         failure_path = args.output/"native/failure.json"
         if not failure_path.exists():

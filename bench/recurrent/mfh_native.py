@@ -10,6 +10,7 @@ import importlib
 import inspect
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -43,6 +44,70 @@ def computed_q1_prerequisite(profile, environment, *, repair=False):
         changes={key: dict(before=before, after="1")},
         reason="Satisfy the pinned executor's computed-Q1 prerequisite; keep computed reuse enabled.",
         exact_author_configuration=False, upstream_source_modified=False)
+
+
+def raven_profile_runner_settings(profile, environment):
+    """Bind the parallel graph family required by the published causal-wide profile."""
+    if environment.get("LOOPAHEAD_RAVEN_ORDINARY_CAUSAL_WIDE", "0") != "1":
+        return {}
+    if profile.tree_nodes <= 0:
+        raise ValueError("Raven causal-wide profile requires an enabled Q1 tree")
+    return {"draft_raven_parallel_tree": True}
+
+
+def pre_request_profile_probe(profile, root, *, pre_layers, post_layers):
+    """Execute actual native constructor guards, stopping before request/GPU work.
+
+    Mock graph capabilities are explicit expected configuration, not evidence
+    that graphs were captured. Actual graph flags are checked after GPU load.
+    Call only in an isolated CPU process; imports can inspect CUDA availability.
+    """
+    from types import SimpleNamespace as NS
+    if os.environ.get("CUDA_VISIBLE_DEVICES") != "":
+        raise ValueError("Configuration probe must run in an isolated CPU process")
+    profile.apply_environment()
+    repair = computed_q1_prerequisite(profile, os.environ, repair=True)
+    settings = raven_profile_runner_settings(profile, os.environ)
+    module = import_native("loopahead.engine.executor", root)
+    pipeline = import_native("loopahead.engine.pipeline", root)
+    capacity = int(os.environ.get("LOOPAHEAD_RAVEN_ORDINARY_CAUSAL_ROWS", "64"))
+    schedule = pipeline.PipelineSchedule(profile.recurrence, profile.step_size,
+        profile.second_depth // profile.step_size, 1, capacity)
+    widths = tuple(int(v) for v in os.environ["LOOPAHEAD_Q1_TREE_CAPTURE_WIDTHS"].split(","))
+    graph = NS(manages_recurrent_mapping=lambda role: True,
+        raven_q1_tree_parallel=settings.get("draft_raven_parallel_tree", False),
+        q1_tree_graph_width=lambda n: next(w for w in widths if w >= n),
+        q1_tree_graph_widths=widths, state_bank_capacity=schedule.max_rows,
+        raven_ordinary_core_k=NS(causal=True))
+    runner = NS(pipeline_schedule=schedule, decode_cuda_graph_runner=graph,
+        model=NS(spec=NS(family="raven"), attention_layers={
+            "pre": list(range(pre_layers)), "post": list(range(post_layers))}))
+    graph.model_runner = runner
+    original = module.RecurrentRequest
+
+    class ReachedRequest(Exception):
+        pass
+
+    def stop(*args, **kwargs):
+        raise ReachedRequest()
+
+    module.RecurrentRequest = stop
+    reached = False
+    try:
+        module.LoopAheadExecutor(runner, [1, 2, 3], 128, sampling=None, generator=None,
+            draft_ngram=profile.ngram, draft_max_breadth=profile.max_breadth,
+            draft_q1_tree_nodes=profile.tree_nodes, draft_q1_tree_depth=profile.tree_depth,
+            draft_q1_tree_warmup_tokens=profile.warmup_tokens,
+            draft_q1_tree_min_mean_accepted=profile.yield_threshold, should_stop=lambda ids: False)
+    except ReachedRequest:
+        reached = True
+    finally:
+        module.RecurrentRequest = original
+    if not reached:
+        raise ValueError("Native configuration probe did not reach the request boundary")
+    return dict(actual_native_pre_request_guards_passed=True, gpu_executions=0,
+        mock_graph_capabilities_not_actual_capture=True, repair=repair,
+        runner_settings=settings, expected_graph_widths=widths)
 
 
 def source_identity(root=UPSTREAM):

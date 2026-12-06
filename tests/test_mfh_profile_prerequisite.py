@@ -1,7 +1,10 @@
 from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
-from bench.recurrent.mfh_native import computed_q1_prerequisite, huginn_profile
+from bench.recurrent.mfh_native import (
+    computed_q1_prerequisite, huginn_profile, pre_request_profile_probe,
+    raven_profile_runner_settings)
 
 
 class MFHProfilePrerequisiteTests(TestCase):
@@ -34,3 +37,16 @@ class MFHProfilePrerequisiteTests(TestCase):
         with self.assertRaisesRegex(ValueError, "without ordinary"):
             computed_q1_prerequisite(SimpleNamespace(tree_nodes=0),
                 {"LOOPAHEAD_Q1_TREE_COMPUTED_LOGITS": "available"}, repair=True)
+
+    def test_raven_causal_profile_requires_parallel_graph_family(self):
+        profile = huginn_profile(paper=True)
+        self.assertEqual(raven_profile_runner_settings(profile, profile.environment),
+                         {"draft_raven_parallel_tree": True})
+        self.assertEqual(raven_profile_runner_settings(profile, {}), {})
+        with self.assertRaisesRegex(ValueError, "enabled Q1"):
+            raven_profile_runner_settings(SimpleNamespace(tree_nodes=0), profile.environment)
+
+    def test_cpu_constructor_probe_cannot_run_in_a_gpu_worker(self):
+        with patch.dict("os.environ", {"CUDA_VISIBLE_DEVICES": "0"}):
+            with self.assertRaisesRegex(ValueError, "isolated CPU"):
+                pre_request_profile_probe(None, None, pre_layers=2, post_layers=2)

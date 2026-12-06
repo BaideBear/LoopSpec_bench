@@ -16,13 +16,24 @@
 ordinary Q1 top-k，也没有设置包含q1的update levels。
 严格配置检查应在加载模型前报告冲突。
 
-本次明确增加一个兼容设置：
+v1明确增加一个兼容设置：
 `LOOPAHEAD_LOOPAHEAD_ORDINARY_Q1_TOPK=1`。
 保留computed reuse、FINAL-prefix机制、作者树参数、graph执行和其余profile环境；
 上游212个文件逐一SHA验证，不修改作者源码。
 这是满足公开executor前置条件的兼容变体，
 **不能称为完全原样的作者配置或直接复现论文加速比**。
 设置前后及理由写入每次绑定；不默认改变旧资格脚本。
+
+v1实际通过模型/图与初始bank检查，随后在warmup4前发现第二项缺口：
+profile开启Raven causal-wide，而公开runner参数缺少
+`draft_raven_parallel_tree=True`，只捕获了staged reference图。
+v1没有完成warmup和计时，原失败保存于根目录 `group-archives/`。
+
+v2增加这个显式runner设置，保留而非关闭profile要求的并行树。
+先在独立CPU子进程执行原生 `LoopAheadExecutor.__init__` 的真实请求前检查，
+用明确的预期graph能力代替实际GPU图，在 `RecurrentRequest` 边界停止。
+该检查仅验证参数组合，不证明真实图已捕获；GPU加载后还要检查
+`raven_q1_tree_parallel` 实际值。完整CPU结果随该组归档。
 
 ## 冻结合同
 

@@ -100,6 +100,10 @@ def load_native_runner(args, profile, initializer_receipts):
         draft_q1_tree_nodes=profile.tree_nodes, draft_q1_tree_depth=profile.tree_depth,
         draft_q1_tree_warmup_tokens=profile.warmup_tokens,
         draft_q1_tree_min_mean_accepted=profile.yield_threshold)
+    overrides = getattr(args, "declared_runner_overrides", {})
+    if set(overrides) - {"draft_raven_parallel_tree"}:
+        raise ValueError("Undeclared native runner configuration override")
+    settings.update(overrides)
     for name, value in settings.items():
         setattr(server_args, name, value)
     with common_initializer(raven.PreExecutor, context=2048, seed=20261125,
