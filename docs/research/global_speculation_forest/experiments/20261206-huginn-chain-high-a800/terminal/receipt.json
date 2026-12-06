@@ -1,0 +1,26 @@
+{
+  "kind": "a800-terminal-queue-handoff-v1",
+  "archive": "terminal-a800-20261206-60c783214927486e.tar.gz",
+  "sha256": "60c783214927486e492f045dcad5f21133b8e7ce8ce04268d92598edacfd62dd",
+  "bytes": 5813,
+  "source": "bf9a04a8dc1ac41dc31db136aa1a6deec71f0aaf",
+  "readback_verified": true,
+  "independent_backup": true,
+  "backup_file_name": "terminal-a800-20261206-60c783214927486e.tar.gz",
+  "backup_endpoint_source": "existing_private_source_run_launch",
+  "observed_at": "2026-12-06T06:26:00.870271+00:00",
+  "new_arm_cutoff": "2026-12-06T14:25:04+08:00",
+  "expiry": "2026-12-06T14:35:04+08:00",
+  "gpu_compute_apps_at_handoff": [],
+  "identity": {
+    "kind": "a800-terminal-queue-handoff-v1",
+    "observed_at": "2026-12-06T06:26:00.870271+00:00",
+    "source": "bf9a04a8dc1ac41dc31db136aa1a6deec71f0aaf",
+    "expiry": "2026-12-06T14:35:04+08:00",
+    "new_arm_cutoff": "2026-12-06T14:25:04+08:00",
+    "gpu": 7,
+    "gpu_holders_started": 0,
+    "gpu_compute_apps_at_handoff": [],
+    "note": "Metadata only. Raw immutable per-arm packets were separately backed up and published. Preserve incomplete B32/B16 and all failure signals."
+  }
+}
