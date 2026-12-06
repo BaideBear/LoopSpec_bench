@@ -15,6 +15,24 @@ BIRTH_METHODS = ("huginn_birth_chain_selected",)
 CONTROL_METHODS = tuple(name for name in ALL_METHODS if name not in (*METHODS, *BIRTH_METHODS))
 
 
+def compact_timing(timing):
+    # Full per-request data and detailed traces remain in the immutable packet.
+    summary = {key:value for key, value in timing.items()
+               if value is None or isinstance(value, (str, int, float, bool))}
+    for key in ("physical_readout", "sparse_chain"):
+        if key in timing:
+            summary[key] = timing[key]
+    if "progress_credit" in timing:
+        summary["progress_credit"] = {
+            key:sum(row[key] for row in timing["progress_credit"])
+            for key in ("credit_rejected", "credit_replaced", "discarded_invested_loops")}
+    if "forest" in timing:
+        summary["forest"] = {key:value for key, value in timing["forest"].items()
+                            if key in ("config", "draft_depths", "steps", "selected_cells",
+                                       "eligible_cells", "planning_seconds")}
+    return summary
+
+
 def audit(directory=DIRECTORY):
     records, case = frozen_case(64)
     observations, failures, sequence_store, references = [], [], {}, {}
@@ -84,7 +102,7 @@ def audit(directory=DIRECTORY):
                 matched=validation["matched"], first_differences=differences,
                 external_contention=bool(validation["external_gpu_pids_before"]
                     or validation["external_gpu_pids_after"]),
-                timing={key:value for key, value in timing.items() if key != "requests"}, profile=profile,
+                timing=compact_timing(timing), profile=profile,
                 archive=str((archive_dir/receipt["archive"]).relative_to(directory)),
                 archive_sha256=receipt["sha256"], execution_source=identity["execution_source"],
                 validation=validation))
@@ -97,8 +115,10 @@ def audit(directory=DIRECTORY):
         ("forest_full_selected", "forest_full", "public selected vocabulary on prototype"),
         ("huginn_progress_chain_selected", "huginn_progress_chain", "public selected vocabulary on guard"),
         ("huginn_progress_chain_selected", "forest_full_selected", "candidate vs equally optimized prototype"),
+        ("huginn_progress_chain", "forest_full", "plain guard vs faster plain prototype"),
         ("huginn_birth_chain_selected", "huginn_progress_chain_selected", "early birth with unchanged five-entry cap"),
         ("huginn_birth_chain_selected", "forest_full_selected", "early birth vs equally optimized prototype"),
+        ("huginn_birth_chain_selected", "forest_full", "early birth vs faster prototype variant"),
     ):
         if candidate not in by_name or control not in by_name:
             continue
@@ -136,14 +156,13 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     rows = report["arms"]
-    fig, axes = plt.subplots(1, 2, figsize=(15, 6))
+    fig, axes = plt.subplots(1, 2, figsize=(15, 6), sharey=True)
     names = [row["method"] for row in rows]
     axes[0].barh(names, [row["tokens_per_second"] for row in rows])
     axes[0].set_xlabel("Output tokens / second (inclusive)")
     axes[1].barh(names, [row["timing"]["loop_rows_per_decoded_token"] for row in rows])
     axes[1].set_xlabel("Actual loop rows / decoded token")
-    for ax in axes:
-        ax.invert_yaxis()
+    axes[0].invert_yaxis()
     fig.suptitle("Huginn A800 B64, original frozen slot-00; one timing per arm")
     fig.tight_layout()
     fig.savefig(DIRECTORY/"throughput-work.svg")
