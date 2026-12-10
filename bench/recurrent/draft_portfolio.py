@@ -28,7 +28,7 @@ def expected_copy_tokens(width, length):
     return sum(copy_survival(width, n) for n in range(1, length + 1))
 
 
-def copy_length(width, price, max_length=8):
+def copy_length(width, price, max_length=8, survival=None):
     """Choose the copy length maximizing expected tokens minus row price.
 
     ``price`` is the normalized cost of one extra speculative row in token
@@ -41,9 +41,10 @@ def copy_length(width, price, max_length=8):
         raise ValueError("Row price must be finite and nonnegative")
     if width not in COPY_SURVIVAL:
         return 0
-    best_length, best_value = 0, 0.0
+    best_length, best_value, total = 0, 0.0, 0.0
     for length in range(1, max_length + 1):
-        value = expected_copy_tokens(width, length) - price * length
+        total += survival(width, length) if survival is not None else copy_survival(width, length)
+        value = total - price * length
         if value > best_value:
             best_length, best_value = length, value
     return best_length

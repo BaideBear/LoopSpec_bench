@@ -19,7 +19,7 @@ from scripts.run_forest_mixed64 import configure_execution
 from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, verify_upstream
 
 METHODS = ("copyloop", "copyloop_adaptive_p10", "copyloop_adaptive_p25",
-           "copyloop_adaptive_p50", "copyloop_adaptive_load")
+           "copyloop_adaptive_p50", "copyloop_adaptive_load", "copyloop_online")
 
 
 def execution_environment(root):
@@ -54,7 +54,7 @@ def selected_inputs(root, batch):
                                          workload="independent", batch=batch)
     slots = paired64.frozen_slots((frozen, ORIGINAL_FROZEN_SHA), config, "huginn-3.5b",
                                   "independent", batch, records, cases)
-    return plan, cell, records, slots[:1], option
+    return plan, cell, records, slots, option
 
 
 def load_executor(root, plan, cell, option, mode):
@@ -87,6 +87,7 @@ def main():
     cli.add_argument("--output", type=Path, required=True)
     cli.add_argument("--gpu", type=int, default=5)
     cli.add_argument("--batch", type=int, choices=(1, 2, 4, 8, 16, 32, 64), default=1)
+    cli.add_argument("--slot", type=int, default=0)
     cli.add_argument("--wait-gpu-seconds", type=int, default=1800)
     cli.add_argument("--warmup-tokens", type=int, default=4)
     args = cli.parse_args()
@@ -96,14 +97,16 @@ def main():
         raise ValueError("Use a fresh H800 research output path")
 
     plan, cell, records, slots, option = selected_inputs(args.root, args.batch)
-    case = slots[0]
+    if not 0 <= args.slot < len(slots):
+        raise ValueError("Requested slot is outside the frozen case list")
+    case = slots[args.slot]
     base = cell["arms"]["copyloop"]
-    load_price = 0.10 if args.batch < 8 else 0.25 if args.batch < 32 else 0.50
+    load_price = 0.10 if args.batch < 16 else 0.25 if args.batch < 32 else 0.50
     args.output.mkdir(parents=True)
     write_json(args.output / "inputs.json", dict(
         kind="huginn-adaptive-copy-smoke-v1",
         source=git_revision(ROOT), frozen_plan_sha256=ORIGINAL_FROZEN_SHA,
-        batch=args.batch, samples=list(case),
+        batch=args.batch, slot=args.slot, samples=list(case),
         input_tokens=[list(records[key][0]) for key in case],
         tokens=128, warmup_tokens=args.warmup_tokens, methods=["ar", *METHODS],
         prices=dict(copyloop_adaptive_p10=0.10, copyloop_adaptive_p25=0.25,
@@ -139,7 +142,8 @@ def main():
                 warm = [Request(f"warmup/{i}", records[key][0], args.warmup_tokens)
                         for i, key in enumerate(case)]
                 run_arm(runtime, warm, method, 8, target_depth=32, trace_admissions=False,
-                        copy_price=load_price if method == "copyloop_adaptive_load" else None)
+                        copy_price=load_price if method in
+                        ("copyloop_adaptive_load", "copyloop_online") else None)
 
             packets, sequences, external = {}, {}, {}
             for method in ("ar", *METHODS):
@@ -155,7 +159,8 @@ def main():
                     torch.cuda.reset_peak_memory_stats, target_depth=32,
                     formal=True, require_full_batch=True,
                     shared_ar_only=method == "ar",
-                    copy_price=load_price if method == "copyloop_adaptive_load" else None,
+                    copy_price=load_price if method in
+                    ("copyloop_adaptive_load", "copyloop_online") else None,
                 )
                 external[method] = dict(before=before, after=gpu_apps(uuid))
                 packet["tokens_per_second"] = packet["output_tokens"] / packet["batch_seconds"]

@@ -1,7 +1,7 @@
 from unittest import TestCase
 
 from bench.recurrent.benchmark import policy_for
-from bench.recurrent.copyloop import AdaptiveCopyLoop, CopyLoop, match_width
+from bench.recurrent.copyloop import AdaptiveCopyLoop, CopyLoop, OnlineAdaptiveCopyLoop, match_width
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Request, Runtime
 from test_recurrent_runtime import OracleExecutor
@@ -72,3 +72,31 @@ class AdaptiveCopyLoopTests(TestCase):
         self.assertEqual(policy_for("copyloop_adaptive_load", 8, depth=8, copy_price=0.5)(request).copy_price,
                          0.5)
         self.assertEqual(policy_for("copyloop_adaptive_load", 8, depth=8)(request).copy_price, 0.25)
+
+    def test_online_survival_records_screening_outcomes(self):
+        request = Request("a", tuple(range(12)) + (0, 1, 2, 3), 40)
+        policy = OnlineAdaptiveCopyLoop(request, 32, 8, price=0.25)
+        chain = policy._birth((), 4)
+        self.assertEqual(chain.rows[1].copy_width, 4)
+        self.assertEqual(chain.rows[1].copy_index, 1)
+        policy._observe_copy(chain, 2)
+        self.assertEqual(policy.copy_counts[(4, 1)], (1, 1))
+        self.assertEqual(policy.copy_counts[(4, 2)], (0, 1))
+
+    def test_online_survival_shortens_after_repeated_failure(self):
+        request = Request("a", tuple(range(12)) + (0, 1, 2, 3), 40)
+        policy = OnlineAdaptiveCopyLoop(request, 32, 8, price=0.25, prior_strength=2)
+        context = request.prompt + (4,)
+        self.assertEqual(policy.length_fn(context), 8)
+        chain = policy._birth((), 4)
+        for _ in range(20):
+            policy._observe_copy(chain, 1)
+        self.assertLess(policy.length_fn(context), 8)
+
+    def test_online_policy_matches_full_depth_reference(self):
+        requests = [Request("a", tuple(range(12)) + (0, 1, 2, 3), 12)]
+        reference = Runtime(OracleExecutor(), 1, 40).run(
+            requests, lambda r: GreedyPipeline(r, 8))
+        result = Runtime(OracleExecutor(), 1, 40).run(
+            requests, lambda r: OnlineAdaptiveCopyLoop(r, 8, 4, price=0.25))
+        self.assertEqual(result.requests["a"].tokens, reference.requests["a"].tokens)

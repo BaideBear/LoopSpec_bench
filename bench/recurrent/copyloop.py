@@ -34,6 +34,8 @@ class _CopyRow:
     parent: NodeKey | None
     token: int
     q1: int | None = None
+    copy_width: int = 0
+    copy_index: int = 0
 
 
 @dataclass(slots=True)
@@ -89,6 +91,7 @@ class CopyLoop:
         limit = self.chain_k if self.length_fn is None else self.length_fn(context)
         if type(limit) is not int or not 0 <= limit <= self.chain_k:
             raise ValueError("CopyLoop length_fn returned an invalid copy length")
+        width = match_width(context)
         tokens = ((token,) + lookup_continuation(context, limit))[:self.request.max_new_tokens - len(prefix)]
         cap = _NATIVE_SINGLE_ADMISSION_CAP if self.second_depth is None else self.width_cap
         if (self.second_depth is None or self.shallow_truncate) and live + len(tokens) > cap:
@@ -97,10 +100,10 @@ class CopyLoop:
             self.overflow_events += 1
             tokens = tokens[:1]
         rows = []
-        for value in tokens:
+        for index, value in enumerate(tokens):
             key = self.request.request_id, self._next_row
             self._next_row += 1
-            rows.append(_CopyRow(key, parent, value))
+            rows.append(_CopyRow(key, parent, value, copy_width=width, copy_index=index))
             parent = key
         chain = _Chain(self._next_group, parent_group, prefix, rows)
         self._next_group += 1
@@ -149,6 +152,7 @@ class CopyLoop:
                 if self.shallow_truncate and group.depth == self.stride:
                     keep = next((i + 1 for i, (left, right) in enumerate(zip(group.rows, group.rows[1:]))
                                  if readouts[left.key].token != right.token), len(group.rows))
+                    self._observe_copy(group, keep)
                     group.rows = group.rows[:keep]
                     self.truncations += 1
                 last = group.rows[-1]
@@ -196,6 +200,9 @@ class CopyLoop:
         discarded = old.difference(verified, (row.key for group in following for row in group.rows))
         return Retention(tuple(verified), tuple(sorted(discarded)))
 
+    def _observe_copy(self, group, keep):
+        """Hook for policies that learn copy survival from shallow screening."""
+
 
 class AdaptiveCopyLoop(CopyLoop):
     """Copy length chosen by expected accepted tokens minus row price."""
@@ -211,3 +218,35 @@ class AdaptiveCopyLoop(CopyLoop):
             length_fn=lambda context: copy_length(match_width(context), self.copy_price, max_copy),
         )
         self.copy_price = price
+        self.max_copy = max_copy
+
+
+class OnlineAdaptiveCopyLoop(AdaptiveCopyLoop):
+    """Adaptive copy length whose survival curve is updated by screening."""
+
+    def __init__(self, request: Request, depth: int, stride: int, second_step: int | None = None,
+                 *, price: float = 0.25, max_copy: int = 8, prior_strength: int = 8,
+                 width_cap: int = 80, shallow_truncate: bool = True):
+        if type(prior_strength) is not int or prior_strength < 1:
+            raise ValueError("Online copy survival needs a positive prior strength")
+        self.prior_strength = prior_strength
+        self.copy_counts = {}
+        super().__init__(request, depth, stride, second_step, price=price, max_copy=max_copy,
+                         width_cap=width_cap, shallow_truncate=shallow_truncate)
+        self.length_fn = lambda context: copy_length(
+            match_width(context), self.copy_price, self.max_copy, self.copy_survival)
+
+    def copy_survival(self, width, length):
+        from .draft_portfolio import copy_survival as prior
+
+        successes, attempts = self.copy_counts.get((width, length), (0, 0))
+        return ((prior(width, length) * self.prior_strength + successes)
+                / (self.prior_strength + attempts))
+
+    def _observe_copy(self, group, keep):
+        for row in group.rows[1:]:
+            if not row.copy_index:
+                continue
+            key = (row.copy_width, row.copy_index)
+            successes, attempts = self.copy_counts.get(key, (0, 0))
+            self.copy_counts[key] = (successes + int(row.copy_index < keep), attempts + 1)

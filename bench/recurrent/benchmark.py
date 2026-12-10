@@ -16,7 +16,7 @@ from bench.latency import latency_fields
 
 from . import acceptance, paired64
 from .cell_checkpoint import CellCheckpoint
-from .copyloop import AdaptiveCopyLoop, CopyLoop
+from .copyloop import AdaptiveCopyLoop, CopyLoop, OnlineAdaptiveCopyLoop
 from .loopcache import LoopCacheDynamic
 from .loopspec import LoopSpec
 from .matrix import (
@@ -109,6 +109,8 @@ def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH, copy_price=Non
         "copyloop_adaptive_p50": lambda r: AdaptiveCopyLoop(r, depth, draft, price=0.50),
         "copyloop_adaptive_load": lambda r: AdaptiveCopyLoop(
             r, depth, draft, price=0.25 if copy_price is None else copy_price),
+        "copyloop_online": lambda r: OnlineAdaptiveCopyLoop(
+            r, depth, draft, price=0.25 if copy_price is None else copy_price),
         "loopcache1": lambda r: LoopCacheDynamic(r, depth, draft, margin=None if huginn else 0.125),
         "loopfill": lambda r: LoopFill(r, depth, fill_depths, **(loopfill or {})),
         "packloop_fixed_packed": lambda r: PackLoopFixed(r, depth, 8 if huginn else 1, screen_all=not huginn),
@@ -125,7 +127,7 @@ DIAGNOSTICS = (*PACKLOOP_DIAGNOSTICS, *CYCLIC_DIAGNOSTICS)
 MATRIX_READY_METHODS = (*DEFAULT_METHODS, "loopspec_dual")
 RESEARCH_METHODS = ("copyloop_adaptive", "copyloop_adaptive_p10",
                     "copyloop_adaptive_p25", "copyloop_adaptive_p50",
-                    "copyloop_adaptive_load")
+                    "copyloop_adaptive_load", "copyloop_online")
 METHODS = (*MATRIX_READY_METHODS, *DIAGNOSTICS, *RESEARCH_METHODS)
 
 
