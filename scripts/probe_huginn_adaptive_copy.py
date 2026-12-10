@@ -19,7 +19,8 @@ from scripts.run_forest_mixed64 import configure_execution
 from scripts.run_shared_a800_cell import lease_directory, lease_idle_gpu, verify_upstream
 
 METHODS = ("copyloop", "copyloop_adaptive_p10", "copyloop_adaptive_p25",
-           "copyloop_adaptive_p50", "copyloop_adaptive_load", "copyloop_online")
+           "copyloop_adaptive_p50", "copyloop_adaptive_load", "copyloop_online",
+           "copyloop_adaptive_request")
 
 
 def execution_environment(root):

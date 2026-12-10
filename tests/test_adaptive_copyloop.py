@@ -1,7 +1,9 @@
 from unittest import TestCase
 
 from bench.recurrent.benchmark import policy_for
-from bench.recurrent.copyloop import AdaptiveCopyLoop, CopyLoop, OnlineAdaptiveCopyLoop, match_width
+from bench.recurrent.copyloop import (
+    AdaptiveCopyLoop, CopyLoop, CopyPriceAllocator, OnlineAdaptiveCopyLoop, match_width,
+)
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Request, Runtime
 from test_recurrent_runtime import OracleExecutor
@@ -100,3 +102,22 @@ class AdaptiveCopyLoopTests(TestCase):
         result = Runtime(OracleExecutor(), 1, 40).run(
             requests, lambda r: OnlineAdaptiveCopyLoop(r, 8, 4, price=0.25))
         self.assertEqual(result.requests["a"].tokens, reference.requests["a"].tokens)
+
+    def test_request_allocator_uses_copy_evidence(self):
+        allocator = CopyPriceAllocator(8, 4)
+        strong = Request("strong", tuple(range(12)) + (0, 1, 2, 3), 8)
+        medium = Request("medium", (1, 2, 3, 4, 5, 1, 2, 3), 8)
+        weak = Request("weak", (1, 2, 3, 4, 5, 6, 7, 8), 8)
+        self.assertEqual(allocator.price(strong), 0.10)
+        self.assertEqual(allocator.price(medium), 0.25)
+        self.assertEqual(allocator.price(weak), 0.50)
+        requests = [strong, medium, weak]
+        reference = Runtime(OracleExecutor(), 3, 120).run(
+            requests, lambda r: GreedyPipeline(r, 8))
+        result = Runtime(OracleExecutor(), 3, 120).run(
+            requests, allocator.make_policy)
+        self.assertEqual(allocator.assigned,
+                         {"strong": 0.10, "medium": 0.25, "weak": 0.50})
+        for request in requests:
+            self.assertEqual(result.requests[request.request_id].tokens,
+                             reference.requests[request.request_id].tokens)

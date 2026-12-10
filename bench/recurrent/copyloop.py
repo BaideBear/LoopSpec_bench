@@ -250,3 +250,24 @@ class OnlineAdaptiveCopyLoop(AdaptiveCopyLoop):
             key = (row.copy_width, row.copy_index)
             successes, attempts = self.copy_counts.get(key, (0, 0))
             self.copy_counts[key] = (successes + int(row.copy_index < keep), attempts + 1)
+
+
+class CopyPriceAllocator:
+    """Assign a copy price from the request's own initial suffix evidence."""
+
+    def __init__(self, depth, draft, *, strong_price=0.10, medium_price=0.25, weak_price=0.50):
+        if not all(0 <= p <= 1 for p in (strong_price, medium_price, weak_price)):
+            raise ValueError("Copy prices must be in [0, 1]")
+        self.depth, self.draft = depth, draft
+        self.prices = dict(strong=strong_price, medium=medium_price, weak=weak_price)
+        self.assigned = {}
+
+    def price(self, request):
+        width = match_width(request.prompt)
+        return self.prices["strong"] if width >= 4 else (
+            self.prices["medium"] if width == 3 else self.prices["weak"])
+
+    def make_policy(self, request):
+        policy = AdaptiveCopyLoop(request, self.depth, self.draft, price=self.price(request))
+        self.assigned[request.request_id] = policy.copy_price
+        return policy
