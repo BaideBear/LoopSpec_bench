@@ -1,0 +1,37 @@
+{
+  "role": "development_only_not_mixed64",
+  "formal_groups": 0,
+  "timed_arms": 10,
+  "all_exact": true,
+  "goal_complete": false,
+  "source_commit": "1725035973f47739959416be71df49b1627a362a",
+  "comparisons": [
+    {
+      "batch": 32,
+      "gather_only_same_observed_policy_work": true,
+      "hold_vs_stock": 1.1282751068147665,
+      "hold_vs_gather": 1.0175435943527429,
+      "hold_vs_m1": 1.0174022893689523,
+      "saved_rows_vs_gather": 0,
+      "saved_forwards_vs_gather": 0,
+      "held_events": 8,
+      "held_target_kept_old": 2,
+      "held_target_chose_new": 4,
+      "held_target_unobserved": 2
+    },
+    {
+      "batch": 64,
+      "gather_only_same_observed_policy_work": true,
+      "hold_vs_stock": 0.9498808814858133,
+      "hold_vs_gather": 0.915827225132159,
+      "hold_vs_m1": 0.8823773226128288,
+      "saved_rows_vs_gather": 0,
+      "saved_forwards_vs_gather": 0,
+      "held_events": 16,
+      "held_target_kept_old": 4,
+      "held_target_chose_new": 8,
+      "held_target_unobserved": 4
+    }
+  ],
+  "decision": "No promotion to frozen64: holds occurred but saved no rows or core forwards; B64 remains below M1"
+}

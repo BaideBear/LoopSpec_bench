@@ -1,0 +1,46 @@
+{
+  "role": "observed_ouro26_slot0_unit_margin_development",
+  "formal_groups": 0,
+  "completed_groups": 1,
+  "planned_groups": 2,
+  "timed_arms": 15,
+  "missing_batches": [
+    64
+  ],
+  "terminal_stage": "complete_with_failures",
+  "failures": [
+    {
+      "batch": 64,
+      "stage": "model_load_before_timed_arms",
+      "timed_arms": 0,
+      "kind": "kv_capacity_rejected",
+      "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 160256 slots, have 133734 available",
+      "log": "b64.log",
+      "log_offset": 0,
+      "log_sha256": "ea48cd78cb789bbf8255c67e4f3b4bee56972f6d0631802273171f1bb3e7c49d"
+    }
+  ],
+  "source": "a40d457e3de3d23f44b09db435ac04d577a8e611",
+  "plan_sha256": "179beba74cdb46ed855e911bb56fc6a078467b538ae670603b68a23c5d776423",
+  "coverage": [
+    {
+      "batch": 16,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "2c192c8dbd4d4ac0a66da0e82fe67c5db9c8d5be58638d271413302023a579cc",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "deacbfb9-4b41-7164-082e-5cf5961071d8",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    }
+  ],
+  "all_outputs_exact": true,
+  "goal_complete": false,
+  "limitations": [
+    "Two previously observed historical slot0 batches, not full64",
+    "Explicit unit/exact-margin/host-fast factors; no post-hoc best-point splice",
+    "PackLoop original cost transfer approximate; B64 batch-axis estimates from B16; no new calibration"
+  ]
+}

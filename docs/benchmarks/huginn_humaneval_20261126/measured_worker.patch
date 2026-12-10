@@ -1,0 +1,31 @@
+--- a/bench/worker.py
++++ b/bench/worker.py
+@@ -435,13 +435,6 @@
+             raise ValueError("Model weights must pass SHA-256 verification before inference")
+         samples = read_json(job["samples"])["records"]
+         samples = [sample for sample in samples if sample["dataset"] in job["datasets"]]
+-        def input_ids(sample):
+-            if job.get("canonical_input_ids"):
+-                values = sample["input_ids_by_model"][job["model"]]
+-                if digest(values) != sample["input_sha256_by_model"][job["model"]]:
+-                    raise ValueError("Canonical sample token hash differs")
+-                return values[:]
+-            return runtime.tokenizer.encode(sample["prompt"], add_special_tokens=True)
+         factory = {"wfd": WfdRuntime, "loopcache": LoopCacheRuntime, "reference": ReferenceRuntime,
+                    "loopspec": ServerRuntime, "copyloop": ServerRuntime}[job["method"]]
+         baselines = [True, False] if job["method"] not in ("loopcache", "reference") else [False]
+@@ -463,12 +456,12 @@
+                 warmup_samples = samples if job["model"] == "huginn-3.5b" and job["method"] == "wfd" else samples[:1]
+                 for warmup in range(job["warmup"]):
+                     for sample in warmup_samples:
+-                        ids = input_ids(sample)
++                        ids = runtime.tokenizer.encode(sample["prompt"], add_special_tokens=True)
+                         with torch.inference_mode():
+                             runtime.generate(ids, baseline=baseline)
+                 for repeat in range(job["repeats"]):
+                     for sample in samples:
+-                        ids = input_ids(sample)
++                        ids = runtime.tokenizer.encode(sample["prompt"], add_special_tokens=True)
+                         key = baseline, repeat, sample["id"]
+                         if key in completed:
+                             if completed[key] != digest(ids):

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "methods": [
+    "reference"
+  ],
+  "models": [
+    "huginn-3.5b"
+  ],
+  "model_directories": {
+    "huginn-3.5b": "Huginn-3.5B"
+  },
+  "datasets": [
+    "gsm8k",
+    "math500",
+    "humaneval"
+  ],
+  "draft_depths": [
+    8
+  ],
+  "batch_sizes": [
+    1
+  ],
+  "modes": [
+    "greedy"
+  ],
+  "samples_per_dataset": 5,
+  "max_new_tokens": 128,
+  "repeats": 1,
+  "warmup": 0,
+  "seed": 20261125,
+  "temperature": 0.7,
+  "dtype": "bfloat16",
+  "fixed_tokens": true,
+  "batch_policy": "replicate_each_fixed_prompt",
+  "loopcache_method": 1,
+  "wfd_attention": "torch",
+  "loopcache_attention": "flash",
+  "measure_latency": false,
+  "measure_ar": false,
+  "wfd_engine": "cuda_graph",
+  "total_depth": 32,
+  "initial_state": "position_bank_fp32_truncated_then_cast"
+}

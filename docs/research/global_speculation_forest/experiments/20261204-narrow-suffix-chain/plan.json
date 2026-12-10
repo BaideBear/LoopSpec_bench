@@ -1,0 +1,33 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-narrow-chain-3513024/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "loopfill16",
+      "chain_suffix0",
+      "chain_suffix4"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 32,
+      "tokens": 16
+    },
+    {
+      "batch": 64
+    },
+    {
+      "batch": 1
+    }
+  ],
+  "study_context": "Cheap M1 .125 margin, local single-path suffix up to four nodes and verified full-depth target cascade. Off control physically identical to M1. This primitive uses per-request width, NOT global allocation. Each arm once, same card/arena, no new calibration. Development cohort distinct from original frozen64; do not report these tasks as formal samples."
+}

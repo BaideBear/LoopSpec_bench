@@ -1,0 +1,272 @@
+{
+  "scope": "Local CPU synthetic diagnostic; not GPU timing or mixed64",
+  "host": "macOS-15.6-arm64-arm-64bit-Mach-O",
+  "python": "3.13.5",
+  "inputs": {
+    "batch": 64,
+    "tokens": 128,
+    "depth": 32,
+    "drafts": [
+      8,
+      16
+    ],
+    "prompt": "(request_index % 16 + 1, 2, 3)",
+    "prediction": "tests.test_recurrent_forest.prediction"
+  },
+  "profiles": {
+    "ar:1": {
+      "total_calls": 7536727,
+      "total_profiled_seconds": 1.6386496270000004,
+      "actual_core_calls": 4064,
+      "scheduler_steps": 4064,
+      "skipped_scheduler_rounds": 0,
+      "functions": {
+        "policies.py:plan": {
+          "calls": 260096,
+          "self_seconds": 0.17489137700000001,
+          "inclusive_seconds": 0.6534888640000001
+        },
+        "policies.py:step": {
+          "calls": 260096,
+          "self_seconds": 0.160337587,
+          "inclusive_seconds": 0.279453508
+        },
+        "runtime.py:run": {
+          "calls": 1,
+          "self_seconds": 0.41502824800000004,
+          "inclusive_seconds": 1.915134958
+        }
+      }
+    },
+    "ar:8": {
+      "total_calls": 7124937,
+      "total_profiled_seconds": 1.3971976819999996,
+      "actual_core_calls": 4064,
+      "scheduler_steps": 635,
+      "skipped_scheduler_rounds": 3429,
+      "functions": {
+        "policies.py:step_quiet": {
+          "calls": 32512,
+          "self_seconds": 0.021287143,
+          "inclusive_seconds": 0.09184033000000001
+        },
+        "policies.py:quiet_horizon": {
+          "calls": 40640,
+          "self_seconds": 0.015807045000000002,
+          "inclusive_seconds": 0.076899116
+        },
+        "dataclasses.py:replace": {
+          "calls": 284480,
+          "self_seconds": 0.087716522,
+          "inclusive_seconds": 0.9557011480000001
+        },
+        "quiet.py:quiet_horizon": {
+          "calls": 73152,
+          "self_seconds": 0.040074137,
+          "inclusive_seconds": 0.10251597400000001
+        },
+        "quiet.py:validate_quiet": {
+          "calls": 32512,
+          "self_seconds": 0.0063627430000000006,
+          "inclusive_seconds": 0.057149731
+        },
+        "policies.py:plan": {
+          "calls": 40640,
+          "self_seconds": 0.028320704000000002,
+          "inclusive_seconds": 0.10237335600000001
+        },
+        "policies.py:step": {
+          "calls": 8128,
+          "self_seconds": 0.014445246,
+          "inclusive_seconds": 0.037274904000000005
+        },
+        "runtime.py:run": {
+          "calls": 1,
+          "self_seconds": 0.11009323500000001,
+          "inclusive_seconds": 1.6787256670000001
+        }
+      }
+    },
+    "wavefront:1": {
+      "total_calls": 4941483,
+      "total_profiled_seconds": 1.1969287830000002,
+      "actual_core_calls": 2384,
+      "scheduler_steps": 2384,
+      "skipped_scheduler_rounds": 0,
+      "functions": {
+        "wavefront.py:plan": {
+          "calls": 130592,
+          "self_seconds": 0.09277202000000001,
+          "inclusive_seconds": 0.58350669
+        },
+        "runtime.py:run": {
+          "calls": 1,
+          "self_seconds": 0.24576223300000002,
+          "inclusive_seconds": 1.556690834
+        },
+        "wavefront.py:step": {
+          "calls": 130592,
+          "self_seconds": 0.121768388,
+          "inclusive_seconds": 0.242342664
+        }
+      }
+    },
+    "wavefront:8": {
+      "total_calls": 8617689,
+      "total_profiled_seconds": 1.8115504150000008,
+      "actual_core_calls": 2384,
+      "scheduler_steps": 596,
+      "skipped_scheduler_rounds": 1788,
+      "functions": {
+        "wavefront.py:plan": {
+          "calls": 32648,
+          "self_seconds": 0.020358346000000003,
+          "inclusive_seconds": 0.16063897000000002
+        },
+        "dataclasses.py:replace": {
+          "calls": 391232,
+          "self_seconds": 0.121690087,
+          "inclusive_seconds": 1.3504164950000002
+        },
+        "wavefront.py:quiet_horizon": {
+          "calls": 32648,
+          "self_seconds": 0.013583062000000002,
+          "inclusive_seconds": 0.081118759
+        },
+        "quiet.py:quiet_horizon": {
+          "calls": 48972,
+          "self_seconds": 0.028117502000000003,
+          "inclusive_seconds": 0.10906578600000001
+        },
+        "quiet.py:validate_quiet": {
+          "calls": 16324,
+          "self_seconds": 0.003203753,
+          "inclusive_seconds": 0.05221035
+        },
+        "wavefront.py:step_quiet": {
+          "calls": 16324,
+          "self_seconds": 0.015349515000000001,
+          "inclusive_seconds": 0.074806806
+        },
+        "runtime.py:run": {
+          "calls": 1,
+          "self_seconds": 0.114047358,
+          "inclusive_seconds": 2.2501756250000002
+        },
+        "wavefront.py:step": {
+          "calls": 16324,
+          "self_seconds": 0.023930739000000003,
+          "inclusive_seconds": 0.050403670000000005
+        }
+      }
+    },
+    "forest:1": {
+      "total_calls": 9373923,
+      "total_profiled_seconds": 2.2566372910000005,
+      "actual_core_calls": 2360,
+      "scheduler_steps": 2360,
+      "skipped_scheduler_rounds": 0,
+      "functions": {
+        "policies.py:step": {
+          "calls": 129792,
+          "self_seconds": 0.14619853200000002,
+          "inclusive_seconds": 0.548578197
+        },
+        "forest.py:plan": {
+          "calls": 2360,
+          "self_seconds": 0.019862038000000002,
+          "inclusive_seconds": 0.950023566
+        },
+        "forest.py:step": {
+          "calls": 129792,
+          "self_seconds": 0.046372285000000006,
+          "inclusive_seconds": 0.635741749
+        },
+        "forest.py:prepare": {
+          "calls": 2360,
+          "self_seconds": 0.06540502100000001,
+          "inclusive_seconds": 0.24219157500000002
+        },
+        "runtime.py:run": {
+          "calls": 1,
+          "self_seconds": 0.25189251,
+          "inclusive_seconds": 2.7831430000000004
+        }
+      }
+    },
+    "forest:8": {
+      "total_calls": 13799629,
+      "total_profiled_seconds": 2.9743524559999996,
+      "actual_core_calls": 2360,
+      "scheduler_steps": 590,
+      "skipped_scheduler_rounds": 1770,
+      "functions": {
+        "policies.py:step": {
+          "calls": 16224,
+          "self_seconds": 0.042744805000000004,
+          "inclusive_seconds": 0.355589219
+        },
+        "policies.py:step_quiet": {
+          "calls": 16224,
+          "self_seconds": 0.003958701,
+          "inclusive_seconds": 0.095803277
+        },
+        "policies.py:quiet_horizon": {
+          "calls": 32448,
+          "self_seconds": 0.01389885,
+          "inclusive_seconds": 0.090935255
+        },
+        "dataclasses.py:replace": {
+          "calls": 515456,
+          "self_seconds": 0.155005161,
+          "inclusive_seconds": 1.817275066
+        },
+        "forest.py:step_quiet": {
+          "calls": 16224,
+          "self_seconds": 0.005661007,
+          "inclusive_seconds": 0.10233845300000001
+        },
+        "quiet.py:quiet_horizon": {
+          "calls": 48672,
+          "self_seconds": 0.029860047,
+          "inclusive_seconds": 0.13399265600000002
+        },
+        "quiet.py:validate_quiet": {
+          "calls": 16224,
+          "self_seconds": 0.0032317020000000004,
+          "inclusive_seconds": 0.068018195
+        },
+        "forest.py:quiet_horizon": {
+          "calls": 590,
+          "self_seconds": 0.0026975840000000003,
+          "inclusive_seconds": 0.014386001
+        },
+        "forest.py:plan": {
+          "calls": 590,
+          "self_seconds": 0.005653969,
+          "inclusive_seconds": 0.237428772
+        },
+        "forest.py:step": {
+          "calls": 16224,
+          "self_seconds": 0.006750589,
+          "inclusive_seconds": 0.36921868500000005
+        },
+        "forest.py:prepare": {
+          "calls": 590,
+          "self_seconds": 0.055813696,
+          "inclusive_seconds": 0.216328867
+        },
+        "forest.py:account_quiet": {
+          "calls": 295,
+          "self_seconds": 0.002130964,
+          "inclusive_seconds": 0.003399832
+        },
+        "runtime.py:run": {
+          "calls": 1,
+          "self_seconds": 0.130927457,
+          "inclusive_seconds": 3.555887084
+        }
+      }
+    }
+  }
+}

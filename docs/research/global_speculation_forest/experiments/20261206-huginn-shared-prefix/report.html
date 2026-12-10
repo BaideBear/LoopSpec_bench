@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>Huginn B64 只读 KV 前缀加载复用</title>
+<style>body{font:16px system-ui;max-width:1200px;margin:35px auto;padding:0 20px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd3dc;padding:8px}
+th{background:#eef3f8}.note{background:#fff4d6;padding:15px}</style>
+<h1>Huginn B64：只读 KV 前缀加载复用</h1>
+<p class="note">单个原冻结开发批次，每臂一次，同卡完整 SGLang AR；
+两侧都启用 pinned metadata。直接复用已归档控制，不重复测速。
+不是正式64批结果，也没有统计显著性或外部 SOTA 结论。
+forest_full 的 shared-coda 贡献继续单列。</p><p class="note">接线失败：真实模型新kernel调用数为0。EagerRunner重建batch时丢掉附加字段；本次数据只保留为接线控制，不能判断前缀复用优化的收益。修正版另存，不覆盖本次。</p>
+<p>本轮不作优化收益判断；修复接线后另存新实验。</p><img src="shared-prefix-change.png"
+alt="当前实现相对已归档pinned控制的单批吞吐变化" style="max-width:100%">
+<table><tr><th>方法</th><th>Pinned 控制 tok/s</th><th>Prefix tok/s</th><th>变化</th>
+<th>Prefix / 自身AR</th><th>漂移请求</th><th>工作相同</th><th>复用attention调用</th>
+</tr><tr><td>ar</td><td>560.631</td><td>563.127</td><td>+0.45%</td><td>1.0000×</td><td>0</td><td>True</td><td>0</td></tr><tr><td>wavefront</td><td>640.998</td><td>639.543</td><td>-0.23%</td><td>1.1357×</td><td>0</td><td>True</td><td>0</td></tr><tr><td>forest_full</td><td>683.954</td><td>680.362</td><td>-0.53%</td><td>1.2082×</td><td>0</td><td>True</td><td>0</td></tr></table>
+<p>合成资格检查覆盖非整tile公共前缀、分歧尾部、多个split与单例，逐行与原生
+attention和独立FP64 dense oracle比较，确认KV没有被写入。
+这不能单独证明每个真实生成漂移都是kernel数值问题；输出与工作差异在表中独立报告。
+prepared pairs/common positions是计划计数，不是实际HBM流量测量。</p>
+<p>AR本轮没有可复用查询，使用原生attention；它的单次吞吐波动不能归因为新kernel收益。
+完整生成tokens和工作计数是否相同单独核对，不用kernel精度解释真实状态或路径变化。
+本组未出现CUDA OOM或容量失败。</p>
+<p>机制只在物理KV路径逐位置相同的完整tile上共同加载K/V；
+独立保留QK、softmax、PV和各自尾部，不修改候选/深度/循环状态/coda规则。
+没有可复用对时回退原生DECODE。单批出现性能回退即停止扩大此原型。</p>
+<p><a href="audit.json">完整审计</a> · <a href="README.md">实验协议</a> ·
+<a href="group-archives/">逐组原始证据及独立备份回执</a></p></html>

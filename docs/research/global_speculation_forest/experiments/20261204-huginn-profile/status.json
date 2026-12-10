@@ -1,0 +1,56 @@
+{
+  "role": "diagnostic_only_not_timing",
+  "source": "8d9b657",
+  "temporary_gpu": 6,
+  "resident_gpu": 7,
+  "terminal": [
+    {
+      "arm": "wavefront",
+      "exit_code": 0,
+      "stats_exit_code": 0
+    },
+    {
+      "arm": "feedback4r816raw",
+      "exit_code": 0,
+      "stats_exit_code": 0
+    },
+    {
+      "arm": "conditional4r81608",
+      "exit_code": 0,
+      "stats_exit_code": 0
+    }
+  ],
+  "stage": "complete",
+  "command": [
+    "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+    "-u",
+    "-m",
+    "scripts.profile_forest",
+    "--profile-arm",
+    "conditional4r81608",
+    "--capture-start",
+    "32",
+    "--capture-steps",
+    "128",
+    "--output",
+    "/root/gs/forest-conditional-8d9b657/repo/results/profile-huginn-20261204/conditional4r81608/profile.json.gz",
+    "--gpu",
+    "6",
+    "--assets",
+    "/root/gs/LoopSpec_runtime",
+    "--cohort",
+    "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "--inputs",
+    "/root/gs/forest-conditional-8d9b657/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "--huginn-backend-root",
+    "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "--model",
+    "huginn-3.5b",
+    "--draft",
+    "8",
+    "--batch",
+    "64",
+    "--tokens",
+    "128"
+  ]
+}

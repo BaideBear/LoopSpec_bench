@@ -1,0 +1,12 @@
+{
+  "status": "verified_synthetic_work_only",
+  "configurations": 30,
+  "raw_control_physical_traces_match": true,
+  "shared_feedback_core_reductions": 0,
+  "gpu_measurements": 0,
+  "timed_arms": 0,
+  "formal_groups": 0,
+  "goal_complete": false,
+  "mechanism": "Only verified committed-root feedback; output/KV correctness additionally checked with a small real tensor model",
+  "limitation": "Synthetic oracle confidence is not the real model distribution. No throughput, latency, or real-model acceptance improvement follows."
+}

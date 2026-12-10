@@ -1,0 +1,46 @@
+{
+  "code_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+  "candidate": "load_joint16_pausezero_ouro",
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "e6af4266422904cf44afd445ab7cae051b287d6c0b0e5e5548c89e6580426710",
+  "groups": 9,
+  "timed_arms": 99,
+  "scope": "Observed historical frozen inputs; exploratory full-control confirmation, not a new blind cohort",
+  "new_competition_margin": null,
+  "new_head_gate": null,
+  "jobs": [
+    {
+      "batch": 64,
+      "output": "/root/gs/forest-zero-frozen64-e06d507/repo/results/frozen64/historical-d1-b64",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_forest_mixed64",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/forest-zero-frozen64-e06d507/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/forest-zero-frozen64-e06d507/repo/results/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/forest-zero-frozen64-e06d507/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+        "--model",
+        "ouro-1.4b",
+        "--draft",
+        "1",
+        "--workload",
+        "historical",
+        "--gpu",
+        "7",
+        "--batch",
+        "64",
+        "--canonical-free-slots",
+        "--output",
+        "/root/gs/forest-zero-frozen64-e06d507/repo/results/frozen64/historical-d1-b64"
+      ]
+    }
+  ]
+}

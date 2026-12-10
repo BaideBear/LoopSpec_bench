@@ -1,0 +1,37 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-ouro-load-ouro-2.6b-8e3e8b8/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "ouro-2.6b",
+    "draft": 1,
+    "tokens": 128,
+    "huginn_backend_root": null,
+    "arms": [
+      "ar",
+      "wavefront",
+      "loopspec_dual",
+      "copyloop",
+      "loopcache1",
+      "loopfill16",
+      "feedback4r123zero",
+      "lowload_n3q0_ouro",
+      "lowload_n16q4_ouro",
+      "load_joint16_ouro",
+      "load_joint16local_ouro"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 2,
+      "tokens": 16
+    },
+    {
+      "batch": 64
+    },
+    {
+      "batch": 1
+    }
+  ]
+}

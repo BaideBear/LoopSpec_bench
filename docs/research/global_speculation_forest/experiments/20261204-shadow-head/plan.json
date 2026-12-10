@@ -1,0 +1,31 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-shadow-head-aaa763d/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "loopcache1",
+      "load_joint16_pausezero_conditional08_ouro",
+      "load_joint16_ouro",
+      "load_joint16_conditional08_ouro",
+      "load_joint16_pausezero_ouro"
+    ],
+    "canonical_free_slots": true
+  },
+  "tasks": [
+    {
+      "batch": 32,
+      "tokens": 16
+    },
+    {
+      "batch": 64
+    }
+  ],
+  "study_context": "Global 2x2 pause-by-head-gate factorial, candidate first Forest by predeclaration. Canonical logical free-slot placement after each warmup for every arm, hashes audited. Same fixed independent development inputs, B32/16 activation validation then one B64/128 group, no calibration/HF AR/formal64 resampling. Do not join absolute timings to noncanonical prior studies."
+}

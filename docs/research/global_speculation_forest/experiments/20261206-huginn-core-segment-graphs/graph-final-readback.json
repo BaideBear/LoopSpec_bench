@@ -1,0 +1,34 @@
+{
+  "kind": "graph-evidence-independent-readback",
+  "observed": "2026-12-05T17:11:28.816939+00:00",
+  "verified_from": "n33",
+  "backup_prefix": "ssh://gx@n32/home/gx/gs/loopspec-h800-evidence-20261206/archives/",
+  "independent_of_a800": true,
+  "archives": [
+    {
+      "name": "core-graph-rolling16-tensors.tar.gz",
+      "sha256": "51a534fad1f9d7efa03f3b8e63766202e1ba36f2c6b20ee525d97e63a5b8b306",
+      "bytes": 31586876,
+      "readback_match": true
+    },
+    {
+      "name": "core-graph-rolling16-compact.tar.gz",
+      "sha256": "2da95796cf9d667600ba5ef01461144bdcf3457d4cebcdff526cf592f22dde78",
+      "bytes": 117815,
+      "readback_match": true
+    },
+    {
+      "name": "core-graph-rolling1-compact.tar.gz",
+      "sha256": "132d7e8e419279384dd8e703def223fdf474301623951f4c7c7c7401d80ef3c9",
+      "bytes": 42843,
+      "readback_match": true
+    },
+    {
+      "name": "core-graph-b8-speed1-compact.tar.gz",
+      "sha256": "7e2b1a86351da950aba900401b1ad987c64b224b8ee92f58c441366a475d1417",
+      "bytes": 11998,
+      "readback_match": true
+    }
+  ],
+  "tensor_duplicates_removed_after_exact_CPU_comparison": true
+}

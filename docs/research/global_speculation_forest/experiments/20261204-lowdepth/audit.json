@@ -1,0 +1,28 @@
+{
+  "status": "verified",
+  "timed_development_arms": 24,
+  "short_validation_arms": 8,
+  "all_outputs_match_shared_ar": true,
+  "same_physical_arena": true,
+  "ranking": {
+    "4": {
+      "best_measured_control": "loopfill16_quiet_metadata",
+      "tokens_per_second": 57.52290101836052
+    },
+    "2": {
+      "best_measured_control": "loopfill16_quiet_metadata",
+      "tokens_per_second": 31.398727585866688
+    },
+    "1": {
+      "best_measured_control": "copyloop_cycle_metadata",
+      "tokens_per_second": 29.277805941957023
+    }
+  },
+  "sources": {
+    "000.json.gz": "05e358c619edf5aaf736f8dcc7f0d531c6a39864478cb59f519d895ac5dd4bbd",
+    "001.json.gz": "dcb15fa9a3ea51ff53d68afd79c615ee86b46f9f97859c7f2c2a131900026126",
+    "002.json.gz": "843562b3c772d0956ff14610a51384c3efab2d0dea487d3170e511e8ac0d9edd",
+    "003.json.gz": "98525d21becdbe82fd2cea5406d0c131ea2a94223cda326ac7cd629361a1c88d"
+  },
+  "scope": "Static two-factor development controls; not online depth routing or formal mixed64"
+}

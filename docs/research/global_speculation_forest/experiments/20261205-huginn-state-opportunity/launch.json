@@ -1,0 +1,78 @@
+{
+  "code_commit": "bc4e11556daaadf9d63288fdab43c83b2b2d6071",
+  "gpu": 7,
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "formal_groups": 0,
+  "diagnostic_groups": 2,
+  "planned_traces": 4,
+  "timed_arms": 0,
+  "order": [
+    "independent-b64",
+    "independent-b8"
+  ],
+  "jobs": [
+    {
+      "key": "independent-b64",
+      "batch": 64,
+      "output": "/root/gs/forest-huginn-opportunity-bc4e115/repo/results/opportunity/independent-b64",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.trace_huginn_opportunities",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/forest-huginn-opportunity-bc4e115/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/forest-huginn-opportunity-bc4e115/repo/docs/research/global_speculation_forest/experiments/20261205-huginn-attribution-controls/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/forest-huginn-opportunity-bc4e115/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+        "--huginn-backend-root",
+        "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+        "--batch",
+        "64",
+        "--gpu",
+        "7",
+        "--output",
+        "/root/gs/forest-huginn-opportunity-bc4e115/repo/results/opportunity/independent-b64"
+      ],
+      "preflight": "/root/gs/forest-huginn-opportunity-bc4e115/repo/results/opportunity/independent-b64.input.json",
+      "preflight_sha256": "e2759546a9df11f5e897ffa77a8e5fcaafccbb33edca85ba67e25bc4f81bc0d8"
+    },
+    {
+      "key": "independent-b8",
+      "batch": 8,
+      "output": "/root/gs/forest-huginn-opportunity-bc4e115/repo/results/opportunity/independent-b8",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.trace_huginn_opportunities",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/forest-huginn-opportunity-bc4e115/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/forest-huginn-opportunity-bc4e115/repo/docs/research/global_speculation_forest/experiments/20261205-huginn-attribution-controls/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/forest-huginn-opportunity-bc4e115/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+        "--huginn-backend-root",
+        "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+        "--batch",
+        "8",
+        "--gpu",
+        "7",
+        "--output",
+        "/root/gs/forest-huginn-opportunity-bc4e115/repo/results/opportunity/independent-b8"
+      ],
+      "preflight": "/root/gs/forest-huginn-opportunity-bc4e115/repo/results/opportunity/independent-b8.input.json",
+      "preflight_sha256": "cfbe590c8e31741599affcdd1282d8dca80487d2eb4f03925f694963ebd27c2a"
+    }
+  ],
+  "backup_prefix": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/"
+}

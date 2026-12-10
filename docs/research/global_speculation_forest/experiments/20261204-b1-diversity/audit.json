@@ -1,0 +1,177 @@
+{
+  "status": "verified",
+  "timed_development_arms": 32,
+  "short_validation_arms": 8,
+  "all_outputs_match_shared_ar": true,
+  "selected_indices": [
+    1,
+    3,
+    8,
+    9
+  ],
+  "aggregation": "sum(output_tokens)/sum(batch_seconds)",
+  "best_fixed_control": "copyloop_cycle_metadata",
+  "aggregate": {
+    "ar": {
+      "tokens": 512,
+      "seconds": 130.6739014678169,
+      "executions": 4,
+      "tokens_per_second": 3.9181504053133227,
+      "relative_to_best_fixed_control": 0.18286297977411137,
+      "relative_to_hindsight_per_input_oracle": 0.1627814901685203
+    },
+    "ar_quiet_metadata": {
+      "tokens": 512,
+      "seconds": 117.98884500807617,
+      "executions": 4,
+      "tokens_per_second": 4.3393932703125815,
+      "relative_to_best_fixed_control": 0.20252269610299187,
+      "relative_to_hindsight_per_input_oracle": 0.1802822326602963
+    },
+    "wavefront_quiet_metadata": {
+      "tokens": 512,
+      "seconds": 42.2532528830925,
+      "executions": 4,
+      "tokens_per_second": 12.117410259906288,
+      "relative_to_best_fixed_control": 0.5655285065797927,
+      "relative_to_hindsight_per_input_oracle": 0.5034237829196168
+    },
+    "copyloop_cycle_metadata": {
+      "tokens": 512,
+      "seconds": 23.895419001113623,
+      "executions": 4,
+      "tokens_per_second": 21.42670107505287,
+      "relative_to_best_fixed_control": 1.0,
+      "relative_to_hindsight_per_input_oracle": 0.8901828591528067
+    },
+    "loopfill16_quiet_metadata": {
+      "tokens": 512,
+      "seconds": 25.55204165808391,
+      "executions": 4,
+      "tokens_per_second": 20.03753777686952,
+      "relative_to_best_fixed_control": 0.9351667205643358,
+      "relative_to_hindsight_per_input_oracle": 0.8324693850965142
+    },
+    "lowload_n3q0_quiet_metadata": {
+      "tokens": 512,
+      "seconds": 39.17778796609491,
+      "executions": 4,
+      "tokens_per_second": 13.06862961336901,
+      "relative_to_best_fixed_control": 0.6099226179332305,
+      "relative_to_hindsight_per_input_oracle": 0.5429426598937681
+    },
+    "load_joint16_quiet_metadata": {
+      "tokens": 512,
+      "seconds": 22.071831637062132,
+      "executions": 4,
+      "tokens_per_second": 23.19698738279021,
+      "relative_to_best_fixed_control": 1.0826205724127307,
+      "relative_to_hindsight_per_input_oracle": 0.9637302765280128
+    },
+    "load_joint16local_quiet_metadata": {
+      "tokens": 512,
+      "seconds": 22.12071354908403,
+      "executions": 4,
+      "tokens_per_second": 23.145727142296494,
+      "relative_to_best_fixed_control": 1.0802282190441854,
+      "relative_to_hindsight_per_input_oracle": 0.9616006445662973
+    }
+  },
+  "per_input": {
+    "1": {
+      "best_control": "loopfill16_quiet_metadata",
+      "rate": 15.692237867917711
+    },
+    "3": {
+      "best_control": "copyloop_cycle_metadata",
+      "rate": 51.861506079332294
+    },
+    "8": {
+      "best_control": "copyloop_cycle_metadata",
+      "rate": 20.553042299573487
+    },
+    "9": {
+      "best_control": "copyloop_cycle_metadata",
+      "rate": 28.969153083499542
+    }
+  },
+  "per_input_arenas": {
+    "1": {
+      "reused_model_and_arena": true,
+      "requested_arena": {
+        "rows": 80,
+        "logical_slots": 241,
+        "kv_bytes": null
+      },
+      "physical_arena": {
+        "rows": 160,
+        "logical_slots": 250,
+        "kv_bytes": null
+      },
+      "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+      "plan_sha256": "738ed9376093bc83a00f3c74c362989f73efe1f6ea73c4e99ca6d70906808eaa",
+      "pid": 3010835,
+      "role": "resident_development_only_not_mixed64"
+    },
+    "3": {
+      "reused_model_and_arena": false,
+      "requested_arena": {
+        "rows": 80,
+        "logical_slots": 259,
+        "kv_bytes": null
+      },
+      "physical_arena": {
+        "rows": 80,
+        "logical_slots": 259,
+        "kv_bytes": null
+      },
+      "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+      "plan_sha256": "738ed9376093bc83a00f3c74c362989f73efe1f6ea73c4e99ca6d70906808eaa",
+      "pid": 3010835,
+      "role": "resident_development_only_not_mixed64"
+    },
+    "8": {
+      "reused_model_and_arena": true,
+      "requested_arena": {
+        "rows": 80,
+        "logical_slots": 237,
+        "kv_bytes": null
+      },
+      "physical_arena": {
+        "rows": 80,
+        "logical_slots": 259,
+        "kv_bytes": null
+      },
+      "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+      "plan_sha256": "738ed9376093bc83a00f3c74c362989f73efe1f6ea73c4e99ca6d70906808eaa",
+      "pid": 3010835,
+      "role": "resident_development_only_not_mixed64"
+    },
+    "9": {
+      "reused_model_and_arena": false,
+      "requested_arena": {
+        "rows": 80,
+        "logical_slots": 274,
+        "kv_bytes": null
+      },
+      "physical_arena": {
+        "rows": 80,
+        "logical_slots": 274,
+        "kv_bytes": null
+      },
+      "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+      "plan_sha256": "738ed9376093bc83a00f3c74c362989f73efe1f6ea73c4e99ca6d70906808eaa",
+      "pid": 3010835,
+      "role": "resident_development_only_not_mixed64"
+    }
+  },
+  "arena_scope": "Shared by all methods within each input; capacities change across inputs, with reload outside timing",
+  "scope": "Four predeclared Diverse16 inputs; seen in previous development batches; no formal mixed64 claim",
+  "sources": {
+    "000.json.gz": "ad3399b1a71ffb9586523a8dc8356e588d7749a6aef1b6cb8b70648c3252726d",
+    "001.json.gz": "1b9b44fe4d0d0403b3f7f1e60bf009c881cac18611dc1b7bf389250f1e19a3ef",
+    "002.json.gz": "c4a5126e1e4f741a84fc5e23c0b52ccee9c2c9ce5fe6f75ada016b2d605f231a",
+    "003.json.gz": "9b64d0f8f699bcfe4ccf791d237bc31a93f76eb1b3126b8eb76d45136ca0fe8c",
+    "004.json.gz": "4422d94afbef7419590f28ecc284c46ffc89a69dd152c7159799e7db3ba0b3f1"
+  }
+}

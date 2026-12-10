@@ -1,0 +1,50 @@
+{
+  "role": "development_only_not_mixed64",
+  "plan_sha256": "74144e48e42773ee4a215e031758af528bbb8a33c547ec4798f38a67303a97d8",
+  "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+  "max_concurrent_gpus": 1,
+  "same_inference_process": true,
+  "pid": 3158767,
+  "stage": "ready_for_actual_work",
+  "terminal": [
+    {
+      "task": 0,
+      "model": "ouro-1.4b",
+      "batch": 32,
+      "receipt": "000.json.gz",
+      "verified_arms": 6,
+      "all_outputs_match_shared_ar": true
+    },
+    {
+      "task": 1,
+      "model": "ouro-1.4b",
+      "batch": 64,
+      "receipt": "001.json.gz",
+      "verified_arms": 6,
+      "all_outputs_match_shared_ar": true
+    }
+  ],
+  "updated": 1796361665.8987072,
+  "gpu_index": 7,
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "task": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/huginn-frozen64-remaining-e06d507/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "load_joint16_pausegap0125_ouro",
+      "load_joint16_ouro",
+      "load_joint16_pausezero_ouro",
+      "load_joint16local_pausegap0125_ouro"
+    ],
+    "batch": 64
+  },
+  "model_resident": true
+}

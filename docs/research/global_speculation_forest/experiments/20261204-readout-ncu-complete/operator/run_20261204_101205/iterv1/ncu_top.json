@@ -1,0 +1,217 @@
+{
+  "degraded": false,
+  "profile_status": "light",
+  "profile_reason": "fixed_bundle_for_comparable_delta",
+  "profile_set": "light",
+  "profile_duration_ms": 0.43479039072990416,
+  "profile_attempts": [
+    {
+      "set": "light",
+      "rc": 0
+    }
+  ],
+  "profiled_file": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205/baseline/baseline.py",
+  "backend": "triton",
+  "ncu_rep": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205/.iterv1-profile-mpew3_s7/best_input.ncu-rep",
+  "metric_count_collected": 36,
+  "compute": [
+    {
+      "name": "sm__warps_active.min.pct_of_peak_sustained_active",
+      "value": 33.90592,
+      "unit": "",
+      "higher_is_worse": false,
+      "samples": 1
+    },
+    {
+      "name": "sm__pipe_tensor_cycles_active.min.pct_of_peak_sustained_elapsed",
+      "value": 0.572062,
+      "unit": "",
+      "higher_is_worse": false,
+      "samples": 1
+    },
+    {
+      "name": "sm__pipe_tensor_cycles_active.sum.pct_of_peak_sustained_elapsed",
+      "value": 1.067016,
+      "unit": "",
+      "higher_is_worse": false,
+      "samples": 1
+    },
+    {
+      "name": "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed",
+      "value": 1.067016,
+      "unit": "",
+      "higher_is_worse": false,
+      "samples": 1
+    },
+    {
+      "name": "sm__pipe_tensor_cycles_active.max.pct_of_peak_sustained_elapsed",
+      "value": 1.425467,
+      "unit": "",
+      "higher_is_worse": false,
+      "samples": 1
+    }
+  ],
+  "memory": [
+    {
+      "name": "gpu__compute_memory_throughput.max.pct_of_peak_sustained_elapsed",
+      "value": 58.438278,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    },
+    {
+      "name": "l1tex__throughput.max.pct_of_peak_sustained_active",
+      "value": 67.409975,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    },
+    {
+      "name": "l1tex__throughput.sum.pct_of_peak_sustained_active",
+      "value": 39.140072,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    },
+    {
+      "name": "l1tex__throughput.avg.pct_of_peak_sustained_active",
+      "value": 39.140072,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    },
+    {
+      "name": "gpu__compute_memory_throughput.sum.pct_of_peak_sustained_elapsed",
+      "value": 33.93086,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    }
+  ],
+  "latency": [
+    {
+      "name": "gpc__cycles_elapsed.max",
+      "value": 87379.0,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    },
+    {
+      "name": "sm__cycles_elapsed.max",
+      "value": 85350.0,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    },
+    {
+      "name": "sm__cycles_elapsed.avg",
+      "value": 85305.388889,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    },
+    {
+      "name": "gpc__cycles_elapsed.max.per_second",
+      "value": 1.1368,
+      "unit": "",
+      "higher_is_worse": true,
+      "samples": 1
+    }
+  ],
+  "metric_status": {
+    "global_requested_bytes": {
+      "status": "missing",
+      "aliases": [
+        "dram__bytes_read.sum",
+        "gpu__dram_read_bytes.sum"
+      ]
+    },
+    "global_transferred_bytes": {
+      "status": "missing",
+      "aliases": [
+        "dram__sectors_read.sum",
+        "dram__bytes.sum"
+      ]
+    },
+    "global_sectors_per_request": {
+      "status": "missing",
+      "aliases": [
+        "l1tex__t_sectors_per_request.pct",
+        "l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum.per_inst_executed"
+      ]
+    },
+    "l1_sector_hit_rate": {
+      "status": "missing",
+      "aliases": [
+        "l1tex__t_sector_hit_rate.pct"
+      ]
+    },
+    "l2_sector_hit_rate": {
+      "status": "missing",
+      "aliases": [
+        "lts__t_sector_hit_rate.pct"
+      ]
+    },
+    "l1_shared_bank_conflicts": {
+      "status": "missing",
+      "aliases": [
+        "l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum",
+        "l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum"
+      ]
+    },
+    "dram_throughput": {
+      "status": "present",
+      "alias": "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed"
+    },
+    "tensor_core_utilization": {
+      "status": "missing",
+      "aliases": [
+        "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active",
+        "sm__pipe_tensor_op_wgmma_cycles_active.avg.pct_of_peak_sustained_active"
+      ]
+    },
+    "eligible_warps": {
+      "status": "present",
+      "alias": "sm__warps_active.avg.pct_of_peak_sustained_active"
+    },
+    "stall_long_scoreboard": {
+      "status": "missing",
+      "aliases": [
+        "smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct"
+      ]
+    },
+    "stall_lg_mio": {
+      "status": "missing",
+      "aliases": [
+        "smsp__warp_issue_stalled_lg_throttle_per_warp_active.pct",
+        "smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct"
+      ]
+    },
+    "stall_barrier": {
+      "status": "missing",
+      "aliases": [
+        "smsp__warp_issue_stalled_barrier_per_warp_active.pct"
+      ]
+    },
+    "stall_membar": {
+      "status": "missing",
+      "aliases": [
+        "smsp__warp_issue_stalled_membar_per_warp_active.pct"
+      ]
+    },
+    "register_spill": {
+      "status": "missing",
+      "aliases": [
+        "sass__inst_executed_local_load.sum",
+        "sass__inst_executed_local_store.sum",
+        "ptxas_spill_bytes"
+      ]
+    },
+    "wave_quantization": {
+      "status": "missing",
+      "aliases": [
+        "derived:ceil(grid_blocks/active_sms)*active_sms-grid_blocks"
+      ]
+    }
+  }
+}

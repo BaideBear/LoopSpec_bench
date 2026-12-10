@@ -1,0 +1,3452 @@
+{
+  "role": "development_only_not_mixed64",
+  "timed_arms": 15,
+  "all_exact": true,
+  "goal_complete": false,
+  "chain_counters": [
+    {
+      "task": 0,
+      "batch": 32,
+      "method": "chain_suffix0",
+      "state": {
+        "kind": "narrow-suffix-chain-v1",
+        "lookahead": 0,
+        "target_depth": 4,
+        "draft_depths": [
+          1,
+          2,
+          3
+        ],
+        "maximum_chain_width": 5,
+        "history": "prompt_and_committed_only",
+        "feedback": "argmax_current_child_logit_gap",
+        "margin": 0.125,
+        "allocation": "per_request_single_path_not_global",
+        "max_commit_burst": 0,
+        "seed_trace": [],
+        "commit_trace": [],
+        "queries": 0,
+        "hits": 0,
+        "seeded_nodes": 0,
+        "completed_targets": 0,
+        "discarded_complete_targets": 0,
+        "cascade_passes": 0,
+        "cascade_extra_commits": 0,
+        "dynamic_replacements": 182,
+        "target_replacements": 28
+      }
+    },
+    {
+      "task": 0,
+      "batch": 32,
+      "method": "chain_suffix4",
+      "state": {
+        "kind": "narrow-suffix-chain-v1",
+        "lookahead": 4,
+        "target_depth": 4,
+        "draft_depths": [
+          1,
+          2,
+          3
+        ],
+        "maximum_chain_width": 5,
+        "history": "prompt_and_committed_only",
+        "feedback": "argmax_current_child_logit_gap",
+        "margin": 0.125,
+        "allocation": "per_request_single_path_not_global",
+        "max_commit_burst": 3,
+        "seed_trace": [
+          {
+            "request": "development/0",
+            "output_length": 3,
+            "nodes": [
+              [
+                "development/0",
+                7
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 5,
+            "local_history_length": 27
+          },
+          {
+            "request": "development/0",
+            "output_length": 5,
+            "nodes": [
+              [
+                "development/0",
+                10
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 4,
+            "local_history_length": 29
+          },
+          {
+            "request": "development/0",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/0",
+                12
+              ]
+            ],
+            "tokens": [
+              32
+            ],
+            "width": 4,
+            "local_history_length": 30
+          },
+          {
+            "request": "development/0",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/0",
+                14
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 5,
+            "local_history_length": 30
+          },
+          {
+            "request": "development/0",
+            "output_length": 7,
+            "nodes": [
+              [
+                "development/0",
+                16
+              ]
+            ],
+            "tokens": [
+              32
+            ],
+            "width": 5,
+            "local_history_length": 31
+          },
+          {
+            "request": "development/0",
+            "output_length": 8,
+            "nodes": [
+              [
+                "development/0",
+                18
+              ]
+            ],
+            "tokens": [
+              33
+            ],
+            "width": 5,
+            "local_history_length": 32
+          },
+          {
+            "request": "development/0",
+            "output_length": 9,
+            "nodes": [
+              [
+                "development/0",
+                19
+              ]
+            ],
+            "tokens": [
+              30
+            ],
+            "width": 5,
+            "local_history_length": 33
+          },
+          {
+            "request": "development/0",
+            "output_length": 10,
+            "nodes": [
+              [
+                "development/0",
+                20
+              ]
+            ],
+            "tokens": [
+              33
+            ],
+            "width": 5,
+            "local_history_length": 34
+          },
+          {
+            "request": "development/0",
+            "output_length": 12,
+            "nodes": [
+              [
+                "development/0",
+                24
+              ]
+            ],
+            "tokens": [
+              46634
+            ],
+            "width": 3,
+            "local_history_length": 36
+          },
+          {
+            "request": "development/0",
+            "output_length": 13,
+            "nodes": [
+              [
+                "development/0",
+                28
+              ]
+            ],
+            "tokens": [
+              416
+            ],
+            "width": 4,
+            "local_history_length": 37
+          },
+          {
+            "request": "development/1",
+            "output_length": 3,
+            "nodes": [
+              [
+                "development/1",
+                6
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 3,
+            "local_history_length": 41
+          },
+          {
+            "request": "development/1",
+            "output_length": 4,
+            "nodes": [
+              [
+                "development/1",
+                10
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 4,
+            "local_history_length": 42
+          },
+          {
+            "request": "development/1",
+            "output_length": 4,
+            "nodes": [
+              [
+                "development/1",
+                12
+              ]
+            ],
+            "tokens": [
+              8283
+            ],
+            "width": 5,
+            "local_history_length": 42
+          },
+          {
+            "request": "development/1",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/1",
+                15
+              ],
+              [
+                "development/1",
+                16
+              ]
+            ],
+            "tokens": [
+              363,
+              12517
+            ],
+            "width": 5,
+            "local_history_length": 44
+          },
+          {
+            "request": "development/1",
+            "output_length": 7,
+            "nodes": [
+              [
+                "development/1",
+                17
+              ]
+            ],
+            "tokens": [
+              216
+            ],
+            "width": 5,
+            "local_history_length": 45
+          },
+          {
+            "request": "development/1",
+            "output_length": 8,
+            "nodes": [
+              [
+                "development/1",
+                18
+              ]
+            ],
+            "tokens": [
+              33
+            ],
+            "width": 5,
+            "local_history_length": 46
+          },
+          {
+            "request": "development/1",
+            "output_length": 11,
+            "nodes": [
+              [
+                "development/1",
+                19
+              ],
+              [
+                "development/1",
+                20
+              ],
+              [
+                "development/1",
+                21
+              ]
+            ],
+            "tokens": [
+              34,
+              12091,
+              43732
+            ],
+            "width": 5,
+            "local_history_length": 49
+          },
+          {
+            "request": "development/1",
+            "output_length": 12,
+            "nodes": [
+              [
+                "development/1",
+                22
+              ]
+            ],
+            "tokens": [
+              418
+            ],
+            "width": 5,
+            "local_history_length": 50
+          },
+          {
+            "request": "development/2",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/2",
+                9
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 5,
+            "local_history_length": 34
+          },
+          {
+            "request": "development/2",
+            "output_length": 8,
+            "nodes": [
+              [
+                "development/2",
+                12
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 5,
+            "local_history_length": 36
+          },
+          {
+            "request": "development/2",
+            "output_length": 11,
+            "nodes": [
+              [
+                "development/2",
+                16
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 3,
+            "local_history_length": 39
+          },
+          {
+            "request": "development/3",
+            "output_length": 4,
+            "nodes": [
+              [
+                "development/3",
+                8
+              ]
+            ],
+            "tokens": [
+              1
+            ],
+            "width": 5,
+            "local_history_length": 67
+          },
+          {
+            "request": "development/3",
+            "output_length": 8,
+            "nodes": [
+              [
+                "development/3",
+                13
+              ]
+            ],
+            "tokens": [
+              1
+            ],
+            "width": 3,
+            "local_history_length": 71
+          },
+          {
+            "request": "development/3",
+            "output_length": 11,
+            "nodes": [
+              [
+                "development/3",
+                20
+              ]
+            ],
+            "tokens": [
+              32090
+            ],
+            "width": 4,
+            "local_history_length": 74
+          }
+        ],
+        "commit_trace": [
+          {
+            "request": "development/0",
+            "output_length": 15,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  23
+                ],
+                "parent": [
+                  "development/0",
+                  21
+                ],
+                "position": 36,
+                "input_token": 450,
+                "token": 46634,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  24
+                ],
+                "parent": [
+                  "development/0",
+                  23
+                ],
+                "position": 37,
+                "input_token": 46634,
+                "token": 13842,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 11,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  14
+                ],
+                "parent": [
+                  "development/1",
+                  11
+                ],
+                "position": 45,
+                "input_token": 8283,
+                "token": 363,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  15
+                ],
+                "parent": [
+                  "development/1",
+                  14
+                ],
+                "position": 46,
+                "input_token": 363,
+                "token": 12517,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  16
+                ],
+                "parent": [
+                  "development/1",
+                  15
+                ],
+                "position": 47,
+                "input_token": 12517,
+                "token": 216,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 16,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  19
+                ],
+                "parent": [
+                  "development/1",
+                  18
+                ],
+                "position": 50,
+                "input_token": 34,
+                "token": 12091,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  20
+                ],
+                "parent": [
+                  "development/1",
+                  19
+                ],
+                "position": 51,
+                "input_token": 12091,
+                "token": 43732,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  21
+                ],
+                "parent": [
+                  "development/1",
+                  20
+                ],
+                "position": 52,
+                "input_token": 43732,
+                "token": 418,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/7",
+            "output_length": 7,
+            "verified": [
+              {
+                "key": [
+                  "development/7",
+                  10
+                ],
+                "parent": [
+                  "development/7",
+                  6
+                ],
+                "position": 32,
+                "input_token": 15762,
+                "token": 406,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/7",
+                  11
+                ],
+                "parent": [
+                  "development/7",
+                  10
+                ],
+                "position": 33,
+                "input_token": 406,
+                "token": 1182,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/7",
+            "output_length": 13,
+            "verified": [
+              {
+                "key": [
+                  "development/7",
+                  21
+                ],
+                "parent": [
+                  "development/7",
+                  19
+                ],
+                "position": 38,
+                "input_token": 198,
+                "token": 198,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/7",
+                  22
+                ],
+                "parent": [
+                  "development/7",
+                  21
+                ],
+                "position": 39,
+                "input_token": 198,
+                "token": 2064,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/11",
+            "output_length": 16,
+            "verified": [
+              {
+                "key": [
+                  "development/11",
+                  24
+                ],
+                "parent": [
+                  "development/11",
+                  21
+                ],
+                "position": 50,
+                "input_token": 690,
+                "token": 260,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/11",
+                  25
+                ],
+                "parent": [
+                  "development/11",
+                  24
+                ],
+                "position": 51,
+                "input_token": 260,
+                "token": 1903,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/13",
+            "output_length": 10,
+            "verified": [
+              {
+                "key": [
+                  "development/13",
+                  12
+                ],
+                "parent": [
+                  "development/13",
+                  10
+                ],
+                "position": 35,
+                "input_token": 198,
+                "token": 198,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/13",
+                  13
+                ],
+                "parent": [
+                  "development/13",
+                  12
+                ],
+                "position": 36,
+                "input_token": 198,
+                "token": 81,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/13",
+            "output_length": 14,
+            "verified": [
+              {
+                "key": [
+                  "development/13",
+                  18
+                ],
+                "parent": [
+                  "development/13",
+                  16
+                ],
+                "position": 39,
+                "input_token": 16374,
+                "token": 260,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/13",
+                  19
+                ],
+                "parent": [
+                  "development/13",
+                  18
+                ],
+                "position": 40,
+                "input_token": 260,
+                "token": 1791,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/13",
+            "output_length": 16,
+            "verified": [
+              {
+                "key": [
+                  "development/13",
+                  22
+                ],
+                "parent": [
+                  "development/13",
+                  19
+                ],
+                "position": 41,
+                "input_token": 1791,
+                "token": 282,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/13",
+                  23
+                ],
+                "parent": [
+                  "development/13",
+                  22
+                ],
+                "position": 42,
+                "input_token": 282,
+                "token": 3500,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/14",
+            "output_length": 12,
+            "verified": [
+              {
+                "key": [
+                  "development/14",
+                  19
+                ],
+                "parent": [
+                  "development/14",
+                  16
+                ],
+                "position": 74,
+                "input_token": 236,
+                "token": 30567,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/14",
+                  20
+                ],
+                "parent": [
+                  "development/14",
+                  19
+                ],
+                "position": 75,
+                "input_token": 30567,
+                "token": 236,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/14",
+                  21
+                ],
+                "parent": [
+                  "development/14",
+                  20
+                ],
+                "position": 76,
+                "input_token": 236,
+                "token": 11567,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/16",
+            "output_length": 15,
+            "verified": [
+              {
+                "key": [
+                  "development/16",
+                  23
+                ],
+                "parent": [
+                  "development/16",
+                  21
+                ],
+                "position": 36,
+                "input_token": 450,
+                "token": 46634,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/16",
+                  24
+                ],
+                "parent": [
+                  "development/16",
+                  23
+                ],
+                "position": 37,
+                "input_token": 46634,
+                "token": 13842,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/17",
+            "output_length": 11,
+            "verified": [
+              {
+                "key": [
+                  "development/17",
+                  14
+                ],
+                "parent": [
+                  "development/17",
+                  11
+                ],
+                "position": 45,
+                "input_token": 8283,
+                "token": 363,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/17",
+                  15
+                ],
+                "parent": [
+                  "development/17",
+                  14
+                ],
+                "position": 46,
+                "input_token": 363,
+                "token": 12517,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/17",
+                  16
+                ],
+                "parent": [
+                  "development/17",
+                  15
+                ],
+                "position": 47,
+                "input_token": 12517,
+                "token": 216,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/17",
+            "output_length": 16,
+            "verified": [
+              {
+                "key": [
+                  "development/17",
+                  19
+                ],
+                "parent": [
+                  "development/17",
+                  18
+                ],
+                "position": 50,
+                "input_token": 34,
+                "token": 12091,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/17",
+                  20
+                ],
+                "parent": [
+                  "development/17",
+                  19
+                ],
+                "position": 51,
+                "input_token": 12091,
+                "token": 43732,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/17",
+                  21
+                ],
+                "parent": [
+                  "development/17",
+                  20
+                ],
+                "position": 52,
+                "input_token": 43732,
+                "token": 418,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/23",
+            "output_length": 7,
+            "verified": [
+              {
+                "key": [
+                  "development/23",
+                  10
+                ],
+                "parent": [
+                  "development/23",
+                  6
+                ],
+                "position": 32,
+                "input_token": 15762,
+                "token": 406,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/23",
+                  11
+                ],
+                "parent": [
+                  "development/23",
+                  10
+                ],
+                "position": 33,
+                "input_token": 406,
+                "token": 1182,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/23",
+            "output_length": 13,
+            "verified": [
+              {
+                "key": [
+                  "development/23",
+                  21
+                ],
+                "parent": [
+                  "development/23",
+                  19
+                ],
+                "position": 38,
+                "input_token": 198,
+                "token": 198,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/23",
+                  22
+                ],
+                "parent": [
+                  "development/23",
+                  21
+                ],
+                "position": 39,
+                "input_token": 198,
+                "token": 2064,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/27",
+            "output_length": 16,
+            "verified": [
+              {
+                "key": [
+                  "development/27",
+                  24
+                ],
+                "parent": [
+                  "development/27",
+                  21
+                ],
+                "position": 50,
+                "input_token": 690,
+                "token": 260,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/27",
+                  25
+                ],
+                "parent": [
+                  "development/27",
+                  24
+                ],
+                "position": 51,
+                "input_token": 260,
+                "token": 1903,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/29",
+            "output_length": 10,
+            "verified": [
+              {
+                "key": [
+                  "development/29",
+                  12
+                ],
+                "parent": [
+                  "development/29",
+                  10
+                ],
+                "position": 35,
+                "input_token": 198,
+                "token": 198,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/29",
+                  13
+                ],
+                "parent": [
+                  "development/29",
+                  12
+                ],
+                "position": 36,
+                "input_token": 198,
+                "token": 81,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/29",
+            "output_length": 14,
+            "verified": [
+              {
+                "key": [
+                  "development/29",
+                  18
+                ],
+                "parent": [
+                  "development/29",
+                  16
+                ],
+                "position": 39,
+                "input_token": 16374,
+                "token": 260,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/29",
+                  19
+                ],
+                "parent": [
+                  "development/29",
+                  18
+                ],
+                "position": 40,
+                "input_token": 260,
+                "token": 1791,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/29",
+            "output_length": 16,
+            "verified": [
+              {
+                "key": [
+                  "development/29",
+                  22
+                ],
+                "parent": [
+                  "development/29",
+                  19
+                ],
+                "position": 41,
+                "input_token": 1791,
+                "token": 282,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/29",
+                  23
+                ],
+                "parent": [
+                  "development/29",
+                  22
+                ],
+                "position": 42,
+                "input_token": 282,
+                "token": 3500,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/30",
+            "output_length": 12,
+            "verified": [
+              {
+                "key": [
+                  "development/30",
+                  19
+                ],
+                "parent": [
+                  "development/30",
+                  16
+                ],
+                "position": 74,
+                "input_token": 236,
+                "token": 30567,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/30",
+                  20
+                ],
+                "parent": [
+                  "development/30",
+                  19
+                ],
+                "position": 75,
+                "input_token": 30567,
+                "token": 236,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/30",
+                  21
+                ],
+                "parent": [
+                  "development/30",
+                  20
+                ],
+                "position": 76,
+                "input_token": 236,
+                "token": 11567,
+                "completed": 4
+              }
+            ]
+          }
+        ],
+        "queries": 668,
+        "hits": 180,
+        "seeded_nodes": 192,
+        "completed_targets": 482,
+        "discarded_complete_targets": 2,
+        "cascade_passes": 20,
+        "cascade_extra_commits": 26,
+        "dynamic_replacements": 268,
+        "target_replacements": 28
+      }
+    },
+    {
+      "task": 1,
+      "batch": 64,
+      "method": "chain_suffix0",
+      "state": {
+        "kind": "narrow-suffix-chain-v1",
+        "lookahead": 0,
+        "target_depth": 4,
+        "draft_depths": [
+          1,
+          2,
+          3
+        ],
+        "maximum_chain_width": 5,
+        "history": "prompt_and_committed_only",
+        "feedback": "argmax_current_child_logit_gap",
+        "margin": 0.125,
+        "allocation": "per_request_single_path_not_global",
+        "max_commit_burst": 0,
+        "seed_trace": [],
+        "commit_trace": [],
+        "queries": 0,
+        "hits": 0,
+        "seeded_nodes": 0,
+        "completed_targets": 0,
+        "discarded_complete_targets": 0,
+        "cascade_passes": 0,
+        "cascade_extra_commits": 0,
+        "dynamic_replacements": 1728,
+        "target_replacements": 256
+      }
+    },
+    {
+      "task": 1,
+      "batch": 64,
+      "method": "chain_suffix4",
+      "state": {
+        "kind": "narrow-suffix-chain-v1",
+        "lookahead": 4,
+        "target_depth": 4,
+        "draft_depths": [
+          1,
+          2,
+          3
+        ],
+        "maximum_chain_width": 5,
+        "history": "prompt_and_committed_only",
+        "feedback": "argmax_current_child_logit_gap",
+        "margin": 0.125,
+        "allocation": "per_request_single_path_not_global",
+        "max_commit_burst": 4,
+        "seed_trace": [
+          {
+            "request": "development/0",
+            "output_length": 3,
+            "nodes": [
+              [
+                "development/0",
+                7
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 5,
+            "local_history_length": 27
+          },
+          {
+            "request": "development/0",
+            "output_length": 5,
+            "nodes": [
+              [
+                "development/0",
+                10
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 4,
+            "local_history_length": 29
+          },
+          {
+            "request": "development/0",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/0",
+                12
+              ]
+            ],
+            "tokens": [
+              32
+            ],
+            "width": 4,
+            "local_history_length": 30
+          },
+          {
+            "request": "development/0",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/0",
+                14
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 5,
+            "local_history_length": 30
+          },
+          {
+            "request": "development/0",
+            "output_length": 7,
+            "nodes": [
+              [
+                "development/0",
+                16
+              ]
+            ],
+            "tokens": [
+              32
+            ],
+            "width": 5,
+            "local_history_length": 31
+          },
+          {
+            "request": "development/0",
+            "output_length": 8,
+            "nodes": [
+              [
+                "development/0",
+                18
+              ]
+            ],
+            "tokens": [
+              33
+            ],
+            "width": 5,
+            "local_history_length": 32
+          },
+          {
+            "request": "development/0",
+            "output_length": 9,
+            "nodes": [
+              [
+                "development/0",
+                19
+              ]
+            ],
+            "tokens": [
+              30
+            ],
+            "width": 5,
+            "local_history_length": 33
+          },
+          {
+            "request": "development/0",
+            "output_length": 10,
+            "nodes": [
+              [
+                "development/0",
+                20
+              ]
+            ],
+            "tokens": [
+              33
+            ],
+            "width": 5,
+            "local_history_length": 34
+          },
+          {
+            "request": "development/0",
+            "output_length": 12,
+            "nodes": [
+              [
+                "development/0",
+                24
+              ]
+            ],
+            "tokens": [
+              46634
+            ],
+            "width": 3,
+            "local_history_length": 36
+          },
+          {
+            "request": "development/0",
+            "output_length": 13,
+            "nodes": [
+              [
+                "development/0",
+                28
+              ],
+              [
+                "development/0",
+                29
+              ]
+            ],
+            "tokens": [
+              416,
+              1477
+            ],
+            "width": 5,
+            "local_history_length": 37
+          },
+          {
+            "request": "development/0",
+            "output_length": 15,
+            "nodes": [
+              [
+                "development/0",
+                33
+              ],
+              [
+                "development/0",
+                34
+              ],
+              [
+                "development/0",
+                35
+              ]
+            ],
+            "tokens": [
+              1477,
+              12293,
+              335
+            ],
+            "width": 5,
+            "local_history_length": 39
+          },
+          {
+            "request": "development/0",
+            "output_length": 16,
+            "nodes": [
+              [
+                "development/0",
+                36
+              ]
+            ],
+            "tokens": [
+              253
+            ],
+            "width": 5,
+            "local_history_length": 40
+          },
+          {
+            "request": "development/1",
+            "output_length": 3,
+            "nodes": [
+              [
+                "development/1",
+                6
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 3,
+            "local_history_length": 41
+          },
+          {
+            "request": "development/1",
+            "output_length": 4,
+            "nodes": [
+              [
+                "development/1",
+                10
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 4,
+            "local_history_length": 42
+          },
+          {
+            "request": "development/1",
+            "output_length": 4,
+            "nodes": [
+              [
+                "development/1",
+                12
+              ]
+            ],
+            "tokens": [
+              8283
+            ],
+            "width": 5,
+            "local_history_length": 42
+          },
+          {
+            "request": "development/1",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/1",
+                15
+              ],
+              [
+                "development/1",
+                16
+              ]
+            ],
+            "tokens": [
+              363,
+              12517
+            ],
+            "width": 5,
+            "local_history_length": 44
+          },
+          {
+            "request": "development/1",
+            "output_length": 7,
+            "nodes": [
+              [
+                "development/1",
+                17
+              ]
+            ],
+            "tokens": [
+              216
+            ],
+            "width": 5,
+            "local_history_length": 45
+          },
+          {
+            "request": "development/1",
+            "output_length": 8,
+            "nodes": [
+              [
+                "development/1",
+                18
+              ]
+            ],
+            "tokens": [
+              33
+            ],
+            "width": 5,
+            "local_history_length": 46
+          },
+          {
+            "request": "development/1",
+            "output_length": 11,
+            "nodes": [
+              [
+                "development/1",
+                19
+              ],
+              [
+                "development/1",
+                20
+              ],
+              [
+                "development/1",
+                21
+              ]
+            ],
+            "tokens": [
+              34,
+              12091,
+              43732
+            ],
+            "width": 5,
+            "local_history_length": 49
+          },
+          {
+            "request": "development/1",
+            "output_length": 12,
+            "nodes": [
+              [
+                "development/1",
+                22
+              ]
+            ],
+            "tokens": [
+              418
+            ],
+            "width": 5,
+            "local_history_length": 50
+          },
+          {
+            "request": "development/1",
+            "output_length": 13,
+            "nodes": [
+              [
+                "development/1",
+                23
+              ]
+            ],
+            "tokens": [
+              216
+            ],
+            "width": 5,
+            "local_history_length": 51
+          },
+          {
+            "request": "development/1",
+            "output_length": 16,
+            "nodes": [
+              [
+                "development/1",
+                24
+              ],
+              [
+                "development/1",
+                25
+              ],
+              [
+                "development/1",
+                26
+              ]
+            ],
+            "tokens": [
+              40,
+              6381,
+              31
+            ],
+            "width": 5,
+            "local_history_length": 54
+          },
+          {
+            "request": "development/1",
+            "output_length": 17,
+            "nodes": [
+              [
+                "development/1",
+                27
+              ]
+            ],
+            "tokens": [
+              88
+            ],
+            "width": 5,
+            "local_history_length": 55
+          },
+          {
+            "request": "development/1",
+            "output_length": 18,
+            "nodes": [
+              [
+                "development/1",
+                28
+              ]
+            ],
+            "tokens": [
+              284
+            ],
+            "width": 5,
+            "local_history_length": 56
+          }
+        ],
+        "commit_trace": [
+          {
+            "request": "development/0",
+            "output_length": 15,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  23
+                ],
+                "parent": [
+                  "development/0",
+                  21
+                ],
+                "position": 36,
+                "input_token": 450,
+                "token": 46634,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  24
+                ],
+                "parent": [
+                  "development/0",
+                  23
+                ],
+                "position": 37,
+                "input_token": 46634,
+                "token": 13842,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 20,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  32
+                ],
+                "parent": [
+                  "development/0",
+                  27
+                ],
+                "position": 39,
+                "input_token": 416,
+                "token": 1477,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  33
+                ],
+                "parent": [
+                  "development/0",
+                  32
+                ],
+                "position": 40,
+                "input_token": 1477,
+                "token": 12293,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  34
+                ],
+                "parent": [
+                  "development/0",
+                  33
+                ],
+                "position": 41,
+                "input_token": 12293,
+                "token": 335,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  35
+                ],
+                "parent": [
+                  "development/0",
+                  34
+                ],
+                "position": 42,
+                "input_token": 335,
+                "token": 253,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 23,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  37
+                ],
+                "parent": [
+                  "development/0",
+                  36
+                ],
+                "position": 44,
+                "input_token": 24780,
+                "token": 7774,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  38
+                ],
+                "parent": [
+                  "development/0",
+                  37
+                ],
+                "position": 45,
+                "input_token": 7774,
+                "token": 198,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 25,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  41
+                ],
+                "parent": [
+                  "development/0",
+                  38
+                ],
+                "position": 46,
+                "input_token": 198,
+                "token": 198,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  42
+                ],
+                "parent": [
+                  "development/0",
+                  41
+                ],
+                "position": 47,
+                "input_token": 198,
+                "token": 504,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 28,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  49
+                ],
+                "parent": [
+                  "development/0",
+                  45
+                ],
+                "position": 49,
+                "input_token": 450,
+                "token": 46634,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  50
+                ],
+                "parent": [
+                  "development/0",
+                  49
+                ],
+                "position": 50,
+                "input_token": 46634,
+                "token": 13842,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 33,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  58
+                ],
+                "parent": [
+                  "development/0",
+                  52
+                ],
+                "position": 52,
+                "input_token": 416,
+                "token": 1477,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  59
+                ],
+                "parent": [
+                  "development/0",
+                  58
+                ],
+                "position": 53,
+                "input_token": 1477,
+                "token": 12293,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  60
+                ],
+                "parent": [
+                  "development/0",
+                  59
+                ],
+                "position": 54,
+                "input_token": 12293,
+                "token": 335,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  61
+                ],
+                "parent": [
+                  "development/0",
+                  60
+                ],
+                "position": 55,
+                "input_token": 335,
+                "token": 253,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 36,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  63
+                ],
+                "parent": [
+                  "development/0",
+                  62
+                ],
+                "position": 57,
+                "input_token": 24780,
+                "token": 7774,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  64
+                ],
+                "parent": [
+                  "development/0",
+                  63
+                ],
+                "position": 58,
+                "input_token": 7774,
+                "token": 975,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 55,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  101
+                ],
+                "parent": [
+                  "development/0",
+                  96
+                ],
+                "position": 76,
+                "input_token": 3928,
+                "token": 804,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  102
+                ],
+                "parent": [
+                  "development/0",
+                  101
+                ],
+                "position": 77,
+                "input_token": 804,
+                "token": 3723,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 77,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  155
+                ],
+                "parent": [
+                  "development/0",
+                  150
+                ],
+                "position": 98,
+                "input_token": 33,
+                "token": 32,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  156
+                ],
+                "parent": [
+                  "development/0",
+                  155
+                ],
+                "position": 99,
+                "input_token": 32,
+                "token": 3723,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 81,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  167
+                ],
+                "parent": [
+                  "development/0",
+                  164
+                ],
+                "position": 102,
+                "input_token": 216,
+                "token": 33,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  168
+                ],
+                "parent": [
+                  "development/0",
+                  167
+                ],
+                "position": 103,
+                "input_token": 33,
+                "token": 28,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 86,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  174
+                ],
+                "parent": [
+                  "development/0",
+                  173
+                ],
+                "position": 107,
+                "input_token": 28,
+                "token": 216,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  175
+                ],
+                "parent": [
+                  "development/0",
+                  174
+                ],
+                "position": 108,
+                "input_token": 216,
+                "token": 35,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 89,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  177
+                ],
+                "parent": [
+                  "development/0",
+                  176
+                ],
+                "position": 110,
+                "input_token": 28,
+                "token": 216,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  178
+                ],
+                "parent": [
+                  "development/0",
+                  177
+                ],
+                "position": 111,
+                "input_token": 216,
+                "token": 36,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 11,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  14
+                ],
+                "parent": [
+                  "development/1",
+                  11
+                ],
+                "position": 45,
+                "input_token": 8283,
+                "token": 363,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  15
+                ],
+                "parent": [
+                  "development/1",
+                  14
+                ],
+                "position": 46,
+                "input_token": 363,
+                "token": 12517,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  16
+                ],
+                "parent": [
+                  "development/1",
+                  15
+                ],
+                "position": 47,
+                "input_token": 12517,
+                "token": 216,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 16,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  19
+                ],
+                "parent": [
+                  "development/1",
+                  18
+                ],
+                "position": 50,
+                "input_token": 34,
+                "token": 12091,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  20
+                ],
+                "parent": [
+                  "development/1",
+                  19
+                ],
+                "position": 51,
+                "input_token": 12091,
+                "token": 43732,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  21
+                ],
+                "parent": [
+                  "development/1",
+                  20
+                ],
+                "position": 52,
+                "input_token": 43732,
+                "token": 418,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 21,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  24
+                ],
+                "parent": [
+                  "development/1",
+                  23
+                ],
+                "position": 55,
+                "input_token": 40,
+                "token": 6381,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  25
+                ],
+                "parent": [
+                  "development/1",
+                  24
+                ],
+                "position": 56,
+                "input_token": 6381,
+                "token": 31,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  26
+                ],
+                "parent": [
+                  "development/1",
+                  25
+                ],
+                "position": 57,
+                "input_token": 31,
+                "token": 88,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 26,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  29
+                ],
+                "parent": [
+                  "development/1",
+                  28
+                ],
+                "position": 60,
+                "input_token": 6765,
+                "token": 1683,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  30
+                ],
+                "parent": [
+                  "development/1",
+                  29
+                ],
+                "position": 61,
+                "input_token": 1683,
+                "token": 260,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  31
+                ],
+                "parent": [
+                  "development/1",
+                  30
+                ],
+                "position": 62,
+                "input_token": 260,
+                "token": 1142,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 31,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  34
+                ],
+                "parent": [
+                  "development/1",
+                  33
+                ],
+                "position": 65,
+                "input_token": 418,
+                "token": 216,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  35
+                ],
+                "parent": [
+                  "development/1",
+                  34
+                ],
+                "position": 66,
+                "input_token": 216,
+                "token": 34,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  36
+                ],
+                "parent": [
+                  "development/1",
+                  35
+                ],
+                "position": 67,
+                "input_token": 34,
+                "token": 36,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 36,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  39
+                ],
+                "parent": [
+                  "development/1",
+                  38
+                ],
+                "position": 70,
+                "input_token": 31,
+                "token": 88,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  40
+                ],
+                "parent": [
+                  "development/1",
+                  39
+                ],
+                "position": 71,
+                "input_token": 88,
+                "token": 30,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  41
+                ],
+                "parent": [
+                  "development/1",
+                  40
+                ],
+                "position": 72,
+                "input_token": 30,
+                "token": 21866,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 41,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  44
+                ],
+                "parent": [
+                  "development/1",
+                  43
+                ],
+                "position": 75,
+                "input_token": 3049,
+                "token": 3547,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  45
+                ],
+                "parent": [
+                  "development/1",
+                  44
+                ],
+                "position": 76,
+                "input_token": 3547,
+                "token": 327,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  46
+                ],
+                "parent": [
+                  "development/1",
+                  45
+                ],
+                "position": 77,
+                "input_token": 327,
+                "token": 260,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 46,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  49
+                ],
+                "parent": [
+                  "development/1",
+                  48
+                ],
+                "position": 80,
+                "input_token": 7022,
+                "token": 30,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  50
+                ],
+                "parent": [
+                  "development/1",
+                  49
+                ],
+                "position": 81,
+                "input_token": 30,
+                "token": 198,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  51
+                ],
+                "parent": [
+                  "development/1",
+                  50
+                ],
+                "position": 82,
+                "input_token": 198,
+                "token": 198,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 51,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  54
+                ],
+                "parent": [
+                  "development/1",
+                  53
+                ],
+                "position": 85,
+                "input_token": 27871,
+                "token": 828,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  55
+                ],
+                "parent": [
+                  "development/1",
+                  54
+                ],
+                "position": 86,
+                "input_token": 828,
+                "token": 198,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  56
+                ],
+                "parent": [
+                  "development/1",
+                  55
+                ],
+                "position": 87,
+                "input_token": 198,
+                "token": 49,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 56,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  59
+                ],
+                "parent": [
+                  "development/1",
+                  58
+                ],
+                "position": 90,
+                "input_token": 363,
+                "token": 12517,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  60
+                ],
+                "parent": [
+                  "development/1",
+                  59
+                ],
+                "position": 91,
+                "input_token": 12517,
+                "token": 216,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  61
+                ],
+                "parent": [
+                  "development/1",
+                  60
+                ],
+                "position": 92,
+                "input_token": 216,
+                "token": 33,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 61,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  64
+                ],
+                "parent": [
+                  "development/1",
+                  63
+                ],
+                "position": 95,
+                "input_token": 12091,
+                "token": 43732,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  65
+                ],
+                "parent": [
+                  "development/1",
+                  64
+                ],
+                "position": 96,
+                "input_token": 43732,
+                "token": 418,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  66
+                ],
+                "parent": [
+                  "development/1",
+                  65
+                ],
+                "position": 97,
+                "input_token": 418,
+                "token": 216,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/1",
+            "output_length": 66,
+            "verified": [
+              {
+                "key": [
+                  "development/1",
+                  69
+                ],
+                "parent": [
+                  "development/1",
+                  68
+                ],
+                "position": 100,
+                "input_token": 6381,
+                "token": 31,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  70
+                ],
+                "parent": [
+                  "development/1",
+                  69
+                ],
+                "position": 101,
+                "input_token": 31,
+                "token": 88,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/1",
+                  71
+                ],
+                "parent": [
+                  "development/1",
+                  70
+                ],
+                "position": 102,
+                "input_token": 88,
+                "token": 284,
+                "completed": 4
+              }
+            ]
+          }
+        ],
+        "queries": 8820,
+        "hits": 5156,
+        "seeded_nodes": 6696,
+        "completed_targets": 8136,
+        "discarded_complete_targets": 8,
+        "cascade_passes": 1256,
+        "cascade_extra_commits": 1648,
+        "dynamic_replacements": 3504,
+        "target_replacements": 264
+      }
+    },
+    {
+      "task": 2,
+      "batch": 1,
+      "method": "chain_suffix0",
+      "state": {
+        "kind": "narrow-suffix-chain-v1",
+        "lookahead": 0,
+        "target_depth": 4,
+        "draft_depths": [
+          1,
+          2,
+          3
+        ],
+        "maximum_chain_width": 5,
+        "history": "prompt_and_committed_only",
+        "feedback": "argmax_current_child_logit_gap",
+        "margin": 0.125,
+        "allocation": "per_request_single_path_not_global",
+        "max_commit_burst": 0,
+        "seed_trace": [],
+        "commit_trace": [],
+        "queries": 0,
+        "hits": 0,
+        "seeded_nodes": 0,
+        "completed_targets": 0,
+        "discarded_complete_targets": 0,
+        "cascade_passes": 0,
+        "cascade_extra_commits": 0,
+        "dynamic_replacements": 40,
+        "target_replacements": 4
+      }
+    },
+    {
+      "task": 2,
+      "batch": 1,
+      "method": "chain_suffix4",
+      "state": {
+        "kind": "narrow-suffix-chain-v1",
+        "lookahead": 4,
+        "target_depth": 4,
+        "draft_depths": [
+          1,
+          2,
+          3
+        ],
+        "maximum_chain_width": 5,
+        "history": "prompt_and_committed_only",
+        "feedback": "argmax_current_child_logit_gap",
+        "margin": 0.125,
+        "allocation": "per_request_single_path_not_global",
+        "max_commit_burst": 4,
+        "seed_trace": [
+          {
+            "request": "development/0",
+            "output_length": 3,
+            "nodes": [
+              [
+                "development/0",
+                7
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 5,
+            "local_history_length": 27
+          },
+          {
+            "request": "development/0",
+            "output_length": 5,
+            "nodes": [
+              [
+                "development/0",
+                10
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 4,
+            "local_history_length": 29
+          },
+          {
+            "request": "development/0",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/0",
+                12
+              ]
+            ],
+            "tokens": [
+              32
+            ],
+            "width": 4,
+            "local_history_length": 30
+          },
+          {
+            "request": "development/0",
+            "output_length": 6,
+            "nodes": [
+              [
+                "development/0",
+                14
+              ]
+            ],
+            "tokens": [
+              198
+            ],
+            "width": 5,
+            "local_history_length": 30
+          },
+          {
+            "request": "development/0",
+            "output_length": 7,
+            "nodes": [
+              [
+                "development/0",
+                16
+              ]
+            ],
+            "tokens": [
+              32
+            ],
+            "width": 5,
+            "local_history_length": 31
+          },
+          {
+            "request": "development/0",
+            "output_length": 8,
+            "nodes": [
+              [
+                "development/0",
+                18
+              ]
+            ],
+            "tokens": [
+              33
+            ],
+            "width": 5,
+            "local_history_length": 32
+          },
+          {
+            "request": "development/0",
+            "output_length": 9,
+            "nodes": [
+              [
+                "development/0",
+                19
+              ]
+            ],
+            "tokens": [
+              30
+            ],
+            "width": 5,
+            "local_history_length": 33
+          },
+          {
+            "request": "development/0",
+            "output_length": 10,
+            "nodes": [
+              [
+                "development/0",
+                20
+              ]
+            ],
+            "tokens": [
+              33
+            ],
+            "width": 5,
+            "local_history_length": 34
+          },
+          {
+            "request": "development/0",
+            "output_length": 12,
+            "nodes": [
+              [
+                "development/0",
+                24
+              ]
+            ],
+            "tokens": [
+              46634
+            ],
+            "width": 3,
+            "local_history_length": 36
+          },
+          {
+            "request": "development/0",
+            "output_length": 13,
+            "nodes": [
+              [
+                "development/0",
+                28
+              ],
+              [
+                "development/0",
+                29
+              ]
+            ],
+            "tokens": [
+              416,
+              1477
+            ],
+            "width": 5,
+            "local_history_length": 37
+          },
+          {
+            "request": "development/0",
+            "output_length": 15,
+            "nodes": [
+              [
+                "development/0",
+                33
+              ],
+              [
+                "development/0",
+                34
+              ],
+              [
+                "development/0",
+                35
+              ]
+            ],
+            "tokens": [
+              1477,
+              12293,
+              335
+            ],
+            "width": 5,
+            "local_history_length": 39
+          },
+          {
+            "request": "development/0",
+            "output_length": 16,
+            "nodes": [
+              [
+                "development/0",
+                36
+              ]
+            ],
+            "tokens": [
+              253
+            ],
+            "width": 5,
+            "local_history_length": 40
+          }
+        ],
+        "commit_trace": [
+          {
+            "request": "development/0",
+            "output_length": 15,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  23
+                ],
+                "parent": [
+                  "development/0",
+                  21
+                ],
+                "position": 36,
+                "input_token": 450,
+                "token": 46634,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  24
+                ],
+                "parent": [
+                  "development/0",
+                  23
+                ],
+                "position": 37,
+                "input_token": 46634,
+                "token": 13842,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 20,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  32
+                ],
+                "parent": [
+                  "development/0",
+                  27
+                ],
+                "position": 39,
+                "input_token": 416,
+                "token": 1477,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  33
+                ],
+                "parent": [
+                  "development/0",
+                  32
+                ],
+                "position": 40,
+                "input_token": 1477,
+                "token": 12293,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  34
+                ],
+                "parent": [
+                  "development/0",
+                  33
+                ],
+                "position": 41,
+                "input_token": 12293,
+                "token": 335,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  35
+                ],
+                "parent": [
+                  "development/0",
+                  34
+                ],
+                "position": 42,
+                "input_token": 335,
+                "token": 253,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 23,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  37
+                ],
+                "parent": [
+                  "development/0",
+                  36
+                ],
+                "position": 44,
+                "input_token": 24780,
+                "token": 7774,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  38
+                ],
+                "parent": [
+                  "development/0",
+                  37
+                ],
+                "position": 45,
+                "input_token": 7774,
+                "token": 198,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 25,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  41
+                ],
+                "parent": [
+                  "development/0",
+                  38
+                ],
+                "position": 46,
+                "input_token": 198,
+                "token": 198,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  42
+                ],
+                "parent": [
+                  "development/0",
+                  41
+                ],
+                "position": 47,
+                "input_token": 198,
+                "token": 504,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 28,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  49
+                ],
+                "parent": [
+                  "development/0",
+                  45
+                ],
+                "position": 49,
+                "input_token": 450,
+                "token": 46634,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  50
+                ],
+                "parent": [
+                  "development/0",
+                  49
+                ],
+                "position": 50,
+                "input_token": 46634,
+                "token": 13842,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 33,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  58
+                ],
+                "parent": [
+                  "development/0",
+                  52
+                ],
+                "position": 52,
+                "input_token": 416,
+                "token": 1477,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  59
+                ],
+                "parent": [
+                  "development/0",
+                  58
+                ],
+                "position": 53,
+                "input_token": 1477,
+                "token": 12293,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  60
+                ],
+                "parent": [
+                  "development/0",
+                  59
+                ],
+                "position": 54,
+                "input_token": 12293,
+                "token": 335,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  61
+                ],
+                "parent": [
+                  "development/0",
+                  60
+                ],
+                "position": 55,
+                "input_token": 335,
+                "token": 253,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 36,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  63
+                ],
+                "parent": [
+                  "development/0",
+                  62
+                ],
+                "position": 57,
+                "input_token": 24780,
+                "token": 7774,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  64
+                ],
+                "parent": [
+                  "development/0",
+                  63
+                ],
+                "position": 58,
+                "input_token": 7774,
+                "token": 975,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 55,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  101
+                ],
+                "parent": [
+                  "development/0",
+                  96
+                ],
+                "position": 76,
+                "input_token": 3928,
+                "token": 804,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  102
+                ],
+                "parent": [
+                  "development/0",
+                  101
+                ],
+                "position": 77,
+                "input_token": 804,
+                "token": 3723,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 77,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  155
+                ],
+                "parent": [
+                  "development/0",
+                  150
+                ],
+                "position": 98,
+                "input_token": 33,
+                "token": 32,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  156
+                ],
+                "parent": [
+                  "development/0",
+                  155
+                ],
+                "position": 99,
+                "input_token": 32,
+                "token": 3723,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 81,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  167
+                ],
+                "parent": [
+                  "development/0",
+                  164
+                ],
+                "position": 102,
+                "input_token": 216,
+                "token": 33,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  168
+                ],
+                "parent": [
+                  "development/0",
+                  167
+                ],
+                "position": 103,
+                "input_token": 33,
+                "token": 28,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 86,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  174
+                ],
+                "parent": [
+                  "development/0",
+                  173
+                ],
+                "position": 107,
+                "input_token": 28,
+                "token": 216,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  175
+                ],
+                "parent": [
+                  "development/0",
+                  174
+                ],
+                "position": 108,
+                "input_token": 216,
+                "token": 35,
+                "completed": 4
+              }
+            ]
+          },
+          {
+            "request": "development/0",
+            "output_length": 89,
+            "verified": [
+              {
+                "key": [
+                  "development/0",
+                  177
+                ],
+                "parent": [
+                  "development/0",
+                  176
+                ],
+                "position": 110,
+                "input_token": 28,
+                "token": 216,
+                "completed": 4
+              },
+              {
+                "key": [
+                  "development/0",
+                  178
+                ],
+                "parent": [
+                  "development/0",
+                  177
+                ],
+                "position": 111,
+                "input_token": 216,
+                "token": 36,
+                "completed": 4
+              }
+            ]
+          }
+        ],
+        "queries": 141,
+        "hits": 80,
+        "seeded_nodes": 113,
+        "completed_targets": 127,
+        "discarded_complete_targets": 0,
+        "cascade_passes": 20,
+        "cascade_extra_commits": 32,
+        "dynamic_replacements": 72,
+        "target_replacements": 4
+      }
+    }
+  ],
+  "source_commit": "3513024004f5b62ad7d8dac4bebc0e12bdcd4f59",
+  "formal_groups": 0,
+  "findings": [
+    "B64 core falls 268 to 260 but rows rise 35556 to 38600.",
+    "B64 candidate 916.421 tps remains below LC934.774 and off970.788.",
+    "B1 candidate28.662 remains below LoopFill38.508. No formal expansion.",
+    "This primitive uses per-request width; global budget is a subsequent separate experiment."
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "run_dir": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205",
+  "baseline_file": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205/baseline/baseline.py",
+  "baseline_file_original": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/baseline.py",
+  "ref_file": "/root/gs/forest-readout-typed-e0aef46/repo/bench/readout_probe/reference.py",
+  "best_file": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205/baseline/baseline.py",
+  "best_metric_ms": 0.43479039072990416,
+  "best_ncu_rep": null,
+  "env": {
+    "schema_version": 1,
+    "platform": "linux",
+    "python": "3.11.14",
+    "attempts": [
+      {
+        "resolved_tools": {
+          "nvcc": "/usr/local/cuda/bin/nvcc",
+          "ncu": "/root/gs/forest-readout-open-e0aef46/bin/ncu",
+          "cuobjdump": "/usr/local/cuda/bin/cuobjdump",
+          "nvidia_smi": "/usr/bin/nvidia-smi"
+        },
+        "tool_versions": {
+          "ncu": "NVIDIA (R) Nsight Compute Command Line Profiler",
+          "cuobjdump": null,
+          "nvcc": null
+        },
+        "gpu_probe": {
+          "available": true,
+          "gpus": [
+            {
+              "index": 0,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81221
+            }
+          ],
+          "source": "cuda_runtime",
+          "nvidia_smi_gpus": [
+            {
+              "index": 0,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81920,
+              "driver_version": "550.163.01"
+            },
+            {
+              "index": 1,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81920,
+              "driver_version": "550.163.01"
+            },
+            {
+              "index": 2,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81920,
+              "driver_version": "550.163.01"
+            },
+            {
+              "index": 3,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81920,
+              "driver_version": "550.163.01"
+            },
+            {
+              "index": 4,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81920,
+              "driver_version": "550.163.01"
+            },
+            {
+              "index": 5,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81920,
+              "driver_version": "550.163.01"
+            },
+            {
+              "index": 6,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81920,
+              "driver_version": "550.163.01"
+            },
+            {
+              "index": 7,
+              "name": "NVIDIA A800-SXM4-80GB",
+              "compute_capability": "8.0",
+              "sm_arch": "sm_80",
+              "total_memory_mb": 81920,
+              "driver_version": "550.163.01"
+            }
+          ]
+        },
+        "python_dependencies": {
+          "torch": {
+            "available": true,
+            "version": "2.11.0+cu130",
+            "cuda_available": true
+          },
+          "triton": {
+            "available": true,
+            "version": "3.6.0"
+          }
+        },
+        "cutlass_include_dir": null,
+        "errors": [],
+        "passed": true,
+        "attempt": 1
+      }
+    ],
+    "required_checks": {
+      "gpu_runtime": true,
+      "nvcc": false,
+      "ncu": true,
+      "cuobjdump": false,
+      "python_dependencies": true
+    },
+    "generation_allowed": true,
+    "stop_reason": null,
+    "hardware_attempts": 1,
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA A800-SXM4-80GB",
+        "compute_capability": "8.0",
+        "sm_arch": "sm_80",
+        "total_memory_mb": 81221
+      }
+    ],
+    "primary_sm_arch": "sm_80",
+    "nvcc": {
+      "available": true,
+      "path": "/usr/local/cuda/bin/nvcc",
+      "version": null
+    },
+    "ncu": {
+      "available": true,
+      "path": "/root/gs/forest-readout-open-e0aef46/bin/ncu",
+      "version": "NVIDIA (R) Nsight Compute Command Line Profiler",
+      "can_read_counters": true
+    },
+    "cuobjdump": {
+      "available": true,
+      "path": "/usr/local/cuda/bin/cuobjdump"
+    },
+    "driver": {
+      "available": true,
+      "version": "550.163.01"
+    },
+    "cutlass": {
+      "available": false,
+      "include_dir": null
+    },
+    "libs": {
+      "torch": {
+        "available": true,
+        "version": "2.11.0+cu130",
+        "cuda_available": true
+      },
+      "triton": {
+        "available": true,
+        "version": "3.6.0"
+      }
+    }
+  },
+  "iterations_total": 1,
+  "ncu_num": 5,
+  "branches": 1,
+  "noise_threshold_pct": 2.0,
+  "ptr_size": 0,
+  "schema_version": 5,
+  "gpu": 0,
+  "gpu_uuid": "",
+  "compile_jobs": "auto",
+  "numerics_mode": "reference",
+  "archetype": "generic",
+  "validation_seeds": "7,19,41,73,101",
+  "workload_matrix": "",
+  "max_working_set_mb": 384,
+  "hard_working_set_mb": 512,
+  "adaptive_downscale": true,
+  "oom_retries": 3,
+  "timing_batches": 1,
+  "timing_repeats": 5,
+  "scale_weights": {
+    "small": 0.2,
+    "medium": 0.3,
+    "large": 0.5
+  },
+  "stability_policy": {
+    "stable_cv": 0.05,
+    "max_cv": 0.1,
+    "max_large_regression_pct": 5.0
+  },
+  "large_regression_gate": {
+    "max_pct": 5.0,
+    "required": true
+  },
+  "timing_policy": {
+    "batches": 1,
+    "repeats": 5,
+    "stable_cv": 0.05,
+    "max_cv": 0.1,
+    "robust_cv_primary": true,
+    "calibration_target_ms": 40.0
+  },
+  "profiling_policy": {
+    "full_max_duration_ms": 10.0,
+    "light_max_duration_ms": 50.0,
+    "timeout_sec": 120.0,
+    "bundle": "light"
+  },
+  "global_champion": null,
+  "run_status": "running",
+  "generation_allowed": true,
+  "stop_reason": null,
+  "stop_stage": null,
+  "hardware_attempts": 1,
+  "verified_iterations": 0,
+  "last_verified_iter": 0,
+  "baseline_verified": true,
+  "contract_policy": {
+    "required_states": [
+      "compile_pass",
+      "contract_pass",
+      "correctness_pass",
+      "race_safe",
+      "timing_valid"
+    ],
+    "block_timing_on_contract_fail": true
+  },
+  "build_cache_dir": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205/.build-cache",
+  "dims": {
+    "R": 192,
+    "V": 49152,
+    "D": 128,
+    "dtype_code": 0
+  },
+  "selected_methods": [],
+  "effective_methods": [],
+  "ineffective_methods": [],
+  "implementation_failed_methods": [],
+  "unverified_methods": [],
+  "history": [],
+  "roofline_history": [],
+  "frontier": [],
+  "created_at": "20261204_101205",
+  "profile_bundle": "light",
+  "baseline_ncu_rep": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205/baseline/baseline.ncu-rep",
+  "next_required": "Inspect actual kernel names and open iteration before candidate generation",
+  "baseline_ncu_top": "/root/gs/forest-readout-ncu-complete-e0aef46/operator/run_20261204_101205/baseline/ncu_top.json",
+  "ncu_full_duration_ms": 0,
+  "ncu_timeout_sec": 60
+}

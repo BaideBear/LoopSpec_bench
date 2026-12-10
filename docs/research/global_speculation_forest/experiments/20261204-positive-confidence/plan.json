@@ -1,0 +1,37 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-positive-cf06522/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "huginn-3.5b",
+    "draft": 8,
+    "tokens": 128,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "ar_quiet_metadata",
+      "wavefront_quiet_metadata",
+      "loopfill16_quiet_metadata",
+      "load_joint16_quiet_metadata",
+      "load_joint16local_quiet_metadata",
+      "load_joint16_positive_quiet_metadata",
+      "load_joint16local_positive_quiet_metadata"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 2,
+      "tokens": 16
+    },
+    {
+      "batch": 64
+    },
+    {
+      "batch": 4
+    },
+    {
+      "batch": 1
+    }
+  ]
+}

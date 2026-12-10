@@ -1,0 +1,213 @@
+{
+  "all_checks_passed": true,
+  "positions": 1386,
+  "prompts": 22,
+  "positions_per_prompt": 63,
+  "datasets": {
+    "gsm8k": 12,
+    "math500": 5,
+    "humaneval": 5
+  },
+  "controls": {
+    "native_cache_replay_positions": 22,
+    "target_reference_matches": 945,
+    "target_reference_checked": 945,
+    "aligned_final_matches": 1386,
+    "shallow_readout_direct_checks": 264
+  },
+  "raw_file_sha256": {
+    "results/depth_maturity_20261126/full/gsm8k_0/positions.jsonl": "2737e0ec87f1499960a67e1626b57ebde12fce2df2493b8368fa058cbd17d88f",
+    "results/depth_maturity_20261126/full/gsm8k_6/positions.jsonl": "5d5110073cffb0cb255831a519a8ea291760303fd9909af0091f6015d7d44818",
+    "results/depth_maturity_20261126/full/math500_0/positions.jsonl": "6f9b9da55555d69be58561dcdc4c7fdc8dcc9f56bc0bd08fb194e79030afbc9b",
+    "results/depth_maturity_20261126/full/humaneval_0/positions.jsonl": "9949b3f370286484609990732d51f6d6d69618889c3194dffbc8e14811c25bdc"
+  },
+  "run_statuses": [
+    {
+      "status": "ok",
+      "dataset": "gsm8k",
+      "samples": 6,
+      "positions": 63,
+      "start_index": 0,
+      "sample_ids": [
+        "gsm8k:0",
+        "gsm8k:1",
+        "gsm8k:2",
+        "gsm8k:3",
+        "gsm8k:4",
+        "gsm8k:5"
+      ],
+      "depths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "seed": 20261125,
+      "dtype": "bfloat16",
+      "total_depth": 32,
+      "source_file_sha256": "18f8934c8c26b547feb53660573bd0fc957ec3577f0c25f16dfcf93dbaabe20b",
+      "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+      "gpu": "NVIDIA A800-SXM4-80GB",
+      "initialization": "fixed capacity 2048, seed 20261125, FP32 truncated normal scaled then BF16",
+      "scripts_sha256": {
+        "scripts/probe_huginn_depth.py": "70050fc46fe8de3ef64c859a1588b45dec7f0e096d4fc3b532c8825d73107e49",
+        "bench/depth_probe.py": "a99f6151f6b8a39464fe4f0b7c9b6f1eadd0c4353339ea469226cd6f4b706a44",
+        "bench/huginn_state.py": "606bad2cd72c7a0fb486c1a85dadec1342208d7dfb5688879ee19561dc7124c2"
+      },
+      "evaluated_positions": 378,
+      "controls": {
+        "native_cache_replay_positions": 6,
+        "target_reference_matches": 315,
+        "target_reference_checked": 315,
+        "aligned_final_matches": 378,
+        "shallow_readout_direct_checks": 72
+      }
+    },
+    {
+      "status": "ok",
+      "dataset": "gsm8k",
+      "samples": 6,
+      "positions": 63,
+      "start_index": 6,
+      "sample_ids": [
+        "gsm8k:6",
+        "gsm8k:7",
+        "gsm8k:8",
+        "gsm8k:9",
+        "gsm8k:10",
+        "gsm8k:11"
+      ],
+      "depths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "seed": 20261125,
+      "dtype": "bfloat16",
+      "total_depth": 32,
+      "source_file_sha256": "18f8934c8c26b547feb53660573bd0fc957ec3577f0c25f16dfcf93dbaabe20b",
+      "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+      "gpu": "NVIDIA A800-SXM4-80GB",
+      "initialization": "fixed capacity 2048, seed 20261125, FP32 truncated normal scaled then BF16",
+      "scripts_sha256": {
+        "scripts/probe_huginn_depth.py": "70050fc46fe8de3ef64c859a1588b45dec7f0e096d4fc3b532c8825d73107e49",
+        "bench/depth_probe.py": "a99f6151f6b8a39464fe4f0b7c9b6f1eadd0c4353339ea469226cd6f4b706a44",
+        "bench/huginn_state.py": "606bad2cd72c7a0fb486c1a85dadec1342208d7dfb5688879ee19561dc7124c2"
+      },
+      "evaluated_positions": 378,
+      "controls": {
+        "native_cache_replay_positions": 6,
+        "target_reference_matches": 0,
+        "target_reference_checked": 0,
+        "aligned_final_matches": 378,
+        "shallow_readout_direct_checks": 72
+      }
+    },
+    {
+      "status": "ok",
+      "dataset": "math500",
+      "samples": 5,
+      "positions": 63,
+      "start_index": 0,
+      "sample_ids": [
+        "math500:0",
+        "math500:1",
+        "math500:2",
+        "math500:3",
+        "math500:4"
+      ],
+      "depths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "seed": 20261125,
+      "dtype": "bfloat16",
+      "total_depth": 32,
+      "source_file_sha256": "18f8934c8c26b547feb53660573bd0fc957ec3577f0c25f16dfcf93dbaabe20b",
+      "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+      "gpu": "NVIDIA A800-SXM4-80GB",
+      "initialization": "fixed capacity 2048, seed 20261125, FP32 truncated normal scaled then BF16",
+      "scripts_sha256": {
+        "scripts/probe_huginn_depth.py": "70050fc46fe8de3ef64c859a1588b45dec7f0e096d4fc3b532c8825d73107e49",
+        "bench/depth_probe.py": "a99f6151f6b8a39464fe4f0b7c9b6f1eadd0c4353339ea469226cd6f4b706a44",
+        "bench/huginn_state.py": "606bad2cd72c7a0fb486c1a85dadec1342208d7dfb5688879ee19561dc7124c2"
+      },
+      "evaluated_positions": 315,
+      "controls": {
+        "native_cache_replay_positions": 5,
+        "target_reference_matches": 315,
+        "target_reference_checked": 315,
+        "aligned_final_matches": 315,
+        "shallow_readout_direct_checks": 60
+      }
+    },
+    {
+      "status": "ok",
+      "dataset": "humaneval",
+      "samples": 5,
+      "positions": 63,
+      "start_index": 0,
+      "sample_ids": [
+        "humaneval:0",
+        "humaneval:1",
+        "humaneval:2",
+        "humaneval:3",
+        "humaneval:4"
+      ],
+      "depths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "seed": 20261125,
+      "dtype": "bfloat16",
+      "total_depth": 32,
+      "source_file_sha256": "18f8934c8c26b547feb53660573bd0fc957ec3577f0c25f16dfcf93dbaabe20b",
+      "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+      "gpu": "NVIDIA A800-SXM4-80GB",
+      "initialization": "fixed capacity 2048, seed 20261125, FP32 truncated normal scaled then BF16",
+      "scripts_sha256": {
+        "scripts/probe_huginn_depth.py": "70050fc46fe8de3ef64c859a1588b45dec7f0e096d4fc3b532c8825d73107e49",
+        "bench/depth_probe.py": "a99f6151f6b8a39464fe4f0b7c9b6f1eadd0c4353339ea469226cd6f4b706a44",
+        "bench/huginn_state.py": "606bad2cd72c7a0fb486c1a85dadec1342208d7dfb5688879ee19561dc7124c2"
+      },
+      "evaluated_positions": 315,
+      "controls": {
+        "native_cache_replay_positions": 5,
+        "target_reference_matches": 315,
+        "target_reference_checked": 315,
+        "aligned_final_matches": 315,
+        "shallow_readout_direct_checks": 60
+      }
+    }
+  ],
+  "environment": {
+    "torch": "2.9.1",
+    "transformers": "4.57.6",
+    "triton": "3.5.1"
+  },
+  "original_reference_trajectory_reproduced": 945,
+  "new_gsm8k_target_positions": 441,
+  "gsm8k_panel_sha256": "f0b343556f7c22ef37a20323d0db88d55f53e7eea6425c24166fed91c351744a",
+  "original_fixed_panel_sha256": "92ebb448fc2d040bdbb2732043561254a9536f9122ce28364ddd92f19b7102a2",
+  "uncertainty": "10,000 paired prompt bootstrap resamples, seed 314159; token positions are not independent",
+  "initial_bank_capacity": 2048,
+  "initial_bank_seed": 20261125,
+  "dtype": "bfloat16",
+  "model": "huginn-3.5b",
+  "target_recurrences": 32,
+  "metrics": "Q/K after additive bias and RoPE; cosine across each attention head's feature axis then mean over 55 heads, 4 core layers, 63 generated input positions, and prompts",
+  "scope": "Mechanism only; single-token teacher-forced target prefixes, no latent carry, no free-running speculative speed benchmark; not the paper's exact prompts or RNG convention"
+}

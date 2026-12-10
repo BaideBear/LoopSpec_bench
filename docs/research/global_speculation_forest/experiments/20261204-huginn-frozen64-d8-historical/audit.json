@@ -1,0 +1,170 @@
+{
+  "status": "verified_terminal_cells",
+  "planned_groups": 64,
+  "completed_groups": 64,
+  "completed_cells": 7,
+  "planned_cells": 7,
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "ok",
+      "groups": 10,
+      "source_sha256": "c23f9e661b712092c85951861205dd1c5004255ed0c9c9131dffdd0257439acd",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "copyloop",
+      "code_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
+    },
+    {
+      "batch": 2,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "bf96180e6b6e5005444ea6279cecb86a93fdcde230e0fc9f7baf0c6a58cc74c8",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "copyloop",
+      "code_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
+    },
+    {
+      "batch": 4,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "05c12af5470a09a52c4f8a08a830e64fead026006408121762b0e46abdedbf7f",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "copyloop",
+      "code_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
+    },
+    {
+      "batch": 8,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "b6b4a1199a076b6efea6e3e3aeb9a803b7aae847bb2a599e8227ac4437643ed9",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "copyloop",
+      "code_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
+    },
+    {
+      "batch": 16,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "17b228d5715602301df80434d229759183f9e6ee7e0d56255a1876b33342e6f1",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "loopspec_dual",
+      "code_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
+    },
+    {
+      "batch": 32,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "4d84f6964f45780adcdb352ab2822fc763ba6e88c43d03a8af94b9e6555e9f27",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "loopspec_dual",
+      "code_commit": "e06d507c6cd0fb6133310a3ae55fdc0e5e590127",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": {
+        "requested_batch": 32,
+        "source_batch": 64,
+        "source_slots_sha256": "1cffc1eed3b749e38b0b6c0dcfb7965745b4d7274b459b677b57b1357ed92931",
+        "requested_slots_sha256": "e5eddc178b7bf0aaee6008c851dfa65ffd73cdaee78f6c8fd4f835c474795872",
+        "coverage": "Existing source surface includes every active count 1..32 and the same group prompts"
+      },
+      "ragged_costs": {
+        "estimation": "nearest_measured_shape_v1",
+        "measured_points": 461,
+        "estimated_points": 493,
+        "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+        "runtime_gpu_uuid": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+      }
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "75b57d359ed8aaaabf9d9be59d274dba4b0baf20682bb80aecb5bcc9ca854cc8",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "wavefront",
+      "code_commit": "05a08f18cae92fe10cd50ea9d2e1e67fc849ce96",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": {
+        "estimation": "nearest_measured_shape_v1",
+        "measured_points": 461,
+        "estimated_points": 493,
+        "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+        "runtime_gpu_uuid": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+      }
+    }
+  ],
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "goal_complete": false,
+  "candidate": "load_joint16_quiet_metadata",
+  "scope": "Huginn-3.5B d8 historical only; other drafts/workloads not covered; PackLoop costs transferred",
+  "panel_complete": true,
+  "shared_ar_executions": 64,
+  "total_timed_arm_executions": 704,
+  "candidate_clears_measured_baselines_in_tiers": 5,
+  "candidate_tiers_evaluated": 7,
+  "complete_queue_and_backup_verified": true
+}

@@ -1,0 +1,103 @@
+{
+  "measurement_base_commit": "50418aa",
+  "note": "Measurements used the A800 modifications documented in this commit, before merging T4 runner improvements. Raw requests remain local.",
+  "source_directory": "results/a800_20261125/comparison_native",
+  "source_runs": [
+    "full",
+    "full_wfd_torch",
+    "full_servers_8192"
+  ],
+  "native_matrix": {
+    "schema_version": 1,
+    "methods": [
+      "wfd",
+      "loopspec",
+      "copyloop",
+      "loopcache"
+    ],
+    "models": [
+      "ouro-1.4b",
+      "ouro-2.6b"
+    ],
+    "model_directories": {
+      "ouro-1.4b": "Ouro-1.4B",
+      "ouro-2.6b": "Ouro-2.6B"
+    },
+    "datasets": [
+      "gsm8k",
+      "math500"
+    ],
+    "draft_depths": [
+      1,
+      2
+    ],
+    "batch_sizes": [
+      1,
+      2,
+      4
+    ],
+    "modes": [
+      "greedy"
+    ],
+    "samples_per_dataset": 5,
+    "max_new_tokens": 128,
+    "repeats": 5,
+    "warmup": 1,
+    "seed": 20261125,
+    "temperature": 0.7,
+    "dtype": "float16",
+    "fixed_tokens": true,
+    "batch_policy": "replicate_each_fixed_prompt",
+    "loopcache_method": 1,
+    "wfd_attention": "torch",
+    "loopcache_attention": "flash"
+  },
+  "upstream_commits": {
+    "wfd": "434520932897fcc1e26898891c7e2feaa6ab099f",
+    "loopspec": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+    "copyloop": "75f802ee80cdc4e94bee31538e25870233d56b98",
+    "loopcache": "b61003fcae086f15be302a7f35a2fb95b39d3023"
+  },
+  "assets": {
+    "models": {
+      "ByteDance/Ouro-1.4B": "574fa66cb8bf5abdc979642d01cf2b79b16bfab1",
+      "ByteDance/Ouro-2.6B": "1ed04250da1a9936042725d302e81c8fa2ab5abd"
+    },
+    "datasets": {
+      "openai/gsm8k": "740312add88f781978c0658806c59bc2815b9866",
+      "HuggingFaceH4/MATH-500": "6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be"
+    }
+  },
+  "artifacts": {
+    "comparison.csv": {
+      "bytes": 18948,
+      "sha256": "269a3c021bfb4984ef5391f5f27bb1e4fbecbbff8af375a473a263a8664cab06",
+      "source_sha256": "c246349a786b67e436bb010d01de1d6bf73d452f5ee3a47f86a7eefd16415f3c"
+    },
+    "audit.json": {
+      "bytes": 1221,
+      "sha256": "06afa37147939ca3613002419f85788156ae10aa5ee31b044941019f6589daf0",
+      "source_sha256": "06afa37147939ca3613002419f85788156ae10aa5ee31b044941019f6589daf0"
+    },
+    "throughput.png": {
+      "bytes": 240225,
+      "sha256": "ab978d4c159c092f6f9a4205a8c42d1ac07830817c43bf290c72304780e42deb",
+      "source_sha256": "ab978d4c159c092f6f9a4205a8c42d1ac07830817c43bf290c72304780e42deb"
+    },
+    "throughput.pdf": {
+      "bytes": 23993,
+      "sha256": "1567b04c829904eb98023ae02da293ee9d73a7227535642cb40aa02cb223aad5",
+      "source_sha256": "1567b04c829904eb98023ae02da293ee9d73a7227535642cb40aa02cb223aad5"
+    },
+    "own_ar_speedup.png": {
+      "bytes": 183827,
+      "sha256": "1a0e01bc190f45c83c5ad72f3b2c706d89a456278e43ef18adcfab71d1985f40",
+      "source_sha256": "1a0e01bc190f45c83c5ad72f3b2c706d89a456278e43ef18adcfab71d1985f40"
+    },
+    "own_ar_speedup.pdf": {
+      "bytes": 22565,
+      "sha256": "ced3189cff6b6ddbe3ca697b5a343388070553e354389214945b2e159c16f87c",
+      "source_sha256": "ced3189cff6b6ddbe3ca697b5a343388070553e354389214945b2e159c16f87c"
+    }
+  }
+}

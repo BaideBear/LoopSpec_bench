@@ -1,0 +1,322 @@
+{
+  "role": "diagnostic_only_not_timing",
+  "limits": [
+    "Nsight injection changes runtime; these durations are not speedup measurements",
+    "NVTX inclusive durations are nested and must not be summed",
+    "GPU launch-scope attribution uses CUDA API correlation, not GPU start containment",
+    "No assertion that an isolated long CPU interval is JIT compilation"
+  ],
+  "arms": {
+    "wavefront": {
+      "window_ms": 2725.554558,
+      "kernel_union_ms": 1126.233312,
+      "kernel_active_fraction": 0.41321253639715255,
+      "nvtx_inclusive_ms": {
+        "forest_plan": 0.0,
+        "recurrent_model": 1539.015741,
+        "readout_select": 9.602277,
+        "decode_metadata": 394.490092,
+        "coda_model": 162.74884,
+        "prelude_model": 152.269707,
+        "routes": 27.964603,
+        "core_pass": 2602.679509,
+        "policy_plan": 0.0
+      },
+      "gpu_kernel_ms_by_launch_scope": {
+        "decode_metadata": 1.804097,
+        "prelude_model": 46.272065,
+        "core_pass": 1.972107,
+        "recurrent_model": 1022.786023,
+        "coda_model": 52.813531,
+        "readout_select": 0.585489
+      },
+      "top_gpu_kernels_ms": {
+        "matmul_kernel_persistent": 864.769395,
+        "_fwd_kernel_stage1": 174.280544,
+        "void <unnamed>::store_kvcache<(long)10560, (int)1, (bool)0, long>(<unnamed>::StoreKVCacheParams)": 21.746838,
+        "_rms_norm_kernel": 18.915112,
+        "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)": 10.378751,
+        "_fwd_kernel_stage2": 9.203616,
+        "void <unnamed>::act_and_mul_kernel<__nv_bfloat16, (<unnamed>::ActivationKind)0, (bool)0, (bool)0>(<unnamed>::ActivationParams)": 6.630277,
+        "void <unnamed>::rotary_embedding_kernel<__nv_bfloat16, (bool)0>(const long *, T1 *, T1 *, const T1 *, int, long, long, long, int, int, int)": 5.421121
+      },
+      "top_cuda_api_ms": {
+        "cuLaunchKernelEx": 89.114884,
+        "cudaLaunchKernel_v7000": 84.34609,
+        "cuKernelGetName": 23.956836,
+        "cudaLaunchKernelExC_v11060": 20.037011,
+        "cudaMemcpyAsync_v3020": 12.631536,
+        "cudaStreamSynchronize_v3020": 6.804896,
+        "cudaStreamIsCapturing_v10000": 1.938381,
+        "cudaDeviceSynchronize_v3020": 0.059037,
+        "cuProfilerStart": 0.024336
+      },
+      "kernels": 12784,
+      "capture_forwards": 128,
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "source_commit": "8d9b657957ad0c18c1b03ccbd71b5aa73b98342e",
+      "inputs_sha256": "ead6cffbb65e2616f9357ebd4be5cf3a4cfc89abee406231be43f0b009d564bf",
+      "receipt_sha256": "f88bb47a56bf463c66471bc81a1ba5126f740a8c919368d62cfd29963b026e63",
+      "captured_rows": {
+        "total": 26816,
+        "max": 252,
+        "histogram": [
+          [
+            172,
+            8
+          ],
+          [
+            176,
+            8
+          ],
+          [
+            188,
+            8
+          ],
+          [
+            196,
+            8
+          ],
+          [
+            204,
+            24
+          ],
+          [
+            208,
+            16
+          ],
+          [
+            212,
+            8
+          ],
+          [
+            216,
+            8
+          ],
+          [
+            220,
+            16
+          ],
+          [
+            232,
+            8
+          ],
+          [
+            240,
+            8
+          ],
+          [
+            252,
+            8
+          ]
+        ]
+      }
+    },
+    "feedback4r816raw": {
+      "window_ms": 3143.964264,
+      "kernel_union_ms": 1411.746655,
+      "kernel_active_fraction": 0.44903393819237125,
+      "nvtx_inclusive_ms": {
+        "forest_plan": 213.10415,
+        "recurrent_model": 1526.208507,
+        "readout_select": 55.753133,
+        "decode_metadata": 482.186707,
+        "coda_model": 164.92052,
+        "prelude_model": 173.941989,
+        "routes": 33.524274,
+        "core_pass": 2806.987692,
+        "policy_plan": 143.732781
+      },
+      "gpu_kernel_ms_by_launch_scope": {
+        "decode_metadata": 1.823102,
+        "prelude_model": 44.834749,
+        "core_pass": 2.441237,
+        "recurrent_model": 1272.808805,
+        "coda_model": 81.118218,
+        "readout_select": 8.720544
+      },
+      "top_gpu_kernels_ms": {
+        "matmul_kernel_persistent": 1087.194953,
+        "_fwd_kernel_stage1": 220.574118,
+        "void <unnamed>::store_kvcache<(long)10560, (int)1, (bool)0, long>(<unnamed>::StoreKVCacheParams)": 22.98729,
+        "_rms_norm_kernel": 19.367234,
+        "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)": 11.26152,
+        "_fwd_kernel_stage2": 11.131082,
+        "void <unnamed>::act_and_mul_kernel<__nv_bfloat16, (<unnamed>::ActivationKind)0, (bool)0, (bool)0>(<unnamed>::ActivationParams)": 7.975598,
+        "void <unnamed>::rotary_embedding_kernel<__nv_bfloat16, (bool)0>(const long *, T1 *, T1 *, const T1 *, int, long, long, long, int, int, int)": 6.191711
+      },
+      "top_cuda_api_ms": {
+        "cudaLaunchKernel_v7000": 90.887145,
+        "cuLaunchKernelEx": 88.419774,
+        "cudaStreamSynchronize_v3020": 30.729887,
+        "cuKernelGetName": 26.369032,
+        "cudaLaunchKernelExC_v11060": 20.020404,
+        "cudaMalloc_v3020": 18.712166,
+        "cudaMemcpyAsync_v3020": 9.455257,
+        "cudaStreamIsCapturing_v10000": 2.156776,
+        "cudaMemsetAsync_v3020": 0.559729,
+        "cudaDeviceSynchronize_v3020": 0.038422,
+        "cuProfilerStart": 0.013254
+      },
+      "kernels": 13344,
+      "capture_forwards": 128,
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "source_commit": "8d9b657957ad0c18c1b03ccbd71b5aa73b98342e",
+      "inputs_sha256": "ead6cffbb65e2616f9357ebd4be5cf3a4cfc89abee406231be43f0b009d564bf",
+      "receipt_sha256": "2495bbf285fbd916c1bf95707068a709aeafcbda3d55d7f8818370dabf1cb3f8",
+      "captured_rows": {
+        "total": 33312,
+        "max": 308,
+        "histogram": [
+          [
+            232,
+            16
+          ],
+          [
+            236,
+            8
+          ],
+          [
+            240,
+            8
+          ],
+          [
+            244,
+            8
+          ],
+          [
+            248,
+            8
+          ],
+          [
+            252,
+            8
+          ],
+          [
+            256,
+            8
+          ],
+          [
+            268,
+            24
+          ],
+          [
+            276,
+            24
+          ],
+          [
+            284,
+            8
+          ],
+          [
+            308,
+            8
+          ]
+        ]
+      }
+    },
+    "conditional4r81608": {
+      "window_ms": 3142.099209,
+      "kernel_union_ms": 1409.202044,
+      "kernel_active_fraction": 0.4484906268915967,
+      "nvtx_inclusive_ms": {
+        "forest_plan": 190.740733,
+        "recurrent_model": 1362.858874,
+        "readout_select": 38.345453,
+        "decode_metadata": 463.921249,
+        "coda_model": 146.242079,
+        "prelude_model": 376.488323,
+        "routes": 30.955064,
+        "core_pass": 2827.990219,
+        "policy_plan": 126.585895
+      },
+      "gpu_kernel_ms_by_launch_scope": {
+        "decode_metadata": 1.761647,
+        "prelude_model": 43.781549,
+        "core_pass": 3.309577,
+        "recurrent_model": 1272.044666,
+        "coda_model": 80.710012,
+        "readout_select": 7.594593
+      },
+      "top_gpu_kernels_ms": {
+        "matmul_kernel_persistent": 1086.378817,
+        "_fwd_kernel_stage1": 220.066131,
+        "void <unnamed>::store_kvcache<(long)10560, (int)1, (bool)0, long>(<unnamed>::StoreKVCacheParams)": 23.004915,
+        "_rms_norm_kernel": 19.046029,
+        "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)": 11.149162,
+        "_fwd_kernel_stage2": 10.940389,
+        "void <unnamed>::act_and_mul_kernel<__nv_bfloat16, (<unnamed>::ActivationKind)0, (bool)0, (bool)0>(<unnamed>::ActivationParams)": 7.941927,
+        "void <unnamed>::rotary_embedding_kernel<__nv_bfloat16, (bool)0>(const long *, T1 *, T1 *, const T1 *, int, long, long, long, int, int, int)": 6.068791
+      },
+      "top_cuda_api_ms": {
+        "cudaMalloc_v3020": 238.356652,
+        "cuLaunchKernelEx": 87.005184,
+        "cudaLaunchKernel_v7000": 84.873378,
+        "cudaStreamSynchronize_v3020": 51.354756,
+        "cuKernelGetName": 24.318072,
+        "cudaLaunchKernelExC_v11060": 19.475519,
+        "cudaMemcpyAsync_v3020": 8.752184,
+        "cudaStreamIsCapturing_v10000": 1.745255,
+        "cudaMemsetAsync_v3020": 0.47914,
+        "cudaDeviceSynchronize_v3020": 0.036994,
+        "cuProfilerStart": 0.008297
+      },
+      "kernels": 13360,
+      "capture_forwards": 128,
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "source_commit": "8d9b657957ad0c18c1b03ccbd71b5aa73b98342e",
+      "inputs_sha256": "ead6cffbb65e2616f9357ebd4be5cf3a4cfc89abee406231be43f0b009d564bf",
+      "receipt_sha256": "e74b093240755ee235f79a9288586a1b88f6574a15677d2fb51871a33a768834",
+      "captured_rows": {
+        "total": 33312,
+        "max": 308,
+        "histogram": [
+          [
+            232,
+            16
+          ],
+          [
+            236,
+            8
+          ],
+          [
+            240,
+            8
+          ],
+          [
+            244,
+            8
+          ],
+          [
+            248,
+            8
+          ],
+          [
+            252,
+            8
+          ],
+          [
+            256,
+            8
+          ],
+          [
+            268,
+            24
+          ],
+          [
+            276,
+            24
+          ],
+          [
+            284,
+            8
+          ],
+          [
+            308,
+            8
+          ]
+        ]
+      }
+    }
+  }
+}

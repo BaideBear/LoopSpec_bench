@@ -1,0 +1,37 @@
+{
+  "code_commit": "60291e5edef6d49f7e1f3f53525263ea6251c33b",
+  "huginn_backend_manifest_sha256": "3b3f9601c4924d409e33196020354859f17999f58076e94fb75f690d656cd709",
+  "role": "development_only_not_mixed64",
+  "batch": 64,
+  "tokens": 128,
+  "plans": [
+    {
+      "model": "ouro-1.4b",
+      "gpu": 5,
+      "draft": 1,
+      "arms": [
+        "ar",
+        "loopcache1",
+        "feedback4r12raw",
+        "feedback4r123raw",
+        "feedback4r123zero",
+        "feedback4r12305",
+        "feedback4r12305local"
+      ]
+    },
+    {
+      "model": "huginn-3.5b",
+      "gpu": 4,
+      "draft": 8,
+      "arms": [
+        "ar",
+        "wavefront",
+        "feedback4r8raw",
+        "feedback4r816raw",
+        "feedback4r816zero",
+        "feedback4r81605",
+        "feedback4r81605local"
+      ]
+    }
+  ]
+}

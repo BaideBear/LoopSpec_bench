@@ -1,0 +1,30 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-positive-ouro-ea0590d/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "loopcache1",
+      "load_joint16_ouro",
+      "load_joint16local_ouro",
+      "load_joint16_positive_ouro",
+      "load_joint16local_positive_ouro"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 2,
+      "tokens": 16
+    },
+    {
+      "batch": 64
+    }
+  ],
+  "study_context": "Transfer the already-implemented 1e-12 positive-confidence gate to Ouro; prior cf06522 GPU study was Huginn. Only a B64 mechanism probe after B2 validation, no B1/B8 or formal64 expansion absent useful high-batch evidence."
+}

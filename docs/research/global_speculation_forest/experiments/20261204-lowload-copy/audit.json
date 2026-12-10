@@ -1,0 +1,76 @@
+{
+  "status": "verified",
+  "short_validation_arms": 13,
+  "timed_development_arms": 26,
+  "all_outputs_match_shared_ar": true,
+  "loopfill_execution_controls": {
+    "B64-LoopFill8": {
+      "work_identical": true,
+      "throughput_change": 0.09311130098449993
+    },
+    "B64-LoopFill16": {
+      "work_identical": true,
+      "throughput_change": 0.142701801746699
+    },
+    "B1-LoopFill8": {
+      "work_identical": true,
+      "throughput_change": 0.05446205493712575
+    },
+    "B1-LoopFill16": {
+      "work_identical": true,
+      "throughput_change": 0.053682846024686315
+    }
+  },
+  "factorial": {
+    "64": {
+      "best_measured_control": "wavefront_quiet_metadata",
+      "control_rate": 475.4433013937164,
+      "candidates": {
+        "lowload_n3q0_quiet_metadata": {
+          "rate": 502.01318427771605,
+          "relative_to_control": 1.055884440491879
+        },
+        "lowload_n3q4_quiet_metadata": {
+          "rate": 374.5894727201946,
+          "relative_to_control": 0.7878741200520051
+        },
+        "lowload_n16q0_quiet_metadata": {
+          "rate": 436.44448075957774,
+          "relative_to_control": 0.9179737720148389
+        },
+        "lowload_n16q4_quiet_metadata": {
+          "rate": 251.03963083307707,
+          "relative_to_control": 0.5280117105387299
+        }
+      }
+    },
+    "1": {
+      "best_measured_control": "copyloop_cycle_metadata",
+      "control_rate": 29.82130649146091,
+      "candidates": {
+        "lowload_n3q0_quiet_metadata": {
+          "rate": 13.773814227821273,
+          "relative_to_control": 0.46187829603526237
+        },
+        "lowload_n3q4_quiet_metadata": {
+          "rate": 13.59554961959443,
+          "relative_to_control": 0.45590053619841925
+        },
+        "lowload_n16q0_quiet_metadata": {
+          "rate": 13.962019280918483,
+          "relative_to_control": 0.4681893895197514
+        },
+        "lowload_n16q4_quiet_metadata": {
+          "rate": 26.889430591571855,
+          "relative_to_control": 0.9016851960953296
+        }
+      }
+    }
+  },
+  "scope": "Diverse16 development endpoints only; no frozen mixed64 or all-baseline SOTA",
+  "sources": {
+    "000.json.gz": "b272a33823d995a3836473b853938254031a9ca726900feaf2d257b953cef2bf",
+    "001.json.gz": "457610444ba1a24ccf87e2f093eab7adab41d415bdb43b13a0b84a827ec09f1d",
+    "002.json.gz": "a4ef2b95e751026fcf1b078dc876a6172f0fc8ce9cb4763d193cc59720c9c558"
+  }
+}

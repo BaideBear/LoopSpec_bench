@@ -1,0 +1,67 @@
+{
+  "status": "verified_terminal_cells",
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 2,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 4,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 8,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 16,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 32,
+      "status": "not_measured",
+      "groups": 0
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "groups": 9,
+      "strongest_baseline": "loopcache1",
+      "source_sha256": "98efec365818f857f40194ecdcbb91747e7c6b0521f20d4a02476ffcc69e4959"
+    }
+  ],
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "completed_groups": 9,
+  "planned_panel_groups": 64,
+  "candidate": "load_joint16_conditional08_ouro",
+  "full_panel_complete": false,
+  "candidate_tiers_clearing_controls": 0,
+  "allocator_signatures": [
+    {
+      "slots": 40064,
+      "sha256": "13101d34ad5ef1ad68db75d44140b1df93a60900f3ddf3da66e7bc84f5625688"
+    }
+  ],
+  "readout_gates": {
+    "R1/eligible": 89984,
+    "R1/executed": 89984,
+    "R1/skipped": 0,
+    "R2/eligible": 85312,
+    "R2/executed": 34240,
+    "R2/skipped": 51072,
+    "R3/eligible": 80896,
+    "R3/executed": 24256,
+    "R3/skipped": 56640
+  },
+  "goal_complete": false,
+  "scope": "Observed historical frozen inputs: exploratory candidate confirmation; other tiers remain missing; PackLoop costs transferred"
+}

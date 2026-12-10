@@ -1,0 +1,9 @@
+{
+  "inputs": {
+    "docs/benchmarks/shared_a800_mixed64_20261202/fixed_batch_performance.csv": "2aeda26795e08d7b408af4c5c854dd46193efb9db44fd301f4cad17b4472fd89",
+    "docs/benchmarks/shared_a800_mixed64_20261202/loopfill_node_ablation.csv": "2a1f761b649522bcd2ae25d94233fe30dc5115a2ea6f08580a0ec7b3b36b3ca5"
+  },
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "scope": "84 original per-draft cells; normalized N8 gap is a screening estimate, not a paired comparison",
+  "warning": "N8 and fixed matrix were separate experiments. Re-pair the contender and strongest controls on the same physical GPU and frozen inputs before claiming a win. Historical replicas offer no input-driven request heterogeneity."
+}

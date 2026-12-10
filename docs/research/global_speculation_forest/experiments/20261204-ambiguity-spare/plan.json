@@ -1,0 +1,30 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-ambiguity-spare-1af15ee/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "ouro_readout_unit",
+      "ambiguity_zero3",
+      "ambiguity_local3",
+      "ambiguity_global3"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 32
+    },
+    {
+      "batch": 64
+    }
+  ],
+  "study_context": "Reserve complete primary paths; optional invested ambiguities share spare 3A budget; zero-gate and independent controls; once per arm; no calibration"
+}

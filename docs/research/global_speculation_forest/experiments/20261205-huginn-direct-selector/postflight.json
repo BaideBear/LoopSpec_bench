@@ -1,0 +1,51 @@
+{
+  "driver_pid": 3699229,
+  "driver_live": false,
+  "driver_cmdline": null,
+  "policy": {
+    "max_concurrent_gpus": 2,
+    "allowed_gpu_indices": [
+      7,
+      6
+    ],
+    "allowed_gpu_uuids": [
+      "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+    ],
+    "require_idle_and_lease": true,
+    "workdir": "/root/gs",
+    "source_port": 22628,
+    "destination_port": 22384,
+    "selection": "Finite Huginn direct-selector, one group / five equivalent-selector controls",
+    "active_work_pid": null,
+    "max_resident_gpus": 1,
+    "resident_gpu_index": 7,
+    "temporary_gpu_index": 6,
+    "temporary_purpose": "Finite Ouro frozen middle-slot all-baseline controls",
+    "temporary_work_pid": null,
+    "temporary_pid": null
+  },
+  "gpu": "7, GPU-58be08bf-a633-ff91-026d-3b66305e451e, 1 MiB, 0 %\n",
+  "terminal": {
+    "stage": "complete",
+    "pid": 3699229,
+    "terminal": [
+      {
+        "key": "independent-b64",
+        "batch": 64,
+        "workload": "independent",
+        "returncode": 0,
+        "accepted": true,
+        "complete": true,
+        "failure": null,
+        "result_sha256": "34dde9e20a8954c73643a70ff1f7837a25d4143d0db6b65a3cb997baae6536b5",
+        "log_sha256": "fb69194c1641095d0d4dfcdfeea01b20c2b143a8702f5b22fe677da187eb131e"
+      }
+    ],
+    "updated": "2026-12-05T09:55:56.564398+00:00",
+    "formal_groups": 0,
+    "development_groups": 1,
+    "planned_timed_arms": 5
+  },
+  "observed_at": "2026-12-05T09:58:35.392254+00:00"
+}

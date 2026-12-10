@@ -1,0 +1,605 @@
+{
+  "status": "all_historical_original_inputs_and_existing_costs_verified",
+  "cells": [
+    {
+      "batch": 64,
+      "groups": 9,
+      "slots_sha256": "1cffc1eed3b749e38b0b6c0dcfb7965745b4d7274b459b677b57b1357ed92931",
+      "arena": {
+        "rows": 8128,
+        "logical_slots": 13760,
+        "kv_bytes": 39523292160,
+        "stored_readout_depths": [
+          4,
+          8,
+          32
+        ],
+        "actual_readout_depths": {
+          "wavefront": [
+            4
+          ],
+          "loopspec": [
+            4
+          ],
+          "loopspec_dual": [
+            4,
+            8
+          ],
+          "copyloop": [
+            4
+          ],
+          "loopcache1": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "loopcache2": [],
+          "loopcache3": [],
+          "loopfill": [
+            4,
+            8
+          ],
+          "packloop_adaptive_packed": [
+            4
+          ],
+          "forest": [
+            8,
+            16,
+            24
+          ]
+        }
+      },
+      "packloop_sources": {
+        "original_receipt_sha256": "ace845088ceb23d7858b6a8d5d1378f74cfe7d7cc5bdbc02b52fb6f09e7eb245",
+        "calibration": {
+          "sha256": "dcccd92e8c1e4e06f209f00d2f161fa8d3a60b6da23ac8b799637ab81f69b419",
+          "archive_member": "files/gx/LoopSpec_bench_b64_audit_d477ce9.IyaTaXYw/repo/results/surface-recheck.4bkseuiv/audit.json.gz"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        }
+      }
+    },
+    {
+      "batch": 32,
+      "groups": 9,
+      "slots_sha256": "e5eddc178b7bf0aaee6008c851dfa65ffd73cdaee78f6c8fd4f835c474795872",
+      "arena": {
+        "rows": 4064,
+        "logical_slots": 7104,
+        "kv_bytes": 20405130240,
+        "stored_readout_depths": [
+          4,
+          8,
+          32
+        ],
+        "actual_readout_depths": {
+          "wavefront": [
+            4
+          ],
+          "loopspec": [
+            4
+          ],
+          "loopspec_dual": [
+            4,
+            8
+          ],
+          "copyloop": [
+            4
+          ],
+          "loopcache1": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "loopcache2": [],
+          "loopcache3": [],
+          "loopfill": [
+            4,
+            8
+          ],
+          "packloop_adaptive_packed": [
+            4
+          ],
+          "forest": [
+            8,
+            16,
+            24
+          ]
+        }
+      },
+      "packloop_sources": {
+        "original_receipt_sha256": "ace845088ceb23d7858b6a8d5d1378f74cfe7d7cc5bdbc02b52fb6f09e7eb245",
+        "calibration": {
+          "sha256": "dcccd92e8c1e4e06f209f00d2f161fa8d3a60b6da23ac8b799637ab81f69b419",
+          "archive_member": "files/gx/LoopSpec_bench_b64_audit_d477ce9.IyaTaXYw/repo/results/surface-recheck.4bkseuiv/audit.json.gz"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        },
+        "unavailable_original_calibration_sha256": "85d2512ff2ee826e0b4ecd8be415709c7a12db4ba9bd4e68c0bc0c0fcf012f1c",
+        "reuse_reason": "Original B32 bytes unavailable; explicitly reuse existing B64 active-count surface, without calibration"
+      }
+    },
+    {
+      "batch": 16,
+      "groups": 9,
+      "slots_sha256": "38ef1831740e9db4349634f4195e597bf0f946e86cf3feaa42dba94006194789",
+      "arena": {
+        "rows": 2032,
+        "logical_slots": 3776,
+        "kv_bytes": 10846049280,
+        "stored_readout_depths": [
+          4,
+          8,
+          32
+        ],
+        "actual_readout_depths": {
+          "wavefront": [
+            4
+          ],
+          "loopspec": [
+            4
+          ],
+          "loopspec_dual": [
+            4,
+            8
+          ],
+          "copyloop": [
+            4
+          ],
+          "loopcache1": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "loopcache2": [],
+          "loopcache3": [],
+          "loopfill": [
+            4,
+            8
+          ],
+          "packloop_adaptive_packed": [
+            4
+          ],
+          "forest": [
+            8,
+            16,
+            24
+          ]
+        }
+      },
+      "packloop_sources": {
+        "original_receipt_sha256": "b0f7aaba5b73cc9b1d05c7f64622856e8c4a270572f4447dc08b49cd09afa723",
+        "calibration": {
+          "sha256": "87de08421bbdd3b107d80560eac1f9b9df766653a4524adb5f3370f28326ca3b",
+          "archive_member": "files/gx/LoopSpec_bench_main_d42bb17.H3kniB1O/repo/results/mixed64/gpu6/independent-d4-b16/calibration.json"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        }
+      }
+    },
+    {
+      "batch": 8,
+      "groups": 9,
+      "slots_sha256": "859c51c0aa46dd29a97dff0a98fb70471bd046161ebf85d50989ab4c1d428a3a",
+      "arena": {
+        "rows": 1016,
+        "logical_slots": 2112,
+        "kv_bytes": 6066508800,
+        "stored_readout_depths": [
+          4,
+          8,
+          32
+        ],
+        "actual_readout_depths": {
+          "wavefront": [
+            4
+          ],
+          "loopspec": [
+            4
+          ],
+          "loopspec_dual": [
+            4,
+            8
+          ],
+          "copyloop": [
+            4
+          ],
+          "loopcache1": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "loopcache2": [],
+          "loopcache3": [],
+          "loopfill": [
+            4,
+            8
+          ],
+          "packloop_adaptive_packed": [
+            4
+          ],
+          "forest": [
+            8,
+            16,
+            24
+          ]
+        }
+      },
+      "packloop_sources": {
+        "original_receipt_sha256": "24cc003e52804e895dafa43e1eb1e50994640afc405fa3c33fc57c7ca4d169b9",
+        "calibration": {
+          "sha256": "e56caef1bf25a80ea15fa3abf2b968b5b2bafbf4f3635851a515f28f53b308e6",
+          "archive_member": "files/gx/LoopSpec_bench_main_d42bb17.H3kniB1O/repo/results/mixed64/gpu6/independent-d4-b8/calibration.json"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        }
+      }
+    },
+    {
+      "batch": 4,
+      "groups": 9,
+      "slots_sha256": "cd3006f7d352332accc7506619f172781d1e7e65549b6ce4e5d04c95ec88a388",
+      "arena": {
+        "rows": 508,
+        "logical_slots": 1280,
+        "kv_bytes": 3676738560,
+        "stored_readout_depths": [
+          4,
+          8,
+          32
+        ],
+        "actual_readout_depths": {
+          "wavefront": [
+            4
+          ],
+          "loopspec": [
+            4
+          ],
+          "loopspec_dual": [
+            4,
+            8
+          ],
+          "copyloop": [
+            4
+          ],
+          "loopcache1": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "loopcache2": [],
+          "loopcache3": [],
+          "loopfill": [
+            4,
+            8
+          ],
+          "packloop_adaptive_packed": [
+            4
+          ],
+          "forest": [
+            8,
+            16,
+            24
+          ]
+        }
+      },
+      "packloop_sources": {
+        "original_receipt_sha256": "740b01eef52e4b04f58d5f06dbd949353cd4228dfcaec2c145d7f5eeb238a53f",
+        "calibration": {
+          "sha256": "e56caef1bf25a80ea15fa3abf2b968b5b2bafbf4f3635851a515f28f53b308e6",
+          "archive_member": "files/gx/LoopSpec_bench_main_d42bb17.H3kniB1O/repo/results/mixed64/gpu6/independent-d4-b8/calibration.json"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        }
+      }
+    },
+    {
+      "batch": 2,
+      "groups": 9,
+      "slots_sha256": "6654e4933e5a3966fef0560804e2013d283efb199519ed2a5119869c9a3c07ab",
+      "arena": {
+        "rows": 254,
+        "logical_slots": 864,
+        "kv_bytes": 2481853440,
+        "stored_readout_depths": [
+          4,
+          8,
+          32
+        ],
+        "actual_readout_depths": {
+          "wavefront": [
+            4
+          ],
+          "loopspec": [
+            4
+          ],
+          "loopspec_dual": [
+            4,
+            8
+          ],
+          "copyloop": [
+            4
+          ],
+          "loopcache1": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "loopcache2": [],
+          "loopcache3": [],
+          "loopfill": [
+            4,
+            8
+          ],
+          "packloop_adaptive_packed": [
+            4
+          ],
+          "forest": [
+            8,
+            16,
+            24
+          ]
+        }
+      },
+      "packloop_sources": {
+        "original_receipt_sha256": "d17eaa4650c8e25e4613cdc6ec889ba3da7291909e9c1af0839806c228e655b0",
+        "calibration": {
+          "sha256": "e56caef1bf25a80ea15fa3abf2b968b5b2bafbf4f3635851a515f28f53b308e6",
+          "archive_member": "files/gx/LoopSpec_bench_main_d42bb17.H3kniB1O/repo/results/mixed64/gpu6/independent-d4-b8/calibration.json"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "groups": 10,
+      "slots_sha256": "3610debc08cba3cc05d1f7e993c389370ce3e463dcae1d4dc8b69ff1f32417af",
+      "arena": {
+        "rows": 127,
+        "logical_slots": 656,
+        "kv_bytes": 1884410880,
+        "stored_readout_depths": [
+          4,
+          8,
+          32
+        ],
+        "actual_readout_depths": {
+          "wavefront": [
+            4
+          ],
+          "loopspec": [
+            4
+          ],
+          "loopspec_dual": [
+            4,
+            8
+          ],
+          "copyloop": [
+            4
+          ],
+          "loopcache1": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "loopcache2": [],
+          "loopcache3": [],
+          "loopfill": [
+            4,
+            8
+          ],
+          "packloop_adaptive_packed": [
+            4
+          ],
+          "forest": [
+            8,
+            16,
+            24
+          ]
+        }
+      },
+      "packloop_sources": {
+        "original_receipt_sha256": "f6c3e5613ba0fffeed6a666827286b17278f9514052bad1d9fbc7f2c0c96e8c7",
+        "calibration": {
+          "sha256": "e56caef1bf25a80ea15fa3abf2b968b5b2bafbf4f3635851a515f28f53b308e6",
+          "archive_member": "files/gx/LoopSpec_bench_main_d42bb17.H3kniB1O/repo/results/mixed64/gpu6/independent-d4-b8/calibration.json"
+        },
+        "width": {
+          "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+          "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+        }
+      }
+    }
+  ],
+  "groups": 64,
+  "candidate_same_as_d8": true,
+  "validator_checked_real_receipt_and_rejected_wrong_source_gpu_plan_draft_workload": true
+}

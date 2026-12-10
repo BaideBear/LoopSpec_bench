@@ -1,0 +1,53 @@
+{
+  "stage": "complete_with_failures",
+  "pid": 3241515,
+  "updated": "2026-12-04T09:42:57.730276+00:00",
+  "terminal": [
+    {
+      "batch": 32,
+      "returncode": 0,
+      "complete": true,
+      "accepted": true,
+      "groups": 9,
+      "cell_status": "ok",
+      "raw_terminal": {
+        "returncode": 0,
+        "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+        "log": "independent-d8-b32.attempt-000.log",
+        "log_sha256": "03f48da8190b0f8dc31f04e9758d68d37589b2d352da480eb5f4883db617fe0d",
+        "failure": null
+      },
+      "failure": null
+    },
+    {
+      "batch": 64,
+      "returncode": 1,
+      "complete": false,
+      "accepted": false,
+      "groups": 0,
+      "cell_status": null,
+      "raw_terminal": {
+        "returncode": 1,
+        "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+        "log": "independent-d8-b64.attempt-000.log",
+        "log_sha256": "287f7fc1a52f1efccaaabb886cdf9746359d9870bb616452f631ceb3fa56e698",
+        "failure": {
+          "kind": "kv_capacity_rejected",
+          "signal": "[rank0]: ValueError: Compact Huginn KV pool needs 71383572480 bytes, have 70598197928 profiled bytes",
+          "log": "independent-d8-b64.attempt-000.log",
+          "log_offset": 0,
+          "log_sha256": "287f7fc1a52f1efccaaabb886cdf9746359d9870bb616452f631ceb3fa56e698"
+        }
+      },
+      "failure": {
+        "kind": "kv_capacity_rejected",
+        "signal": "[rank0]: ValueError: Compact Huginn KV pool needs 71383572480 bytes, have 70598197928 profiled bytes",
+        "log": "independent-d8-b64.attempt-000.log",
+        "log_offset": 0,
+        "log_sha256": "287f7fc1a52f1efccaaabb886cdf9746359d9870bb616452f631ceb3fa56e698"
+      }
+    }
+  ],
+  "planned_groups": 15,
+  "accepted_groups": 9
+}

@@ -1,0 +1,66 @@
+{
+  "source": "experiments/20261205-huginn-attribution-controls/factor-effects.csv",
+  "source_sha256": "25a552d8c5640d2afed7dbe27d9e29d6a0a327bc7ab01c471101ab728de9387e",
+  "control": "metadata/independent",
+  "factor": "shared/separate",
+  "development_groups": 6,
+  "formal_groups": 0,
+  "new_inference_executions": 0,
+  "observations": [
+    {
+      "key": "independent-b64",
+      "workload": "independent",
+      "batch": "64",
+      "factor": "shared/separate",
+      "control": "metadata/independent",
+      "ratio": "1.044435291557446",
+      "work_identical": "False"
+    },
+    {
+      "key": "historical-b64",
+      "workload": "historical",
+      "batch": "64",
+      "factor": "shared/separate",
+      "control": "metadata/independent",
+      "ratio": "1.0047203940675364",
+      "work_identical": "False"
+    },
+    {
+      "key": "independent-b8",
+      "workload": "independent",
+      "batch": "8",
+      "factor": "shared/separate",
+      "control": "metadata/independent",
+      "ratio": "1.021651552206776",
+      "work_identical": "False"
+    },
+    {
+      "key": "historical-b8",
+      "workload": "historical",
+      "batch": "8",
+      "factor": "shared/separate",
+      "control": "metadata/independent",
+      "ratio": "0.9610817643182699",
+      "work_identical": "False"
+    },
+    {
+      "key": "independent-b1",
+      "workload": "independent",
+      "batch": "1",
+      "factor": "shared/separate",
+      "control": "metadata/independent",
+      "ratio": "1.001410351614999",
+      "work_identical": "False"
+    },
+    {
+      "key": "historical-b1",
+      "workload": "historical",
+      "batch": "1",
+      "factor": "shared/separate",
+      "control": "metadata/independent",
+      "ratio": "0.976409784051075",
+      "work_identical": "False"
+    }
+  ],
+  "image_sha256": "de9898dc093696ce466bdeb9bb3a9c86875f2a4860636160f28034827e4c3c88"
+}

@@ -1,0 +1,43 @@
+{
+  "role": "observed_slot0_unit_margin_development",
+  "formal_groups": 0,
+  "completed_groups": 2,
+  "planned_groups": 2,
+  "timed_arms": 30,
+  "missing_batches": [],
+  "source": "8aed5401a27aafb17e75f1734f3ab2753492a7e8",
+  "plan_sha256": "49df2867089b1289a19a43b1ba26a5090234f4b20bcfaff9e3b1e936f34518e7",
+  "coverage": [
+    {
+      "batch": 16,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "f6cbab3c45619b7854fa9b148b0ee85425530aa69c12d6f599be1b698668872f",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "timed_arms": 15,
+      "result_sha256": "3d8ae232278da5d5882195499a7fefe19ae712c549341c905a11bedf7f8a62cc",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    }
+  ],
+  "all_outputs_exact": true,
+  "goal_complete": false,
+  "limitations": [
+    "Two previously observed historical slot0 batches, not full64",
+    "Explicit unit/exact-margin/host-fast factors; no post-hoc best-point splice",
+    "PackLoop original cost transfer remains approximate; no new calibration"
+  ]
+}

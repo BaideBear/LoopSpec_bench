@@ -1,0 +1,94 @@
+{
+  "observed_at": "2026-12-06T04:45:00.043062+00:00",
+  "remote": {
+    "status": {
+      "stage": "complete",
+      "new_timings": 9,
+      "carried_timings": 1,
+      "original_b1_quota": 10,
+      "formal64": false
+    },
+    "catalog_groups": 9,
+    "launch": {
+      "pid": 3354070,
+      "command": [
+        "/data0/gs/LoopSpec_bench_H800_20261205/runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.complete_mfh_h800_b1",
+        "--root",
+        "/data0/gs/LoopSpec_bench_H800_20261205",
+        "--output",
+        "/data0/gs/LoopSpec_bench_H800_20261205/research/repo/results/mfh-native-h800-b1-completion-20261206-v1",
+        "--upstream",
+        "/data0/gs/LoopSpec_bench_H800_20261205/research/mfh-upstream-d0b01f7",
+        "--gpu",
+        "0"
+      ],
+      "log": "/data0/gs/LoopSpec_bench_H800_20261205/tools/mfh-h800-b1-completion-v1.log",
+      "source": "d5aab586047ac1a35667f8e24756a149ba6a4924",
+      "gpu_holders_started": 0
+    },
+    "process_exists": false
+  },
+  "published_entries": {
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-01": {
+      "sha256": "3326738fbe359ffbb1067647ed9fafd80920e318e389ad3c1184249579cf60df",
+      "commit": "c70cd8958e04f99f4d1facc4f93333e160f572b1",
+      "observed_main": "c70cd8958e04f99f4d1facc4f93333e160f572b1",
+      "verified_at": "2026-12-06T04:38:59.806053+00:00"
+    },
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-02": {
+      "sha256": "a9346cad1a87aaf7d73611e2d4cbdadcfc90aee6441c0509d0c1fc74aca323e8",
+      "commit": "e7f6ac68f266a19e013e0d0048f98ea3afca1d18",
+      "observed_main": "e7f6ac68f266a19e013e0d0048f98ea3afca1d18",
+      "verified_at": "2026-12-06T04:39:23.702487+00:00"
+    },
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-03": {
+      "sha256": "87cd6285faaaba0271d8b7dd1c578e49df5ba93e6ea021d02066f3f586a198f8",
+      "commit": "1ea7ebc8f92825766f475e3a10d8e9c8fbcd4ddf",
+      "observed_main": "1ea7ebc8f92825766f475e3a10d8e9c8fbcd4ddf",
+      "verified_at": "2026-12-06T04:39:50.851274+00:00"
+    },
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-04": {
+      "sha256": "66b6f1fd15a07c74ffa2356fc5d9c240c902d3000ad43d16d145bef92f394549",
+      "commit": "8f43ebbe80d0620518047b56fa581b5b8f502cc6",
+      "observed_main": "8f43ebbe80d0620518047b56fa581b5b8f502cc6",
+      "verified_at": "2026-12-06T04:40:08.810163+00:00"
+    },
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-05": {
+      "sha256": "63a702c7b38b9c297a34db52349bc98f7cd7d27d504b1e8de133dd866a8f1369",
+      "commit": "7c300b175c4109818cc2285d21606057613ace5d",
+      "observed_main": "7c300b175c4109818cc2285d21606057613ace5d",
+      "verified_at": "2026-12-06T04:40:26.171329+00:00"
+    },
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-06": {
+      "sha256": "ade9d693b0c8d5c1b90d44cc920b7a1d258c4f224d1ff15f27cc38d991910e17",
+      "commit": "826420d2fa6de0cf23df84119f6a71e37bb94fb8",
+      "observed_main": "826420d2fa6de0cf23df84119f6a71e37bb94fb8",
+      "verified_at": "2026-12-06T04:40:43.495118+00:00"
+    },
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-07": {
+      "sha256": "40e4b4db882caaf975d0313945aed64e5900b9ff5976b7eafd61c6cc88234c9c",
+      "commit": "0e2352967b8d109b4aab39e957d0455d73a2347b",
+      "observed_main": "0e2352967b8d109b4aab39e957d0455d73a2347b",
+      "verified_at": "2026-12-06T04:41:06.909675+00:00"
+    },
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-08": {
+      "sha256": "e8d396b6ac3261e974ca0cffa806c97e6ca3051ea82f057d3667f3502e420cc5",
+      "commit": "c65cf2957d43da06099a92ffcbef0bd8403d3eb1",
+      "observed_main": "c65cf2957d43da06099a92ffcbef0bd8403d3eb1",
+      "verified_at": "2026-12-06T04:41:24.250185+00:00"
+    },
+    "mfh-native-h800-b1-completion-20261206-v1/native-b1/slot-09": {
+      "sha256": "8f665fd542df6d103fc51d0e02dd2005bdce41ef88d8309bd6dd845e4ff4a8b5",
+      "commit": "fc93d50d65798ff56b085e4f414cbbb4ba157b87",
+      "observed_main": "fc93d50d65798ff56b085e4f414cbbb4ba157b87",
+      "verified_at": "2026-12-06T04:41:44.527303+00:00"
+    }
+  },
+  "all_nine_publications_reachable_on_origin_main": true,
+  "new_timings": 9,
+  "carried_timings": 1,
+  "goal_complete": false
+}

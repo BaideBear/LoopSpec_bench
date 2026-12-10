@@ -1,0 +1,126 @@
+{
+  "kind": "ouro-fixed-main-queue-cpu-check-v1",
+  "observed_at": "2026-12-05T23:34:59.360081+00:00",
+  "source_commit": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "checks": [
+    {
+      "key": "ouro-1.4b-d1-independent-b64",
+      "groups": 6,
+      "batch": 64,
+      "input_sha256": "a1528ce26667aa58d909739e909b3b16a865acbd78e8cff1b7f9f4bd91acca54",
+      "cell_sha256": "a102e79ec9568b06cf5c9ac6b71b5eb80d3b4ebe72bd1cea8bbab7bd7b9eac5b",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-independent-b32",
+      "groups": 9,
+      "batch": 32,
+      "input_sha256": "8eda825059e71beafc30c0c6ecca1cec498e5a7e912713fc442960853c06b6cf",
+      "cell_sha256": "46d47fd667604d6f4256881ad49a4da9c12017c5666d7e5f3e1d1e9fa77e3b4b",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-independent-b16",
+      "groups": 9,
+      "batch": 16,
+      "input_sha256": "f4d84cbd18a9528b1b541e683376499a97e30e795909d7b2371b25dfdc42f23f",
+      "cell_sha256": "2a1322e650e0c7196f1e01ab92dc2e9b0b41bf0df5ba832566b3369758347770",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-independent-b8",
+      "groups": 10,
+      "batch": 8,
+      "input_sha256": "5d5219603bf3f28784367494a9fa42357c3fc745e6e3d2136b0c188ac85a6c66",
+      "cell_sha256": "dae0a4d26507689a8fde6240a00b3be7c6041d0df00019e8e00c9a646f955c7a",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-independent-b4",
+      "groups": 10,
+      "batch": 4,
+      "input_sha256": "088bf6cbdd78e5625a1d24ea2eb5e50618a0e2d47d067959660b5fa1f0635da7",
+      "cell_sha256": "d4c9947f531e0c9733a9b2e5d878c5aa7d15cf54427f06dfef11a1c623a4d758",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-independent-b2",
+      "groups": 10,
+      "batch": 2,
+      "input_sha256": "79b30bd485d45a0a18983740c1890851241fabb114e28e24e7cfb23a6a363350",
+      "cell_sha256": "f476f228f7d9ae315174a3aa5c80049b106907ffcd929939e6a15a1d65d32b1d",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-independent-b1",
+      "groups": 10,
+      "batch": 1,
+      "input_sha256": "fa7e91fb302e1ca96b0d0bfd05961f9d18f184d6ddb5d058928c2bf13c5aa9d7",
+      "cell_sha256": "ed29254be16b908d5b8ecb298a47cfdbd086748bd1b5b60ac3e88113c1a72d20",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-historical-b64",
+      "groups": 9,
+      "batch": 64,
+      "input_sha256": "3d4b7c231a6c87b1901f7b94da9e5b77ef329e02f9805c9fdbe61b50b2654288",
+      "cell_sha256": "d135b621c6a17f579553cc2b50ef6c66c7f196c1113ee4164370c69ae9b3d27c",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-historical-b32",
+      "groups": 9,
+      "batch": 32,
+      "input_sha256": "59f716bf6d14f0541d5f002257e1efa8033980b4d17ce586ac10ef07980954d0",
+      "cell_sha256": "835b9d44db60c36b1b866d068fd2b5e970f12b85074437e74a3f921dbbb49ee9",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-historical-b16",
+      "groups": 9,
+      "batch": 16,
+      "input_sha256": "e3ad8ec927888e1a9dad7a925cc77c2712a2c47beba58ba4564864051e904c77",
+      "cell_sha256": "f48e8bb83ea8ed8fa361dc84e8304d59e8a878e34c20c548f62508f6f3bade89",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-historical-b8",
+      "groups": 9,
+      "batch": 8,
+      "input_sha256": "6b74b7da48e23f3837058dbd920198c9520338a8fb744c9484328553ce5a01c4",
+      "cell_sha256": "415adaf53aaaee2a35cf6135192bbdd281b3874236c7d30da6ac545fe29986b0",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-historical-b4",
+      "groups": 9,
+      "batch": 4,
+      "input_sha256": "0e4f728cbd3b5bba37b08aa7ca817032806efa387bd4aa6eb41c138f6f06c4aa",
+      "cell_sha256": "391d87f1c436ab87c035fc3d16b6929543cfff04c51f5e6f41bb9cfdda27c9d9",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-historical-b2",
+      "groups": 9,
+      "batch": 2,
+      "input_sha256": "de0d9b8b110a6f938310252c8a19306da65f53959363dd1ed325e042bf1aef7d",
+      "cell_sha256": "7c1c88ab93e5601e82580c094829b01e3d3b2bba36643b99f888e7227aa7ea87",
+      "arms": 10
+    },
+    {
+      "key": "ouro-1.4b-d1-historical-b1",
+      "groups": 10,
+      "batch": 1,
+      "input_sha256": "7d34164f75219deac4192b2908493dc96c1866fce22d22480b7373c51581dcce",
+      "cell_sha256": "cf0188d7d6ad372523ffdf5fdc3286fe7726182c4274889fc7b68ae91ab02af1",
+      "arms": 10
+    }
+  ],
+  "upstream_pins": {
+    "loopspec": "41aa710ed7c9ce908cffa03597be5d1df19d7b56"
+  },
+  "cuda_initialized": false,
+  "gpu_inference_started": false,
+  "limitation": "Static prepared-input and upstream readiness only; no model GPU loading, warmup or performance qualification."
+}

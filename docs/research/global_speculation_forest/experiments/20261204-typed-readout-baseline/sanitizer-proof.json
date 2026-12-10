@@ -1,0 +1,23 @@
+{
+  "solution_sha256": "c7b92af47378bde93ccf5dd24405ac04bc8a57ee22b872a5803dfdc116be47e6",
+  "reference_sha256": "c7b67c678ba1a3d4b3f891440e00317b8b7158a285d453297fbe25e9e1392f05",
+  "dims": {
+    "R": 192,
+    "V": 49152,
+    "D": 128,
+    "dtype_code": 0
+  },
+  "gpu_uuid": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+  "tools": {
+    "memcheck": {
+      "returncode": 0,
+      "log": "memcheck.sanitizer.log",
+      "log_sha256": "a9d061cee538182f762e132abeea7bac7bddb844338f25751bbbb043f242c425"
+    },
+    "racecheck": {
+      "returncode": 0,
+      "log": "racecheck.sanitizer.log",
+      "log_sha256": "91dbb142f8feb8786cd6fde6ac035e816b67db14e4b7b400a01386ec106b75c4"
+    }
+  }
+}

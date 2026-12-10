@@ -1,0 +1,36 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-lagging-ties-ea0590d/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "arms": [
+      "ar",
+      "loopcache1",
+      "loopfill16",
+      "load_joint16_ouro",
+      "load_joint16local_ouro",
+      "load_joint16_lagging_ties_ouro"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 2,
+      "tokens": 16
+    },
+    {
+      "batch": 64
+    },
+    {
+      "batch": 32
+    },
+    {
+      "batch": 8
+    }
+  ],
+  "study_context": "Original progress multiplication already yielded identical per-request work and sampled selection at all three batches; do not retime that redundant control, WaveFront or LoopSpec in this mechanism test. Prior receipts: forest-lagging-dbe5236, backup sha256 8c3c283a963f8cf432a679d767bc7ef9670b7298d0afd739880133824176cef9. This is not full-baseline SOTA coverage."
+}

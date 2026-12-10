@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-12-06T05:02:27.734349+00:00",
+  "targeted_new_policy_and_runtime_tests": 26,
+  "new_policy_tests": 5,
+  "huginn_routing_suite_included": true,
+  "combined_suite": {
+    "run": 37,
+    "passed": 34,
+    "skipped": 2,
+    "errors": 1
+  },
+  "preexisting_error": {
+    "test": "tests.test_recurrent_sglang_huginn.HuginnTimelineTests.test_historical_and_paper_depth_settings",
+    "input": "LoopSpec dual T32 / q1=16 / q2=32",
+    "message": "LoopSpec q2 must be between q1 and the target",
+    "reproduced_from_commit": "23c4ffd",
+    "policy_for_ast_unchanged": true
+  },
+  "gpu_qualification_complete": false,
+  "performance_measurements": 0
+}

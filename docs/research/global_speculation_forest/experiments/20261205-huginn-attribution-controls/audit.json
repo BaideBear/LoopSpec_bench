@@ -1,0 +1,350 @@
+{
+  "role": "observed_huginn_coda_execution_allocation_factorial",
+  "formal_groups": 0,
+  "source": "c5cbf42a51e2a8cf6873dc2e90ae66a1dea5ee8d",
+  "candidate_plan_sha256": "019baa1642b38b927d0f84b7d2f6e0c06d5694845ae1cfbef38b114b971b3229",
+  "completed_groups": 6,
+  "planned_groups": 6,
+  "timed_arms": 54,
+  "coverage": [
+    {
+      "key": "independent-b64",
+      "status": "ok",
+      "timed_arms": 9,
+      "exact": true,
+      "result_sha256": "ad4e4803ff9c7f25b314360a32c4f43d94dc693dac7a45dbcf46a3d10a4e697b"
+    },
+    {
+      "key": "historical-b64",
+      "status": "ok",
+      "timed_arms": 9,
+      "exact": true,
+      "result_sha256": "7be84551db762f877de92e71781482b8f42a81e5c0805e6f7d8e500c1604325e"
+    },
+    {
+      "key": "independent-b8",
+      "status": "ok",
+      "timed_arms": 9,
+      "exact": true,
+      "result_sha256": "e8e48fd0863c4642ba6ee29d7e460442226198138734ec34fdc0b2df2b026d21"
+    },
+    {
+      "key": "historical-b8",
+      "status": "ok",
+      "timed_arms": 9,
+      "exact": true,
+      "result_sha256": "dadda4f705bff8a957a3523121c9a6a751b0a2e087c54e7231ad877a5a194b50"
+    },
+    {
+      "key": "independent-b1",
+      "status": "ok",
+      "timed_arms": 9,
+      "exact": true,
+      "result_sha256": "81c1cae2ab2da9503f83bfc3ff92fbee805f9caf0a3969a5075b8f9897e34b17"
+    },
+    {
+      "key": "historical-b1",
+      "status": "ok",
+      "timed_arms": 9,
+      "exact": true,
+      "result_sha256": "955b60fa3e5a24b5f2f9e813157b97998eac26ac57f0964125d66868266ad13f"
+    }
+  ],
+  "all_outputs_exact": true,
+  "quiet_work_checks": [
+    {
+      "key": "independent-b64",
+      "cache": "separate",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b64",
+      "cache": "separate",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b64",
+      "cache": "shared",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b64",
+      "cache": "shared",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b64",
+      "cache": "separate",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b64",
+      "cache": "separate",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b64",
+      "cache": "shared",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b64",
+      "cache": "shared",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b8",
+      "cache": "separate",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b8",
+      "cache": "separate",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b8",
+      "cache": "shared",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b8",
+      "cache": "shared",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b8",
+      "cache": "separate",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b8",
+      "cache": "separate",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b8",
+      "cache": "shared",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b8",
+      "cache": "shared",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b1",
+      "cache": "separate",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b1",
+      "cache": "separate",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b1",
+      "cache": "shared",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "independent-b1",
+      "cache": "shared",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b1",
+      "cache": "separate",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b1",
+      "cache": "separate",
+      "allocation": "independent",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b1",
+      "cache": "shared",
+      "allocation": "global",
+      "work_counters_identical": true
+    },
+    {
+      "key": "historical-b1",
+      "cache": "shared",
+      "allocation": "independent",
+      "work_counters_identical": true
+    }
+  ],
+  "allocation_work_checks": [
+    {
+      "key": "independent-b64",
+      "cache": "separate",
+      "execution": "plain",
+      "observed_work_identical": false
+    },
+    {
+      "key": "independent-b64",
+      "cache": "separate",
+      "execution": "metadata",
+      "observed_work_identical": false
+    },
+    {
+      "key": "independent-b64",
+      "cache": "shared",
+      "execution": "plain",
+      "observed_work_identical": false
+    },
+    {
+      "key": "independent-b64",
+      "cache": "shared",
+      "execution": "metadata",
+      "observed_work_identical": false
+    },
+    {
+      "key": "historical-b64",
+      "cache": "separate",
+      "execution": "plain",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b64",
+      "cache": "separate",
+      "execution": "metadata",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b64",
+      "cache": "shared",
+      "execution": "plain",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b64",
+      "cache": "shared",
+      "execution": "metadata",
+      "observed_work_identical": true
+    },
+    {
+      "key": "independent-b8",
+      "cache": "separate",
+      "execution": "plain",
+      "observed_work_identical": false
+    },
+    {
+      "key": "independent-b8",
+      "cache": "separate",
+      "execution": "metadata",
+      "observed_work_identical": false
+    },
+    {
+      "key": "independent-b8",
+      "cache": "shared",
+      "execution": "plain",
+      "observed_work_identical": false
+    },
+    {
+      "key": "independent-b8",
+      "cache": "shared",
+      "execution": "metadata",
+      "observed_work_identical": false
+    },
+    {
+      "key": "historical-b8",
+      "cache": "separate",
+      "execution": "plain",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b8",
+      "cache": "separate",
+      "execution": "metadata",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b8",
+      "cache": "shared",
+      "execution": "plain",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b8",
+      "cache": "shared",
+      "execution": "metadata",
+      "observed_work_identical": true
+    },
+    {
+      "key": "independent-b1",
+      "cache": "separate",
+      "execution": "plain",
+      "observed_work_identical": true
+    },
+    {
+      "key": "independent-b1",
+      "cache": "separate",
+      "execution": "metadata",
+      "observed_work_identical": true
+    },
+    {
+      "key": "independent-b1",
+      "cache": "shared",
+      "execution": "plain",
+      "observed_work_identical": true
+    },
+    {
+      "key": "independent-b1",
+      "cache": "shared",
+      "execution": "metadata",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b1",
+      "cache": "separate",
+      "execution": "plain",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b1",
+      "cache": "separate",
+      "execution": "metadata",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b1",
+      "cache": "shared",
+      "execution": "plain",
+      "observed_work_identical": true
+    },
+    {
+      "key": "historical-b1",
+      "cache": "shared",
+      "execution": "metadata",
+      "observed_work_identical": true
+    }
+  ],
+  "work_identity_scope": "GPU aggregate core/readout/per-request work and generation counters; not a full GPU lane/state trace",
+  "new_calibration": false,
+  "goal_complete": false,
+  "complete_queue_and_backup_verified": true
+}

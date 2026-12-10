@@ -1,0 +1,51 @@
+{
+  "deadline": "2026-12-06T14:35:04+08:00",
+  "instance": "xjw_group",
+  "host": "root@210.28.133.13",
+  "port": 22384,
+  "ssh_control": "/tmp/loopspec-a800-new.KtY8UK/control",
+  "repository": "git@github.com:BaideBear/LoopSpec_bench.git",
+  "branch": "main",
+  "runs": [
+    {
+      "remote_root": "/root/gs/huginn-sparse-credit-a800-20261206/repo/results/chain-high-v2",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261206-huginn-chain-high-a800/continuation-v2"
+    },
+    {
+      "remote_root": "/root/gs/huginn-sparse-credit-a800-20261206/repo/results/chain-high-v1",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261206-huginn-chain-high-a800"
+    },
+    {
+      "remote_root": "/root/gs/huginn-sparse-credit-a800-20261206/repo/results/shared-b64-v1",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261206-huginn-sparse-credit-a800/shared"
+    },
+    {
+      "remote_root": "/root/gs/huginn-sparse-credit-a800-20261206/repo/results/birth-b64-v1",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261206-huginn-sparse-credit-a800/birth"
+    },
+    {
+      "remote_root": "/root/gs/huginn-sparse-credit-a800-20261206/repo/results/controls-b64-v1",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261206-huginn-sparse-credit-a800/controls"
+    },
+    {
+      "remote_root": "/root/gs/huginn-sparse-credit-a800-20261206/repo/results/screen-b64-v1",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261206-huginn-sparse-credit-a800"
+    },
+    {
+      "remote_root": "/root/gs/huginn-protected64-independent-88d3015",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent"
+    },
+    {
+      "remote_root": "/root/gs/huginn-mfh-native-qualifier-061b91d",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261205-huginn-mfh-native-qualification"
+    },
+    {
+      "remote_root": "/root/gs/huginn-coda-only-fixed64",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261205-huginn-coda-only-fixed64"
+    },
+    {
+      "remote_root": "/root/gs/mfh-native-load-probe",
+      "repository_path": "docs/research/global_speculation_forest/experiments/20261205-mfh-native-load-probe"
+    }
+  ]
+}

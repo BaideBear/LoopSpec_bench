@@ -1,0 +1,45 @@
+{
+  "role": "development_only_not_mixed64",
+  "formal_groups": 0,
+  "timed_arms": 14,
+  "all_exact": true,
+  "goal_complete": false,
+  "source_commit": "cfca95757d8042b39e455bf6fb1b9094768f1c71",
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "comparisons": [
+    {
+      "batch": 64,
+      "arm": "ouro_unary_split",
+      "observed_work_matches_unit": true,
+      "relative_to_unit": 1.054958618227376,
+      "relative_to_m1": 1.023725872972873,
+      "relative_to_strongest_measured_control": 1.023725872972873
+    },
+    {
+      "batch": 64,
+      "arm": "ouro_unary_packed",
+      "observed_work_matches_unit": true,
+      "relative_to_unit": 0.9766167134249687,
+      "relative_to_m1": 0.9477033319001613,
+      "relative_to_strongest_measured_control": 0.9477033319001613
+    },
+    {
+      "batch": 1,
+      "arm": "ouro_unary_split",
+      "observed_work_matches_unit": true,
+      "relative_to_unit": 1.0102865758753667,
+      "relative_to_m1": 0.9860769774585729,
+      "relative_to_strongest_measured_control": 0.6701023465203735
+    },
+    {
+      "batch": 1,
+      "arm": "ouro_unary_packed",
+      "observed_work_matches_unit": true,
+      "relative_to_unit": 0.9767607649472116,
+      "relative_to_m1": 0.9533545488959262,
+      "relative_to_strongest_measured_control": 0.6478653643527251
+    }
+  ],
+  "scope": "Two observed development endpoints; PackLoop EOQ and the full nine baselines are not covered",
+  "attribution_limit": "GPU aggregate work counters match; per-pass GPU prefixes and a separate host-time decomposition were not recorded"
+}

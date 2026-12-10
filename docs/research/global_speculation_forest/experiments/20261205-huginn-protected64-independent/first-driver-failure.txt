@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/root/gs/huginn-protected64-independent-88d3015/driver.py", line 117, in main
+    accepted = verify(packet, job, launch) if packet is not None else False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/gs/huginn-protected64-independent-88d3015/driver.py", line 38, in verify
+    recomputed = paired64.summarize(packet["cases"], packet["cell"]["samples"], records, 128,
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/gs/huginn-protected64-independent-88d3015/repo/bench/recurrent/paired64.py", line 215, in summarize
+    if not 0 < n <= MAX_CASES or len(rows) != n or len(set(slots)) != n or not methods:
+                                                       ^^^^^^^^^^
+TypeError: unhashable type: 'list'

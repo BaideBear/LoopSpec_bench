@@ -1,0 +1,63 @@
+{
+  "code_commit": "42cadee0c60ddec7fa4d6b5ec756328befd36f70",
+  "candidate": "load_single16_copy8_quiet_metadata",
+  "gpu": 6,
+  "planned_groups": 6,
+  "timed_arms": 66,
+  "mem_fraction_static": 0.94,
+  "cpu_checks": 17,
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "082f4b48d7dc39b20aa80ec90bf20fb77e8a8b7758667f81f0876df3fd21097b",
+  "evidence_archive_sha256": "8e0c3cd83d6763ad17e7f4fc1132ac073407fb072174b20ab66c6af84f3714e3",
+  "retry_of": {
+    "root": "/root/gs/huginn-independent-high-07b66de",
+    "failure": {
+      "kind": "kv_capacity_rejected",
+      "signal": "[rank0]: ValueError: Compact Huginn KV pool needs 71383572480 bytes, have 70598197928 profiled bytes",
+      "log": "independent-d8-b64.attempt-000.log",
+      "log_offset": 0,
+      "log_sha256": "287f7fc1a52f1efccaaabb886cdf9746359d9870bb616452f631ceb3fa56e698"
+    },
+    "previous_timed_arms": 0
+  },
+  "jobs": [
+    {
+      "batch": 64,
+      "groups": 6,
+      "output": "/root/gs/huginn-b64-memory94-42cadee/repo/results/frozen64/independent-d8-b64",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_forest_mixed64",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/huginn-b64-memory94-42cadee/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/huginn-b64-memory94-42cadee/repo/results/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/huginn-independent-high-07b66de/repo/results/exact-input-closure.tar.gz",
+        "--model",
+        "huginn-3.5b",
+        "--draft",
+        "8",
+        "--workload",
+        "independent",
+        "--batch",
+        "64",
+        "--gpu",
+        "6",
+        "--mem-fraction-static",
+        ".94",
+        "--huginn-backend-root",
+        "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+        "--canonical-free-slots",
+        "--output",
+        "/root/gs/huginn-b64-memory94-42cadee/repo/results/frozen64/independent-d8-b64"
+      ]
+    }
+  ]
+}

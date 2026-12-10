@@ -1,0 +1,23 @@
+{
+  "status": "verified",
+  "short_validation_arms": 6,
+  "timed_development_arms": 11,
+  "second_job": {
+    "reused_model_and_arena": true,
+    "requested_arena": {
+      "rows": 98,
+      "logical_slots": 191,
+      "kv_bytes": null
+    },
+    "physical_arena": {
+      "rows": 196,
+      "logical_slots": 382,
+      "kv_bytes": null
+    },
+    "worker_sha256": "2d967e3a9f6fdd234636f5a631a9fbd9b0965327dc2e86aaeeccef860b2340ea",
+    "plan_sha256": "7c1d63ec596c765d7ad1877b839c7472c5a844f1d5bbf636952e7ff36b547498",
+    "pid": 2887811,
+    "role": "resident_development_only_not_mixed64"
+  },
+  "scope": "B4 to B2, same actual executor; no synthetic kernels"
+}

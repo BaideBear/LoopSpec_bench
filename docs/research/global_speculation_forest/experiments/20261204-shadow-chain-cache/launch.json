@@ -1,0 +1,26 @@
+{
+  "source_commit": "60eb5842eb879e48954808124863bca962bd3d40",
+  "gpu": 7,
+  "started": "2026-12-04T06:18:47.781003+00:00",
+  "concurrent_gpu6_pid": 3157810,
+  "concurrent_huginn_status": {
+    "stage": "actual_inference",
+    "pid": 3157810,
+    "updated": "2026-12-04T06:12:40.347412+00:00",
+    "terminal": [
+      {
+        "batch": 32,
+        "returncode": 0,
+        "complete": true,
+        "groups": 9
+      }
+    ],
+    "batch": 16,
+    "remaining_groups": 46
+  },
+  "cpu_validation_sha256": "1a7e77cc57812e9555e328bf5d275fa457e60e9bc4e7ead240e1037e5c9060c0",
+  "staged_local_tests": 24,
+  "remote_cpu_tests": 24,
+  "model_or_environment_relay": false,
+  "finite_actual_work": true
+}

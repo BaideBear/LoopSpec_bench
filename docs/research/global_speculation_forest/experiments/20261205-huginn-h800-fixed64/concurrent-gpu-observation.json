@@ -1,0 +1,21 @@
+{
+  "kind": "h800-concurrent-gpu-observation",
+  "observed": "2026-12-05T16:28:13.422931+00:00",
+  "gpu_apps": [
+    "GPU-58553de8-0ba1-0c86-d353-c375993c2535, 754374, 24586",
+    "GPU-d3c9d272-1f6e-169f-0dc6-f23dfcf78ef0, 632680, 30912",
+    "GPU-8eed03be-71c2-fa8a-5d9e-a883e41b75c5, 655931, 53126",
+    "GPU-5116e707-63e1-5d46-e5cf-9732d39f793b, 709563, 53114",
+    "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 2277389, 61590"
+  ],
+  "foreign_pid": 632680,
+  "foreign_owner_confirmed": true,
+  "interference_possible_cells": [
+    "independent-b8",
+    "independent-b2"
+  ],
+  "exact_overlap_intervals_known": false,
+  "recovery_waits_for_original_gpu": true,
+  "foreign_process_modified": false,
+  "interpretation": "Observed external CUDA occupancy on original GPU1; affected timings require contention caveat, not clean hardware attribution."
+}

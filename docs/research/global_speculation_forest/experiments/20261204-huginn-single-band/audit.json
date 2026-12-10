@@ -1,0 +1,81 @@
+{
+  "status": "verified_terminal_cells",
+  "planned_groups": 64,
+  "completed_groups": 18,
+  "completed_cells": 2,
+  "planned_cells": 7,
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 2,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 4,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "9f0d4b701a3f534078cdb5768eec64bb152217cdddd0346229c807d745580c27",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "copyloop",
+      "code_commit": "b597284b510f59ee7f4548182b2041477a9c0f7d",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
+    },
+    {
+      "batch": 8,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "3d7df83c1d990d00634a18c3394de8df1b59e63a0875390e946c6cc956add291",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "copyloop",
+      "code_commit": "b597284b510f59ee7f4548182b2041477a9c0f7d",
+      "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
+    },
+    {
+      "batch": 16,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 32,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 64,
+      "status": "not_collected",
+      "groups": 0
+    }
+  ],
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "goal_complete": false,
+  "candidate": "load_single16_copy8_quiet_metadata",
+  "scope": "Huginn-3.5B d8 historical only; other drafts/workloads not covered; PackLoop costs transferred",
+  "panel_complete": false,
+  "shared_ar_executions": 18,
+  "total_timed_arm_executions": 198,
+  "candidate_clears_measured_baselines_in_tiers": 1,
+  "candidate_tiers_evaluated": 2
+}

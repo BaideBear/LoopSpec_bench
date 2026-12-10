@@ -1,0 +1,90 @@
+{
+  "status": "verified",
+  "short_validation_arms": 11,
+  "timed_development_arms": 11,
+  "all_outputs_match_shared_ar": true,
+  "actual_core_coda_and_request_work_identical_within_execution_pairs": true,
+  "scope": "Huginn B64 development only; same arena, one timing per arm; not formal mixed64 or all-baseline SOTA",
+  "comparisons": {
+    "loopspec_serial": {
+      "rate_change": 0.18003170907771526,
+      "recurrent_forwards": 1424,
+      "atomic_cycles": {
+        "scheduler_steps": 178,
+        "extra_forwards": 1246,
+        "bulk_windows": 178,
+        "bulk_forwards": 1246,
+        "max_span": 7
+      },
+      "physical_bulk": {
+        "mode": "serial",
+        "windows": 178,
+        "core_forwards": 1246,
+        "core_rows": 250348,
+        "metadata_stages": 1246,
+        "mapping_shifts": 0
+      }
+    },
+    "loopspec_metadata": {
+      "rate_change": 0.32649624179678605,
+      "recurrent_forwards": 1424,
+      "atomic_cycles": {
+        "scheduler_steps": 178,
+        "extra_forwards": 1246,
+        "bulk_windows": 178,
+        "bulk_forwards": 1246,
+        "max_span": 7
+      },
+      "physical_bulk": {
+        "mode": "metadata",
+        "windows": 178,
+        "core_forwards": 1246,
+        "core_rows": 250348,
+        "metadata_stages": 178,
+        "mapping_shifts": 1068
+      }
+    },
+    "loopspec_dual_serial": {
+      "rate_change": 0.1162884030070166,
+      "recurrent_forwards": 1264,
+      "atomic_cycles": {
+        "scheduler_steps": 158,
+        "extra_forwards": 1106,
+        "bulk_windows": 158,
+        "bulk_forwards": 1106,
+        "max_span": 7
+      },
+      "physical_bulk": {
+        "mode": "serial",
+        "windows": 158,
+        "core_forwards": 1106,
+        "core_rows": 252728,
+        "metadata_stages": 1106,
+        "mapping_shifts": 0
+      }
+    },
+    "loopspec_dual_metadata": {
+      "rate_change": 0.1930809513402132,
+      "recurrent_forwards": 1264,
+      "atomic_cycles": {
+        "scheduler_steps": 158,
+        "extra_forwards": 1106,
+        "bulk_windows": 158,
+        "bulk_forwards": 1106,
+        "max_span": 7
+      },
+      "physical_bulk": {
+        "mode": "metadata",
+        "windows": 158,
+        "core_forwards": 1106,
+        "core_rows": 252728,
+        "metadata_stages": 158,
+        "mapping_shifts": 948
+      }
+    }
+  },
+  "sources": {
+    "000.json.gz": "9f4e3cf8685ef735b4a63662dec23585a077c1e3772f86ea658d9d5b8521c9a7",
+    "001.json.gz": "5b3323d941a5da7e7f46dfaeb0cc7c8c9ffeab715caf3a087c6ad1760732dd3d"
+  }
+}

@@ -1,0 +1,586 @@
+{
+  "status": "verified",
+  "short_validation_arms": 10,
+  "timed_development_arms": 40,
+  "all_outputs_match_shared_ar": true,
+  "rankings": {
+    "64": {
+      "best_measured_control": "wavefront_quiet_metadata",
+      "rate": 483.4830358429653,
+      "global_ratio": 1.0424523519321873,
+      "local_ratio": 1.0619033967465545
+    },
+    "1": {
+      "best_measured_control": "copyloop_cycle_metadata",
+      "rate": 29.410877026809462,
+      "global_ratio": 0.9253470040567647,
+      "local_ratio": 0.923769720586955
+    },
+    "2": {
+      "best_measured_control": "loopfill16_quiet_metadata",
+      "rate": 31.17198740193174,
+      "global_ratio": 0.9177579280489191,
+      "local_ratio": 0.9273712671486172
+    },
+    "4": {
+      "best_measured_control": "loopfill16_quiet_metadata",
+      "rate": 61.913811078397934,
+      "global_ratio": 0.8696147531192641,
+      "local_ratio": 0.8597354658332618
+    }
+  },
+  "load_transitions": {
+    "64": {
+      "load_floor16_quiet_metadata": {
+        "logical_prepares": 1240,
+        "suffix_enabled_prepares": 0,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 64,
+            "budget": 192,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1064,
+            "active": 56,
+            "budget": 168,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1072,
+            "active": 52,
+            "budget": 156,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1096,
+            "active": 48,
+            "budget": 144,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1112,
+            "active": 44,
+            "budget": 132,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1120,
+            "active": 40,
+            "budget": 120,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1144,
+            "active": 24,
+            "budget": 72,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1152,
+            "active": 16,
+            "budget": 48,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1176,
+            "active": 12,
+            "budget": 36,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1192,
+            "active": 8,
+            "budget": 24,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1208,
+            "active": 4,
+            "budget": 16,
+            "suffix_enabled": false
+          }
+        ]
+      },
+      "load_copy2_quiet_metadata": {
+        "logical_prepares": 1240,
+        "suffix_enabled_prepares": 0,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 64,
+            "budget": 192,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1064,
+            "active": 56,
+            "budget": 168,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1072,
+            "active": 52,
+            "budget": 156,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1096,
+            "active": 48,
+            "budget": 144,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1112,
+            "active": 44,
+            "budget": 132,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1120,
+            "active": 40,
+            "budget": 120,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1144,
+            "active": 24,
+            "budget": 72,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1152,
+            "active": 16,
+            "budget": 48,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1176,
+            "active": 12,
+            "budget": 36,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1192,
+            "active": 8,
+            "budget": 24,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1208,
+            "active": 4,
+            "budget": 12,
+            "suffix_enabled": false
+          }
+        ]
+      },
+      "load_joint16_quiet_metadata": {
+        "logical_prepares": 1240,
+        "suffix_enabled_prepares": 0,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 64,
+            "budget": 192,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1064,
+            "active": 56,
+            "budget": 168,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1072,
+            "active": 52,
+            "budget": 156,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1096,
+            "active": 48,
+            "budget": 144,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1112,
+            "active": 44,
+            "budget": 132,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1120,
+            "active": 40,
+            "budget": 120,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1144,
+            "active": 24,
+            "budget": 72,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1152,
+            "active": 16,
+            "budget": 48,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1176,
+            "active": 12,
+            "budget": 36,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1192,
+            "active": 8,
+            "budget": 24,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1208,
+            "active": 4,
+            "budget": 16,
+            "suffix_enabled": false
+          }
+        ]
+      },
+      "load_joint16local_quiet_metadata": {
+        "logical_prepares": 1248,
+        "suffix_enabled_prepares": 0,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 64,
+            "budget": 192,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1072,
+            "active": 60,
+            "budget": 180,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1080,
+            "active": 52,
+            "budget": 156,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1096,
+            "active": 48,
+            "budget": 144,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1112,
+            "active": 40,
+            "budget": 120,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1136,
+            "active": 36,
+            "budget": 108,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1144,
+            "active": 28,
+            "budget": 84,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1152,
+            "active": 24,
+            "budget": 72,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1160,
+            "active": 20,
+            "budget": 60,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1168,
+            "active": 16,
+            "budget": 48,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1184,
+            "active": 12,
+            "budget": 36,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1192,
+            "active": 4,
+            "budget": 16,
+            "suffix_enabled": false
+          }
+        ]
+      }
+    },
+    "1": {
+      "load_floor16_quiet_metadata": {
+        "logical_prepares": 1072,
+        "suffix_enabled_prepares": 0,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": false
+          }
+        ]
+      },
+      "load_copy2_quiet_metadata": {
+        "logical_prepares": 1120,
+        "suffix_enabled_prepares": 1120,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 1,
+            "budget": 3,
+            "suffix_enabled": true
+          }
+        ]
+      },
+      "load_joint16_quiet_metadata": {
+        "logical_prepares": 536,
+        "suffix_enabled_prepares": 536,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": true
+          }
+        ]
+      },
+      "load_joint16local_quiet_metadata": {
+        "logical_prepares": 536,
+        "suffix_enabled_prepares": 536,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": true
+          }
+        ]
+      }
+    },
+    "2": {
+      "load_floor16_quiet_metadata": {
+        "logical_prepares": 1184,
+        "suffix_enabled_prepares": 0,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 2,
+            "budget": 16,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1072,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": false
+          }
+        ]
+      },
+      "load_copy2_quiet_metadata": {
+        "logical_prepares": 1344,
+        "suffix_enabled_prepares": 1344,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 2,
+            "budget": 6,
+            "suffix_enabled": true
+          },
+          {
+            "step": 992,
+            "active": 1,
+            "budget": 3,
+            "suffix_enabled": true
+          }
+        ]
+      },
+      "load_joint16_quiet_metadata": {
+        "logical_prepares": 1040,
+        "suffix_enabled_prepares": 1040,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 2,
+            "budget": 16,
+            "suffix_enabled": true
+          },
+          {
+            "step": 568,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": true
+          }
+        ]
+      },
+      "load_joint16local_quiet_metadata": {
+        "logical_prepares": 1032,
+        "suffix_enabled_prepares": 1032,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 2,
+            "budget": 16,
+            "suffix_enabled": true
+          },
+          {
+            "step": 672,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": true
+          }
+        ]
+      }
+    },
+    "4": {
+      "load_floor16_quiet_metadata": {
+        "logical_prepares": 1184,
+        "suffix_enabled_prepares": 0,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 4,
+            "budget": 16,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1064,
+            "active": 3,
+            "budget": 16,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1072,
+            "active": 2,
+            "budget": 16,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1088,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": false
+          }
+        ]
+      },
+      "load_copy2_quiet_metadata": {
+        "logical_prepares": 1208,
+        "suffix_enabled_prepares": 112,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 4,
+            "budget": 12,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1080,
+            "active": 3,
+            "budget": 9,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1096,
+            "active": 2,
+            "budget": 6,
+            "suffix_enabled": true
+          },
+          {
+            "step": 1104,
+            "active": 1,
+            "budget": 3,
+            "suffix_enabled": true
+          }
+        ]
+      },
+      "load_joint16_quiet_metadata": {
+        "logical_prepares": 1120,
+        "suffix_enabled_prepares": 48,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 4,
+            "budget": 16,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1064,
+            "active": 3,
+            "budget": 16,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1072,
+            "active": 2,
+            "budget": 16,
+            "suffix_enabled": true
+          },
+          {
+            "step": 1088,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": true
+          }
+        ]
+      },
+      "load_joint16local_quiet_metadata": {
+        "logical_prepares": 1128,
+        "suffix_enabled_prepares": 48,
+        "transitions": [
+          {
+            "step": 0,
+            "active": 4,
+            "budget": 16,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1072,
+            "active": 3,
+            "budget": 16,
+            "suffix_enabled": false
+          },
+          {
+            "step": 1080,
+            "active": 2,
+            "budget": 16,
+            "suffix_enabled": true
+          },
+          {
+            "step": 1096,
+            "active": 1,
+            "budget": 16,
+            "suffix_enabled": true
+          }
+        ]
+      }
+    }
+  },
+  "b64_suffix_gate_exercised": false,
+  "b64_global_variants_model_work_matches_static_control": true,
+  "scope": "B1/B2/B4/B64 development only; not frozen mixed64 or all-baseline SOTA",
+  "sources": {
+    "000.json.gz": "095a048103a76275988fcaac90438ee63e808e6ffa70674f05e6c5abdb296754",
+    "001.json.gz": "5931d32b62086aa3bcb36175933e3ced1c21ba3bd4dfddf577a9a144993be7d9",
+    "002.json.gz": "34a6e2d9087371694f117353485bce1dd69bad38d884476acb72f2e79ea77547",
+    "003.json.gz": "89a6709ed27d4b6e7e4da22379d93b09bd79c8335c80e9d61915239afec4facb",
+    "004.json.gz": "40252c558610866cbaf136c98a64c1f265d4dd822f4fe006bf0be8649e5e3352"
+  }
+}

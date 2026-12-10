@@ -1,0 +1,363 @@
+{
+  "role": "observed_frozen_gap_screen_not_full64",
+  "formal_groups": 0,
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "09ea117142675b377cffb9c1054e3df1ae52b5c819353d2f6691464e76773c3d",
+  "model": "ouro-1.4b",
+  "draft": 1,
+  "workload": "historical",
+  "batch": 1,
+  "original_slot": 0,
+  "samples": [
+    "gsm8k:3"
+  ],
+  "input_sha256": [
+    "00ea2dd42a5f8b8a6a23f78dfa9f421b19127efe7e61b6eda10338e289476710"
+  ],
+  "profiles": {
+    "ar": {
+      "implementation": "ar",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    },
+    "loopcache1": {
+      "implementation": "loopcache1",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    },
+    "loopfill": {
+      "implementation": "loopfill",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      }
+    },
+    "packloop": {
+      "implementation": "packloop_adaptive_packed",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "native_extend"
+    },
+    "forest": {
+      "implementation": "forest",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "load_joint16_ouro",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 2,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": []
+      },
+      "draft_depths": [
+        1,
+        2,
+        3
+      ]
+    },
+    "forest_gap": {
+      "implementation": "forest_gap",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "gap_joint16_ouro",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 2,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": []
+      },
+      "draft_depths": [
+        1,
+        2,
+        3
+      ]
+    },
+    "forest_unit": {
+      "implementation": "forest",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 0,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "ouro_readout_unit",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 1e-300,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": true,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 0,
+        "suffix_max_active": null,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": true,
+        "unit_winner_scores": true,
+        "active_bands": []
+      },
+      "draft_depths": [
+        1,
+        2,
+        3
+      ]
+    },
+    "linear_split": {
+      "implementation": "ouro_unary_split",
+      "alias": "ouro_unary_split",
+      "quiet_window": 1,
+      "atomic_cycles": false,
+      "bulk_execution": null,
+      "layout": "decode"
+    }
+  },
+  "original_arena": {
+    "rows": 80,
+    "logical_slots": 626,
+    "kv_bytes": null,
+    "stored_readout_depths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "actual_readout_depths": {
+      "wavefront": [
+        1
+      ],
+      "loopspec": [
+        1
+      ],
+      "loopspec_dual": [
+        1,
+        2
+      ],
+      "copyloop": [
+        1
+      ],
+      "loopcache1": [
+        1,
+        2,
+        3
+      ],
+      "loopcache2": [],
+      "loopcache3": [],
+      "loopfill": [
+        1,
+        2
+      ],
+      "packloop_adaptive_packed": [
+        1,
+        2,
+        3
+      ],
+      "forest": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "arena": {
+    "rows": 80,
+    "logical_slots": 626,
+    "kv_bytes": null,
+    "stored_readout_depths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "actual_readout_depths": {
+      "wavefront": [
+        1
+      ],
+      "loopspec": [
+        1
+      ],
+      "loopspec_dual": [
+        1,
+        2
+      ],
+      "copyloop": [
+        1
+      ],
+      "loopcache1": [
+        1,
+        2,
+        3
+      ],
+      "loopcache2": [],
+      "loopcache3": [],
+      "loopfill": [
+        1,
+        2
+      ],
+      "packloop_adaptive_packed": [
+        1,
+        2,
+        3
+      ],
+      "forest": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "timed_arms": 8,
+  "tokens": 128,
+  "share_prompt_kv": false,
+  "canonical_free_slots": true,
+  "packloop_input_provenance": {
+    "original_receipt_sha256": "27309afbc57770629887cc61354cfdc9a29c396dec5b56522b2de6361a10ff3f",
+    "calibration": {
+      "sha256": "1d4c6a062188997fe3572eb8da19a8c070107024e6fd55162211684f8db46a79",
+      "archive_member": "files/gx/LoopSpec_bench_main_dd151b5.lOcmgCi2/repo/results/native_ouro14_historical_b8_pipeline.wi3kNiep/calibration.json"
+    },
+    "width": {
+      "sha256": "89eefcd7ababdcd4ed67aecb7e7b465c555e3754aeca6102f62dea2d9851be08",
+      "archive_member": "files/gx/LoopSpec_bench_main_dd151b5.lOcmgCi2/repo/results/native_ouro14_historical_b8_pipeline.wi3kNiep/width.json"
+    }
+  },
+  "gpu_measurements": 0,
+  "control_definition_sha256": "ca5253cc63d4a69ac70f041af59b93f211a398ad92fac3ee41fc98b6a462ccfe"
+}

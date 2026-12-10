@@ -1,0 +1,2024 @@
+{
+  "kind": "huginn-offline-batch-tail-proxy-v1",
+  "source": "88d3015e9bb858174444a5c767659dae48c266ec",
+  "audited_source_groups": 54,
+  "complete_tiers_only": true,
+  "new_inference_executions": 0,
+  "speed_samples": 0,
+  "exact_shared_clock_completion_trace": false,
+  "gpu_idle_time_measured": false,
+  "causal_counterfactual": false,
+  "performance_upper_bound_claimed": false,
+  "aggregation": "sum(residual seconds)/sum(batch seconds); mean latency similarly time-weighted",
+  "input_receipts": [
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b64-slot-00.json.gz",
+      "sha256": "dae35febb2e881a7d87b455cbe1f2ef60381396ad23871f18385f01a711fb842"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b64-slot-01.json.gz",
+      "sha256": "10ae0b1a8a2fbf0bd5015049852ddfdfa3b50946645c546828bb9a01492dbd7d"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b64-slot-02.json.gz",
+      "sha256": "557a65edcfb398bf38a0cd08ba83bbcf3f74db1c78c151c977a68ba2c5aa63d6"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b64-slot-03.json.gz",
+      "sha256": "e3a808b32b54ce302e10b10a1869805024993780654c98fd03250866067dedcf"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b64-slot-04.json.gz",
+      "sha256": "2ec90fe0fbd6f4f8aa50eddb20f001f5ca9deb2a856da2732de0d25af73e3ee7"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b64-slot-05.json.gz",
+      "sha256": "0f4901f511cc435c8646aa533a280e15cc21181c25c424ba68e1ea6e670d1409"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-00.json.gz",
+      "sha256": "a7c0915967cf1e62498930296b9e0ecdfe54ccb03eadbe4ae50f8fbaccab95f3"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-01.json.gz",
+      "sha256": "0448249c3e6eb37e0335e9bdf62b17e25b60de0c37040a8769be853d3c115b94"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-02.json.gz",
+      "sha256": "9f4653376006ac0159b5eddd4a77c44f45ca3628e6f81451d561f43ba1942a28"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-03.json.gz",
+      "sha256": "0224513d70dd5e6491102c5999a86e9df301632dc6456f5ffc32e4f63fcbad9a"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-04.json.gz",
+      "sha256": "99fcff3fe4e6627248a8bb41f35a9d652d62b0cf5cceb8d128f71eee024601c7"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-05.json.gz",
+      "sha256": "d0aca2bbd51593bda9a4435ceae1583ff704898e8ba985ac65121cf8048aef08"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-06.json.gz",
+      "sha256": "c2f8b42737bc34848e0478db6c01b2b242f40c7de7d8efc013ca3d8a35eb057b"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-07.json.gz",
+      "sha256": "031796ed56ab458856b1101e9c171ed497a794c0e79031c57d157941b6f6e43b"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b32-slot-08.json.gz",
+      "sha256": "5d6698c1fa0c58e09fd0c207b2098064a8880d14fbd427b32d28dc7a3c095fc7"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-00.json.gz",
+      "sha256": "0d95294e6007b046a934f00cda934139ce9fbe15a23d4c1e52af2a323d9908a8"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-01.json.gz",
+      "sha256": "c45183fa1f33d48a48e27b221f81abaa9a626e0fd2c022256cf19d1fa894d478"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-02.json.gz",
+      "sha256": "5e79fc890c18f93a201ed318ec163eab1f08ed6e007aba32ced24add3f21ad96"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-03.json.gz",
+      "sha256": "bdf1a157dbc1f6bd9c7717815cf103360a457bb90d84987b317b793860faa987"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-04.json.gz",
+      "sha256": "7cbb40fc0248549462dc0c697779a6e6d2d6f43eb4e1737007544d9352ab1f4f"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-05.json.gz",
+      "sha256": "9b9b2b135694fb0b548b9ad3896b0877bab24d7ea0d922d10d03ea429c4288d3"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-06.json.gz",
+      "sha256": "b2bdabe132473040f1ddd756b204ae508511a18d26b2a5f01cb55ee6ceab5287"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-07.json.gz",
+      "sha256": "ce660f8f753988d4db7723cef63f7324fa67af6191985ba156ba69c347d3bdc4"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b16-slot-08.json.gz",
+      "sha256": "b5af10c8a8eb7fe2b5f62a8207beca97185e67fb9362281d18835a8413aea098"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-00.json.gz",
+      "sha256": "702043efc85af404f6e5e453e15ee99df6a17a911d9bf4388963ccb94c62d146"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-01.json.gz",
+      "sha256": "77ea24f3f998ce3e08c4d319c05636da1f1ad36d1cccc9101335b18bf23c3b8c"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-02.json.gz",
+      "sha256": "99aa362886c50c12bc6fcb3236c83a0db3a00f3863c3e25ae482bd8645f2d0b4"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-03.json.gz",
+      "sha256": "7c084a86b8dae3269e33ea55b7114177cee1289dce8170e1d237c9b54767fdc6"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-04.json.gz",
+      "sha256": "4d065208bab2b09978792d33f4cc2dfdc0e5f376173b4f81c5502950ee488681"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-05.json.gz",
+      "sha256": "35f36088d49686c165bf1fb3a102978a8dc61dba1c51c7e443dcd4a7ccbfae71"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-06.json.gz",
+      "sha256": "7a7d29c4a276ebe2f3548ee6b5dccac7ac64eabfecc352fa0f9db7d99d9a41a0"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-07.json.gz",
+      "sha256": "01fb66a124bac77eb6c46cd760d86a1ef465984349914ae6ba55538134f14a91"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-08.json.gz",
+      "sha256": "afc5cbf8b17bf70dd93228ae12a972a8ac44023e1b085d41a189d67a2cd5ccae"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b8-slot-09.json.gz",
+      "sha256": "48ed8fea4a67ad0961ca33b8034ebf031e7f8ac6b213970a75cefe0625f3688a"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-00.json.gz",
+      "sha256": "fa3df0702d2127ca58c1845b7f990829da8b16e517d551e3e48957e69cf66be1"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-01.json.gz",
+      "sha256": "60450a2043cf89e13c9e47b9bd3b725497361a4d7fed0a469ae65de5146e6d52"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-02.json.gz",
+      "sha256": "5f1be6a7642c94086d4baa5ab37f65d3bfc12db4e26a69d605c8f2e5ffa0662b"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-03.json.gz",
+      "sha256": "bfbbfdede41ba166c5bb4d3f659e83174ec6d99766211b8e0318eebe9b10aebe"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-04.json.gz",
+      "sha256": "5c3c05b25ceb5d7e513f615c9c0254b6365c23e25845e17b0f354df75bbb0027"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-05.json.gz",
+      "sha256": "0acefd877a012a6b3eed7aa8f35abb5a78c18af6d6ca289426cb4a8daf7a6367"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-06.json.gz",
+      "sha256": "798f5c093fe1082bde55cc6b8fb8286e3675314756626bec4c5d96cdf1b7546d"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-07.json.gz",
+      "sha256": "b007ca3b037953ba63cfa33574bf4a920524eee53a1b4df7545bf0d1f7bdacaa"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-08.json.gz",
+      "sha256": "881245551e63eae402c26fad496972bf9297af84306d94a59def6f586748db76"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b4-slot-09.json.gz",
+      "sha256": "59de02463a3bdeeb7485e9b33686e95154803e5be7886dc5095a9f6a6efe2ca3"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-00.json.gz",
+      "sha256": "ac89c255fec1651278248a326c8d1c563ed8a0db88cc348a3265be1283baab37"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-01.json.gz",
+      "sha256": "92dbc40cafdc71b18c8acb05072e69453ad15d7be381b9e8aed529ff6fe39971"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-02.json.gz",
+      "sha256": "7c65971dee939118be5b8fc826a2b0fc3bd7f6b751ec50498fbf16d5492b9503"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-03.json.gz",
+      "sha256": "f065a99b5f65ce9c9c553b61d4a228181b790a00069ef03932185666c77656b5"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-04.json.gz",
+      "sha256": "89c59ce3d3a1a8d4e7a01afc40eb5c5ddcd29c1493d69336fb29490896258f02"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-05.json.gz",
+      "sha256": "7ce3eac2dddcacfb3bf641582d801c48dbb92ca5f8d708f24a55d5772c427bd7"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-06.json.gz",
+      "sha256": "3ac2aacf25084380b221965c0570e559c28c850b7fff142aea9312c2e89ccbb5"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-07.json.gz",
+      "sha256": "8d873ee7e8ae572c8bda03c0c4019e6a2de1eaa1dbd234b789a15e51c2bea6b0"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-08.json.gz",
+      "sha256": "ab583705ce2c178d377b7abd9c483dfb2c766c29f615778a483e7e0fde329f5c"
+    },
+    {
+      "path": "docs/research/global_speculation_forest/experiments/20261205-huginn-protected64-independent/independent-b2-slot-09.json.gz",
+      "sha256": "7368a594dc288a39b1ee0e83b2c7749edea48eff9c49d980dc3b5c8dbebe21aa"
+    }
+  ],
+  "summaries": [
+    {
+      "batch": 2,
+      "method": "ar",
+      "groups": 10,
+      "batch_seconds": 298.21582247084007,
+      "residual_after_p75_share": 1.0612649349204817e-06,
+      "reported_mean_latency_over_batch": 0.999998476006566,
+      "mean_max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "method": "forest_full",
+      "groups": 10,
+      "batch_seconds": 61.48907308711205,
+      "residual_after_p75_share": 5.156903524894495e-06,
+      "reported_mean_latency_over_batch": 0.8826649892584226,
+      "mean_max_over_mean_serial_steps": 1.1529203622161752
+    },
+    {
+      "batch": 2,
+      "method": "forest",
+      "groups": 10,
+      "batch_seconds": 61.897992956102826,
+      "residual_after_p75_share": 5.389918296769733e-06,
+      "reported_mean_latency_over_batch": 0.8821398203469407,
+      "mean_max_over_mean_serial_steps": 1.1529203622161752
+    },
+    {
+      "batch": 4,
+      "method": "ar",
+      "groups": 10,
+      "batch_seconds": 296.23432704398874,
+      "residual_after_p75_share": 1.2690868876061298e-06,
+      "reported_mean_latency_over_batch": 0.9999983773956992,
+      "mean_max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "method": "forest_full",
+      "groups": 10,
+      "batch_seconds": 80.45421583100688,
+      "residual_after_p75_share": 0.1859276404042657,
+      "reported_mean_latency_over_batch": 0.7735573468300112,
+      "mean_max_over_mean_serial_steps": 1.3249160115052216
+    },
+    {
+      "batch": 4,
+      "method": "forest",
+      "groups": 10,
+      "batch_seconds": 80.23930244299117,
+      "residual_after_p75_share": 0.18604630545440154,
+      "reported_mean_latency_over_batch": 0.7730171858812178,
+      "mean_max_over_mean_serial_steps": 1.3249160115052216
+    },
+    {
+      "batch": 8,
+      "method": "ar",
+      "groups": 10,
+      "batch_seconds": 303.6222050988581,
+      "residual_after_p75_share": 1.907900296661072e-06,
+      "reported_mean_latency_over_batch": 0.9999976823497045,
+      "mean_max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "method": "forest_full",
+      "groups": 10,
+      "batch_seconds": 88.80427929572761,
+      "residual_after_p75_share": 0.15097561801250947,
+      "reported_mean_latency_over_batch": 0.7484415758917222,
+      "mean_max_over_mean_serial_steps": 1.3824798153107785
+    },
+    {
+      "batch": 8,
+      "method": "forest",
+      "groups": 10,
+      "batch_seconds": 90.14548490801826,
+      "residual_after_p75_share": 0.1488810558279135,
+      "reported_mean_latency_over_batch": 0.7507611207077132,
+      "mean_max_over_mean_serial_steps": 1.3824798153107785
+    },
+    {
+      "batch": 16,
+      "method": "ar",
+      "groups": 9,
+      "batch_seconds": 271.59167146717664,
+      "residual_after_p75_share": 3.5438716502111004e-06,
+      "reported_mean_latency_over_batch": 0.9999957441068607,
+      "mean_max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "method": "forest_full",
+      "groups": 9,
+      "batch_seconds": 104.58993944886606,
+      "residual_after_p75_share": 0.05353793859515002,
+      "reported_mean_latency_over_batch": 0.9218867854193632,
+      "mean_max_over_mean_serial_steps": 1.0938995228925434
+    },
+    {
+      "batch": 16,
+      "method": "forest",
+      "groups": 9,
+      "batch_seconds": 104.62728512811009,
+      "residual_after_p75_share": 0.05352211123609754,
+      "reported_mean_latency_over_batch": 0.9218298729548549,
+      "mean_max_over_mean_serial_steps": 1.0938995228925434
+    },
+    {
+      "batch": 32,
+      "method": "ar",
+      "groups": 9,
+      "batch_seconds": 280.8893285449594,
+      "residual_after_p75_share": 6.054281375796441e-06,
+      "reported_mean_latency_over_batch": 0.9999926047047663,
+      "mean_max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "method": "forest_full",
+      "groups": 9,
+      "batch_seconds": 129.19300399790518,
+      "residual_after_p75_share": 0.04696982053190114,
+      "reported_mean_latency_over_batch": 0.9276477846890658,
+      "mean_max_over_mean_serial_steps": 1.104501130335154
+    },
+    {
+      "batch": 32,
+      "method": "forest",
+      "groups": 9,
+      "batch_seconds": 129.09097714885138,
+      "residual_after_p75_share": 0.047235974483556466,
+      "reported_mean_latency_over_batch": 0.9275387454109555,
+      "mean_max_over_mean_serial_steps": 1.104501130335154
+    },
+    {
+      "batch": 64,
+      "method": "ar",
+      "groups": 6,
+      "batch_seconds": 199.19858356611803,
+      "residual_after_p75_share": 1.0862365464150162e-05,
+      "reported_mean_latency_over_batch": 0.9999863950675935,
+      "mean_max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 64,
+      "method": "forest_full",
+      "groups": 6,
+      "batch_seconds": 134.4009411878651,
+      "residual_after_p75_share": 0.042847867522779914,
+      "reported_mean_latency_over_batch": 0.9368764885408133,
+      "mean_max_over_mean_serial_steps": 1.1323144099658393
+    },
+    {
+      "batch": 64,
+      "method": "forest",
+      "groups": 6,
+      "batch_seconds": 137.29396669904236,
+      "residual_after_p75_share": 0.042860331780298265,
+      "reported_mean_latency_over_batch": 0.9356256902145469,
+      "mean_max_over_mean_serial_steps": 1.1366121408509848
+    }
+  ],
+  "per_group": [
+    {
+      "batch": 64,
+      "slot": 0,
+      "method": "ar",
+      "batch_seconds": 31.168776025995612,
+      "reported_latency_p75": 31.168450049008243,
+      "reported_mean_latency": 31.16836186073124,
+      "residual_after_p75_seconds": 0.00032597698736935854,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 64,
+      "slot": 0,
+      "method": "forest_full",
+      "batch_seconds": 20.342317662900314,
+      "reported_latency_p75": 19.42236796801444,
+      "reported_mean_latency": 18.891297724785545,
+      "residual_after_p75_seconds": 0.9199496948858723,
+      "max_over_mean_serial_steps": 1.127150565000509
+    },
+    {
+      "batch": 64,
+      "slot": 0,
+      "method": "forest",
+      "batch_seconds": 20.937972057959996,
+      "reported_latency_p75": 19.879229564918205,
+      "reported_mean_latency": 19.29484651457824,
+      "residual_after_p75_seconds": 1.058742493041791,
+      "max_over_mean_serial_steps": 1.1442424242424243
+    },
+    {
+      "batch": 64,
+      "slot": 1,
+      "method": "ar",
+      "batch_seconds": 32.41632601805031,
+      "reported_latency_p75": 32.41598542500287,
+      "reported_mean_latency": 32.41587165187775,
+      "residual_after_p75_seconds": 0.00034059304744005203,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 64,
+      "slot": 1,
+      "method": "forest_full",
+      "batch_seconds": 21.449682067031972,
+      "reported_latency_p75": 20.52463103691116,
+      "reported_mean_latency": 20.105458037753124,
+      "residual_after_p75_seconds": 0.9250510301208124,
+      "max_over_mean_serial_steps": 1.12908174446636
+    },
+    {
+      "batch": 64,
+      "slot": 1,
+      "method": "forest",
+      "batch_seconds": 22.522593914996833,
+      "reported_latency_p75": 21.50954527000431,
+      "reported_mean_latency": 21.057833179809677,
+      "residual_after_p75_seconds": 1.013048644992523,
+      "max_over_mean_serial_steps": 1.1374986370079598
+    },
+    {
+      "batch": 64,
+      "slot": 2,
+      "method": "ar",
+      "batch_seconds": 34.22950680204667,
+      "reported_latency_p75": 34.229181562084705,
+      "reported_mean_latency": 34.22910260705248,
+      "residual_after_p75_seconds": 0.0003252399619668722,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 64,
+      "slot": 2,
+      "method": "forest_full",
+      "batch_seconds": 22.752444949932396,
+      "reported_latency_p75": 21.62731256603729,
+      "reported_mean_latency": 21.338500589683463,
+      "residual_after_p75_seconds": 1.1251323838951066,
+      "max_over_mean_serial_steps": 1.140453790813503
+    },
+    {
+      "batch": 64,
+      "slot": 2,
+      "method": "forest",
+      "batch_seconds": 22.938596469000913,
+      "reported_latency_p75": 21.966190977953374,
+      "reported_mean_latency": 21.683050704063135,
+      "residual_after_p75_seconds": 0.9724054910475388,
+      "max_over_mean_serial_steps": 1.1251658558160107
+    },
+    {
+      "batch": 64,
+      "slot": 3,
+      "method": "ar",
+      "batch_seconds": 30.983922815998085,
+      "reported_latency_p75": 30.983556002029218,
+      "reported_mean_latency": 30.983475946368344,
+      "residual_after_p75_seconds": 0.0003668139688670635,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 64,
+      "slot": 3,
+      "method": "forest_full",
+      "batch_seconds": 20.62173636595253,
+      "reported_latency_p75": 19.35692571103573,
+      "reported_mean_latency": 18.7603200768026,
+      "residual_after_p75_seconds": 1.2648106549168006,
+      "max_over_mean_serial_steps": 1.1674523467923754
+    },
+    {
+      "batch": 64,
+      "slot": 3,
+      "method": "forest",
+      "batch_seconds": 21.181315527064726,
+      "reported_latency_p75": 19.940368090057746,
+      "reported_mean_latency": 19.231495113894198,
+      "residual_after_p75_seconds": 1.2409474370069802,
+      "max_over_mean_serial_steps": 1.174609612654634
+    },
+    {
+      "batch": 64,
+      "slot": 4,
+      "method": "ar",
+      "batch_seconds": 32.572014844976366,
+      "reported_latency_p75": 32.57166192308068,
+      "reported_mean_latency": 32.57153983143871,
+      "residual_after_p75_seconds": 0.00035292189568281174,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 64,
+      "slot": 4,
+      "method": "forest_full",
+      "batch_seconds": 21.93076179304626,
+      "reported_latency_p75": 21.00335896294564,
+      "reported_mean_latency": 20.41620858536953,
+      "residual_after_p75_seconds": 0.9274028301006183,
+      "max_over_mean_serial_steps": 1.1452409704687672
+    },
+    {
+      "batch": 64,
+      "slot": 4,
+      "method": "forest",
+      "batch_seconds": 22.42025512305554,
+      "reported_latency_p75": 21.348187239957042,
+      "reported_mean_latency": 20.800014367705444,
+      "residual_after_p75_seconds": 1.072067883098498,
+      "max_over_mean_serial_steps": 1.1546031051825936
+    },
+    {
+      "batch": 64,
+      "slot": 5,
+      "method": "ar",
+      "batch_seconds": 37.828037059050985,
+      "reported_latency_p75": 37.827584837097675,
+      "reported_mean_latency": 37.8275215853846,
+      "residual_after_p75_seconds": 0.0004522219533100724,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 64,
+      "slot": 5,
+      "method": "forest_full",
+      "batch_seconds": 27.30399834900163,
+      "reported_latency_p75": 26.707551219966263,
+      "reported_mean_latency": 26.405296822273158,
+      "residual_after_p75_seconds": 0.5964471290353686,
+      "max_over_mean_serial_steps": 1.0845070422535212
+    },
+    {
+      "batch": 64,
+      "slot": 5,
+      "method": "forest",
+      "batch_seconds": 27.29323360696435,
+      "reported_latency_p75": 26.765980591997504,
+      "reported_mean_latency": 26.388522475033824,
+      "residual_after_p75_seconds": 0.5272530149668455,
+      "max_over_mean_serial_steps": 1.0835532102022867
+    },
+    {
+      "batch": 32,
+      "slot": 0,
+      "method": "ar",
+      "batch_seconds": 30.08393330895342,
+      "reported_latency_p75": 30.083771115052514,
+      "reported_mean_latency": 30.083709445068962,
+      "residual_after_p75_seconds": 0.00016219390090554953,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 0,
+      "method": "forest_full",
+      "batch_seconds": 13.486581500968896,
+      "reported_latency_p75": 12.708108418039046,
+      "reported_mean_latency": 12.290922031585069,
+      "residual_after_p75_seconds": 0.7784730829298496,
+      "max_over_mean_serial_steps": 1.117418827853788
+    },
+    {
+      "batch": 32,
+      "slot": 0,
+      "method": "forest",
+      "batch_seconds": 13.590466554975137,
+      "reported_latency_p75": 12.796354898018762,
+      "reported_mean_latency": 12.388024081763433,
+      "residual_after_p75_seconds": 0.7941116569563746,
+      "max_over_mean_serial_steps": 1.117418827853788
+    },
+    {
+      "batch": 32,
+      "slot": 1,
+      "method": "ar",
+      "batch_seconds": 30.290002526016906,
+      "reported_latency_p75": 30.289845246938057,
+      "reported_mean_latency": 30.289810075380956,
+      "residual_after_p75_seconds": 0.00015727907884866,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 1,
+      "method": "forest_full",
+      "batch_seconds": 13.630083795054816,
+      "reported_latency_p75": 13.163889298099093,
+      "reported_mean_latency": 12.669826557026681,
+      "residual_after_p75_seconds": 0.46619449695572257,
+      "max_over_mean_serial_steps": 1.0988333700198107
+    },
+    {
+      "batch": 32,
+      "slot": 1,
+      "method": "forest",
+      "batch_seconds": 13.406520301941782,
+      "reported_latency_p75": 12.939263159991242,
+      "reported_mean_latency": 12.435146307067043,
+      "residual_after_p75_seconds": 0.46725714195054024,
+      "max_over_mean_serial_steps": 1.0988333700198107
+    },
+    {
+      "batch": 32,
+      "slot": 2,
+      "method": "ar",
+      "batch_seconds": 31.21674260008149,
+      "reported_latency_p75": 31.216534672072157,
+      "reported_mean_latency": 31.216499157719227,
+      "residual_after_p75_seconds": 0.00020792800933122635,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 2,
+      "method": "forest_full",
+      "batch_seconds": 13.149872932001017,
+      "reported_latency_p75": 12.747967563918792,
+      "reported_mean_latency": 12.468802203442465,
+      "residual_after_p75_seconds": 0.4019053680822253,
+      "max_over_mean_serial_steps": 1.0719424460431655
+    },
+    {
+      "batch": 32,
+      "slot": 2,
+      "method": "forest",
+      "batch_seconds": 13.192123136948794,
+      "reported_latency_p75": 12.80351724603679,
+      "reported_mean_latency": 12.523942738887854,
+      "residual_after_p75_seconds": 0.3886058909120038,
+      "max_over_mean_serial_steps": 1.0719424460431655
+    },
+    {
+      "batch": 32,
+      "slot": 3,
+      "method": "ar",
+      "batch_seconds": 30.015071582980454,
+      "reported_latency_p75": 30.014894283027388,
+      "reported_mean_latency": 30.01485383088584,
+      "residual_after_p75_seconds": 0.0001772999530658126,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 3,
+      "method": "forest_full",
+      "batch_seconds": 13.240233241929673,
+      "reported_latency_p75": 12.567372145946138,
+      "reported_mean_latency": 12.04129803052274,
+      "residual_after_p75_seconds": 0.672861095983535,
+      "max_over_mean_serial_steps": 1.1153689359967387
+    },
+    {
+      "batch": 32,
+      "slot": 3,
+      "method": "forest",
+      "batch_seconds": 13.244030919973738,
+      "reported_latency_p75": 12.588231411064044,
+      "reported_mean_latency": 12.061215380355861,
+      "residual_after_p75_seconds": 0.6557995089096949,
+      "max_over_mean_serial_steps": 1.1153689359967387
+    },
+    {
+      "batch": 32,
+      "slot": 4,
+      "method": "ar",
+      "batch_seconds": 31.13467704690993,
+      "reported_latency_p75": 31.13451543089468,
+      "reported_mean_latency": 31.13446927780751,
+      "residual_after_p75_seconds": 0.00016161601524800062,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 4,
+      "method": "forest_full",
+      "batch_seconds": 14.268653686973266,
+      "reported_latency_p75": 13.34166923596058,
+      "reported_mean_latency": 12.993833778007684,
+      "residual_after_p75_seconds": 0.9269844510126859,
+      "max_over_mean_serial_steps": 1.1328056288478452
+    },
+    {
+      "batch": 32,
+      "slot": 4,
+      "method": "forest",
+      "batch_seconds": 14.261068108025938,
+      "reported_latency_p75": 13.325339835020714,
+      "reported_mean_latency": 12.980087216197717,
+      "residual_after_p75_seconds": 0.9357282730052248,
+      "max_over_mean_serial_steps": 1.1328056288478452
+    },
+    {
+      "batch": 32,
+      "slot": 5,
+      "method": "ar",
+      "batch_seconds": 33.59293063497171,
+      "reported_latency_p75": 33.59275918791536,
+      "reported_mean_latency": 33.59271256905049,
+      "residual_after_p75_seconds": 0.0001714470563456416,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 5,
+      "method": "forest_full",
+      "batch_seconds": 16.60700432898011,
+      "reported_latency_p75": 16.020849624997936,
+      "reported_mean_latency": 15.83720421421458,
+      "residual_after_p75_seconds": 0.5861547039821744,
+      "max_over_mean_serial_steps": 1.0799912338373876
+    },
+    {
+      "batch": 32,
+      "slot": 5,
+      "method": "forest",
+      "batch_seconds": 16.536981113022193,
+      "reported_latency_p75": 15.94523770106025,
+      "reported_mean_latency": 15.763198225591623,
+      "residual_after_p75_seconds": 0.5917434119619429,
+      "max_over_mean_serial_steps": 1.0799912338373876
+    },
+    {
+      "batch": 32,
+      "slot": 6,
+      "method": "ar",
+      "batch_seconds": 30.157777014072053,
+      "reported_latency_p75": 30.15756041300483,
+      "reported_mean_latency": 30.157524835722143,
+      "residual_after_p75_seconds": 0.00021660106722265482,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 6,
+      "method": "forest_full",
+      "batch_seconds": 13.912228846922517,
+      "reported_latency_p75": 12.732385726063512,
+      "reported_mean_latency": 12.31295926497478,
+      "residual_after_p75_seconds": 1.1798431208590046,
+      "max_over_mean_serial_steps": 1.1551409450415737
+    },
+    {
+      "batch": 32,
+      "slot": 6,
+      "method": "forest",
+      "batch_seconds": 14.008681072038598,
+      "reported_latency_p75": 12.812020607991144,
+      "reported_mean_latency": 12.412403773087135,
+      "residual_after_p75_seconds": 1.1966604640474543,
+      "max_over_mean_serial_steps": 1.1551409450415737
+    },
+    {
+      "batch": 32,
+      "slot": 7,
+      "method": "ar",
+      "batch_seconds": 31.38162789400667,
+      "reported_latency_p75": 31.38140953599941,
+      "reported_mean_latency": 31.381370051545673,
+      "residual_after_p75_seconds": 0.00021835800725966692,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 7,
+      "method": "forest_full",
+      "batch_seconds": 14.746734761050902,
+      "reported_latency_p75": 14.02367231308017,
+      "reported_mean_latency": 13.690888194127183,
+      "residual_after_p75_seconds": 0.723062447970733,
+      "max_over_mean_serial_steps": 1.107531562908141
+    },
+    {
+      "batch": 32,
+      "slot": 7,
+      "method": "forest",
+      "batch_seconds": 15.047466407995671,
+      "reported_latency_p75": 14.306015304056928,
+      "reported_mean_latency": 13.970440278302704,
+      "residual_after_p75_seconds": 0.7414511039387435,
+      "max_over_mean_serial_steps": 1.107531562908141
+    },
+    {
+      "batch": 32,
+      "slot": 8,
+      "method": "ar",
+      "batch_seconds": 33.0165659369668,
+      "reported_latency_p75": 33.01633807702456,
+      "reported_mean_latency": 33.016302042266034,
+      "residual_after_p75_seconds": 0.00022785994224250317,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 32,
+      "slot": 8,
+      "method": "forest_full",
+      "batch_seconds": 16.151610904023983,
+      "reported_latency_p75": 15.81891746004112,
+      "reported_mean_latency": 15.53986968208119,
+      "residual_after_p75_seconds": 0.33269344398286194,
+      "max_over_mean_serial_steps": 1.0614772224679345
+    },
+    {
+      "batch": 32,
+      "slot": 8,
+      "method": "forest",
+      "batch_seconds": 15.803639533929527,
+      "reported_latency_p75": 15.477258882950991,
+      "reported_mean_latency": 15.202424987266568,
+      "residual_after_p75_seconds": 0.3263806509785354,
+      "max_over_mean_serial_steps": 1.0614772224679345
+    },
+    {
+      "batch": 16,
+      "slot": 0,
+      "method": "ar",
+      "batch_seconds": 29.964085342013277,
+      "reported_latency_p75": 29.963932611979544,
+      "reported_mean_latency": 29.963920233945828,
+      "residual_after_p75_seconds": 0.0001527300337329507,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 0,
+      "method": "forest_full",
+      "batch_seconds": 12.024072808912024,
+      "reported_latency_p75": 11.364678603014909,
+      "reported_mean_latency": 10.989670108123391,
+      "residual_after_p75_seconds": 0.6593942058971152,
+      "max_over_mean_serial_steps": 1.1014256619144602
+    },
+    {
+      "batch": 16,
+      "slot": 0,
+      "method": "forest",
+      "batch_seconds": 11.981760612106882,
+      "reported_latency_p75": 11.328769742976874,
+      "reported_mean_latency": 10.955731536312669,
+      "residual_after_p75_seconds": 0.6529908691300079,
+      "max_over_mean_serial_steps": 1.1014256619144602
+    },
+    {
+      "batch": 16,
+      "slot": 1,
+      "method": "ar",
+      "batch_seconds": 29.52148584194947,
+      "reported_latency_p75": 29.521399609046057,
+      "reported_mean_latency": 29.521380941827374,
+      "residual_after_p75_seconds": 8.623290341347456e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 1,
+      "method": "forest_full",
+      "batch_seconds": 10.632210313924588,
+      "reported_latency_p75": 10.121032632072456,
+      "reported_mean_latency": 9.816421414507204,
+      "residual_after_p75_seconds": 0.5111776818521321,
+      "max_over_mean_serial_steps": 1.088339222614841
+    },
+    {
+      "batch": 16,
+      "slot": 1,
+      "method": "forest",
+      "batch_seconds": 10.576928127091378,
+      "reported_latency_p75": 10.066168716992252,
+      "reported_mean_latency": 9.765400491451146,
+      "residual_after_p75_seconds": 0.5107594100991264,
+      "max_over_mean_serial_steps": 1.088339222614841
+    },
+    {
+      "batch": 16,
+      "slot": 2,
+      "method": "ar",
+      "batch_seconds": 31.102400178089738,
+      "reported_latency_p75": 31.10230276104994,
+      "reported_mean_latency": 31.102256144185958,
+      "residual_after_p75_seconds": 9.741703979671001e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 2,
+      "method": "forest_full",
+      "batch_seconds": 11.927042338997126,
+      "reported_latency_p75": 11.72459545894526,
+      "reported_mean_latency": 11.588623640491278,
+      "residual_after_p75_seconds": 0.20244688005186617,
+      "max_over_mean_serial_steps": 1.0350022153300842
+    },
+    {
+      "batch": 16,
+      "slot": 2,
+      "method": "forest",
+      "batch_seconds": 11.935351656051353,
+      "reported_latency_p75": 11.73819210100919,
+      "reported_mean_latency": 11.598696894863679,
+      "residual_after_p75_seconds": 0.19715955504216254,
+      "max_over_mean_serial_steps": 1.0350022153300842
+    },
+    {
+      "batch": 16,
+      "slot": 3,
+      "method": "ar",
+      "batch_seconds": 29.65406640304718,
+      "reported_latency_p75": 29.653976122033782,
+      "reported_mean_latency": 29.6539545772539,
+      "residual_after_p75_seconds": 9.028101339936256e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 3,
+      "method": "forest_full",
+      "batch_seconds": 11.850539725041017,
+      "reported_latency_p75": 11.129137909971178,
+      "reported_mean_latency": 10.742928319472412,
+      "residual_after_p75_seconds": 0.7214018150698394,
+      "max_over_mean_serial_steps": 1.1085899513776336
+    },
+    {
+      "batch": 16,
+      "slot": 3,
+      "method": "forest",
+      "batch_seconds": 11.927232956048101,
+      "reported_latency_p75": 11.206340788048692,
+      "reported_mean_latency": 10.801451576124236,
+      "residual_after_p75_seconds": 0.7208921679994091,
+      "max_over_mean_serial_steps": 1.1085899513776336
+    },
+    {
+      "batch": 16,
+      "slot": 4,
+      "method": "ar",
+      "batch_seconds": 30.18391443998553,
+      "reported_latency_p75": 30.183778698090464,
+      "reported_mean_latency": 30.18375961176207,
+      "residual_after_p75_seconds": 0.00013574189506471157,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 4,
+      "method": "forest_full",
+      "batch_seconds": 11.600721396971494,
+      "reported_latency_p75": 10.823936073924415,
+      "reported_mean_latency": 10.512590666687174,
+      "residual_after_p75_seconds": 0.7767853230470791,
+      "max_over_mean_serial_steps": 1.1157894736842104
+    },
+    {
+      "batch": 16,
+      "slot": 4,
+      "method": "forest",
+      "batch_seconds": 11.661130539956503,
+      "reported_latency_p75": 10.882364934077486,
+      "reported_mean_latency": 10.56539279181743,
+      "residual_after_p75_seconds": 0.7787656058790162,
+      "max_over_mean_serial_steps": 1.1157894736842104
+    },
+    {
+      "batch": 16,
+      "slot": 5,
+      "method": "ar",
+      "batch_seconds": 30.31867664307356,
+      "reported_latency_p75": 30.318549764924683,
+      "reported_mean_latency": 30.318532578305167,
+      "residual_after_p75_seconds": 0.00012687814887613058,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 5,
+      "method": "forest_full",
+      "batch_seconds": 11.010365228983574,
+      "reported_latency_p75": 10.622621899005026,
+      "reported_mean_latency": 10.45030972531822,
+      "residual_after_p75_seconds": 0.387743329978548,
+      "max_over_mean_serial_steps": 1.060931899641577
+    },
+    {
+      "batch": 16,
+      "slot": 5,
+      "method": "forest",
+      "batch_seconds": 10.9472222100012,
+      "reported_latency_p75": 10.566372886998579,
+      "reported_mean_latency": 10.397104036819655,
+      "residual_after_p75_seconds": 0.38084932300262153,
+      "max_over_mean_serial_steps": 1.060931899641577
+    },
+    {
+      "batch": 16,
+      "slot": 6,
+      "method": "ar",
+      "batch_seconds": 29.91134868597146,
+      "reported_latency_p75": 29.911260163062252,
+      "reported_mean_latency": 29.91124146831862,
+      "residual_after_p75_seconds": 8.85229092091322e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 6,
+      "method": "forest_full",
+      "batch_seconds": 12.012560287024826,
+      "reported_latency_p75": 11.218895936966874,
+      "reported_mean_latency": 10.785373571226955,
+      "residual_after_p75_seconds": 0.7936643500579521,
+      "max_over_mean_serial_steps": 1.1216494845360825
+    },
+    {
+      "batch": 16,
+      "slot": 6,
+      "method": "forest",
+      "batch_seconds": 11.989558317931369,
+      "reported_latency_p75": 11.201339951017871,
+      "reported_mean_latency": 10.770618520888092,
+      "residual_after_p75_seconds": 0.7882183669134974,
+      "max_over_mean_serial_steps": 1.1216494845360825
+    },
+    {
+      "batch": 16,
+      "slot": 7,
+      "method": "ar",
+      "batch_seconds": 30.51960689597763,
+      "reported_latency_p75": 30.51951315999031,
+      "reported_mean_latency": 30.519494959189615,
+      "residual_after_p75_seconds": 9.373598732054234e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 7,
+      "method": "forest_full",
+      "batch_seconds": 11.584568708087318,
+      "reported_latency_p75": 11.005445674061775,
+      "reported_mean_latency": 10.755048152888776,
+      "residual_after_p75_seconds": 0.5791230340255424,
+      "max_over_mean_serial_steps": 1.0889679715302492
+    },
+    {
+      "batch": 16,
+      "slot": 7,
+      "method": "forest",
+      "batch_seconds": 11.67059958097525,
+      "reported_latency_p75": 11.074328111950308,
+      "reported_mean_latency": 10.8267103296821,
+      "residual_after_p75_seconds": 0.5962714690249413,
+      "max_over_mean_serial_steps": 1.0889679715302492
+    },
+    {
+      "batch": 16,
+      "slot": 8,
+      "method": "ar",
+      "batch_seconds": 30.41608703706879,
+      "reported_latency_p75": 30.41599609097466,
+      "reported_mean_latency": 30.41597508725681,
+      "residual_after_p75_seconds": 9.094609413295984e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 16,
+      "slot": 8,
+      "method": "forest_full",
+      "batch_seconds": 11.947858640924096,
+      "reported_latency_p75": 10.98006550502032,
+      "reported_mean_latency": 10.779117467005563,
+      "residual_after_p75_seconds": 0.9677931359037757,
+      "max_over_mean_serial_steps": 1.1243998254037537
+    },
+    {
+      "batch": 16,
+      "slot": 8,
+      "method": "forest",
+      "batch_seconds": 11.937501127948053,
+      "reported_latency_p75": 10.963534702081233,
+      "reported_mean_latency": 10.767450779298088,
+      "residual_after_p75_seconds": 0.9739664258668199,
+      "max_over_mean_serial_steps": 1.1243998254037537
+    },
+    {
+      "batch": 8,
+      "slot": 0,
+      "method": "ar",
+      "batch_seconds": 29.922458283021115,
+      "reported_latency_p75": 29.922410661005415,
+      "reported_mean_latency": 29.922400490249856,
+      "residual_after_p75_seconds": 4.7622015699744225e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 0,
+      "method": "forest_full",
+      "batch_seconds": 10.665324243949726,
+      "reported_latency_p75": 9.930087188957259,
+      "reported_mean_latency": 8.194131374242716,
+      "residual_after_p75_seconds": 0.7352370549924672,
+      "max_over_mean_serial_steps": 1.312169312169312
+    },
+    {
+      "batch": 8,
+      "slot": 0,
+      "method": "forest",
+      "batch_seconds": 11.158728200010955,
+      "reported_latency_p75": 10.432038128958084,
+      "reported_mean_latency": 8.635155053503695,
+      "residual_after_p75_seconds": 0.7266900710528716,
+      "max_over_mean_serial_steps": 1.312169312169312
+    },
+    {
+      "batch": 8,
+      "slot": 1,
+      "method": "ar",
+      "batch_seconds": 30.12813503097277,
+      "reported_latency_p75": 30.128057707101107,
+      "reported_mean_latency": 30.128052670159377,
+      "residual_after_p75_seconds": 7.732387166470289e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 1,
+      "method": "forest_full",
+      "batch_seconds": 8.58515975996852,
+      "reported_latency_p75": 6.374103604932316,
+      "reported_mean_latency": 5.406145277622272,
+      "residual_after_p75_seconds": 2.2110561550362036,
+      "max_over_mean_serial_steps": 1.6434634974533107
+    },
+    {
+      "batch": 8,
+      "slot": 1,
+      "method": "forest",
+      "batch_seconds": 8.576966827036813,
+      "reported_latency_p75": 6.358030956005678,
+      "reported_mean_latency": 5.395430928256246,
+      "residual_after_p75_seconds": 2.2189358710311353,
+      "max_over_mean_serial_steps": 1.6434634974533107
+    },
+    {
+      "batch": 8,
+      "slot": 2,
+      "method": "ar",
+      "batch_seconds": 31.092323668999597,
+      "reported_latency_p75": 31.09227558900602,
+      "reported_mean_latency": 31.09226451824361,
+      "residual_after_p75_seconds": 4.8079993575811386e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 2,
+      "method": "forest_full",
+      "batch_seconds": 9.175575824920088,
+      "reported_latency_p75": 7.41528874298092,
+      "reported_mean_latency": 7.144356574484846,
+      "residual_after_p75_seconds": 1.7602870819391683,
+      "max_over_mean_serial_steps": 1.3333333333333333
+    },
+    {
+      "batch": 8,
+      "slot": 2,
+      "method": "forest",
+      "batch_seconds": 9.128414461039938,
+      "reported_latency_p75": 7.359889116953127,
+      "reported_mean_latency": 7.092539362740354,
+      "residual_after_p75_seconds": 1.768525344086811,
+      "max_over_mean_serial_steps": 1.3333333333333333
+    },
+    {
+      "batch": 8,
+      "slot": 3,
+      "method": "ar",
+      "batch_seconds": 30.206068163970485,
+      "reported_latency_p75": 30.206017729011364,
+      "reported_mean_latency": 30.206008637018385,
+      "residual_after_p75_seconds": 5.043495912104845e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 3,
+      "method": "forest_full",
+      "batch_seconds": 8.40589817694854,
+      "reported_latency_p75": 6.482375942054205,
+      "reported_mean_latency": 6.046263756026747,
+      "residual_after_p75_seconds": 1.9235222348943353,
+      "max_over_mean_serial_steps": 1.4281391830559758
+    },
+    {
+      "batch": 8,
+      "slot": 3,
+      "method": "forest",
+      "batch_seconds": 8.452887353021652,
+      "reported_latency_p75": 6.518333654035814,
+      "reported_mean_latency": 6.083675684669288,
+      "residual_after_p75_seconds": 1.9345536989858374,
+      "max_over_mean_serial_steps": 1.4281391830559758
+    },
+    {
+      "batch": 8,
+      "slot": 4,
+      "method": "ar",
+      "batch_seconds": 29.981059703975916,
+      "reported_latency_p75": 29.981009708950296,
+      "reported_mean_latency": 29.980999363862793,
+      "residual_after_p75_seconds": 4.9995025619864464e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 4,
+      "method": "forest_full",
+      "batch_seconds": 6.333027924993075,
+      "reported_latency_p75": 5.875267519033514,
+      "reported_mean_latency": 4.7379654691321775,
+      "residual_after_p75_seconds": 0.45776040595956147,
+      "max_over_mean_serial_steps": 1.3666026871401151
+    },
+    {
+      "batch": 8,
+      "slot": 4,
+      "method": "forest",
+      "batch_seconds": 6.387145726010203,
+      "reported_latency_p75": 5.921713768970221,
+      "reported_mean_latency": 4.7719603136210935,
+      "residual_after_p75_seconds": 0.4654319570399821,
+      "max_over_mean_serial_steps": 1.3666026871401151
+    },
+    {
+      "batch": 8,
+      "slot": 5,
+      "method": "ar",
+      "batch_seconds": 31.031583062023856,
+      "reported_latency_p75": 31.03151124098804,
+      "reported_mean_latency": 31.031504479746218,
+      "residual_after_p75_seconds": 7.182103581726551e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 5,
+      "method": "forest_full",
+      "batch_seconds": 9.438712512026541,
+      "reported_latency_p75": 9.099120548926294,
+      "reported_mean_latency": 7.696021043127985,
+      "residual_after_p75_seconds": 0.3395919631002471,
+      "max_over_mean_serial_steps": 1.2682926829268293
+    },
+    {
+      "batch": 8,
+      "slot": 5,
+      "method": "forest",
+      "batch_seconds": 9.811149581917562,
+      "reported_latency_p75": 9.47988063795492,
+      "reported_mean_latency": 8.052639107510913,
+      "residual_after_p75_seconds": 0.33126894396264106,
+      "max_over_mean_serial_steps": 1.2682926829268293
+    },
+    {
+      "batch": 8,
+      "slot": 6,
+      "method": "ar",
+      "batch_seconds": 30.14910701592453,
+      "reported_latency_p75": 30.149039965006523,
+      "reported_mean_latency": 30.149025817256188,
+      "residual_after_p75_seconds": 6.705091800540686e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 6,
+      "method": "forest_full",
+      "batch_seconds": 9.592099998961203,
+      "reported_latency_p75": 7.658788739005104,
+      "reported_mean_latency": 7.2860239441506565,
+      "residual_after_p75_seconds": 1.933311259956099,
+      "max_over_mean_serial_steps": 1.3432835820895523
+    },
+    {
+      "batch": 8,
+      "slot": 6,
+      "method": "forest",
+      "batch_seconds": 9.560157986008562,
+      "reported_latency_p75": 7.598891219007783,
+      "reported_mean_latency": 7.21973057113064,
+      "residual_after_p75_seconds": 1.9612667670007795,
+      "max_over_mean_serial_steps": 1.3432835820895523
+    },
+    {
+      "batch": 8,
+      "slot": 7,
+      "method": "ar",
+      "batch_seconds": 30.509153416962363,
+      "reported_latency_p75": 30.50909387692809,
+      "reported_mean_latency": 30.509062502766028,
+      "residual_after_p75_seconds": 5.9540034271776676e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 7,
+      "method": "forest_full",
+      "batch_seconds": 9.655018575955182,
+      "reported_latency_p75": 7.555733097018674,
+      "reported_mean_latency": 6.476787412640988,
+      "residual_after_p75_seconds": 2.0992854789365083,
+      "max_over_mean_serial_steps": 1.5609756097560976
+    },
+    {
+      "batch": 8,
+      "slot": 7,
+      "method": "forest",
+      "batch_seconds": 9.58602286700625,
+      "reported_latency_p75": 7.5219253989635035,
+      "reported_mean_latency": 6.441741499729687,
+      "residual_after_p75_seconds": 2.064097468042746,
+      "max_over_mean_serial_steps": 1.5609756097560976
+    },
+    {
+      "batch": 8,
+      "slot": 8,
+      "method": "ar",
+      "batch_seconds": 30.371182749047875,
+      "reported_latency_p75": 30.37112922198139,
+      "reported_mean_latency": 30.37111372523941,
+      "residual_after_p75_seconds": 5.3527066484093666e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 8,
+      "method": "forest_full",
+      "batch_seconds": 7.969651372986846,
+      "reported_latency_p75": 7.024487760965712,
+      "reported_mean_latency": 6.443615778218373,
+      "residual_after_p75_seconds": 0.9451636120211333,
+      "max_over_mean_serial_steps": 1.2681481481481482
+    },
+    {
+      "batch": 8,
+      "slot": 8,
+      "method": "forest",
+      "batch_seconds": 8.434676922974177,
+      "reported_latency_p75": 7.4983890819130465,
+      "reported_mean_latency": 6.900317706094938,
+      "residual_after_p75_seconds": 0.9362878410611302,
+      "max_over_mean_serial_steps": 1.2681481481481482
+    },
+    {
+      "batch": 8,
+      "slot": 9,
+      "method": "ar",
+      "batch_seconds": 30.231134003959596,
+      "reported_latency_p75": 30.231080117984675,
+      "reported_mean_latency": 30.231069204222877,
+      "residual_after_p75_seconds": 5.3885974921286106e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 8,
+      "slot": 9,
+      "method": "forest_full",
+      "batch_seconds": 8.98381090501789,
+      "reported_latency_p75": 7.981745203025639,
+      "reported_mean_latency": 7.033504112376249,
+      "residual_after_p75_seconds": 1.002065701992251,
+      "max_over_mean_serial_steps": 1.3003901170351104
+    },
+    {
+      "batch": 8,
+      "slot": 9,
+      "method": "forest",
+      "batch_seconds": 9.04933498299215,
+      "reported_latency_p75": 8.035437974031083,
+      "reported_mean_latency": 7.084535049027181,
+      "residual_after_p75_seconds": 1.0138970089610666,
+      "max_over_mean_serial_steps": 1.3003901170351104
+    },
+    {
+      "batch": 4,
+      "slot": 0,
+      "method": "ar",
+      "batch_seconds": 29.449820199981332,
+      "reported_latency_p75": 29.44976336392574,
+      "reported_mean_latency": 29.44975571896066,
+      "residual_after_p75_seconds": 5.683605559170246e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 0,
+      "method": "forest_full",
+      "batch_seconds": 9.593704123981297,
+      "reported_latency_p75": 8.15111195598729,
+      "reported_mean_latency": 7.1706868814944755,
+      "residual_after_p75_seconds": 1.4425921679940075,
+      "max_over_mean_serial_steps": 1.3559322033898304
+    },
+    {
+      "batch": 4,
+      "slot": 0,
+      "method": "forest",
+      "batch_seconds": 9.514280320028774,
+      "reported_latency_p75": 8.062715064967051,
+      "reported_mean_latency": 7.07573929571663,
+      "residual_after_p75_seconds": 1.4515652550617233,
+      "max_over_mean_serial_steps": 1.3559322033898304
+    },
+    {
+      "batch": 4,
+      "slot": 1,
+      "method": "ar",
+      "batch_seconds": 29.25230500800535,
+      "reported_latency_p75": 29.252274449099787,
+      "reported_mean_latency": 29.25226636728621,
+      "residual_after_p75_seconds": 3.055890556424856e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 1,
+      "method": "forest_full",
+      "batch_seconds": 4.605338924913667,
+      "reported_latency_p75": 3.184273686958477,
+      "reported_mean_latency": 3.3723301172140054,
+      "residual_after_p75_seconds": 1.4210652379551902,
+      "max_over_mean_serial_steps": 1.3903743315508021
+    },
+    {
+      "batch": 4,
+      "slot": 1,
+      "method": "forest",
+      "batch_seconds": 4.5367313649039716,
+      "reported_latency_p75": 3.1748808110132813,
+      "reported_mean_latency": 3.3470060852414463,
+      "residual_after_p75_seconds": 1.3618505538906902,
+      "max_over_mean_serial_steps": 1.3903743315508021
+    },
+    {
+      "batch": 4,
+      "slot": 2,
+      "method": "ar",
+      "batch_seconds": 29.76175232999958,
+      "reported_latency_p75": 29.761714881984517,
+      "reported_mean_latency": 29.761707151978044,
+      "residual_after_p75_seconds": 3.744801506400108e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 2,
+      "method": "forest_full",
+      "batch_seconds": 9.108572343946435,
+      "reported_latency_p75": 8.923090770025738,
+      "reported_mean_latency": 8.134537496516714,
+      "residual_after_p75_seconds": 0.18548157392069697,
+      "max_over_mean_serial_steps": 1.130242825607064
+    },
+    {
+      "batch": 4,
+      "slot": 2,
+      "method": "forest",
+      "batch_seconds": 9.141162313055247,
+      "reported_latency_p75": 8.955605403054506,
+      "reported_mean_latency": 8.16582269425271,
+      "residual_after_p75_seconds": 0.18555691000074148,
+      "max_over_mean_serial_steps": 1.130242825607064
+    },
+    {
+      "batch": 4,
+      "slot": 3,
+      "method": "ar",
+      "batch_seconds": 29.527513807988726,
+      "reported_latency_p75": 29.5274831490824,
+      "reported_mean_latency": 29.52747501427075,
+      "residual_after_p75_seconds": 3.06589063256979e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 3,
+      "method": "forest_full",
+      "batch_seconds": 8.633325168048032,
+      "reported_latency_p75": 6.151495745987631,
+      "reported_mean_latency": 6.523091512761312,
+      "residual_after_p75_seconds": 2.4818294220604002,
+      "max_over_mean_serial_steps": 1.3405405405405406
+    },
+    {
+      "batch": 4,
+      "slot": 3,
+      "method": "forest",
+      "batch_seconds": 8.58781163499225,
+      "reported_latency_p75": 6.096752947079949,
+      "reported_mean_latency": 6.468850498495158,
+      "residual_after_p75_seconds": 2.4910586879123002,
+      "max_over_mean_serial_steps": 1.3405405405405406
+    },
+    {
+      "batch": 4,
+      "slot": 4,
+      "method": "ar",
+      "batch_seconds": 30.40843238402158,
+      "reported_latency_p75": 30.408396190032363,
+      "reported_mean_latency": 30.408386985509424,
+      "residual_after_p75_seconds": 3.619398921728134e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 4,
+      "method": "forest_full",
+      "batch_seconds": 8.598443282069638,
+      "reported_latency_p75": 5.521395627059974,
+      "reported_mean_latency": 5.5262804502563085,
+      "residual_after_p75_seconds": 3.0770476550096646,
+      "max_over_mean_serial_steps": 1.6137931034482758
+    },
+    {
+      "batch": 4,
+      "slot": 4,
+      "method": "forest",
+      "batch_seconds": 8.6112152680289,
+      "reported_latency_p75": 5.526931878062896,
+      "reported_mean_latency": 5.534860281768488,
+      "residual_after_p75_seconds": 3.0842833899660036,
+      "max_over_mean_serial_steps": 1.6137931034482758
+    },
+    {
+      "batch": 4,
+      "slot": 5,
+      "method": "ar",
+      "batch_seconds": 29.773139258031733,
+      "reported_latency_p75": 29.77310365892481,
+      "reported_mean_latency": 29.773096396733308,
+      "residual_after_p75_seconds": 3.5599106922745705e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 5,
+      "method": "forest_full",
+      "batch_seconds": 8.084212204092182,
+      "reported_latency_p75": 7.548804793972522,
+      "reported_mean_latency": 6.756483299745014,
+      "residual_after_p75_seconds": 0.5354074101196602,
+      "max_over_mean_serial_steps": 1.2108108108108109
+    },
+    {
+      "batch": 4,
+      "slot": 5,
+      "method": "forest",
+      "batch_seconds": 8.070878335973248,
+      "reported_latency_p75": 7.5384529900038615,
+      "reported_mean_latency": 6.746045225998387,
+      "residual_after_p75_seconds": 0.5324253459693864,
+      "max_over_mean_serial_steps": 1.2108108108108109
+    },
+    {
+      "batch": 4,
+      "slot": 6,
+      "method": "ar",
+      "batch_seconds": 29.613857735996135,
+      "reported_latency_p75": 29.613813594914973,
+      "reported_mean_latency": 29.61379118671175,
+      "residual_after_p75_seconds": 4.414108116179705e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 6,
+      "method": "forest_full",
+      "batch_seconds": 9.21117487596348,
+      "reported_latency_p75": 7.4075623960234225,
+      "reported_mean_latency": 6.831667110498529,
+      "residual_after_p75_seconds": 1.8036124799400568,
+      "max_over_mean_serial_steps": 1.3638676844783715
+    },
+    {
+      "batch": 4,
+      "slot": 6,
+      "method": "forest",
+      "batch_seconds": 9.170767458970658,
+      "reported_latency_p75": 7.373428410035558,
+      "reported_mean_latency": 6.79264857529779,
+      "residual_after_p75_seconds": 1.7973390489351004,
+      "max_over_mean_serial_steps": 1.3638676844783715
+    },
+    {
+      "batch": 4,
+      "slot": 7,
+      "method": "ar",
+      "batch_seconds": 29.516291816020384,
+      "reported_latency_p75": 29.516252564033493,
+      "reported_mean_latency": 29.51624435876147,
+      "residual_after_p75_seconds": 3.9251986891031265e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 7,
+      "method": "forest_full",
+      "batch_seconds": 8.776730168960057,
+      "reported_latency_p75": 5.72687141795177,
+      "reported_mean_latency": 5.8740306567633525,
+      "residual_after_p75_seconds": 3.049858751008287,
+      "max_over_mean_serial_steps": 1.5255255255255256
+    },
+    {
+      "batch": 4,
+      "slot": 7,
+      "method": "forest",
+      "batch_seconds": 8.760149652021937,
+      "reported_latency_p75": 5.7162314229644835,
+      "reported_mean_latency": 5.853467708249809,
+      "residual_after_p75_seconds": 3.0439182290574536,
+      "max_over_mean_serial_steps": 1.5255255255255256
+    },
+    {
+      "batch": 4,
+      "slot": 8,
+      "method": "ar",
+      "batch_seconds": 29.575826550018974,
+      "reported_latency_p75": 29.575794709962793,
+      "reported_mean_latency": 29.575784792221384,
+      "residual_after_p75_seconds": 3.184005618095398e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 8,
+      "method": "forest_full",
+      "batch_seconds": 7.2001711670309305,
+      "reported_latency_p75": 6.489334922051057,
+      "reported_mean_latency": 5.958512906014221,
+      "residual_after_p75_seconds": 0.7108362449798733,
+      "max_over_mean_serial_steps": 1.2209302325581395
+    },
+    {
+      "batch": 4,
+      "slot": 8,
+      "method": "forest",
+      "batch_seconds": 7.222407732973807,
+      "reported_latency_p75": 6.4934522800613195,
+      "reported_mean_latency": 5.972603772039292,
+      "residual_after_p75_seconds": 0.7289554529124871,
+      "max_over_mean_serial_steps": 1.2209302325581395
+    },
+    {
+      "batch": 4,
+      "slot": 9,
+      "method": "ar",
+      "batch_seconds": 29.355387953924946,
+      "reported_latency_p75": 29.355354534927756,
+      "reported_mean_latency": 29.355338400462642,
+      "residual_after_p75_seconds": 3.3418997190892696e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 4,
+      "slot": 9,
+      "method": "forest_full",
+      "batch_seconds": 6.642543572001159,
+      "reported_latency_p75": 6.391612004954368,
+      "reported_mean_latency": 6.088329308258835,
+      "residual_after_p75_seconds": 0.2509315670467913,
+      "max_over_mean_serial_steps": 1.0971428571428572
+    },
+    {
+      "batch": 4,
+      "slot": 9,
+      "method": "forest",
+      "batch_seconds": 6.623898362042382,
+      "reported_latency_p75": 6.372625463991426,
+      "reported_mean_latency": 6.06931563449325,
+      "residual_after_p75_seconds": 0.25127289805095643,
+      "max_over_mean_serial_steps": 1.0971428571428572
+    },
+    {
+      "batch": 2,
+      "slot": 0,
+      "method": "ar",
+      "batch_seconds": 29.49170062795747,
+      "reported_latency_p75": 29.491686705034226,
+      "reported_mean_latency": 29.49167735251831,
+      "residual_after_p75_seconds": 1.3922923244535923e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 0,
+      "method": "forest_full",
+      "batch_seconds": 6.436834522057325,
+      "reported_latency_p75": 6.436794681008905,
+      "reported_mean_latency": 4.690814221045002,
+      "residual_after_p75_seconds": 3.9841048419475555e-05,
+      "max_over_mean_serial_steps": 1.3868613138686132
+    },
+    {
+      "batch": 2,
+      "slot": 0,
+      "method": "forest",
+      "batch_seconds": 6.600525829009712,
+      "reported_latency_p75": 6.60047477693297,
+      "reported_mean_latency": 4.8091929234797135,
+      "residual_after_p75_seconds": 5.105207674205303e-05,
+      "max_over_mean_serial_steps": 1.3868613138686132
+    },
+    {
+      "batch": 2,
+      "slot": 1,
+      "method": "ar",
+      "batch_seconds": 29.9007705450058,
+      "reported_latency_p75": 29.900750419939868,
+      "reported_mean_latency": 29.90074009244563,
+      "residual_after_p75_seconds": 2.0125065930187702e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 1,
+      "method": "forest_full",
+      "batch_seconds": 6.321033176034689,
+      "reported_latency_p75": 6.321006339043379,
+      "reported_mean_latency": 4.625868386006914,
+      "residual_after_p75_seconds": 2.683699131011963e-05,
+      "max_over_mean_serial_steps": 1.3953488372093024
+    },
+    {
+      "batch": 2,
+      "slot": 1,
+      "method": "forest",
+      "batch_seconds": 6.408073701080866,
+      "reported_latency_p75": 6.408039662055671,
+      "reported_mean_latency": 4.683718241052702,
+      "residual_after_p75_seconds": 3.403902519494295e-05,
+      "max_over_mean_serial_steps": 1.3953488372093024
+    },
+    {
+      "batch": 2,
+      "slot": 2,
+      "method": "ar",
+      "batch_seconds": 30.25827373494394,
+      "reported_latency_p75": 30.258150593959726,
+      "reported_mean_latency": 30.258140171470586,
+      "residual_after_p75_seconds": 0.00012314098421484232,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 2,
+      "method": "forest_full",
+      "batch_seconds": 5.89221176400315,
+      "reported_latency_p75": 5.892189138918184,
+      "reported_mean_latency": 5.728868624486495,
+      "residual_after_p75_seconds": 2.2625084966421127e-05,
+      "max_over_mean_serial_steps": 1.032258064516129
+    },
+    {
+      "batch": 2,
+      "slot": 2,
+      "method": "forest",
+      "batch_seconds": 5.953589858021587,
+      "reported_latency_p75": 5.953561351052485,
+      "reported_mean_latency": 5.787381701054983,
+      "residual_after_p75_seconds": 2.850696910172701e-05,
+      "max_over_mean_serial_steps": 1.032258064516129
+    },
+    {
+      "batch": 2,
+      "slot": 3,
+      "method": "ar",
+      "batch_seconds": 29.699543514987454,
+      "reported_latency_p75": 29.6995212379843,
+      "reported_mean_latency": 29.699509419500828,
+      "residual_after_p75_seconds": 2.2277003154158592e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 3,
+      "method": "forest_full",
+      "batch_seconds": 4.8868851190200076,
+      "reported_latency_p75": 4.886845798930153,
+      "reported_mean_latency": 4.695826100942213,
+      "residual_after_p75_seconds": 3.932008985430002e-05,
+      "max_over_mean_serial_steps": 1.044776119402985
+    },
+    {
+      "batch": 2,
+      "slot": 3,
+      "method": "forest",
+      "batch_seconds": 4.853227072977461,
+      "reported_latency_p75": 4.853195445029996,
+      "reported_mean_latency": 4.657824449997861,
+      "residual_after_p75_seconds": 3.1627947464585304e-05,
+      "max_over_mean_serial_steps": 1.044776119402985
+    },
+    {
+      "batch": 2,
+      "slot": 4,
+      "method": "ar",
+      "batch_seconds": 29.71692588098813,
+      "reported_latency_p75": 29.716899321996607,
+      "reported_mean_latency": 29.716860840970185,
+      "residual_after_p75_seconds": 2.655899152159691e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 4,
+      "method": "forest_full",
+      "batch_seconds": 5.562145504052751,
+      "reported_latency_p75": 5.562111585983075,
+      "reported_mean_latency": 5.066160075482912,
+      "residual_after_p75_seconds": 3.3918069675564766e-05,
+      "max_over_mean_serial_steps": 1.103448275862069
+    },
+    {
+      "batch": 2,
+      "slot": 4,
+      "method": "forest",
+      "batch_seconds": 5.5820916660595685,
+      "reported_latency_p75": 5.582066842005588,
+      "reported_mean_latency": 5.093341799045447,
+      "residual_after_p75_seconds": 2.48240539804101e-05,
+      "max_over_mean_serial_steps": 1.103448275862069
+    },
+    {
+      "batch": 2,
+      "slot": 5,
+      "method": "ar",
+      "batch_seconds": 29.93772816704586,
+      "reported_latency_p75": 29.937701334943995,
+      "reported_mean_latency": 29.937691275496036,
+      "residual_after_p75_seconds": 2.6832101866602898e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 5,
+      "method": "forest_full",
+      "batch_seconds": 6.367558514000848,
+      "reported_latency_p75": 6.367524525965564,
+      "reported_mean_latency": 5.261424445488956,
+      "residual_after_p75_seconds": 3.3988035283982754e-05,
+      "max_over_mean_serial_steps": 1.2236842105263157
+    },
+    {
+      "batch": 2,
+      "slot": 5,
+      "method": "forest",
+      "batch_seconds": 6.446034096064977,
+      "reported_latency_p75": 6.446002499083988,
+      "reported_mean_latency": 5.3329129835474305,
+      "residual_after_p75_seconds": 3.159698098897934e-05,
+      "max_over_mean_serial_steps": 1.2236842105263157
+    },
+    {
+      "batch": 2,
+      "slot": 6,
+      "method": "ar",
+      "batch_seconds": 29.58083412796259,
+      "reported_latency_p75": 29.580815250054002,
+      "reported_mean_latency": 29.58080317004351,
+      "residual_after_p75_seconds": 1.887790858745575e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 6,
+      "method": "forest_full",
+      "batch_seconds": 6.496084951912053,
+      "reported_latency_p75": 6.496047656983137,
+      "reported_mean_latency": 6.496045966458041,
+      "residual_after_p75_seconds": 3.7294928915798664e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 6,
+      "method": "forest",
+      "batch_seconds": 6.518507202039473,
+      "reported_latency_p75": 6.518477579928003,
+      "reported_mean_latency": 6.518471112474799,
+      "residual_after_p75_seconds": 2.9622111469507217e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 7,
+      "method": "ar",
+      "batch_seconds": 30.047607754939236,
+      "reported_latency_p75": 30.047588668996468,
+      "reported_mean_latency": 30.047577239980455,
+      "residual_after_p75_seconds": 1.9085942767560482e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 7,
+      "method": "forest_full",
+      "batch_seconds": 6.059972660965286,
+      "reported_latency_p75": 6.059945720015094,
+      "reported_mean_latency": 5.868085274472833,
+      "residual_after_p75_seconds": 2.6940950192511082e-05,
+      "max_over_mean_serial_steps": 1.035294117647059
+    },
+    {
+      "batch": 2,
+      "slot": 7,
+      "method": "forest",
+      "batch_seconds": 6.072822346934117,
+      "reported_latency_p75": 6.072790545993485,
+      "reported_mean_latency": 5.880234905518591,
+      "residual_after_p75_seconds": 3.180094063282013e-05,
+      "max_over_mean_serial_steps": 1.035294117647059
+    },
+    {
+      "batch": 2,
+      "slot": 8,
+      "method": "ar",
+      "batch_seconds": 29.806161049986258,
+      "reported_latency_p75": 29.806138991960324,
+      "reported_mean_latency": 29.806126457988285,
+      "residual_after_p75_seconds": 2.2058025933802128e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 8,
+      "method": "forest_full",
+      "batch_seconds": 7.028209583018906,
+      "reported_latency_p75": 7.028182375011966,
+      "reported_mean_latency": 5.497663572547026,
+      "residual_after_p75_seconds": 2.720800694078207e-05,
+      "max_over_mean_serial_steps": 1.2911392405063291
+    },
+    {
+      "batch": 2,
+      "slot": 8,
+      "method": "forest",
+      "batch_seconds": 7.06882303499151,
+      "reported_latency_p75": 7.068796144914813,
+      "reported_mean_latency": 5.5383630429860204,
+      "residual_after_p75_seconds": 2.689007669687271e-05,
+      "max_over_mean_serial_steps": 1.2911392405063291
+    },
+    {
+      "batch": 2,
+      "slot": 9,
+      "method": "ar",
+      "batch_seconds": 29.77627706702333,
+      "reported_latency_p75": 29.776253459975123,
+      "reported_mean_latency": 29.77624197147088,
+      "residual_after_p75_seconds": 2.3607048206031322e-05,
+      "max_over_mean_serial_steps": 1.0
+    },
+    {
+      "batch": 2,
+      "slot": 9,
+      "method": "forest_full",
+      "batch_seconds": 6.438137292047031,
+      "reported_latency_p75": 6.438108172034845,
+      "reported_mean_latency": 6.343495369015727,
+      "residual_after_p75_seconds": 2.9120012186467648e-05,
+      "max_over_mean_serial_steps": 1.0163934426229508
+    },
+    {
+      "batch": 2,
+      "slot": 9,
+      "method": "forest",
+      "batch_seconds": 6.3942981489235535,
+      "reported_latency_p75": 6.394254483981058,
+      "reported_mean_latency": 6.301243226975203,
+      "residual_after_p75_seconds": 4.366494249552488e-05,
+      "max_over_mean_serial_steps": 1.0163934426229508
+    }
+  ],
+  "caveats": [
+    "Request durations are measured from individual admission instants, not a common absolute start.",
+    "All source requests use synchronous admission and the same 128-token output budget.",
+    "Residual/mean-latency ratios describe these receipts; neither is GPU utilization or recoverable time.",
+    "B2 slot0 has a disclosed possible overlap with a finite GPU6 graph setup.",
+    "Offline final completion labels cannot be consulted by a runtime scheduler."
+  ]
+}

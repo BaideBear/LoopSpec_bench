@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>历史记忆与首草稿保护</title>
+<style>body{font:16px system-ui;max-width:1200px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}</style>
+<h1>Huginn B64：历史记忆与首草稿保护</h1><p>五个测速臂全部匹配同卡共享 AR；另有两臂短验证。
+记忆与保护版配对只改变首草稿保护，均采用事件记账、N3、R8/16、共享 coda 和精确提交。
+每臂一次；这是开发实验，未进入正式 mixed64。</p>
+<img src="throughput-forwards.png" alt="吞吐与实际 forward 次数">
+<table><tr><th>方法</th><th>× AR</th><th>输出 token/s</th><th>Forward 数</th><th>每 token 计算行</th><th>丢失首草稿的请求步</th><th>请求串行 loop 总数</th></tr><tr><td>AR</td><td>1.000</td><td>255.5</td><td>4064</td><td>32.000</td><td>0</td><td>260096</td></tr><tr><td>WFD8</td><td>1.461</td><td>373.1</td><td>1424</td><td>35.472</td><td>0</td><td>79136</td></tr><tr><td>Global latest</td><td>1.381</td><td>352.9</td><td>1320</td><td>34.673</td><td>0</td><td>73632</td></tr><tr><td>Global memory</td><td>1.350</td><td>344.9</td><td>1384</td><td>34.862</td><td>4</td><td>74208</td></tr><tr><td>Memory + root floor</td><td>1.357</td><td>346.6</td><td>1344</td><td>34.819</td><td>0</td><td>74144</td></tr></table><p>保护消除了四次丢失首草稿的请求步，最长路径从 1384 缩短至 1344；
+仍比不使用历史记忆的 1320 更长，吞吐仍未超过 WFD8。</p>
+<img src="request-tail.png" alt="请求串行执行量与尾部">
+<p><a href="README.md">实验结论与限制</a> · <a href="metrics.csv">指标</a> ·
+<a href="../20261204-feedback-memory/report.html">上轮历史记忆对照</a></p>

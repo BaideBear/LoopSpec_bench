@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-12-04T05:19:21.131439+00:00",
+  "old_pid": 3010835,
+  "old_command": "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python -u -m scripts.run_forest_work_queue --plan /root/gs/forest-b1-diversity-8e3e8b8/plan.json --output /root/gs/forest-b1-diversity-8e3e8b8/repo/results/b1-diversity-20261204 --inbox /root/gs/forest-b1-diversity-8e3e8b8/repo/results/inbox --gpus 7 ",
+  "old_stage": "ready_for_actual_work",
+  "old_completed_tasks": 7,
+  "inbox_all_consumed": true,
+  "gpu7_compute_pids": [
+    "3010835"
+  ],
+  "old_results_preserved": true,
+  "concurrent_gpu6_pid": 3151884,
+  "concurrent_gpu6_progress": {
+    "slot": 6,
+    "arm": "ar",
+    "stage": "measure"
+  },
+  "retired_receipt_hashes": {
+    "000.json.gz": "ad3399b1a71ffb9586523a8dc8356e588d7749a6aef1b6cb8b70648c3252726d",
+    "001.json.gz": "1b9b44fe4d0d0403b3f7f1e60bf009c881cac18611dc1b7bf389250f1e19a3ef",
+    "002.json.gz": "c4a5126e1e4f741a84fc5e23c0b52ccee9c2c9ce5fe6f75ada016b2d605f231a",
+    "003.json.gz": "9b64d0f8f699bcfe4ccf791d237bc31a93f76eb1b3126b8eb76d45136ca0fe8c",
+    "004.json.gz": "4422d94afbef7419590f28ecc284c46ffc89a69dd152c7159799e7db3ba0b3f1",
+    "005.json.gz": "98852fe0da3455cef8c419adf36d14f133390a21fbcff3e86b420302b8b84fb9",
+    "006.json.gz": "5bf0c9f4b0f3fe417b3d5a137d85b7b5b606652c8b8b4b3f9b845b938767c18a"
+  }
+}

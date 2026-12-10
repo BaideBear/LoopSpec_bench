@@ -1,0 +1,399 @@
+{
+  "audit": {
+    "records": 360,
+    "output_tokens": 46080,
+    "exact_graph_control_pairs": 120,
+    "graph_control_differences": [],
+    "real_graph_rejections": 1080,
+    "reference_exact_requests_by_engine": {
+      "eager": 117,
+      "graph_adapter_eager": 120,
+      "cuda_graph": 120
+    },
+    "all_measured_requests_have_zero_capture_time": true,
+    "statuses": [
+      {
+        "status": "ok",
+        "model": "ouro-1.4b",
+        "draft_depth": 1,
+        "max_new_tokens": 128,
+        "repeats": 3,
+        "batch_size": 1,
+        "gpu": "NVIDIA A800-SXM4-80GB",
+        "compute_capability": [
+          8,
+          0
+        ],
+        "seed": 20261125,
+        "warmup_tokens": 8,
+        "order": "three-engine rotation across samples/repeats, seeded permutation per sample",
+        "source_sha256": {
+          "bench/wfd_cuda_graph.py": "59783632d14ddd02e6ade00d09f87f374fc0ac2bd99928da2e301ecdc817bae7",
+          "bench/worker.py": "7f868c6b36fbfcd6bc88209a7966dbe011ee102ca6e55061a558277094273639",
+          "scripts/benchmark_wfd_cuda_graph.py": "f88f0e77326f8ad811f2c64a4979a1222a860ebccc4574f6d4dc57f11d6606a3"
+        },
+        "warmups": {
+          "eager": {
+            "seconds": 0.5399134479812346,
+            "capture_seconds": 0.0,
+            "graph_count": 0
+          },
+          "graph_adapter_eager": {
+            "seconds": 0.7430408850195818,
+            "capture_seconds": 0.0,
+            "graph_count": 0
+          },
+          "cuda_graph": {
+            "seconds": 1.4630300179996993,
+            "capture_seconds": 1.2841986000130419,
+            "graph_count": 15
+          }
+        },
+        "records": 90
+      },
+      {
+        "status": "ok",
+        "model": "ouro-1.4b",
+        "draft_depth": 2,
+        "max_new_tokens": 128,
+        "repeats": 3,
+        "batch_size": 1,
+        "gpu": "NVIDIA A800-SXM4-80GB",
+        "compute_capability": [
+          8,
+          0
+        ],
+        "seed": 20261125,
+        "warmup_tokens": 8,
+        "order": "three-engine rotation across samples/repeats, seeded permutation per sample",
+        "source_sha256": {
+          "bench/wfd_cuda_graph.py": "59783632d14ddd02e6ade00d09f87f374fc0ac2bd99928da2e301ecdc817bae7",
+          "bench/worker.py": "7f868c6b36fbfcd6bc88209a7966dbe011ee102ca6e55061a558277094273639",
+          "scripts/benchmark_wfd_cuda_graph.py": "f88f0e77326f8ad811f2c64a4979a1222a860ebccc4574f6d4dc57f11d6606a3"
+        },
+        "warmups": {
+          "eager": {
+            "seconds": 0.6622587080055382,
+            "capture_seconds": 0.0,
+            "graph_count": 0
+          },
+          "graph_adapter_eager": {
+            "seconds": 0.7680963629973121,
+            "capture_seconds": 0.0,
+            "graph_count": 0
+          },
+          "cuda_graph": {
+            "seconds": 1.4882912049943116,
+            "capture_seconds": 1.2826445539831184,
+            "graph_count": 15
+          }
+        },
+        "records": 90
+      },
+      {
+        "status": "ok",
+        "model": "ouro-2.6b",
+        "draft_depth": 1,
+        "max_new_tokens": 128,
+        "repeats": 3,
+        "batch_size": 1,
+        "gpu": "NVIDIA A800-SXM4-80GB",
+        "compute_capability": [
+          8,
+          0
+        ],
+        "seed": 20261125,
+        "warmup_tokens": 8,
+        "order": "three-engine rotation across samples/repeats, seeded permutation per sample",
+        "source_sha256": {
+          "bench/wfd_cuda_graph.py": "59783632d14ddd02e6ade00d09f87f374fc0ac2bd99928da2e301ecdc817bae7",
+          "bench/worker.py": "7f868c6b36fbfcd6bc88209a7966dbe011ee102ca6e55061a558277094273639",
+          "scripts/benchmark_wfd_cuda_graph.py": "f88f0e77326f8ad811f2c64a4979a1222a860ebccc4574f6d4dc57f11d6606a3"
+        },
+        "warmups": {
+          "eager": {
+            "seconds": 1.1339861360029317,
+            "capture_seconds": 0.0,
+            "graph_count": 0
+          },
+          "graph_adapter_eager": {
+            "seconds": 1.4753616570087615,
+            "capture_seconds": 0.0,
+            "graph_count": 0
+          },
+          "cuda_graph": {
+            "seconds": 2.9856258170038927,
+            "capture_seconds": 2.590163040003972,
+            "graph_count": 15
+          }
+        },
+        "records": 90
+      },
+      {
+        "status": "ok",
+        "model": "ouro-2.6b",
+        "draft_depth": 2,
+        "max_new_tokens": 128,
+        "repeats": 3,
+        "batch_size": 1,
+        "gpu": "NVIDIA A800-SXM4-80GB",
+        "compute_capability": [
+          8,
+          0
+        ],
+        "seed": 20261125,
+        "warmup_tokens": 8,
+        "order": "three-engine rotation across samples/repeats, seeded permutation per sample",
+        "source_sha256": {
+          "bench/wfd_cuda_graph.py": "59783632d14ddd02e6ade00d09f87f374fc0ac2bd99928da2e301ecdc817bae7",
+          "bench/worker.py": "7f868c6b36fbfcd6bc88209a7966dbe011ee102ca6e55061a558277094273639",
+          "scripts/benchmark_wfd_cuda_graph.py": "f88f0e77326f8ad811f2c64a4979a1222a860ebccc4574f6d4dc57f11d6606a3"
+        },
+        "warmups": {
+          "eager": {
+            "seconds": 1.209425369015662,
+            "capture_seconds": 0.0,
+            "graph_count": 0
+          },
+          "graph_adapter_eager": {
+            "seconds": 1.5889955330058,
+            "capture_seconds": 0.0,
+            "graph_count": 0
+          },
+          "cuda_graph": {
+            "seconds": 2.972081240004627,
+            "capture_seconds": 2.5501400850189384,
+            "graph_count": 15
+          }
+        },
+        "records": 90
+      }
+    ]
+  },
+  "rows": [
+    {
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "dataset": "gsm8k",
+      "batch_size": 1,
+      "engines": {
+        "eager": {
+          "request_tokens_per_second": 28.39164520724089,
+          "reference_exact_requests": 12,
+          "requests": 15,
+          "rejected_drafts": 231
+        },
+        "graph_adapter_eager": {
+          "request_tokens_per_second": 30.548148808203738,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 219
+        },
+        "cuda_graph": {
+          "request_tokens_per_second": 98.36380643811945,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 219
+        }
+      },
+      "graph_vs_original_eager_speedup": 3.4645335175234275,
+      "graph_vs_same_adapter_eager_speedup": 3.2199596465139564
+    },
+    {
+      "model": "ouro-1.4b",
+      "draft_depth": 1,
+      "dataset": "math500",
+      "batch_size": 1,
+      "engines": {
+        "eager": {
+          "request_tokens_per_second": 28.527750826144985,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 222
+        },
+        "graph_adapter_eager": {
+          "request_tokens_per_second": 30.448848528110904,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 222
+        },
+        "cuda_graph": {
+          "request_tokens_per_second": 94.79374049521554,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 222
+        }
+      },
+      "graph_vs_original_eager_speedup": 3.3228606444620024,
+      "graph_vs_same_adapter_eager_speedup": 3.11321265261313
+    },
+    {
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "dataset": "gsm8k",
+      "batch_size": 1,
+      "engines": {
+        "eager": {
+          "request_tokens_per_second": 19.466674970306624,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 102
+        },
+        "graph_adapter_eager": {
+          "request_tokens_per_second": 21.807242241841106,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 102
+        },
+        "cuda_graph": {
+          "request_tokens_per_second": 73.59405947035475,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 102
+        }
+      },
+      "graph_vs_original_eager_speedup": 3.7805151410094946,
+      "graph_vs_same_adapter_eager_speedup": 3.3747531510037225
+    },
+    {
+      "model": "ouro-1.4b",
+      "draft_depth": 2,
+      "dataset": "math500",
+      "batch_size": 1,
+      "engines": {
+        "eager": {
+          "request_tokens_per_second": 19.192450054988658,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 138
+        },
+        "graph_adapter_eager": {
+          "request_tokens_per_second": 21.45876923125316,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 138
+        },
+        "cuda_graph": {
+          "request_tokens_per_second": 71.1232738868321,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 138
+        }
+      },
+      "graph_vs_original_eager_speedup": 3.705794397435212,
+      "graph_vs_same_adapter_eager_speedup": 3.3144153385668615
+    },
+    {
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "dataset": "gsm8k",
+      "batch_size": 1,
+      "engines": {
+        "eager": {
+          "request_tokens_per_second": 15.186804100104451,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 138
+        },
+        "graph_adapter_eager": {
+          "request_tokens_per_second": 16.19011513070091,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 138
+        },
+        "cuda_graph": {
+          "request_tokens_per_second": 54.76856193294683,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 138
+        }
+      },
+      "graph_vs_original_eager_speedup": 3.606325700386834,
+      "graph_vs_same_adapter_eager_speedup": 3.3828395592499882
+    },
+    {
+      "model": "ouro-2.6b",
+      "draft_depth": 1,
+      "dataset": "math500",
+      "batch_size": 1,
+      "engines": {
+        "eager": {
+          "request_tokens_per_second": 15.083979845675616,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 147
+        },
+        "graph_adapter_eager": {
+          "request_tokens_per_second": 16.178432889257436,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 144
+        },
+        "cuda_graph": {
+          "request_tokens_per_second": 52.641107961839914,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 144
+        }
+      },
+      "graph_vs_original_eager_speedup": 3.489868622234433,
+      "graph_vs_same_adapter_eager_speedup": 3.2537828800955055
+    },
+    {
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "dataset": "gsm8k",
+      "batch_size": 1,
+      "engines": {
+        "eager": {
+          "request_tokens_per_second": 9.956518466915648,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 48
+        },
+        "graph_adapter_eager": {
+          "request_tokens_per_second": 11.259587531853207,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 48
+        },
+        "cuda_graph": {
+          "request_tokens_per_second": 38.84801434629438,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 48
+        }
+      },
+      "graph_vs_original_eager_speedup": 3.901766915351165,
+      "graph_vs_same_adapter_eager_speedup": 3.4502164698656967
+    },
+    {
+      "model": "ouro-2.6b",
+      "draft_depth": 2,
+      "dataset": "math500",
+      "batch_size": 1,
+      "engines": {
+        "eager": {
+          "request_tokens_per_second": 9.944623088660055,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 69
+        },
+        "graph_adapter_eager": {
+          "request_tokens_per_second": 11.157921166019214,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 69
+        },
+        "cuda_graph": {
+          "request_tokens_per_second": 37.70415784710533,
+          "reference_exact_requests": 15,
+          "requests": 15,
+          "rejected_drafts": 69
+        }
+      },
+      "graph_vs_original_eager_speedup": 3.7914114502840968,
+      "graph_vs_same_adapter_eager_speedup": 3.3791382181414855
+    }
+  ]
+}

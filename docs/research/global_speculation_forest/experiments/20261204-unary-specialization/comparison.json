@@ -1,0 +1,22 @@
+[
+  {
+    "batch": 64,
+    "arm": "ouro_unary_split",
+    "observed_work_matches_unit": true
+  },
+  {
+    "batch": 64,
+    "arm": "ouro_unary_packed",
+    "observed_work_matches_unit": true
+  },
+  {
+    "batch": 1,
+    "arm": "ouro_unary_split",
+    "observed_work_matches_unit": true
+  },
+  {
+    "batch": 1,
+    "arm": "ouro_unary_packed",
+    "observed_work_matches_unit": true
+  }
+]

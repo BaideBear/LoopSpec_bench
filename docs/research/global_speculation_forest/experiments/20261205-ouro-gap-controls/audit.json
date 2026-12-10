@@ -1,0 +1,55 @@
+{
+  "role": "observed_slot0_development_screen",
+  "formal_groups": 0,
+  "completed_groups": 3,
+  "timed_arms": 24,
+  "source": "17d195500e744a6f382d9e13de1f8b2abcff4a7a",
+  "plan_sha256": "09ea117142675b377cffb9c1054e3df1ae52b5c819353d2f6691464e76773c3d",
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "ok",
+      "timed_arms": 8,
+      "result_sha256": "a70e310bc16c5541702db7012d0d92e56c2eaa7268ddd08e22bbfb9f2ddc406a",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    },
+    {
+      "batch": 16,
+      "status": "ok",
+      "timed_arms": 8,
+      "result_sha256": "ea616a02f750ae1039e7a98ec21a8e4b4f550a4b90a2781050fcb13d65204eda",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "timed_arms": 8,
+      "result_sha256": "af4a843c99a7015a57e6f3e43692d9c69c671bc0267d9bbf58181f66f9de339a",
+      "cost_approximation": {
+        "gpu_uuid": {
+          "source": "608770c1-ce99-323c-07a5-ab197153dd32",
+          "actual": "58be08bf-a633-ff91-026d-3b66305e451e"
+        }
+      }
+    }
+  ],
+  "all_outputs_exact": true,
+  "goal_complete": false,
+  "limitations": [
+    "Only three already-observed historical slot0 batches",
+    "Only selected references, not all nine baselines",
+    "No original outer-driver terminal/exit-code receipt",
+    "Earlier setup failure logs were not retained; sealed run has no timed interruptions",
+    "Relative-gap scoring intentionally changes candidate ranking"
+  ]
+}

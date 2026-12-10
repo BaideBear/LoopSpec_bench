@@ -1,0 +1,62 @@
+{
+  "command": [
+    "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+    "-u",
+    "-m",
+    "scripts.run_huginn_stage_budget_controls",
+    "--assets",
+    "/root/gs/LoopSpec_runtime",
+    "--cohort",
+    "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "--mixed64-plan",
+    "/root/gs/forest-huginn-direct-load-18888c3/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+    "--plan",
+    "/root/gs/forest-huginn-direct-load-18888c3/repo/results/candidate-plan.json.gz",
+    "--evidence",
+    "/root/gs/forest-huginn-direct-load-18888c3/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+    "--huginn-backend-root",
+    "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "--gpu",
+    "7",
+    "--output",
+    "/root/gs/forest-huginn-direct-load-18888c3/repo/results/direct-load/independent-b32",
+    "--protect-paths",
+    "--direct-selector",
+    "--batch",
+    "32",
+    "--input-only"
+  ],
+  "returncode": 1,
+  "worker_pid_file_exists": false,
+  "launch_file_exists": false,
+  "result_exists": false,
+  "policy": {
+    "max_concurrent_gpus": 2,
+    "allowed_gpu_indices": [
+      7,
+      6
+    ],
+    "allowed_gpu_uuids": [
+      "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+      "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+    ],
+    "require_idle_and_lease": true,
+    "workdir": "/root/gs",
+    "source_port": 22628,
+    "destination_port": 22384,
+    "selection": "Finite Huginn direct-selector, one group / five equivalent-selector controls",
+    "active_work_pid": null,
+    "max_resident_gpus": 1,
+    "resident_gpu_index": 7,
+    "temporary_gpu_index": 6,
+    "temporary_purpose": "Finite Ouro frozen middle-slot all-baseline controls",
+    "temporary_work_pid": null,
+    "temporary_pid": null
+  },
+  "stage": "input_preflight",
+  "timed_arms": 0,
+  "new_calibration": false,
+  "reproduced_preflight_only": true,
+  "observed_at": "2026-12-05T10:10:13.597650+00:00",
+  "failed_source": "18888c3fa815d4b453ff8bccc187c5ceb8ecea79"
+}

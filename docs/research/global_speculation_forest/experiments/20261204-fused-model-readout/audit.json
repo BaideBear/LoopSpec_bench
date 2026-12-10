@@ -1,0 +1,172 @@
+{
+  "status": "verified",
+  "timed_development_arms": 27,
+  "short_validation_arms": 9,
+  "all_outputs_match_shared_ar": true,
+  "same_physical_arena": true,
+  "changes": [
+    {
+      "batch": 64,
+      "method": "loopfill16",
+      "old_tps": 527.0581648926421,
+      "new_tps": 532.0580590645434,
+      "throughput_ratio": 1.0094864182075989,
+      "fused_calls": 238,
+      "fused_rows": 60772,
+      "old_core": 239,
+      "new_core": 239,
+      "old_rows": 9.906496062992126,
+      "new_rows": 9.906496062992126
+    },
+    {
+      "batch": 64,
+      "method": "load_joint16_ouro",
+      "old_tps": 862.7780190774262,
+      "new_tps": 834.1580036248042,
+      "throughput_ratio": 0.9668280660612733,
+      "fused_calls": 255,
+      "fused_rows": 31812,
+      "old_core": 256,
+      "new_core": 256,
+      "old_rows": 4.9138779527559056,
+      "new_rows": 4.9138779527559056
+    },
+    {
+      "batch": 64,
+      "method": "load_joint16local_ouro",
+      "old_tps": 853.3719189878894,
+      "new_tps": 869.595161593922,
+      "throughput_ratio": 1.0190107528090138,
+      "fused_calls": 255,
+      "fused_rows": 30272,
+      "old_core": 256,
+      "new_core": 256,
+      "old_rows": 4.724409448818897,
+      "new_rows": 4.724409448818897
+    },
+    {
+      "batch": 8,
+      "method": "loopfill16",
+      "old_tps": 179.7596784151232,
+      "new_tps": 181.71255755550163,
+      "throughput_ratio": 1.0108638330775637,
+      "fused_calls": 163,
+      "fused_rows": 7050,
+      "old_core": 165,
+      "new_core": 165,
+      "old_rows": 9.312992125984252,
+      "new_rows": 9.312992125984252
+    },
+    {
+      "batch": 8,
+      "method": "load_joint16_ouro",
+      "old_tps": 170.61732032570276,
+      "new_tps": 171.43214605520973,
+      "throughput_ratio": 1.0047757503631607,
+      "fused_calls": 199,
+      "fused_rows": 3950,
+      "old_core": 200,
+      "new_core": 200,
+      "old_rows": 4.893700787401575,
+      "new_rows": 4.893700787401575
+    },
+    {
+      "batch": 8,
+      "method": "load_joint16local_ouro",
+      "old_tps": 167.75962614604398,
+      "new_tps": 173.8176554585595,
+      "throughput_ratio": 1.036111366314334,
+      "fused_calls": 199,
+      "fused_rows": 3801,
+      "old_core": 200,
+      "new_core": 200,
+      "old_rows": 4.746062992125984,
+      "new_rows": 4.746062992125984
+    },
+    {
+      "batch": 1,
+      "method": "loopfill16",
+      "old_tps": 35.58592047710212,
+      "new_tps": 35.861639811835474,
+      "throughput_ratio": 1.0077479894024595,
+      "fused_calls": 117,
+      "fused_rows": 988,
+      "old_core": 118,
+      "new_core": 118,
+      "old_rows": 10.259842519685039,
+      "new_rows": 10.259842519685039
+    },
+    {
+      "batch": 1,
+      "method": "load_joint16_ouro",
+      "old_tps": 33.8525031768314,
+      "new_tps": 33.346270131247614,
+      "throughput_ratio": 0.9850459198559282,
+      "fused_calls": 127,
+      "fused_rows": 1325,
+      "old_core": 128,
+      "new_core": 128,
+      "old_rows": 11.716535433070867,
+      "new_rows": 11.716535433070867
+    },
+    {
+      "batch": 1,
+      "method": "load_joint16local_ouro",
+      "old_tps": 33.50517431399445,
+      "new_tps": 32.933771477718395,
+      "throughput_ratio": 0.9829458330548845,
+      "fused_calls": 127,
+      "fused_rows": 1325,
+      "old_core": 128,
+      "new_core": 128,
+      "old_rows": 11.716535433070867,
+      "new_rows": 11.716535433070867
+    }
+  ],
+  "selected_control_comparison": [
+    {
+      "batch": 64,
+      "best_measured_control": "loopcache1",
+      "control_tps": 864.944769249259,
+      "forests": {
+        "load_joint16_ouro": 834.1580036248042,
+        "load_joint16local_ouro": 869.595161593922
+      },
+      "clears_selected_controls": true
+    },
+    {
+      "batch": 8,
+      "best_measured_control": "loopfill16/fused",
+      "control_tps": 181.71255755550163,
+      "forests": {
+        "load_joint16_ouro": 171.43214605520973,
+        "load_joint16local_ouro": 173.8176554585595
+      },
+      "clears_selected_controls": false
+    },
+    {
+      "batch": 1,
+      "best_measured_control": "loopfill16/fused",
+      "control_tps": 35.861639811835474,
+      "forests": {
+        "load_joint16_ouro": 33.346270131247614,
+        "load_joint16local_ouro": 32.933771477718395
+      },
+      "clears_selected_controls": false
+    }
+  ],
+  "formal_mixed64_cells": 0,
+  "full_baseline_sota_coverage": false,
+  "goal_complete": false,
+  "general_legacy_equivalence": false,
+  "known_numerical_gaps": "../20261204-readout-regressions/witnesses.json",
+  "order": "legacy_then_fused_once",
+  "counter_scope": "fused_hook_only_legacy_unknown",
+  "sources": {
+    "000.json.gz": "a1718038c2a3bee33c18aeb2bddbc3a6f95ffa2b9025310166a9adc9917ddf61",
+    "001.json.gz": "7b69c0c31b0b7a321324804cd7fc1d66ddec8eb81695c6e9e0c39185d2a7c4db",
+    "002.json.gz": "5f5c6dd7ede4cd8aad4a6faa216c0968b3a55a243cb0edcdf2513eef5136e885",
+    "003.json.gz": "fc9b66925d90144fc892904fb078c4dc97077f98784dc6a199df4f82d5104000"
+  },
+  "scope": "Diverse16 development only; B64 repeats 16 prompts four times"
+}

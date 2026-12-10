@@ -1,0 +1,148 @@
+{
+  "all_structural_checks_passed": true,
+  "profiles": {
+    "huginn_humaneval_20261126/huginn_bank_v2/main": {
+      "configurations": 8,
+      "requests": 360,
+      "reference_matching_requests": 177,
+      "output_tokens": 46080,
+      "dataset_status_counts": {
+        "correctness_failed": 24
+      }
+    },
+    "huginn_humaneval_20261126/huginn_bank_v2/batches": {
+      "configurations": 4,
+      "requests": 180,
+      "reference_matching_requests": 96,
+      "output_tokens": 69120,
+      "dataset_status_counts": {
+        "correctness_failed": 12
+      }
+    },
+    "huginn_humaneval_20261126/ouro_humaneval/main": {
+      "configurations": 8,
+      "requests": 120,
+      "reference_matching_requests": 120,
+      "output_tokens": 15360,
+      "dataset_status_counts": {
+        "ok": 8
+      }
+    },
+    "huginn_humaneval_20261126/ouro_humaneval/batches": {
+      "configurations": 8,
+      "requests": 120,
+      "reference_matching_requests": 120,
+      "output_tokens": 46080,
+      "dataset_status_counts": {
+        "ok": 8
+      }
+    },
+    "huginn_humaneval_20261126/ouro_math_batches": {
+      "configurations": 8,
+      "requests": 240,
+      "reference_matching_requests": 222,
+      "output_tokens": 92160,
+      "dataset_status_counts": {
+        "ok": 12,
+        "correctness_failed": 4
+      }
+    },
+    "huginn_humaneval_20261126/ouro_humaneval_canonical/main": {
+      "configurations": 8,
+      "requests": 120,
+      "reference_matching_requests": 120,
+      "output_tokens": 15360,
+      "dataset_status_counts": {
+        "ok": 8
+      }
+    }
+  },
+  "request_file_sha256": {
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/copyloop_huginn-3.5b_d16_b1_greedy.jsonl": "eae6232d06aea6b66db7eb81edef18f1abb01aba5de67972a1d8aa8d1a4b6296",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/copyloop_huginn-3.5b_d8_b1_greedy.jsonl": "4a677af62848f10a02e98c21657ba3924b91d9aad19ef673066e651287e71bad",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopcache_huginn-3.5b_d16_b1_greedy.jsonl": "2d1a2f8b7809c0e31dd8d3850d8ddba91fead89a8bb4f0a23b3abc962eb3a7e9",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopcache_huginn-3.5b_d8_b1_greedy.jsonl": "d727283217f7f323dd5c4679252c0b58b1318bebeec1ba63b9831074dab6e621",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopspec_huginn-3.5b_d16_b1_greedy.jsonl": "09197db33b0ab12742d1ca128770be6e0b4c5183a2d6734b65b62c7b33bf6dc9",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/loopspec_huginn-3.5b_d8_b1_greedy.jsonl": "1228bd0eaadc304f0c6c88e27879d7255ee3d4597797d5b92d172fe7a5b27d88",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/wfd_huginn-3.5b_d16_b1_greedy.jsonl": "003632062025136eb532aff930506e0aafcc51d94a7c7bf14c853bff1a4758f0",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/main/wfd_huginn-3.5b_d8_b1_greedy.jsonl": "d11d71e0d557ace10112410906da85bb42528f58778c0bf2559213a134d176cd",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/batches/loopcache_huginn-3.5b_d16_b2_greedy.jsonl": "0633f2f4c81693be58357f32d6b5c154a0b988e033dda29c1575d1c543efcad6",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/batches/loopcache_huginn-3.5b_d16_b4_greedy.jsonl": "c141a0706215cc695b7dea5c97ad5cba397e74de8aa5090873d9d9b3a32db0f7",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/batches/loopcache_huginn-3.5b_d8_b2_greedy.jsonl": "0f4b3b50ccebca3a775539f9d77b9fa59512ea30314447cc088b2d94862d66dd",
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/batches/loopcache_huginn-3.5b_d8_b4_greedy.jsonl": "2bea4a6f821f1c64f0d0109ffc039ff7b8f3622b9d7f7ec234a1dd38df090e0b",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/main/loopcache_ouro-1.4b_d1_b1_greedy.jsonl": "b8ab6c00fe6936b6a097750e9122d5852c855f804332d8b075fbf723e6d75a6e",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/main/loopcache_ouro-1.4b_d2_b1_greedy.jsonl": "c23bf3ca8550a6de39b12055100e36c9d82843bf5c842fe95b7dfc2e839136da",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/main/loopcache_ouro-2.6b_d1_b1_greedy.jsonl": "0157fa3adf5c6a85d21d1435258fa87b99b5bdd8c1bddb6f4240a70e6977f9a8",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/main/loopcache_ouro-2.6b_d2_b1_greedy.jsonl": "ede88caccc900090a266cf28c84897d3f54ab2ee9c7536b6282ef99d63b760f3",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/main/wfd_ouro-1.4b_d1_b1_greedy.jsonl": "09f140c7dbcdd082019364763d6feae9688ff2740bcc8bb2b2b1ea8b380d0bf2",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/main/wfd_ouro-1.4b_d2_b1_greedy.jsonl": "0026d89c576448bfe4f23e9d49aa32e1e25e2bc1b2a8a53307e5b7c593dc4807",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/main/wfd_ouro-2.6b_d1_b1_greedy.jsonl": "9a03b4149e948d2d99f3c76cf4dbd72535ee4962e7edab80507dc193583ed48f",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/main/wfd_ouro-2.6b_d2_b1_greedy.jsonl": "58707a2ade6ed58293dc9516d6b76d41c7d351401431f4a04aae0c9afe805373",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-1.4b_d1_b2_greedy.jsonl": "0db639b97974f9e4384ac5f7ba30c7838d3a1aedfe4362291d5bc9c509cff0db",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-1.4b_d1_b4_greedy.jsonl": "331067adb7a0a763b09f5c1cf6a76869f890c823c1e176e9afd0df28fedce46a",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-1.4b_d2_b2_greedy.jsonl": "0a0077640b0523395b12c33ef851738b7cef3927c9e67a780d7ee4d361860eb9",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-1.4b_d2_b4_greedy.jsonl": "dd08c897b6d730f26f4eaab47afc5c03dbacd5898a57e840198aa81d74b4abfe",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-2.6b_d1_b2_greedy.jsonl": "d4f20513bd41a6673eaea5f80302c968b45b24f5fb352ef96f09100357eb1a00",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-2.6b_d1_b4_greedy.jsonl": "a8c03dd5b8ba0cb83dc3e9a2c0f476b01f75774ea6d43ba512c49c5b234eece7",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-2.6b_d2_b2_greedy.jsonl": "0b67c09f56f4fade7a06e3b12a10667eed618af0a55caaef447bb8b3ad0991e4",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/batches/loopcache_ouro-2.6b_d2_b4_greedy.jsonl": "81b837017bff6a0043a80d67a3cb6d15abc9506c741dddb14c5ba985eef10dd4",
+    "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-1.4b_d1_b2_greedy.jsonl": "df6c359a05d5314c067f1a96c1705cde84a1d924fea8b0a5809f370b8c9a2ae0",
+    "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-1.4b_d1_b4_greedy.jsonl": "d45cca1c78f7a07fa3964bf0749f0aa2b2225b8d063beb65639fe700506f151d",
+    "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-1.4b_d2_b2_greedy.jsonl": "c9bbb11636c9bc1d64756a1b9bc78ee6b9468c5c04f6c30d00b418bba5f77581",
+    "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-1.4b_d2_b4_greedy.jsonl": "8752faa587a47b85a81f5c2035adebb817bff7d6c284947ffcb1f6ef63712740",
+    "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-2.6b_d1_b2_greedy.jsonl": "c5fb6a90031b41c863b2e5faf6bdcc79acd9f2fb680fa015d0feaf6c043f4c21",
+    "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-2.6b_d1_b4_greedy.jsonl": "2ca65ae761d5ae6b4f1397f0b39f7387e92809daf9d5d6ffbe89921261be2178",
+    "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-2.6b_d2_b2_greedy.jsonl": "65c9c118e6595c3aa5468e66c3279781b0f0e54e3d3874149e6e15f635bf7b54",
+    "results/huginn_humaneval_20261126/ouro_math_batches/loopcache_ouro-2.6b_d2_b4_greedy.jsonl": "d467d4edbaff815033d4dddf684a62ae06520211e462e4e698e296523ce9b10e",
+    "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/copyloop_ouro-1.4b_d1_b1_greedy.jsonl": "6c3fb3c25790b72c2294a1b30001f9b1ef6ac78743785886332d0ade1431c54b",
+    "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/copyloop_ouro-1.4b_d2_b1_greedy.jsonl": "1b327994b9dd43d1d67b930dce2b611dbbce196671ce3b79c43e2ec81c9aa7d1",
+    "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/copyloop_ouro-2.6b_d1_b1_greedy.jsonl": "be85c9a0b5b500c26d6e0cbda010560b5aa1a4685b2feaa852394fdbd2d5545c",
+    "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/copyloop_ouro-2.6b_d2_b1_greedy.jsonl": "5d1a031691311ad0ef7306863ecd69708f359f2d11585ec0867a2313ab3b8f35",
+    "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/loopspec_ouro-1.4b_d1_b1_greedy.jsonl": "0ce6034b76a8a5fd07f187743edcc436444fcc55daf41696c38b4e214e24753a",
+    "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/loopspec_ouro-1.4b_d2_b1_greedy.jsonl": "85a9ffa9a58c49f41f14fbf56d77defc4e58aa9375e404af77064aba07a7ff4b",
+    "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/loopspec_ouro-2.6b_d1_b1_greedy.jsonl": "1f4ef5e47084f88dabfc1ddc76572323061e43d44e412e01dec20650d3fe361a",
+    "results/huginn_humaneval_20261126/ouro_humaneval_canonical/main/loopspec_ouro-2.6b_d2_b1_greedy.jsonl": "bbdf3c1ffd3651461360e21c59e9f7ae17973d0241634ba24329a56e973b4421"
+  },
+  "reference_file_sha256": {
+    "results/huginn_humaneval_20261126/huginn_bank_v2/full/reference/reference_huginn-3.5b_d8_b1_greedy.jsonl": "18f8934c8c26b547feb53660573bd0fc957ec3577f0c25f16dfcf93dbaabe20b",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/reference/reference_ouro-2.6b_d1_b1_greedy.jsonl": "0f3c460bda606714b1a46c5021727af29d58023cb4c07a61211c2dffdb80cb71",
+    "results/huginn_humaneval_20261126/ouro_humaneval/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl": "2f3e1223705ef6c40de633008f2d692561ffd3161e991eec9c42e3025a3310d6",
+    "results/a800_20261125/full/reference/reference_ouro-2.6b_d1_b1_greedy.jsonl": "e2a07db809469c5d2024a9b9dfc0608751c4d15dd2a455587db8a83a88ea5903",
+    "results/a800_20261125/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl": "39465a90986e59c39838a17ead5cf4190ec1209c528b628a4ad354b4f4b3849b"
+  },
+  "datasets": {
+    "gsm8k": {
+      "file_sha256": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59",
+      "revision": "740312add88f781978c0658806c59bc2815b9866"
+    },
+    "math500": {
+      "file_sha256": "35dc41080a3680858b27fa7e0533d2d547825316fc5dafe5d316f4ccc5a06132",
+      "revision": "6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be"
+    },
+    "humaneval": {
+      "repo": "evalplus/humanevalplus",
+      "revision": "d32357cf319e50e9c8d8dab5ea876c72b0fd321b",
+      "file_sha256": "908377f1daf28dcb36846db73a5662b2e05a9907407c2696c89ad9d3b0b04492",
+      "records": 164,
+      "selected_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "note": "HumanEval function-completion prompts from the pinned EvalPlus release; timing only, no pass@1."
+    }
+  },
+  "measured_new_requests": 1140,
+  "measured_new_dataset_results": 76,
+  "repeats": 3,
+  "samples_per_dataset": 5,
+  "output_tokens_per_sequence": 128,
+  "humaneval_pass_at_1_measured": false,
+  "prefill": "eager",
+  "huginn_initialization": "one fixed-seed capacity bank per runtime, FP32 truncated normal then BF16; reused by absolute position; setup excluded from request timing",
+  "failed_initial_run_excluded": "results/huginn_humaneval_20261126/huginn (insufficient 8192 KV slots)",
+  "tokenizer_mismatch_run_excluded": "120 original Ouro HumanEval service requests; replaced with canonical-input reruns",
+  "canonical_inputs_sha256": "1a929badd3020725d664b4c0bf3475bb7d028ab4da586c0ce900ac398f4eefed"
+}

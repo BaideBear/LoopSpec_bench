@@ -1,0 +1,110 @@
+{
+  "status": "verified",
+  "short_validation_arms": 10,
+  "timed_development_arms": 20,
+  "all_outputs_match_shared_ar": true,
+  "copyloop_core_coda_and_request_work_identical_within_pairs": true,
+  "scope": "B64/B1 development only; not frozen mixed64 or all-baseline SOTA",
+  "arena_scope": "Shared 80-row/request arena among all arms within each band; B1 reuses B64 physical arena",
+  "comparisons": {
+    "B64-serial": {
+      "rate_change": 0.23685666553532148,
+      "work_identical": true,
+      "atomic_cycles": {
+        "scheduler_steps": 159,
+        "phases": 159,
+        "extra_forwards": 1113,
+        "bulk_windows": 159,
+        "bulk_forwards": 1113,
+        "max_span": 7
+      },
+      "physical_bulk": {
+        "mode": "serial",
+        "windows": 159,
+        "core_forwards": 1113,
+        "core_rows": 361060,
+        "metadata_stages": 1113,
+        "mapping_shifts": 0
+      }
+    },
+    "B64-metadata": {
+      "rate_change": 0.323595579343666,
+      "work_identical": true,
+      "atomic_cycles": {
+        "scheduler_steps": 159,
+        "phases": 159,
+        "extra_forwards": 1113,
+        "bulk_windows": 159,
+        "bulk_forwards": 1113,
+        "max_span": 7
+      },
+      "physical_bulk": {
+        "mode": "metadata",
+        "windows": 159,
+        "core_forwards": 1113,
+        "core_rows": 361060,
+        "metadata_stages": 159,
+        "mapping_shifts": 954
+      }
+    },
+    "B1-serial": {
+      "rate_change": -0.004743921178097188,
+      "work_identical": true,
+      "atomic_cycles": {
+        "scheduler_steps": 62,
+        "phases": 62,
+        "extra_forwards": 434,
+        "bulk_windows": 62,
+        "bulk_forwards": 434,
+        "max_span": 7
+      },
+      "physical_bulk": {
+        "mode": "serial",
+        "windows": 62,
+        "core_forwards": 434,
+        "core_rows": 4389,
+        "metadata_stages": 434,
+        "mapping_shifts": 0
+      }
+    },
+    "B1-metadata": {
+      "rate_change": 0.0919303626126935,
+      "work_identical": true,
+      "atomic_cycles": {
+        "scheduler_steps": 62,
+        "phases": 62,
+        "extra_forwards": 434,
+        "bulk_windows": 62,
+        "bulk_forwards": 434,
+        "max_span": 7
+      },
+      "physical_bulk": {
+        "mode": "metadata",
+        "windows": 62,
+        "core_forwards": 434,
+        "core_rows": 4389,
+        "metadata_stages": 62,
+        "mapping_shifts": 372
+      }
+    }
+  },
+  "rankings": {
+    "64": {
+      "best_control": "wavefront_quiet_metadata",
+      "rate": 479.32389575372986,
+      "global_r24_ratio": 1.0735712911927162,
+      "local_r24_ratio": 1.0406530003615186
+    },
+    "1": {
+      "best_control": "copyloop_cycle_metadata",
+      "rate": 29.378742202571996,
+      "global_r24_ratio": 0.4690012378719155,
+      "local_r24_ratio": 0.467771141486139
+    }
+  },
+  "sources": {
+    "000.json.gz": "fc82f8fa70718dc8dee6ce106584803640358e522007fdb12018d76c70a3863e",
+    "001.json.gz": "eee81c044e167faaf7d5c446891cd7ee1b2d76cc4ae7f794f20b24a10fbde635",
+    "002.json.gz": "17e3356c055af9a157d6f6fe52cecaa30c5a62e3e5e910573401b2a46ab228d0"
+  }
+}

@@ -1,0 +1,1393 @@
+{
+  "schema_version": 1,
+  "kind": "shared_a800_cell_summary",
+  "status": "ok",
+  "setup": {
+    "model": "ouro-1.4b",
+    "model_manifest_sha256": "ca13bf26ee68fffce462fd2340fcf1cd22d5310be8aa8bffa8341f01cd8666c4",
+    "backend": "shared_eager_sglang_model_runner",
+    "dtype": "float16",
+    "workload": "historical",
+    "batch": 32,
+    "draft": 1,
+    "method_draft_depths": {
+      "wavefront": [
+        1
+      ],
+      "loopspec": [
+        1
+      ],
+      "loopspec_dual": [
+        1,
+        2
+      ],
+      "copyloop": [
+        1
+      ],
+      "loopcache1": [
+        1,
+        2,
+        3
+      ],
+      "loopcache2": [
+        1
+      ],
+      "loopcache3": [
+        1
+      ],
+      "loopfill": [
+        1,
+        2
+      ],
+      "packloop_adaptive_packed": [
+        1,
+        2,
+        3
+      ],
+      "packloop_adaptive_split": [
+        1,
+        2,
+        3
+      ]
+    },
+    "method_coda_depths": null,
+    "tokens": 128,
+    "repeats": 5,
+    "target_depth": 4,
+    "coda_depths": null,
+    "seed": 20261125,
+    "context": 2048,
+    "arena": {
+      "mapping_rows": 1568,
+      "logical_kv_slots": 19040,
+      "sglang_memory_fraction": null,
+      "shared_prompt_kv": false,
+      "layout": "rectangular"
+    },
+    "audit_target_logits": false,
+    "deterministic": true,
+    "initial_state": null,
+    "backend_manifest_sha256": null,
+    "reference_job_sha256": null,
+    "loopfill": {
+      "indexed": true,
+      "nodes": 16,
+      "topk": 2,
+      "suffix_budget": 4,
+      "scale": 0.7,
+      "requery": true,
+      "draft_depths": [
+        1,
+        2
+      ],
+      "history": "local-only",
+      "frozen_sha256": null
+    },
+    "host": "n1",
+    "gpu": "NVIDIA A800-SXM4-80GB",
+    "gpu_uuid": "608770c1-ce99-323c-07a5-ab197153dd32",
+    "cuda_visible_devices": "GPU-608770c1-ce99-323c-07a5-ab197153dd32",
+    "git_commit": "ef82d8f0ac770822843792d3112b4f3e96ce8b7f",
+    "reference_sha256": null,
+    "runtime": {
+      "torch": "2.11.0",
+      "triton": "3.6.0",
+      "transformers": "5.8.1",
+      "sglang": "0.5.14"
+    },
+    "code_sha256": {
+      "__init__.py": "3dea7c3f2cd4503deb78192d5245551169057d553a9b5414bcc9bda140ea697e",
+      "a800_summary.py": "c90f145ba668be8479ab94d1ce931f10ddfa91e9875d8ca5b7b8da685e46f291",
+      "acceptance.py": "7de0e45b18fdfb563f7dc9ae1cb81257634dd17565cd1092bfd07c29f695c843",
+      "benchmark.py": "1a96285e0061c11e43d6dc05fb5dbbf1306eaf4db07d83d6196567a6a8ce631b",
+      "cell_checkpoint.py": "9d7e81356a87794ef186af29a304ab87384b7284ae45bd9e38a373304f089b34",
+      "copyloop.py": "a6245595256ba9264a8bfddc6501b62f7801729efc40734aa4371883fc395585",
+      "huginn_ar_probe.py": "b89a4789b474d67cfdbeb1ee6891631741ab9c4131bb45108f6e1a64988aac2c",
+      "huginn_stage_trace.py": "d082917f00a584fe6fe435b4a005edce0dd8d870ef2eee8d52376dacf13178f2",
+      "logit_audit.py": "17b4de8c1a18e5d4c17be5e2a206aee4214a53ccb52878c4c9484cbf1d4ee992",
+      "loopcache.py": "a6140d34cc96599e402f5fde2c775b9f80a53d51d6dda48a74c1c5ea6ea76057",
+      "loopcache_cyclic.py": "53a845b993e311605f139d5ab55d79a804d512b00109ef9eafe74cc5ba0c8fae",
+      "loopspec.py": "a5b7f5770b365dedb27ac1a75af980d1d45cd7d0a59c988b368a46f028561a1a",
+      "matrix.py": "0e4d30d04b40580fd7ae7f63ceb73bf05abe2bcf6bae73ef859ed2f2628818f1",
+      "ouro.py": "2773bdc1e00ca418a8f316a0a02bf84f83a7780db07bb2bdae25949e075bbb92",
+      "packloop.py": "903bc52d6d8dec9a5e32006d98eee50a819254cd2dcbf50a5dc679832bcedea4",
+      "packloop_attention_replay.py": "a30fadb1d23534684a49b0c801212bceb78dcc791ac47fdc8668a0c7fda2a98b",
+      "packloop_calibrate.py": "1b63c3d237a8fd38be75490a5382bc82a505597e5d0507a010497f324a173e90",
+      "packloop_calibration.py": "add1231db50d9433c159f921aaea71826586854690e9ee91ffca51b047b7519b",
+      "packloop_timing.py": "393fee0adb75c7ecf0d1b1c29cedd4c51b4e4e93a03a381a08d77ec5a215fcaf",
+      "packloop_width.py": "cf6bdaef36f5a8b6ad053a314f1635abe5076a9ed02f81462b52365aec406014",
+      "policies.py": "ef0ee96119da14c3f03c657a4c285ac639b9dcc19084e79f391cb93c51bd6fcf",
+      "runtime.py": "043a8ac129d5422c9e51164dcdab1df0ef702e7158510049e72b237440418529",
+      "sampling.py": "c678f3339043bfde2640a81164ca36b7f46c9bb9606d967a35d43361cfbdee30",
+      "sglang_attention.py": "aa0210982d7893cafac8b6e9197fba6b724fbaeadcf94cacf5257ea30d1575e0",
+      "sglang_compact_kv.py": "2829c9400d6bea82cbd4bf130b81dc4afb807faa41e6debced1ae38ff2438f17",
+      "sglang_compat.py": "e3a1b43450409ae5133273766c65fd9ba1a7c19b7b9dfe87fa5b27db768ae4d0",
+      "sglang_cyclic.py": "c19213bbeffcd96c91060788ed8fa23c220fe18f8f4bffbd9e840adf53e1e34c",
+      "sglang_huginn.py": "49765f1460a291fdd3dcc877c7c37b717a46667e66319eca1d7f65b4ed5e718a",
+      "sglang_loopcache.py": "e01f783b969e48eb0a0673b22b91f4dd54d42cb00debfdbadde364f8383ef1e1",
+      "sglang_native_packloop.py": "388d660b8d04d4df176a6693189fd31bd8806da5db8c453c3f9ca25a4fe0ce28",
+      "sglang_native_packloop_kernel.py": "2ae174c098d17a93f2dfad3cef645edb0d17ca5bddd931d3d97a6c265ef8f3fd",
+      "sglang_ouro.py": "209ed70b6b9cbaf5e206eb151e01842cdba9b97e7f7f37763aa012332b9491c9",
+      "sglang_unified_decode.py": "50fc792c8efb3da623967ee260742f897caf7ea9d5b0b270e3a35e315fa61722",
+      "suffix.py": "45107de4a6ddff4402da0a1b61614f458f96b974c60d4b8bcfc446372e70cbd9",
+      "wavefront.py": "1887022346eaac6e886e03b5ec2cc63fab4b24473d0fb0957a68d755818f8d74"
+    },
+    "loopcache_cyclic": {
+      "profile": "matrix",
+      "admission": "fixed_active_compaction",
+      "methods": {
+        "loopcache2": {
+          "draft_depth": 1,
+          "width": 5,
+          "interval": 1,
+          "policy": "confidence",
+          "margin": 0.125,
+          "work_penalty": 0.0,
+          "draft_gates": []
+        },
+        "loopcache3": {
+          "draft_depth": 1,
+          "width": 5,
+          "interval": 1,
+          "policy": "confidence",
+          "margin": 0.125,
+          "work_penalty": 0.0,
+          "draft_gates": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "native_packloop_attention": true,
+    "packloop_adaptive": {
+      "calibration_sha256": "1d4c6a062188997fe3572eb8da19a8c070107024e6fd55162211684f8db46a79",
+      "calibration_schema": "packloop-sglang-layout-attention-v2",
+      "calibration_identity": {
+        "model": "ouro-1.4b",
+        "model_manifest_sha256": "ca13bf26ee68fffce462fd2340fcf1cd22d5310be8aa8bffa8341f01cd8666c4",
+        "gpu": "NVIDIA A800-SXM4-80GB",
+        "gpu_uuid": "608770c1-ce99-323c-07a5-ab197153dd32",
+        "capability": [
+          8,
+          0
+        ],
+        "dtype": "torch.float16",
+        "cuda": "13.0",
+        "torch": "2.11.0",
+        "triton": "3.6.0",
+        "sglang": "0.5.14",
+        "attention_backend": "triton",
+        "page_size": 1,
+        "deterministic": true,
+        "backend_sha256": "b6ba56705fecf6165387205e9f8b851d77f2625adab7656ae37f74a027dd3b14",
+        "loopspec_commit": "41aa710ed7c9ce908cffa03597be5d1df19d7b56",
+        "huginn_backend_sha256": null,
+        "native_packloop_sha256": "accc5a9ee6f9f5cc4cc912e0760f3793be106c3e963f1abb6fe7bcd06f302e25"
+      },
+      "attention_costs": "per_layout",
+      "narrow_at": 8,
+      "width_sweep_sha256": "89eefcd7ababdcd4ed67aecb7e7b465c555e3754aeca6102f62dea2d9851be08",
+      "narrow_width": 3,
+      "wide_width": 8,
+      "block": 8,
+      "admission_clock": "per_layout_cuda_pass",
+      "comparison": "layouts_select_their_own_schedules"
+    },
+    "comparison": "shared_ar",
+    "matrix_sha256": "d2e2efbe03d9ef3c8134688134db2186f781ca4d26b31a07cbdce8e34c18d0e8",
+    "historical_references": [
+      {
+        "path": "results/a800_20261125/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl",
+        "sha256": "39465a90986e59c39838a17ead5cf4190ec1209c528b628a4ad354b4f4b3849b",
+        "job_sha256": "c0631a318a51a4bb1a6693b3084db54c0eaf209afcf7b555e7b7cf1dc6c1a068"
+      },
+      {
+        "path": "results/huginn_humaneval_20261126/ouro_humaneval/full/reference/reference_ouro-1.4b_d1_b1_greedy.jsonl",
+        "sha256": "2f3e1223705ef6c40de633008f2d692561ffd3161e991eec9c42e3025a3310d6",
+        "job_sha256": "371b32eb58221e686f9e5753cc0ff5fa558a6b6211df0f6eac479f9552988bd9"
+      }
+    ],
+    "canonical": {
+      "path": "data/loopspec_bench/fixed_samples_with_humaneval_canonical.json",
+      "sha256": "1a929badd3020725d664b4c0bf3475bb7d028ab4da586c0ce900ac398f4eefed"
+    },
+    "methods": [
+      "wavefront",
+      "loopspec",
+      "loopspec_dual",
+      "copyloop",
+      "loopcache1",
+      "loopcache2",
+      "loopcache3",
+      "loopfill",
+      "packloop"
+    ],
+    "cases_sha256": "08fdbef46c6228199ec792d5531742c523c9b8f3254714525acf4ac86ec2a2a3",
+    "case_count": 15,
+    "mode": "formal_paired_timing",
+    "correctness_sha256": "33e67a1db1fb1dfce9065600fc2a534753bb172c88cf52e625764d493ff8447c",
+    "method_implementations": {
+      "wavefront": "wavefront",
+      "loopspec": "loopspec",
+      "loopspec_dual": "loopspec_dual",
+      "copyloop": "copyloop",
+      "loopcache1": "loopcache1",
+      "loopcache2": "loopcache2",
+      "loopcache3": "loopcache3",
+      "loopfill": "loopfill",
+      "packloop": "packloop_adaptive_packed"
+    }
+  },
+  "expected_pairs": 675,
+  "observed_pairs": 675,
+  "strict_pairs": 675,
+  "bootstrap": {
+    "unit": "frozen_case",
+    "draws": 1000,
+    "seed": 20261125
+  },
+  "results": [
+    {
+      "method": "wavefront",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 308.954632127367,
+            "decode_tokens_per_second": 310.6315208674186,
+            "ttft_ms": 174.62175022010342,
+            "tpot_ms": 103.01539853944989,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 756.2490430980536,
+            "decode_tokens_per_second": 775.3472665283241,
+            "ttft_ms": 174.7067516516836,
+            "tpot_ms": 41.27133571639965,
+            "peak_allocated_bytes": 18140225024
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.44776729156237,
+            "ci95": [
+              2.3084011188662656,
+              2.61668510796767
+            ]
+          },
+          "decode": {
+            "value": 2.4960353809659,
+            "ci95": [
+              2.3545513079702713,
+              2.6599028819113015
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "wavefront",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 301.99282853144183,
+            "decode_tokens_per_second": 307.01431780220247,
+            "ttft_ms": 325.80338988118456,
+            "tpot_ms": 104.22910091839708,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 691.9364613689698,
+            "decode_tokens_per_second": 726.5092492644865,
+            "ttft_ms": 325.8346440146852,
+            "tpot_ms": 44.0456788399001,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.291234744658611,
+            "ci95": [
+              1.8898884627483798,
+              2.688309959130682
+            ]
+          },
+          "decode": {
+            "value": 2.366369277059412,
+            "ci95": [
+              1.9664275755636895,
+              2.7389587250069836
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "wavefront",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 301.18722805730425,
+            "decode_tokens_per_second": 304.4334821260151,
+            "ttft_ms": 250.08015133571462,
+            "tpot_ms": 105.11269673997742,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 740.376690841069,
+            "decode_tokens_per_second": 769.411085423441,
+            "ttft_ms": 250.24975804699352,
+            "tpot_ms": 41.58966407883595,
+            "peak_allocated_bytes": 18136881152
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.4581941791376494,
+            "ci95": [
+              2.3007746980446213,
+              2.642050338135241
+            ]
+          },
+          "decode": {
+            "value": 2.527353693326532,
+            "ci95": [
+              2.3606033826275796,
+              2.722702402411144
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopspec",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 308.4440094459838,
+            "decode_tokens_per_second": 310.11311829430554,
+            "ttft_ms": 174.66046476110932,
+            "tpot_ms": 103.18763111206962,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 758.2777986242918,
+            "decode_tokens_per_second": 777.4897013563699,
+            "ttft_ms": 174.82450492316275,
+            "tpot_ms": 41.15761718917849,
+            "peak_allocated_bytes": 18140225024
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.45839690641515,
+            "ci95": [
+              2.3160026006403887,
+              2.6250803160036504
+            ]
+          },
+          "decode": {
+            "value": 2.5071164536113293,
+            "ci95": [
+              2.3716767900854383,
+              2.668481640190138
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopspec",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 302.2448079048445,
+            "decode_tokens_per_second": 307.2822392079459,
+            "ttft_ms": 325.99483958183555,
+            "tpot_ms": 104.13821497066981,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 689.5264184947421,
+            "decode_tokens_per_second": 723.8324696789964,
+            "ttft_ms": 325.8293925631733,
+            "tpot_ms": 44.208557683454075,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.2813507476754578,
+            "ci95": [
+              1.875651944720689,
+              2.6836819609187725
+            ]
+          },
+          "decode": {
+            "value": 2.355594880930167,
+            "ci95": [
+              1.9502132550724822,
+              2.7341012166443566
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopspec",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 300.24830950947313,
+            "decode_tokens_per_second": 303.47177957011996,
+            "ttft_ms": 250.25145993058686,
+            "tpot_ms": 105.44580463256425,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 744.53193091621,
+            "decode_tokens_per_second": 773.9213482253667,
+            "ttft_ms": 250.24519902362954,
+            "tpot_ms": 41.347283596130765,
+            "peak_allocated_bytes": 18136881152
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.4797206423329397,
+            "ci95": [
+              2.3156128645238714,
+              2.6734360882606243
+            ]
+          },
+          "decode": {
+            "value": 2.550225096124778,
+            "ci95": [
+              2.376021333257534,
+              2.7565928452743425
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopspec_dual",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 308.4009103678622,
+            "decode_tokens_per_second": 310.0688014081855,
+            "ttft_ms": 174.8533780730213,
+            "tpot_ms": 103.20239042949531,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 830.070253097653,
+            "decode_tokens_per_second": 853.8778571488634,
+            "ttft_ms": 174.8990509477153,
+            "tpot_ms": 37.47555857916605,
+            "peak_allocated_bytes": 18140225024
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.6915298405168158,
+            "ci95": [
+              2.543084543740322,
+              2.875830640504979
+            ]
+          },
+          "decode": {
+            "value": 2.7538335145972606,
+            "ci95": [
+              2.6113738534359245,
+              2.9348973236476215
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopspec_dual",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 301.8201455236735,
+            "decode_tokens_per_second": 306.8315530489933,
+            "ttft_ms": 326.1415893815865,
+            "tpot_ms": 104.2912015891116,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 737.3364116222672,
+            "decode_tokens_per_second": 777.2021419698592,
+            "ttft_ms": 325.8784849116637,
+            "tpot_ms": 41.17278413527749,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.442966192143836,
+            "ci95": [
+              2.072192731974506,
+              2.819231450369249
+            ]
+          },
+          "decode": {
+            "value": 2.5329928889215623,
+            "ci95": [
+              2.174086254908512,
+              2.876726399633043
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopspec_dual",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 298.726547568808,
+            "decode_tokens_per_second": 301.90335093077823,
+            "ttft_ms": 250.29385373345576,
+            "tpot_ms": 105.9935941675075,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 786.3754100063744,
+            "decode_tokens_per_second": 819.6415430438637,
+            "ttft_ms": 250.2384034480201,
+            "tpot_ms": 39.04088341402289,
+            "peak_allocated_bytes": 18136881152
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.63242559593818,
+            "ci95": [
+              2.535163758606096,
+              2.739030668599891
+            ]
+          },
+          "decode": {
+            "value": 2.714913698429916,
+            "ci95": [
+              2.612629268063704,
+              2.827033358532123
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "copyloop",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 308.9463703174489,
+            "decode_tokens_per_second": 310.61768348315576,
+            "ttft_ms": 174.6306907829421,
+            "tpot_ms": 103.02001137736045,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 767.2684889471774,
+            "decode_tokens_per_second": 787.0370371962938,
+            "ttft_ms": 174.7354014798475,
+            "tpot_ms": 40.658369515041684,
+            "peak_allocated_bytes": 18140225024
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.4835005770056235,
+            "ci95": [
+              2.2979244187075905,
+              2.721975603026945
+            ]
+          },
+          "decode": {
+            "value": 2.5337805252126717,
+            "ci95": [
+              2.3492721321940366,
+              2.7701367415535674
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "copyloop",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 301.99672671826124,
+            "decode_tokens_per_second": 307.01344580406385,
+            "ttft_ms": 325.8792530068604,
+            "tpot_ms": 104.2293831170376,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 682.4185559537666,
+            "decode_tokens_per_second": 715.943825106582,
+            "ttft_ms": 325.8163490856532,
+            "tpot_ms": 44.69572716360723,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.2596885846064434,
+            "ci95": [
+              1.583160521922391,
+              3.130858611095574
+            ]
+          },
+          "decode": {
+            "value": 2.3319624429853074,
+            "ci95": [
+              1.6231409666433791,
+              3.229517907048079
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "copyloop",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 297.4441819049063,
+            "decode_tokens_per_second": 300.58982453269215,
+            "ttft_ms": 250.4547380944132,
+            "tpot_ms": 106.45674820565418,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 902.8140706615525,
+            "decode_tokens_per_second": 948.0967139992041,
+            "ttft_ms": 250.36136780836387,
+            "tpot_ms": 33.751276316575876,
+            "peak_allocated_bytes": 18136881152
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 3.0352386282350765,
+            "ci95": [
+              2.4198637941534513,
+              4.086676119776803
+            ]
+          },
+          "decode": {
+            "value": 3.15412111994526,
+            "ci95": [
+              2.4877955711002846,
+              4.324255203897784
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache1",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 308.22182106959724,
+            "decode_tokens_per_second": 309.8802340290255,
+            "ttft_ms": 174.4322183309123,
+            "tpot_ms": 103.26516270069415,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 841.0600468471906,
+            "decode_tokens_per_second": 865.6161763804375,
+            "ttft_ms": 174.6444825657818,
+            "tpot_ms": 36.967402035545774,
+            "peak_allocated_bytes": 18140225024
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.7287491973427707,
+            "ci95": [
+              2.586557900997508,
+              2.9106588431923055
+            ]
+          },
+          "decode": {
+            "value": 2.793389449613485,
+            "ci95": [
+              2.647321334372051,
+              2.9680699296116475
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache1",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 301.4884347134049,
+            "decode_tokens_per_second": 306.4844450784722,
+            "ttft_ms": 325.8755099523114,
+            "tpot_ms": 104.40929030231727,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 744.8102762524475,
+            "decode_tokens_per_second": 785.6153468420031,
+            "ttft_ms": 325.9939414507244,
+            "tpot_ms": 40.7318538657869,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.4704439391198023,
+            "ci95": [
+              2.170307228399218,
+              2.781319792428546
+            ]
+          },
+          "decode": {
+            "value": 2.5633122967818296,
+            "ci95": [
+              2.2870664109185497,
+              2.8370291744096874
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache1",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 299.8158246845383,
+            "decode_tokens_per_second": 303.0256135574867,
+            "ttft_ms": 250.3083370058448,
+            "tpot_ms": 105.60105411200848,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 790.0433457549158,
+            "decode_tokens_per_second": 823.6411576268015,
+            "ttft_ms": 250.29469502114807,
+            "tpot_ms": 38.851275740296295,
+            "peak_allocated_bytes": 18136881152
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.6350955510309952,
+            "ci95": [
+              2.542758153855898,
+              2.7471233842627334
+            ]
+          },
+          "decode": {
+            "value": 2.7180578828216753,
+            "ci95": [
+              2.6163030666541225,
+              2.8429084627929866
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache2",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 310.3188480534442,
+            "decode_tokens_per_second": 312.0205266056999,
+            "ttft_ms": 174.66926384950057,
+            "tpot_ms": 102.55684716140945,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 440.197818187089,
+            "decode_tokens_per_second": 445.10700665010705,
+            "ttft_ms": 174.6788530726917,
+            "tpot_ms": 71.89234840365903,
+            "peak_allocated_bytes": 18140225024
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 1.418533940005077,
+            "ci95": [
+              1.3416970150433212,
+              1.5032948603992589
+            ]
+          },
+          "decode": {
+            "value": 1.4265311692540934,
+            "ci95": [
+              1.3480719541085677,
+              1.5112233830446842
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache2",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 301.8139131840281,
+            "decode_tokens_per_second": 306.83307568564186,
+            "ttft_ms": 325.92030280211475,
+            "tpot_ms": 104.29063088040706,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 412.54662273520904,
+            "decode_tokens_per_second": 423.2251742874251,
+            "ttft_ms": 325.8859188761562,
+            "tpot_ms": 75.60935393856943,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 1.366890672411324,
+            "ci95": [
+              1.2398948644689136,
+              1.4761335929504105
+            ]
+          },
+          "decode": {
+            "value": 1.3793336110903176,
+            "ci95": [
+              1.2533699710957185,
+              1.4839035773916809
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache2",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 301.11633743026283,
+            "decode_tokens_per_second": 304.36669488129405,
+            "ttft_ms": 250.331152533181,
+            "tpot_ms": 105.13574619271392,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 415.941029740729,
+            "decode_tokens_per_second": 423.45529534781076,
+            "ttft_ms": 250.29353465870372,
+            "tpot_ms": 75.56819457206261,
+            "peak_allocated_bytes": 18136881152
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 1.381329997868545,
+            "ci95": [
+              1.2722402430198907,
+              1.491269172187751
+            ]
+          },
+          "decode": {
+            "value": 1.3912668582643788,
+            "ci95": [
+              1.279115720891554,
+              1.5046057101119283
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache3",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 310.9371932766401,
+            "decode_tokens_per_second": 312.6570056755506,
+            "ttft_ms": 174.62911485417862,
+            "tpot_ms": 102.34804334575915,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 445.2238928497195,
+            "decode_tokens_per_second": 450.34425404645435,
+            "ttft_ms": 174.66237209227984,
+            "tpot_ms": 71.05627234997783,
+            "peak_allocated_bytes": 18140225024
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 1.4318772487716027,
+            "ci95": [
+              1.3885854075651125,
+              1.4941486153877104
+            ]
+          },
+          "decode": {
+            "value": 1.440377940911339,
+            "ci95": [
+              1.3969515515353366,
+              1.5016191053021068
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache3",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 301.87545423991895,
+            "decode_tokens_per_second": 306.89559324076737,
+            "ttft_ms": 325.91409570813994,
+            "tpot_ms": 104.26944237764201,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 404.0245846776155,
+            "decode_tokens_per_second": 414.2039980853671,
+            "ttft_ms": 326.1429229161877,
+            "tpot_ms": 77.25608585159226,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 1.3383817034574543,
+            "ci95": [
+              1.2145398229573985,
+              1.4588703020960956
+            ]
+          },
+          "decode": {
+            "value": 1.3496576920881804,
+            "ci95": [
+              1.2260698874741471,
+              1.4663029992552317
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopcache3",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 297.62767366017897,
+            "decode_tokens_per_second": 300.7759203648843,
+            "ttft_ms": 250.4216729219479,
+            "tpot_ms": 106.39084685956152,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 417.07461214458084,
+            "decode_tokens_per_second": 424.65390938082766,
+            "ttft_ms": 250.18731621094048,
+            "tpot_ms": 75.354961821682,
+            "peak_allocated_bytes": 18136881152
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 1.401330081357899,
+            "ci95": [
+              1.3551591185047456,
+              1.449738694862895
+            ]
+          },
+          "decode": {
+            "value": 1.4118613912498765,
+            "ci95": [
+              1.3645009089591429,
+              1.4630994676545475
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopfill",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 310.45830299396846,
+            "decode_tokens_per_second": 312.16348509377826,
+            "ttft_ms": 174.74610145000042,
+            "tpot_ms": 102.50986467881447,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 562.2375281727358,
+            "decode_tokens_per_second": 571.6003419894557,
+            "ttft_ms": 175.52680640656035,
+            "tpot_ms": 55.9826829005262,
+            "peak_allocated_bytes": 18284791808
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 1.810992080903241,
+            "ci95": [
+              1.7316353751451856,
+              1.9023576858700861
+            ]
+          },
+          "decode": {
+            "value": 1.8310929025466864,
+            "ci95": [
+              1.7545602416662893,
+              1.919856675924519
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopfill",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 300.966961037719,
+            "decode_tokens_per_second": 305.9759881781171,
+            "ttft_ms": 326.58338322507916,
+            "tpot_ms": 104.58281469033155,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 495.56569270011477,
+            "decode_tokens_per_second": 511.97161218999577,
+            "ttft_ms": 327.3826100878068,
+            "tpot_ms": 62.502945269790054,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 1.6465783851869624,
+            "ci95": [
+              1.283437457606661,
+              2.042659803525147
+            ]
+          },
+          "decode": {
+            "value": 1.6732411430009433,
+            "ci95": [
+              1.3000727083531454,
+              2.066117441009887
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "loopfill",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 298.946826860265,
+            "decode_tokens_per_second": 302.2289140888579,
+            "ttft_ms": 250.47749596997164,
+            "tpot_ms": 105.87943193434435,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 614.3931405065575,
+            "decode_tokens_per_second": 633.5080460090587,
+            "ttft_ms": 251.48869300246588,
+            "tpot_ms": 50.511786646873546,
+            "peak_allocated_bytes": 18272624640
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.055192045218596,
+            "ci95": [
+              1.8153656713653874,
+              2.353391397004548
+            ]
+          },
+          "decode": {
+            "value": 2.096119915987926,
+            "ci95": [
+              1.8449510663778785,
+              2.4159069383204317
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "packloop",
+      "dataset": "gsm8k",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 309.12163410737156,
+            "decode_tokens_per_second": 310.8105440324364,
+            "ttft_ms": 174.8560071690008,
+            "tpot_ms": 102.95609216886164,
+            "peak_allocated_bytes": 18140225024
+          },
+          "method": {
+            "tokens_per_second": 884.1150058859224,
+            "decode_tokens_per_second": 911.6161811018675,
+            "ttft_ms": 174.80529149615904,
+            "tpot_ms": 35.101997146271096,
+            "peak_allocated_bytes": 18140225024
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.8600877723712803,
+            "ci95": [
+              2.679617040713234,
+              3.0776749311113063
+            ]
+          },
+          "decode": {
+            "value": 2.933028491487504,
+            "ci95": [
+              2.7603384301609513,
+              3.143287837624867
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "packloop",
+      "dataset": "math500",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 300.002006876342,
+            "decode_tokens_per_second": 304.9465629973644,
+            "ttft_ms": 326.26210958260344,
+            "tpot_ms": 104.9358512863414,
+            "peak_allocated_bytes": 18646156800
+          },
+          "method": {
+            "tokens_per_second": 757.9472043338752,
+            "decode_tokens_per_second": 800.4627210240169,
+            "ttft_ms": 325.9175954495731,
+            "tpot_ms": 39.976371833776156,
+            "peak_allocated_bytes": 18646156800
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 2.5264737800447246,
+            "ci95": [
+              1.9256027429529654,
+              3.187253612016005
+            ]
+          },
+          "decode": {
+            "value": 2.6249278337691417,
+            "ci95": [
+              2.003971396449849,
+              3.278472382040083
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "packloop",
+      "dataset": "humaneval",
+      "cases": 5,
+      "expected_pairs": 25,
+      "observed_pairs": 25,
+      "strict_pairs": 25,
+      "performance": {
+        "arms": {
+          "ar": {
+            "tokens_per_second": 300.0578839633599,
+            "decode_tokens_per_second": 303.33894550432905,
+            "ttft_ms": 257.9444288123341,
+            "tpot_ms": 105.49197380025835,
+            "peak_allocated_bytes": 18136881152
+          },
+          "method": {
+            "tokens_per_second": 993.5050420922092,
+            "decode_tokens_per_second": 1049.4370406134117,
+            "ttft_ms": 250.260309263831,
+            "tpot_ms": 30.49202262790366,
+            "peak_allocated_bytes": 18136881152
+          }
+        },
+        "speedup": {
+          "batch": {
+            "value": 3.3110446190226623,
+            "ci95": [
+              2.7354011487484144,
+              4.18435696392125
+            ]
+          },
+          "decode": {
+            "value": 3.4596185427777026,
+            "ci95": [
+              2.824707092795626,
+              4.415153013740676
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "timing_sha256": "dd4b22c2cf76fea782bd2d9a37aae309369a2c1a72e717017e58bc4f0b0c1119"
+}

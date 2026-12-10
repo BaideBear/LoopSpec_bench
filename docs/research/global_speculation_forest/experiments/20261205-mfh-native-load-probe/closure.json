@@ -1,0 +1,10 @@
+{
+  "kind": "native-model-graph-load-no-speed",
+  "helper_source_commit": "061b91dde835416da085ddc0276d058e33dd818f",
+  "script_sha256": "78260f89bd363baefce2390658ce0b812f057bc4a7d64273dd6c6e5561532a2c",
+  "formal_root_unchanged": "/root/gs/huginn-protected64-independent-88d3015",
+  "second_card_released_on_completion": true,
+  "prior_cpu_failure": "Traceback (most recent call last):\n  File \"/root/gs/mfh-native-load-probe/probe.py\", line 177, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"/root/gs/mfh-native-load-probe/probe.py\", line 173, in main\n    return worker(args) if args.worker else parent(args)\n                                            ^^^^^^^^^^^^\n  File \"/root/gs/mfh-native-load-probe/probe.py\", line 107, in parent\n    seal(out / \"binding.json\", binding)\n  File \"/root/gs/huginn-mfh-native-qualifier-061b91d/repo/bench/recurrent/forest_evaluation.py\", line 12, in seal\n    write_json(path, dict(payload, payload_sha256=_payload_digest(payload)))\n  File \"/root/gs/huginn-mfh-native-qualifier-061b91d/repo/bench/common.py\", line 41, in write_json\n    path = project_path(path)\n           ^^^^^^^^^^^^^^^^^^\n  File \"/root/gs/huginn-mfh-native-qualifier-061b91d/repo/bench/common.py\", line 23, in project_path\n    raise ValueError(f\"Path must be inside project root {ROOT}: {path}\")\nValueError: Path must be inside project root /root/gs/huginn-mfh-native-qualifier-061b91d/repo: /root/gs/mfh-native-load-probe/repo/results/native-load/binding.json\n",
+  "prior_cpu_source": "2069bd63b4ff9fa3106d3726874ca3912d7fbc2b",
+  "prior_gpu_executions": 0
+}

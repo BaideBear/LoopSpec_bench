@@ -1,0 +1,116 @@
+{
+  "status": "verified_terminal_cells",
+  "planned_groups": 64,
+  "completed_groups": 15,
+  "completed_cells": 2,
+  "planned_cells": 7,
+  "coverage": [
+    {
+      "batch": 1,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 2,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 4,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 8,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 16,
+      "status": "not_collected",
+      "groups": 0
+    },
+    {
+      "batch": 32,
+      "status": "ok",
+      "groups": 9,
+      "source_sha256": "acca12435d3019abad2e6712ba937d52c396b1a9cc11a5721ba5582adda4d864",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "wavefront",
+      "code_commit": "07b66deb1537d09d570bb6b7c63faaf4336155a7",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": null
+    },
+    {
+      "batch": 64,
+      "status": "ok",
+      "groups": 6,
+      "source_sha256": "3ea8b039b7f9a2eecb756d81202b591361666e35758095c2f466fe520df9e445",
+      "interrupted_attempts": 0,
+      "strongest_baseline": "wavefront",
+      "code_commit": "42cadee0c60ddec7fa4d6b5ec756328befd36f70",
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "packloop_cost_differences": {
+        "gpu_uuid": {
+          "source": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+          "actual": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+        }
+      },
+      "packloop_costs_approximate": true,
+      "borrowed_ragged_geometry": null,
+      "ragged_costs": {
+        "estimation": null,
+        "measured_points": 568,
+        "estimated_points": 0,
+        "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+        "runtime_gpu_uuid": "8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+      }
+    }
+  ],
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "goal_complete": false,
+  "candidate": "load_single16_copy8_quiet_metadata",
+  "scope": "Huginn d8 independent high bands only; B32 nine groups and B64 six groups are planned here; remaining49 not queued",
+  "panel_complete": false,
+  "shared_ar_executions": 15,
+  "total_timed_arm_executions": 165,
+  "candidate_clears_measured_baselines_in_tiers": 2,
+  "candidate_tiers_evaluated": 2,
+  "prior_failures": [
+    {
+      "batch": 64,
+      "source_commit": "07b66deb1537d09d570bb6b7c63faaf4336155a7",
+      "mem_fraction_static": 0.92,
+      "timed_groups": 0,
+      "phase": "model_load",
+      "returncode": 1,
+      "gpu_uuid": "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d",
+      "log": "independent-d8-b64.attempt-000.log",
+      "log_sha256": "287f7fc1a52f1efccaaabb886cdf9746359d9870bb616452f631ceb3fa56e698",
+      "failure": {
+        "kind": "kv_capacity_rejected",
+        "signal": "[rank0]: ValueError: Compact Huginn KV pool needs 71383572480 bytes, have 70598197928 profiled bytes",
+        "log": "independent-d8-b64.attempt-000.log",
+        "log_offset": 0,
+        "log_sha256": "287f7fc1a52f1efccaaabb886cdf9746359d9870bb616452f631ceb3fa56e698"
+      }
+    }
+  ],
+  "b64_retry_terminal_verified": true,
+  "explicit_memory_configuration_by_batch": {
+    "64": {
+      "requested": 0.94,
+      "actual": 0.94,
+      "common_to_all_arms": true
+    }
+  },
+  "cost_dependencies_revalidated_against_original_receipt_hashes": true
+}

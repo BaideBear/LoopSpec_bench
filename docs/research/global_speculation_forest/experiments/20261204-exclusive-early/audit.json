@@ -1,0 +1,45 @@
+{
+  "role": "development_only_not_mixed64",
+  "formal_groups": 0,
+  "timed_arms": 12,
+  "all_exact": true,
+  "goal_complete": false,
+  "source_commit": "1b6a5078dbe7e57ee07777062bb058a7d58c4502",
+  "comparisons": [
+    {
+      "batch": 32,
+      "gather_only_same_observed_policy_work": true,
+      "exclusive_vs_stock": 1.039776834311447,
+      "hold_vs_exclusive": 0.9954867828408382,
+      "exclusive_saved_rows_vs_stock": 2366,
+      "exclusive_saved_forwards_vs_stock": -10,
+      "hold_vs_stock": 1.0350840956611338,
+      "hold_vs_gather": 1.0135093923402356,
+      "hold_vs_m1": 0.9913242925632367,
+      "saved_rows_vs_gather": -26,
+      "saved_forwards_vs_gather": -1,
+      "held_events": 70,
+      "held_target_kept_old": 24,
+      "held_target_chose_new": 28,
+      "held_target_unobserved": 6
+    },
+    {
+      "batch": 64,
+      "gather_only_same_observed_policy_work": true,
+      "exclusive_vs_stock": 1.0001901368116588,
+      "hold_vs_exclusive": 1.0134817342164744,
+      "exclusive_saved_rows_vs_stock": 4628,
+      "exclusive_saved_forwards_vs_stock": -10,
+      "hold_vs_stock": 1.0136744344020927,
+      "hold_vs_gather": 0.9822481098168306,
+      "hold_vs_m1": 0.9292297944384186,
+      "saved_rows_vs_gather": -52,
+      "saved_forwards_vs_gather": -1,
+      "held_events": 140,
+      "held_target_kept_old": 48,
+      "held_target_chose_new": 56,
+      "held_target_unobserved": 12
+    }
+  ],
+  "decision": "Development only: assess row savings and serial forwards together before any frozen64 promotion"
+}

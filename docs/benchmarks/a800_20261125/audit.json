@@ -1,0 +1,45 @@
+{
+  "all_passed": true,
+  "executed_jobs": 32,
+  "unsupported_jobs": 16,
+  "measured_request_records": 2600,
+  "output_tokens": 640000,
+  "model_manifests": {
+    "ouro-1.4b": "ca13bf26ee68fffce462fd2340fcf1cd22d5310be8aa8bffa8341f01cd8666c4",
+    "ouro-2.6b": "727e0dc5968e3f91ad7bcfda0d6b6dd2e3f11d1406df9f8765f9a67f6ca68a6d"
+  },
+  "datasets": {
+    "gsm8k": {
+      "file_sha256": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59",
+      "revision": "740312add88f781978c0658806c59bc2815b9866"
+    },
+    "math500": {
+      "file_sha256": "35dc41080a3680858b27fa7e0533d2d547825316fc5dafe5d316f4ccc5a06132",
+      "revision": "6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be"
+    }
+  },
+  "environments": {
+    "wfd": {
+      "python": "Python 3.12.3",
+      "dependency_check": "passed"
+    },
+    "loopcache": {
+      "python": "Python 3.12.3",
+      "dependency_check": "passed"
+    },
+    "loopspec": {
+      "python": "Python 3.11.14",
+      "dependency_check": "passed"
+    },
+    "copyloop": {
+      "python": "Python 3.11.14",
+      "dependency_check": "passed"
+    }
+  },
+  "correctness_counts": {
+    "ok": 44,
+    "correctness_failed": 20,
+    "unsupported": 32
+  },
+  "eligible_result_rows": 44
+}

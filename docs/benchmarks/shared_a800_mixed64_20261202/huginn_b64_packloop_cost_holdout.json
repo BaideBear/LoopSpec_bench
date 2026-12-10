@@ -1,0 +1,22 @@
+{
+  "kind": "packloop-historical-cost-approximation-holdout",
+  "source_gpu_uuid": "8c80a093-8254-7eb4-db21-6a1bbe2d5d83",
+  "surface_sha256": "dcccd92e8c1e4e06f209f00d2f161fa8d3a60b6da23ac8b799637ab81f69b419",
+  "holdout_sha256": "bfa1d05e0b8b06ce662e51376b4eafe8f510baca1d347ebb902757bc9b4fcc3c",
+  "holdout_shapes": 18,
+  "metrics": {
+    "overflow_seconds": {
+      "comparisons": 144,
+      "median_absolute_relative_error": 0.03960269742936334,
+      "p90_absolute_relative_error": 0.060414539112240595,
+      "maximum_absolute_relative_error": 0.0711573062230314
+    },
+    "wide_seconds": {
+      "comparisons": 144,
+      "median_absolute_relative_error": 0.041727579669097126,
+      "p90_absolute_relative_error": 0.05379347345340224,
+      "maximum_absolute_relative_error": 0.06868541754946067
+    }
+  },
+  "scope": "same_gpu_attention_cost_deltas"
+}

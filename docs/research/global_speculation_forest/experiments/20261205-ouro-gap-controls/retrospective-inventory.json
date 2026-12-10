@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-12-05T05:01:02.722006+00:00",
+  "role": "retrospective_sealed_artifact_inventory",
+  "original_process_exit_code": null,
+  "original_terminal_driver_receipt": false,
+  "known_limitations": [
+    "Initial setup failure logs not retained",
+    "No original wrapper exit-code record; successful sealed cells do not reconstruct it"
+  ],
+  "cells": [
+    {
+      "batch": 1,
+      "path": "repo/results/gap-b1/result.json.gz",
+      "sha256": "a70e310bc16c5541702db7012d0d92e56c2eaa7268ddd08e22bbfb9f2ddc406a",
+      "bytes": 12107
+    },
+    {
+      "batch": 16,
+      "path": "repo/results/gap-b16/result.json.gz",
+      "sha256": "ea616a02f750ae1039e7a98ec21a8e4b4f550a4b90a2781050fcb13d65204eda",
+      "bytes": 25252
+    },
+    {
+      "batch": 64,
+      "path": "repo/results/gap-b64/result.json.gz",
+      "sha256": "af4a843c99a7015a57e6f3e43692d9c69c671bc0267d9bbf58181f66f9de339a",
+      "bytes": 51001
+    }
+  ]
+}

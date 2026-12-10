@@ -1,0 +1,23 @@
+{
+  "execution_source": "455424cc1e8a46a19ca714985b91908c37298f71",
+  "status": "CPU_prepared_waiting_formal_then_native_GPU_not_started",
+  "queue": {
+    "driver_pid": 3773952,
+    "archive_watcher_pid": 3773951,
+    "gpu_executions_at_preparation": 0,
+    "remote_root": "/root/gs/huginn-coda-only-fixed64",
+    "source": "455424cc1e8a46a19ca714985b91908c37298f71"
+  },
+  "backup": {
+    "url": "http://10.0.255.254:4918/Storage(default)/MyData/LoopSpec_bench_20261203/backups/huginn-coda-only-fixed64-cpu-preparation.tar.gz",
+    "bytes": 25388718,
+    "sha256": "2feb39590981ab6a689a38f70622940d15f7229682309abfc491b82444423a70",
+    "readback_verified": true
+  },
+  "publisher_registry": "configs/forest_expiry_archive_20261206.json",
+  "archive_process_verified": true,
+  "local_regression_tests": "26 tests; 2 optional upstream skips",
+  "cluster_cpu_tests": "15 tests; 2 optional upstream skips",
+  "no_existing_gpu_queue_modified": true,
+  "gpu_implementations_not_yet_validated": true
+}

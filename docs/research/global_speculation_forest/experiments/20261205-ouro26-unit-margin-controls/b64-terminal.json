@@ -1,0 +1,15 @@
+{
+  "batch": 64,
+  "returncode": 1,
+  "accepted": false,
+  "complete": false,
+  "failure": {
+    "kind": "kv_capacity_rejected",
+    "signal": "[rank0]: ValueError: SGLang KV pool is too small: need 160256 slots, have 133734 available",
+    "log": "b64.log",
+    "log_offset": 0,
+    "log_sha256": "ea48cd78cb789bbf8255c67e4f3b4bee56972f6d0631802273171f1bb3e7c49d"
+  },
+  "result_sha256": null,
+  "log_sha256": "ea48cd78cb789bbf8255c67e4f3b4bee56972f6d0631802273171f1bb3e7c49d"
+}

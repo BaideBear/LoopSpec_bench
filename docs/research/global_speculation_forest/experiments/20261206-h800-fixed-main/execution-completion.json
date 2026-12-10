@@ -1,0 +1,49 @@
+{
+  "kind": "h800-fixed-main-execution-completion-v1",
+  "observed_at": "2026-12-06T01:42:17.412898+00:00",
+  "audit_observed_at": "2026-12-06T01:41:02.549986+00:00",
+  "inference_source": "982dacbb61e1ae0389c578b2b26a305f6b594e9f",
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "new_batches": 448,
+  "reused_batches": 64,
+  "total_batches": 512,
+  "new_tiers": 49,
+  "reused_tiers": 7,
+  "new_arm_outcomes": {
+    "successful": 4338,
+    "token_drift": 0,
+    "classified_failure": 91,
+    "capacity_precheck": 51,
+    "missing": 0
+  },
+  "baseline_ar_outcomes_including_reused": {
+    "successful": 4978,
+    "classified_failure": 91,
+    "capacity_precheck": 51,
+    "token_drift": 0,
+    "missing": 0,
+    "planned": 5120
+  },
+  "reused_prototype_arm_outcomes_separate": 128,
+  "all_scheduled_measurements_complete": true,
+  "all_method_tiers_complete": false,
+  "goal_complete": false,
+  "new_contention_risk_cells": [
+    "ouro-1.4b-d1-independent-b2"
+  ],
+  "reused_contention_risk_batches": [
+    2,
+    8
+  ],
+  "final_terminal_github_receipt": {
+    "sha256": "b6ca323e82982bc6390bf7c1b927fff6674e395bd52b15d082b8fa280fe5eda7",
+    "commit": "d50c9f7ffe1ede6b118708ce3e4f2074edb8c00b",
+    "observed_main": "d50c9f7ffe1ede6b118708ce3e4f2074edb8c00b",
+    "verified_at": "2026-12-06T01:40:11.360203+00:00"
+  },
+  "independent_storage_final_terminal_sha256": "b6ca323e82982bc6390bf7c1b927fff6674e395bd52b15d082b8fa280fe5eda7",
+  "failure_notes": {
+    "native_frontier_capacity_rejected": "91 CopyLoop method-batches in Huginn D2; no room for mandatory CopyLoop draft row; native cap 80; not CUDA OOM",
+    "capacity_precheck": "51 LoopSpec-dual method-batches in Huginn D2 B16/32/64; current full-arena KV reserve precheck; not observed CUDA OOM or an algorithmic lower bound"
+  }
+}

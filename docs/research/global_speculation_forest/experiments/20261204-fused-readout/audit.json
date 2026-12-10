@@ -1,0 +1,25 @@
+{
+  "scope": "Single operator diagnostic, no end-to-end or SOTA claim",
+  "baseline_ms": 0.43479039072990416,
+  "candidate_ms": 0.1318911999464035,
+  "ratio": 3.296583781985375,
+  "kernels_before": 23,
+  "kernels_after": 2,
+  "strict_iterations_verified": 0,
+  "original_iteration_stopped": true,
+  "supplemental_ncu_pass": true,
+  "correctness_seeds": [
+    7,
+    19,
+    41
+  ],
+  "adversarial_cases": 54,
+  "sanitizers": [
+    "memcheck",
+    "racecheck"
+  ],
+  "goal_complete": false,
+  "general_legacy_equivalence": false,
+  "promotion_allowed": false,
+  "later_witnesses": "../20261204-readout-regressions/witnesses.json"
+}

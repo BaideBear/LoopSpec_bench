@@ -1,0 +1,23 @@
+{
+  "role": "development_only_not_mixed64",
+  "lanes": [
+    [
+      4,
+      [
+        "huginn-3.5b"
+      ]
+    ],
+    [
+      5,
+      [
+        "ouro-1.4b",
+        "ouro-2.6b"
+      ]
+    ]
+  ],
+  "batch": 64,
+  "tokens": 128,
+  "timing_repeats": 1,
+  "purpose": "Same-card semantic-equivalent plan traversal ablation",
+  "code": "50dc98d"
+}

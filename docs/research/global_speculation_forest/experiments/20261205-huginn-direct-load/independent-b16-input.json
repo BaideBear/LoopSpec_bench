@@ -1,0 +1,476 @@
+{
+  "role": "huginn-direct-selector-development",
+  "profile_family": "direct",
+  "model": "huginn-3.5b",
+  "draft": 8,
+  "target_depth": 32,
+  "batch": 16,
+  "workload": "independent",
+  "formal_groups": 0,
+  "original_slot": 0,
+  "samples": [
+    "gsm8k:96",
+    "gsm8k:97",
+    "gsm8k:98",
+    "gsm8k:99",
+    "gsm8k:100",
+    "gsm8k:101",
+    "gsm8k:102",
+    "gsm8k:103",
+    "gsm8k:104",
+    "gsm8k:105",
+    "gsm8k:106",
+    "gsm8k:107",
+    "gsm8k:108",
+    "gsm8k:109",
+    "gsm8k:110",
+    "gsm8k:111"
+  ],
+  "input_sha256": [
+    "5bd74f1174aed0696a03ebe778e44b7b48ec8513ad045a52a7bc690a7f425578",
+    "d62434e310c58e154c294810aa24327a0d2e26aadc59cfd19fda78c600168a08",
+    "0999a506d4a4b6346cb175fbaba82ae4adec70711192168e597ae8f2f59c44f3",
+    "1988b25e71e014c08197b5edd32d763f61c22ca54adc82088bfe89d4c9defee5",
+    "7423e5d88cabc9a80d0d35e42f08c72af8153b2cfc0fd1bd92c6bdbd6bb57f9e",
+    "3b5ed19ab341ea0e6b10ee5993912545e00ff3c5be6686643a8191df0210275d",
+    "694b187fe296a2d66e5746152c649f1239798c9ac68f2209ee558e4bf6ac8a43",
+    "7a27541010760763ae39a0a574c8cd89f10084d386237eceb6f649dfa4d80073",
+    "f8f906c7055fa7313bf2df46bd0a639f78b8ea25688a3d27cf0fc1f08b134fcf",
+    "69f67ee0269a53bad4be1566edf855625568c5a416000c3508349e7672c216f5",
+    "46acdf13f019a7af256aea09702a9b4a55dc07147cc17d4975e3d478d4b7929a",
+    "d3adc880bfdc0ee9531e35671379173aae87e537e502b3e90609b182b5817678",
+    "b77ae5ee0374c951865b6bea6eddae07afcd93c2be93764ce118bd0953e9ea71",
+    "0ccd03070df0c5d419c42363a1936e4b581bcf41dc6b13c1d7374697464e5b6d",
+    "e7774feb2e2120e0a42d83482f81c596663b3d354d84b3207d09c74954f94e24",
+    "43a81a401958d0af87807a3c7a2cb8bc364237680e80ac395d412cee53e7ce6e"
+  ],
+  "tokens": 128,
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "019baa1642b38b927d0f84b7d2f6e0c06d5694845ae1cfbef38b114b971b3229",
+  "evidence_archive_sha256": "82ee3ca9c872c3b50b8d213ae8282d9da197a206bbbc4244a3ed7559436d4f8c",
+  "profiles": {
+    "ar": {
+      "implementation": "ar",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode"
+    },
+    "shared_full": {
+      "implementation": "forest",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "shared_full",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "independent",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          8,
+          16,
+          24
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": true,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 8,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": [
+          [
+            4,
+            16,
+            "single"
+          ],
+          [
+            8,
+            12,
+            "single"
+          ]
+        ],
+        "readout_bands": []
+      },
+      "draft_depths": [
+        8,
+        16,
+        24
+      ]
+    },
+    "shared_path_local_reference": {
+      "implementation": "forest_stage_budget",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "shared_path_local_reference",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "independent",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          8,
+          16,
+          24
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": true,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 8,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": [
+          [
+            4,
+            16,
+            "single"
+          ],
+          [
+            8,
+            12,
+            "single"
+          ]
+        ],
+        "readout_bands": []
+      },
+      "draft_depths": [
+        8,
+        16,
+        24
+      ],
+      "stage_budget": {
+        "rows_per_request": 3,
+        "allocation": "independent",
+        "priority": "protected",
+        "min_active": 16,
+        "selection_backend": "reference"
+      }
+    },
+    "shared_path_local_direct": {
+      "implementation": "forest_stage_budget",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "shared_path_local_direct",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "independent",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          8,
+          16,
+          24
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": true,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 8,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": [
+          [
+            4,
+            16,
+            "single"
+          ],
+          [
+            8,
+            12,
+            "single"
+          ]
+        ],
+        "readout_bands": []
+      },
+      "draft_depths": [
+        8,
+        16,
+        24
+      ],
+      "stage_budget": {
+        "rows_per_request": 3,
+        "allocation": "independent",
+        "priority": "protected",
+        "min_active": 16,
+        "selection_backend": "direct"
+      }
+    },
+    "shared_path_global_direct": {
+      "implementation": "forest_stage_budget",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "shared_path_global_direct",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "independent",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          8,
+          16,
+          24
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": true,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 8,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": [
+          [
+            4,
+            16,
+            "single"
+          ],
+          [
+            8,
+            12,
+            "single"
+          ]
+        ],
+        "readout_bands": []
+      },
+      "draft_depths": [
+        8,
+        16,
+        24
+      ],
+      "stage_budget": {
+        "rows_per_request": 3,
+        "allocation": "global",
+        "priority": "protected",
+        "min_active": 16,
+        "selection_backend": "direct"
+      }
+    }
+  },
+  "arena": {
+    "rows": 2032,
+    "logical_slots": 4647,
+    "kv_bytes": 13740418560,
+    "stored_readout_depths": [
+      4,
+      8,
+      16,
+      24,
+      32
+    ],
+    "actual_readout_depths": {
+      "wavefront": [
+        8
+      ],
+      "loopspec": [
+        8
+      ],
+      "loopspec_dual": [
+        8,
+        16
+      ],
+      "copyloop": [
+        8
+      ],
+      "loopcache1": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "loopcache2": [],
+      "loopcache3": [],
+      "loopfill": [
+        4,
+        8
+      ],
+      "packloop_adaptive_packed": [
+        8
+      ],
+      "forest": [
+        8,
+        16,
+        24
+      ]
+    }
+  },
+  "order": [
+    "ar",
+    "shared_full",
+    "shared_path_local_reference",
+    "shared_path_local_direct",
+    "shared_path_global_direct"
+  ],
+  "timed_arms": 5,
+  "warmup_tokens": 4,
+  "timed_executions_per_arm": 1,
+  "new_calibration": false,
+  "share_prompt_kv": false,
+  "common_shared_ar": true,
+  "canonical_free_slots": true,
+  "original_cost_input_provenance": {
+    "original_receipt_sha256": "f0d75163a5d59f1b7ac70db02ccb26d8ec065283f59caf741fb9328a7d18103c",
+    "calibration": {
+      "sha256": "f8724a65b4f966ec64061862d1ceb4cf34574896dcbedbcee016dda77fbbe8eb",
+      "archive_member": "files/gx/LoopSpec_bench_main_d42bb17.H3kniB1O/repo/results/mixed64/gpu6/independent-d8-b16/calibration.json"
+    },
+    "width": {
+      "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+      "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+    }
+  },
+  "external_baselines_remeasured": false,
+  "decision_epoch": "feedback, root/frontier change or dependency block",
+  "control_definition_sha256": "2543841e6370782fb4a618b3d29fa708a8fbe190baf4e96be9e2d2de23e56bb3"
+}

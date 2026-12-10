@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Huginn B64 解码剖面</title>
+<style>body{font:16px system-ui;max-width:1150px;margin:35px auto;padding:0 20px}
+td,th{border:1px solid #ccd;padding:10px}table{border-collapse:collapse}.note{background:#fff4d6;padding:15px}</style>
+<h1>Huginn B64 解码剖面</h1><p class="note">每方法一次 64-core 短窗口，
+算法之间的窗口不代表相同提交 token 数，也不包含完整 token 边界。
+这些数值只定位开销，不是正式测速、加速比或可消除 CPU 开销的证明。</p>
+<p>2026-12-06T02:50:45.646999+00:00</p><table><tr><th>方法</th><th>平均窗口行数/core</th>
+<th>窗口 ms</th><th>kernel union ms</th><th>观察到 CUDA 活动比例</th><th>attention stage1 kernel 合计 ms</th></tr>
+<tr><td>ar</td><td>64.0</td><td>230.625</td><td>170.762</td><td>74.1%</td><td>28.712</td></tr><tr><td>wavefront</td><td>212.6</td><td>386.338</td><td>293.432</td><td>76.0%</td><td>103.085</td></tr><tr><td>forest_full</td><td>233.6</td><td>439.709</td><td>312.529</td><td>71.1%</td><td>117.124</td></tr></table><p>三组完整 128-token 输出和计算工作量均与之前未剖析运行一致。
+AR 的原失败来自 tuple/list 容器比较；原件保留，CPU 校正验收没有重跑模型。</p>
+<p><a href="audit.json">详细核验、kernel、CUDA API 和 NVTX</a> · <a href="README.md">协议与边界</a></p>

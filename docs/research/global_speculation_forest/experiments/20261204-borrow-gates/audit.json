@@ -1,0 +1,90 @@
+{
+  "status": "verified",
+  "short_validation_arms": 8,
+  "timed_development_arms": 8,
+  "all_outputs_match_shared_ar": true,
+  "config_differences_verified": true,
+  "scope": "B64 development only, once per arm; not mixed64 or proof of all-baseline SOTA",
+  "sources": {
+    "000.json.gz": "a288aa000062aad7303bbbc0bf965a26d1daa8477eec926fad69fd221c5a8688",
+    "001.json.gz": "fa11792d0828fe4f9df6cbdc9d97dbc0b68779139c6c85066d2b0afa5878d766"
+  },
+  "gates": {
+    "feedback3r816raw_shared_events_borrow_quiet_metadata": {
+      "borrowing_selection": {
+        "passes": 46,
+        "budget": 8784,
+        "reserved": 8660,
+        "borrowed": 124,
+        "recipients": 100,
+        "unused": 0
+      },
+      "borrowing_gates": {
+        "considered": 124,
+        "rejected": 0,
+        "rejected_nonpositive": 0,
+        "rejected_ahead": 0,
+        "accepted": 124,
+        "accepted_nonpositive": 16,
+        "accepted_ahead": 116
+      }
+    },
+    "feedback3r816raw_shared_events_borrow_positive_quiet_metadata": {
+      "borrowing_selection": {
+        "passes": 69,
+        "budget": 13200,
+        "reserved": 12584,
+        "borrowed": 224,
+        "recipients": 176,
+        "unused": 392
+      },
+      "borrowing_gates": {
+        "considered": 364,
+        "rejected": 140,
+        "rejected_nonpositive": 140,
+        "rejected_ahead": 0,
+        "accepted": 224,
+        "accepted_nonpositive": 0,
+        "accepted_ahead": 204
+      }
+    },
+    "feedback3r816raw_shared_events_borrow_lagging_quiet_metadata": {
+      "borrowing_selection": {
+        "passes": 97,
+        "budget": 18564,
+        "reserved": 17388,
+        "borrowed": 60,
+        "recipients": 44,
+        "unused": 1116
+      },
+      "borrowing_gates": {
+        "considered": 632,
+        "rejected": 572,
+        "rejected_nonpositive": 0,
+        "rejected_ahead": 572,
+        "accepted": 60,
+        "accepted_nonpositive": 24,
+        "accepted_ahead": 0
+      }
+    },
+    "feedback3r816raw_shared_events_borrow_lagging_positive_quiet_metadata": {
+      "borrowing_selection": {
+        "passes": 101,
+        "budget": 19332,
+        "reserved": 18060,
+        "borrowed": 36,
+        "recipients": 32,
+        "unused": 1236
+      },
+      "borrowing_gates": {
+        "considered": 640,
+        "rejected": 604,
+        "rejected_nonpositive": 184,
+        "rejected_ahead": 572,
+        "accepted": 36,
+        "accepted_nonpositive": 0,
+        "accepted_ahead": 0
+      }
+    }
+  }
+}

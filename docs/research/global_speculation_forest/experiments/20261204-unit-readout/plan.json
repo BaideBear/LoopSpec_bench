@@ -1,0 +1,29 @@
+{
+  "role": "development_only_not_mixed64",
+  "common": {
+    "assets": "/root/gs/LoopSpec_runtime",
+    "cohort": "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+    "inputs": "/root/gs/forest-unit-readout-b8e8020/repo/docs/research/global_speculation_forest/validation-prompts-v1.json",
+    "huginn_backend_root": "/root/gs/LoopSpec_runtime/local/huginn_backends/loopspec",
+    "model": "ouro-1.4b",
+    "draft": 1,
+    "tokens": 128,
+    "canonical_free_slots": true,
+    "arms": [
+      "ar",
+      "loopcache1",
+      "ouro_readout_top2",
+      "ouro_readout_argmax",
+      "ouro_readout_unit"
+    ]
+  },
+  "tasks": [
+    {
+      "batch": 32
+    },
+    {
+      "batch": 64
+    }
+  ],
+  "study_context": "Isolate argmax tie handling and unnecessary normalized Top2 in a structurally bounded unary pipeline; once per arm; common AR; no calibration"
+}

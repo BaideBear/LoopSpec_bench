@@ -1,0 +1,92 @@
+{
+  "repository": "https://github.com/whucs21Mzy/loopahead",
+  "commit": "d0b01f7386d3b1856845f5ab41798783db2c27cf",
+  "snapshot_role": "Primary implementation audit only; no model weights or execution of third-party code",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 7895,
+      "sha256": "c3d4309ae6ab9ebdce92e271d7c38a7c4a08ffcc43ed497545e9c1c2d03e3d7b",
+      "blob_sha": "adcec24451cd525c891e39f59bc4f8fa15c7ee45",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/README.md"
+    },
+    {
+      "path": "loopahead/profiles.json",
+      "bytes": 12911,
+      "sha256": "0a21022ce174468869fa0c0ce6b869ae18cb4acfc7b73046318647fd63ee8582",
+      "blob_sha": "4144024f1c9f1e4f41a0676c990c1b08819ac55d",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/loopahead/profiles.json"
+    },
+    {
+      "path": "benchmarks/paper_overrides.json",
+      "bytes": 500,
+      "sha256": "53bdc0f0cb3912d694ea896def19f56a9cd0db0e131610da0a55a4dbabb46af2",
+      "blob_sha": "4cbf8f2e9de748af155aebe3c6a537a0f897b511",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/benchmarks/paper_overrides.json"
+    },
+    {
+      "path": "loopahead/server/scheduler.py",
+      "bytes": 23011,
+      "sha256": "e275c6cc602c68a975b81fa254f8e68399d646b45314106d963e160f599dbbc7",
+      "blob_sha": "5d46520fb1458886bb4696c0e713c57d970cb629",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/loopahead/server/scheduler.py"
+    },
+    {
+      "path": "loopahead/engine/final_tree_admission.py",
+      "bytes": 2940,
+      "sha256": "babfb118e1241fce39ca8e9ba32b87c7fe9d49fce71bd9a072e03f7ff3d12530",
+      "blob_sha": "8438ff99b2b50f735777bc04be3325f5e38f6a13",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/loopahead/engine/final_tree_admission.py"
+    },
+    {
+      "path": "loopahead/engine/dispatch_tree_admission.py",
+      "bytes": 1084,
+      "sha256": "7738002c8aec9f362b9082a448b866deaa896fe1fc063c1eabdd3cd615987f19",
+      "blob_sha": "512c81430349e758f663bb1ac5600261be100e5f",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/loopahead/engine/dispatch_tree_admission.py"
+    },
+    {
+      "path": "loopahead/engine/tree_cost_admission.py",
+      "bytes": 6795,
+      "sha256": "1dc7247c759f9d9d2ea0dda2c1572860af04dae283c5714029bb719931291872",
+      "blob_sha": "4e02974e18e53ceeae69d0970c48537ec3b48c04",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/loopahead/engine/tree_cost_admission.py"
+    },
+    {
+      "path": "tests/fixtures/llama.json",
+      "bytes": 1735,
+      "sha256": "19b8171b615eaff57cf9bda6df032f8ccf3c94b4cca8497016e199bdf63565d1",
+      "blob_sha": "811787159fbea0cc45fe49ad7e955ada0a1a61d3",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/tests/fixtures/llama.json"
+    },
+    {
+      "path": "tests/fixtures/olmo.json",
+      "bytes": 1559,
+      "sha256": "8830b512045aad0ce53eef152f8b618ab7da82d01906a9b9bc4db93fc19735aa",
+      "blob_sha": "0e91abb35766365160fc51c37861f05cba11267f",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/tests/fixtures/olmo.json"
+    },
+    {
+      "path": "LICENSES/Apache-2.0.txt",
+      "bytes": 11346,
+      "sha256": "1495e1e757ef4d0925a2350563cf5754bb23c51701a8ec4fb3c5cdcbedae6747",
+      "blob_sha": "9c422689c8f5c317c7c65153b1209349ec57007e",
+      "url": "https://github.com/whucs21Mzy/loopahead/blob/d0b01f7386d3b1856845f5ab41798783db2c27cf/LICENSES/Apache-2.0.txt"
+    }
+  ],
+  "executor": {
+    "path": "loopahead/engine/executor.py",
+    "sha256": "fa72a392fdf58a37d19551e3b66fe7796432faa083ece7370b6e8d815503fee6",
+    "bytes": 434634,
+    "ranges": [
+      [
+        180,
+        244
+      ],
+      [
+        1340,
+        1355
+      ]
+    ]
+  }
+}

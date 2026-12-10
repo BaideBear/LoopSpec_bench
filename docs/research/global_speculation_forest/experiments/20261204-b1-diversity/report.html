@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Huginn B1 跨输入确认</title><style>body{font:16px system-ui;max-width:1200px;margin:32px auto;padding:0 20px;color:#1f2937}img{max-width:100%}td,th{padding:9px;text-align:left;border-bottom:1px solid #ddd}table{border-collapse:collapse}</style>
+<h1>B1：四条预先选定开发输入</h1><p>索引1/3/8/9分别覆盖计算、中文说明、逻辑题、中文故事。32个测速臂和8个短验证臂均匹配共享AR。
+所有方法同卡、每个输入内共用arena、128 token/输入、每臂一次。跨输入时arena按容量需求变化并在计时外重建，具体参数保存在审计文件。
+聚合采用输出总量除以总耗时，不平均单题速度或加速比；这里不是跨输入统一arena的正式验收。</p>
+<img src="b1-diversity.png" alt="四条B1输入的吞吐及用总耗时计算的整体吞吐">
+<table><tr><th>方法</th><th>总秒数</th><th>token/s</th><th>相对最强固定对照</th></tr><tr><td>ar</td><td>130.674</td><td>3.918</td><td>0.183</td></tr><tr><td>ar_quiet_metadata</td><td>117.989</td><td>4.339</td><td>0.203</td></tr><tr><td>wavefront_quiet_metadata</td><td>42.253</td><td>12.117</td><td>0.566</td></tr><tr><td>copyloop_cycle_metadata</td><td>23.895</td><td>21.427</td><td>1.000</td></tr><tr><td>loopfill16_quiet_metadata</td><td>25.552</td><td>20.038</td><td>0.935</td></tr><tr><td>lowload_n3q0_quiet_metadata</td><td>39.178</td><td>13.069</td><td>0.610</td></tr><tr><td>load_joint16_quiet_metadata</td><td>22.072</td><td>23.197</td><td>1.083</td></tr><tr><td>load_joint16local_quiet_metadata</td><td>22.121</td><td>23.146</td><td>1.080</td></tr></table>
+<p>对照范围为WFD8、CopyLoop、LoopFill N16；没有覆盖全部九个算法。四条输入曾在Diverse16开发批中出现，不是全新测试集。
+B1没有跨请求配额转移，全局与等分算法的模型工作一致，小幅速度差不能解释为全局分配收益。完整mixed64验收尚未开始。</p>
+<p><a href="README.md">结论与边界</a> · <a href="aggregate.csv">聚合CSV</a> · <a href="metrics.csv">逐输入CSV</a> · <a href="audit.json">审计</a> · <a href="backup.json">备份</a> · <a href="../index.html">全部报告</a></p></html>

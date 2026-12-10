@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/local/cuda/bin/ncu --profile-from-start off "$@"

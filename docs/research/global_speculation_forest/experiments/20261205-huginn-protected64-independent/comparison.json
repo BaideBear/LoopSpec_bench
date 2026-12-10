@@ -1,0 +1,643 @@
+{
+  "source": "88d3015e9bb858174444a5c767659dae48c266ec",
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "verified_completed_groups": 64,
+  "planned_groups": 64,
+  "panel_complete": true,
+  "goal_complete": false,
+  "aggregation": "sum(output_tokens)/sum(inclusive_batch_seconds)",
+  "scope": "audited completed slots only; incomplete tiers are provisional",
+  "coda_attribution": {
+    "forest_shared_coda": true,
+    "full_control_shared_coda": true,
+    "shared_vs_separate_effect_isolated": false,
+    "overall_baseline_speedup_is_composite": true
+  },
+  "concurrent_host_work_disclosure": {
+    "kind": "concurrent-host-work-disclosure",
+    "gpu7_main_inference_unchanged": true,
+    "second_card": "GPU6",
+    "probe_generated_requests": 0,
+    "probe_timed_executions": 0,
+    "start": "2026-12-05T13:46:34.860438+00:00",
+    "end": "2026-12-05T13:48:56.327313+00:00",
+    "interval_estimator": "arm receipt mtime minus recorded inclusive wall time with a conservative 5-second guard; not exact arm launch timestamps",
+    "potentially_overlapping_arms": [
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopfill",
+        "batch_seconds": 8.527963410015218,
+        "receipt_mtime": "2026-12-05T13:48:46.448806+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopfill.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "copyloop",
+        "batch_seconds": 8.503297529998235,
+        "receipt_mtime": "2026-12-05T13:47:47.447749+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/copyloop.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "packloop",
+        "batch_seconds": 9.402589031029493,
+        "receipt_mtime": "2026-12-05T13:48:55.855194+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/packloop.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopcache3",
+        "batch_seconds": 15.105679858941585,
+        "receipt_mtime": "2026-12-05T13:48:37.916637+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopcache3.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopcache1",
+        "batch_seconds": 17.712014104938135,
+        "receipt_mtime": "2026-12-05T13:48:05.163286+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopcache1.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopspec",
+        "batch_seconds": 12.6073354879627,
+        "receipt_mtime": "2026-12-05T13:47:28.264820+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopspec.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "forest_full",
+        "batch_seconds": 6.436834522057325,
+        "receipt_mtime": "2026-12-05T13:49:02.298827+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/forest_full.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "ar",
+        "batch_seconds": 29.49170062795747,
+        "receipt_mtime": "2026-12-05T13:47:03.606457+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/ar.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopcache2",
+        "batch_seconds": 17.64184746297542,
+        "receipt_mtime": "2026-12-05T13:48:22.807791+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopcache2.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "loopspec_dual",
+        "batch_seconds": 10.670532812946476,
+        "receipt_mtime": "2026-12-05T13:47:38.939565+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/loopspec_dual.json.gz"
+      },
+      {
+        "cell": "independent-b2",
+        "slot": 0,
+        "arm": "wavefront",
+        "batch_seconds": 12.04246706806589,
+        "receipt_mtime": "2026-12-05T13:47:15.652570+00:00",
+        "receipt": "repo/results/protected64/independent-b2/slot-00/wavefront.json.gz"
+      }
+    ],
+    "measurement_repeated": false,
+    "interference_effect_quantified": false,
+    "do_not_interpret_as_a_kernel_difference": true
+  },
+  "batches": [
+    {
+      "batch": 1,
+      "completed_groups": 10,
+      "planned_groups": 10,
+      "complete": true,
+      "tokens_per_second": {
+        "ar": 4.393864571092542,
+        "wavefront": 12.379587748934616,
+        "loopspec": 12.208755602833056,
+        "loopspec_dual": 13.28311299561676,
+        "copyloop": 21.223110580718288,
+        "loopcache1": 7.969260928744796,
+        "loopcache2": 9.205334985902674,
+        "loopcache3": 9.603018148850717,
+        "loopfill": 19.37491648679911,
+        "packloop": 19.637709930148684,
+        "forest_full": 23.488141552613104,
+        "forest": 23.45200610608515
+      },
+      "strongest_original_reference": "copyloop",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.9984615450972564,
+          "paired_ratios": [
+            1.0000401423726826,
+            0.9933473388833988,
+            0.998213916181346,
+            0.9942854562698111,
+            0.9894383701480018,
+            1.005635320130989,
+            0.9916548545313272,
+            1.0017077608009706,
+            1.0024388211777804,
+            1.0049229393208847
+          ],
+          "faster_slots": 5,
+          "compared_slots": 10
+        },
+        "copyloop": {
+          "ratio": 1.105022094517656,
+          "paired_ratios": [
+            1.3203660204175816,
+            1.108323511843061,
+            1.05963443902041,
+            1.1073333042431401,
+            1.1033629540356678,
+            0.9528147875460774,
+            1.0673029245062573,
+            1.5136914800476293,
+            0.999623005892877,
+            1.021935478880961
+          ],
+          "faster_slots": 8,
+          "compared_slots": 10
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 81912.0,
+          "core_forwards": 6296.0,
+          "coda_rows": 10239.0,
+          "loop_steps": 6296.0,
+          "decoded_tokens": 1270.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 81912.0,
+          "core_forwards": 6296.0,
+          "coda_rows": 10239.0,
+          "loop_steps": 6296.0,
+          "decoded_tokens": 1270.0,
+          "execution_selection_seconds": 0.007545670843683183
+        }
+      },
+      "potentially_concurrent_host_work_slots": []
+    },
+    {
+      "batch": 2,
+      "completed_groups": 10,
+      "planned_groups": 10,
+      "complete": true,
+      "tokens_per_second": {
+        "ar": 8.584386900699476,
+        "wavefront": 23.11078261170733,
+        "loopspec": 22.556987575872558,
+        "loopspec_dual": 25.205239401964104,
+        "copyloop": 34.73809793822792,
+        "loopcache1": 14.635527339453922,
+        "loopcache2": 16.4118608856456,
+        "loopcache3": 17.474794698378364,
+        "loopfill": 33.84858485762232,
+        "packloop": 31.76852583020255,
+        "forest_full": 41.63341340945615,
+        "forest": 41.35836846625246
+      },
+      "strongest_original_reference": "copyloop",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.9933936489785575,
+          "paired_ratios": [
+            0.97520026264681,
+            0.9864170530636226,
+            0.9896905740096055,
+            1.0069351888004485,
+            0.9964267584267569,
+            0.987825757528643,
+            0.9965602170201784,
+            0.9978840668745532,
+            0.9942545665987729,
+            1.0068559741980216
+          ],
+          "faster_slots": 2,
+          "compared_slots": 10
+        },
+        "copyloop": {
+          "ratio": 1.1905766556302784,
+          "paired_ratios": [
+            1.2882757753368264,
+            1.1334134915898062,
+            1.0276093791943042,
+            1.1026094368804737,
+            1.5022627937092563,
+            1.0277293620069023,
+            1.2829684899897729,
+            1.2547218770405304,
+            1.0487623599102314,
+            1.2592510915891868
+          ],
+          "faster_slots": 10,
+          "compared_slots": 10
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 165064.0,
+          "core_forwards": 7096.0,
+          "coda_rows": 20633.0,
+          "loop_steps": 12440.0,
+          "decoded_tokens": 2540.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 165064.0,
+          "core_forwards": 7096.0,
+          "coda_rows": 20633.0,
+          "loop_steps": 12440.0,
+          "decoded_tokens": 2540.0,
+          "execution_selection_seconds": 0.009153220220468938
+        }
+      },
+      "potentially_concurrent_host_work_slots": [
+        0
+      ]
+    },
+    {
+      "batch": 4,
+      "completed_groups": 10,
+      "planned_groups": 10,
+      "complete": true,
+      "tokens_per_second": {
+        "ar": 17.283614802816945,
+        "wavefront": 41.794181525679434,
+        "loopspec": 40.83883776532506,
+        "loopspec_dual": 47.31855153431304,
+        "copyloop": 53.405674245224624,
+        "loopcache1": 25.461227398355724,
+        "loopcache2": 27.11614775239661,
+        "loopcache3": 29.574168045951733,
+        "loopfill": 51.020927823137676,
+        "packloop": 47.48903996259654,
+        "forest_full": 63.63867880776439,
+        "forest": 63.809128994331466
+      },
+      "strongest_original_reference": "copyloop",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 1.002678405487989,
+          "paired_ratios": [
+            1.0083478519952083,
+            1.0151226851429735,
+            0.9964348112425191,
+            1.0052997824114274,
+            0.9985168195705569,
+            1.0016520962854196,
+            1.004406110739761,
+            1.0018927207407118,
+            0.9969211699525969,
+            1.0028148393800276
+          ],
+          "faster_slots": 7,
+          "compared_slots": 10
+        },
+        "copyloop": {
+          "ratio": 1.1948005506182162,
+          "paired_ratios": [
+            1.3433596758893358,
+            0.9866666570990205,
+            1.099507316775958,
+            1.320078515092188,
+            1.1741216446521474,
+            1.0571705767162496,
+            1.2980862704467933,
+            1.176995144444011,
+            1.149913446879715,
+            1.217124068400085
+          ],
+          "faster_slots": 9,
+          "compared_slots": 10
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 355088.0,
+          "core_forwards": 9184.0,
+          "coda_rows": 44386.0,
+          "loop_steps": 28024.0,
+          "decoded_tokens": 5080.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 355088.0,
+          "core_forwards": 9184.0,
+          "coda_rows": 44386.0,
+          "loop_steps": 28024.0,
+          "decoded_tokens": 5080.0,
+          "execution_selection_seconds": 0.01130287500564009
+        }
+      },
+      "potentially_concurrent_host_work_slots": []
+    },
+    {
+      "batch": 8,
+      "completed_groups": 10,
+      "planned_groups": 10,
+      "complete": true,
+      "tokens_per_second": {
+        "ar": 33.72612354444201,
+        "wavefront": 81.12668028530406,
+        "loopspec": 79.08348569851566,
+        "loopspec_dual": 91.75551025199043,
+        "copyloop": 98.87743410175513,
+        "loopcache1": 45.37273518724607,
+        "loopcache2": 49.92199034150452,
+        "loopcache3": 51.372951688821686,
+        "loopfill": 88.19366538639005,
+        "packloop": 85.96954866704216,
+        "forest_full": 115.30975850724175,
+        "forest": 113.59415294563658
+      },
+      "strongest_original_reference": "copyloop",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.9851217660689365,
+          "paired_ratios": [
+            0.9557831370011554,
+            1.000955224976023,
+            1.005166435428785,
+            0.9944410502458294,
+            0.9915270758898227,
+            0.9620394055985609,
+            1.0033411595288895,
+            1.0071975322723676,
+            0.9448674141008644,
+            0.9927592383200081
+          ],
+          "faster_slots": 4,
+          "compared_slots": 10
+        },
+        "copyloop": {
+          "ratio": 1.1488379929917722,
+          "paired_ratios": [
+            1.170536682942596,
+            1.3730754557484177,
+            1.0093863324491514,
+            1.3000958917397492,
+            1.1559062702975882,
+            0.9842233540960105,
+            1.255667290179899,
+            1.1462363520738468,
+            1.0310755461517132,
+            1.0820745085075292
+          ],
+          "faster_slots": 9,
+          "compared_slots": 10
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 618360.0,
+          "core_forwards": 9712.0,
+          "coda_rows": 77295.0,
+          "loop_steps": 56576.0,
+          "decoded_tokens": 10160.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 618360.0,
+          "core_forwards": 9712.0,
+          "coda_rows": 77295.0,
+          "loop_steps": 56576.0,
+          "decoded_tokens": 10160.0,
+          "execution_selection_seconds": 0.012121139792725444
+        }
+      },
+      "potentially_concurrent_host_work_slots": []
+    },
+    {
+      "batch": 16,
+      "completed_groups": 9,
+      "planned_groups": 9,
+      "complete": true,
+      "tokens_per_second": {
+        "ar": 67.86658773602198,
+        "wavefront": 149.25864767026755,
+        "loopspec": 144.9650363932518,
+        "loopspec_dual": 169.52136506886396,
+        "copyloop": 151.56370869670357,
+        "loopcache1": 78.9605015500262,
+        "loopcache2": 89.14729061457918,
+        "loopcache3": 75.99198182995258,
+        "loopfill": 124.42519999857477,
+        "packloop": 137.273790478571,
+        "forest_full": 176.23109925416287,
+        "forest": 176.1681952984929
+      },
+      "strongest_original_reference": "loopspec_dual",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.9996430598462122,
+          "paired_ratios": [
+            1.0035313839238607,
+            1.0052266769868288,
+            0.9993038062644753,
+            0.993569905837364,
+            0.9948196152355882,
+            1.0057679489619464,
+            1.0019185001218147,
+            0.9926284101951219,
+            1.000867644984074
+          ],
+          "faster_slots": 5,
+          "compared_slots": 9
+        },
+        "loopspec_dual": {
+          "ratio": 1.0392093953875892,
+          "paired_ratios": [
+            1.0554988264620893,
+            1.0478799385646904,
+            1.012328774818093,
+            1.0721845805366745,
+            1.0460947627889448,
+            0.9870037897083751,
+            1.0744239659496535,
+            1.070931926185998,
+            0.9838737159581978
+          ],
+          "faster_slots": 7,
+          "compared_slots": 9
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 640120.0,
+          "core_forwards": 11448.0,
+          "coda_rows": 80015.0,
+          "loop_steps": 167360.0,
+          "decoded_tokens": 18288.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 640120.0,
+          "core_forwards": 11448.0,
+          "coda_rows": 80015.0,
+          "loop_steps": 167360.0,
+          "decoded_tokens": 18288.0,
+          "execution_selection_seconds": 0.014936934923753142
+        }
+      },
+      "potentially_concurrent_host_work_slots": []
+    },
+    {
+      "batch": 32,
+      "completed_groups": 9,
+      "planned_groups": 9,
+      "complete": true,
+      "tokens_per_second": {
+        "ar": 131.24030090769187,
+        "wavefront": 259.3758420113917,
+        "loopspec": 251.99076689854033,
+        "loopspec_dual": 245.41032436551248,
+        "copyloop": 210.92786548159467,
+        "loopcache1": 119.1480869608188,
+        "loopcache2": 118.49080756086549,
+        "loopcache3": 94.06266087135727,
+        "loopfill": 148.8900478525077,
+        "packloop": 185.70224693015066,
+        "forest_full": 285.3405281960758,
+        "forest": 285.56604662999104
+      },
+      "strongest_original_reference": "wavefront",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 1.0007903484140195,
+          "paired_ratios": [
+            0.9923560347552446,
+            1.0166757285319332,
+            0.9967973157535619,
+            0.9997132536108521,
+            1.0005319081915791,
+            1.0042343409283316,
+            0.9931148246847734,
+            0.9800144663034456,
+            1.022018432484959
+          ],
+          "faster_slots": 4,
+          "compared_slots": 9
+        },
+        "wavefront": {
+          "ratio": 1.100973955074232,
+          "paired_ratios": [
+            1.235423749732495,
+            1.1487075838543008,
+            1.0513331811002946,
+            1.1892283746604275,
+            1.0400866371046478,
+            1.0465543534084796,
+            1.1327495856635028,
+            1.0540643070321452,
+            1.0407243166214193
+          ],
+          "faster_slots": 9,
+          "compared_slots": 9
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 1269464.0,
+          "core_forwards": 11592.0,
+          "coda_rows": 158683.0,
+          "loop_steps": 335616.0,
+          "decoded_tokens": 36576.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 1269464.0,
+          "core_forwards": 11592.0,
+          "coda_rows": 158683.0,
+          "loop_steps": 335616.0,
+          "decoded_tokens": 36576.0,
+          "execution_selection_seconds": 0.015324589796364307
+        }
+      },
+      "potentially_concurrent_host_work_slots": []
+    },
+    {
+      "batch": 64,
+      "completed_groups": 6,
+      "planned_groups": 6,
+      "complete": true,
+      "tokens_per_second": {
+        "ar": 246.7487424863413,
+        "wavefront": 340.01593470878754,
+        "loopspec": 335.1054579071876,
+        "loopspec_dual": 312.2934164088996,
+        "copyloop": 260.24509669205554,
+        "loopcache1": 143.6933532779706,
+        "loopcache2": 145.70186374938172,
+        "loopcache3": 107.83024193659199,
+        "loopfill": 168.8521052593926,
+        "packloop": 237.94500047788617,
+        "forest_full": 365.71172467680515,
+        "forest": 358.0055349973572
+      },
+      "strongest_original_reference": "wavefront",
+      "comparisons": {
+        "forest_full": {
+          "ratio": 0.978928240033162,
+          "paired_ratios": [
+            0.9715514762647115,
+            0.9523628649517827,
+            0.9918847903654402,
+            0.9735814727655991,
+            0.978167361284577,
+            1.0003944106510902
+          ],
+          "faster_slots": 1,
+          "compared_slots": 6
+        },
+        "wavefront": {
+          "ratio": 1.0529081094507442,
+          "paired_ratios": [
+            1.140681061658792,
+            1.0138079592946736,
+            1.0302617132202818,
+            1.1056673960600003,
+            1.0556966109512758,
+            0.9936368517027375
+          ],
+          "faster_slots": 5,
+          "compared_slots": 6
+        }
+      },
+      "work": {
+        "forest_full": {
+          "actual_loop_rows": 1686024.0,
+          "core_forwards": 7920.0,
+          "coda_rows": 210753.0,
+          "loop_steps": 447512.0,
+          "decoded_tokens": 48768.0,
+          "execution_selection_seconds": 0.0
+        },
+        "forest": {
+          "actual_loop_rows": 1636256.0,
+          "core_forwards": 7992.0,
+          "coda_rows": 204532.0,
+          "loop_steps": 449752.0,
+          "decoded_tokens": 48768.0,
+          "execution_selection_seconds": 0.6328441685764119
+        }
+      },
+      "potentially_concurrent_host_work_slots": []
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "max_concurrent_gpus": 1,
+  "allowed_gpu_indices": [
+    6
+  ],
+  "allowed_gpu_uuids": [
+    "GPU-8b283d72-0185-bffe-2f96-79fe5a3bbf5d"
+  ],
+  "require_idle_and_lease": true,
+  "workdir": "/root/gs",
+  "source_port": 22628,
+  "destination_port": 22384,
+  "selection": "Pinned to the reacquired GPU for one real persistent inference process",
+  "active_work_pid": 2864113
+}

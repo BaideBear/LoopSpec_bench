@@ -1,0 +1,27 @@
+{
+  "status": "one_complete_frozen_group_verified",
+  "scope": "First B64 group only; not a complete cell or SOTA acceptance",
+  "planned_groups_in_panel": 64,
+  "groups_preserved_in_this_snapshot": 1,
+  "first_group_all_methods_match_shared_ar": {
+    "wavefront": true,
+    "loopspec": true,
+    "loopspec_dual": true,
+    "copyloop": true,
+    "loopcache1": true,
+    "loopcache2": true,
+    "loopcache3": true,
+    "loopfill": true,
+    "packloop": true,
+    "forest": true
+  },
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "83301f2952ce0b93faeff77d8dea29f69ffc5e47e95b71ca6abe8ff15cd3d29f",
+  "source_sha256": {
+    "b64-binding.json": "6ae2df8774ba8302b308266c62cbdc26f7d4943edf0501e28f6f98574eac70b9",
+    "b64-first-slot.json.gz": "0d15ff7f76a841e55d6d9590533146a183bba81ad8f4c1785ff988cad00e7ff5"
+  },
+  "packloop_reused_cost_differences": [
+    "gpu_uuid"
+  ]
+}

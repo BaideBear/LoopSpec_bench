@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "methods": ["wfd", "loopspec", "copyloop", "loopcache"],
+  "models": ["ouro-1.4b", "ouro-2.6b"],
+  "model_directories": {"ouro-1.4b": "Ouro-1.4B", "ouro-2.6b": "Ouro-2.6B"},
+  "datasets": ["gsm8k", "math500"],
+  "draft_depths": [1, 2],
+  "batch_sizes": [1, 2, 4],
+  "modes": ["greedy"],
+  "samples_per_dataset": 5,
+  "max_new_tokens": 128,
+  "repeats": 5,
+  "warmup": 1,
+  "seed": 20261125,
+  "temperature": 0.7,
+  "dtype": "float16",
+  "fixed_tokens": true,
+  "batch_policy": "replicate_each_fixed_prompt",
+  "loopcache_method": 1,
+  "wfd_attention": "sdpa",
+  "loopcache_attention": "flash"
+}

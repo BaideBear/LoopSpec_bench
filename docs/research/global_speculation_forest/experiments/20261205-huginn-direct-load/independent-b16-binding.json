@@ -1,0 +1,549 @@
+{
+  "role": "huginn-direct-selector-development",
+  "profile_family": "direct",
+  "model": "huginn-3.5b",
+  "draft": 8,
+  "target_depth": 32,
+  "batch": 16,
+  "workload": "independent",
+  "formal_groups": 0,
+  "original_slot": 0,
+  "samples": [
+    "gsm8k:96",
+    "gsm8k:97",
+    "gsm8k:98",
+    "gsm8k:99",
+    "gsm8k:100",
+    "gsm8k:101",
+    "gsm8k:102",
+    "gsm8k:103",
+    "gsm8k:104",
+    "gsm8k:105",
+    "gsm8k:106",
+    "gsm8k:107",
+    "gsm8k:108",
+    "gsm8k:109",
+    "gsm8k:110",
+    "gsm8k:111"
+  ],
+  "input_sha256": [
+    "5bd74f1174aed0696a03ebe778e44b7b48ec8513ad045a52a7bc690a7f425578",
+    "d62434e310c58e154c294810aa24327a0d2e26aadc59cfd19fda78c600168a08",
+    "0999a506d4a4b6346cb175fbaba82ae4adec70711192168e597ae8f2f59c44f3",
+    "1988b25e71e014c08197b5edd32d763f61c22ca54adc82088bfe89d4c9defee5",
+    "7423e5d88cabc9a80d0d35e42f08c72af8153b2cfc0fd1bd92c6bdbd6bb57f9e",
+    "3b5ed19ab341ea0e6b10ee5993912545e00ff3c5be6686643a8191df0210275d",
+    "694b187fe296a2d66e5746152c649f1239798c9ac68f2209ee558e4bf6ac8a43",
+    "7a27541010760763ae39a0a574c8cd89f10084d386237eceb6f649dfa4d80073",
+    "f8f906c7055fa7313bf2df46bd0a639f78b8ea25688a3d27cf0fc1f08b134fcf",
+    "69f67ee0269a53bad4be1566edf855625568c5a416000c3508349e7672c216f5",
+    "46acdf13f019a7af256aea09702a9b4a55dc07147cc17d4975e3d478d4b7929a",
+    "d3adc880bfdc0ee9531e35671379173aae87e537e502b3e90609b182b5817678",
+    "b77ae5ee0374c951865b6bea6eddae07afcd93c2be93764ce118bd0953e9ea71",
+    "0ccd03070df0c5d419c42363a1936e4b581bcf41dc6b13c1d7374697464e5b6d",
+    "e7774feb2e2120e0a42d83482f81c596663b3d354d84b3207d09c74954f94e24",
+    "43a81a401958d0af87807a3c7a2cb8bc364237680e80ac395d412cee53e7ce6e"
+  ],
+  "tokens": 128,
+  "original_frozen_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "019baa1642b38b927d0f84b7d2f6e0c06d5694845ae1cfbef38b114b971b3229",
+  "evidence_archive_sha256": "82ee3ca9c872c3b50b8d213ae8282d9da197a206bbbc4244a3ed7559436d4f8c",
+  "profiles": {
+    "ar": {
+      "implementation": "ar",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode"
+    },
+    "shared_full": {
+      "implementation": "forest",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "shared_full",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "independent",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          8,
+          16,
+          24
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": true,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 8,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": [
+          [
+            4,
+            16,
+            "single"
+          ],
+          [
+            8,
+            12,
+            "single"
+          ]
+        ],
+        "readout_bands": []
+      },
+      "draft_depths": [
+        8,
+        16,
+        24
+      ]
+    },
+    "shared_path_local_reference": {
+      "implementation": "forest_stage_budget",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "shared_path_local_reference",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "independent",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          8,
+          16,
+          24
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": true,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 8,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": [
+          [
+            4,
+            16,
+            "single"
+          ],
+          [
+            8,
+            12,
+            "single"
+          ]
+        ],
+        "readout_bands": []
+      },
+      "draft_depths": [
+        8,
+        16,
+        24
+      ],
+      "stage_budget": {
+        "rows_per_request": 3,
+        "allocation": "independent",
+        "priority": "protected",
+        "min_active": 16,
+        "selection_backend": "reference"
+      }
+    },
+    "shared_path_local_direct": {
+      "implementation": "forest_stage_budget",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "shared_path_local_direct",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "independent",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          8,
+          16,
+          24
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": true,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 8,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": [
+          [
+            4,
+            16,
+            "single"
+          ],
+          [
+            8,
+            12,
+            "single"
+          ]
+        ],
+        "readout_bands": []
+      },
+      "draft_depths": [
+        8,
+        16,
+        24
+      ],
+      "stage_budget": {
+        "rows_per_request": 3,
+        "allocation": "independent",
+        "priority": "protected",
+        "min_active": 16,
+        "selection_backend": "direct"
+      }
+    },
+    "shared_path_global_direct": {
+      "implementation": "forest_stage_budget",
+      "quiet_window": 8,
+      "atomic_cycles": false,
+      "bulk_execution": "metadata",
+      "layout": "decode",
+      "loopfill": {
+        "nodes": 16,
+        "indexed": true,
+        "topk": 2,
+        "suffix_budget": 4,
+        "scale": 0.7,
+        "requery": true
+      },
+      "alias": "shared_path_global_direct",
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "independent",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          8,
+          16,
+          24
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": true,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "pause_competition_margin": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 8,
+        "incumbent_compare": false,
+        "incumbent_margin": null,
+        "incumbent_min_completed": 1,
+        "argmax_winner": false,
+        "unit_winner_scores": false,
+        "active_bands": [
+          [
+            4,
+            16,
+            "single"
+          ],
+          [
+            8,
+            12,
+            "single"
+          ]
+        ],
+        "readout_bands": []
+      },
+      "draft_depths": [
+        8,
+        16,
+        24
+      ],
+      "stage_budget": {
+        "rows_per_request": 3,
+        "allocation": "global",
+        "priority": "protected",
+        "min_active": 16,
+        "selection_backend": "direct"
+      }
+    }
+  },
+  "arena": {
+    "rows": 2032,
+    "logical_slots": 4647,
+    "kv_bytes": 13740418560,
+    "stored_readout_depths": [
+      4,
+      8,
+      16,
+      24,
+      32
+    ],
+    "actual_readout_depths": {
+      "wavefront": [
+        8
+      ],
+      "loopspec": [
+        8
+      ],
+      "loopspec_dual": [
+        8,
+        16
+      ],
+      "copyloop": [
+        8
+      ],
+      "loopcache1": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "loopcache2": [],
+      "loopcache3": [],
+      "loopfill": [
+        4,
+        8
+      ],
+      "packloop_adaptive_packed": [
+        8
+      ],
+      "forest": [
+        8,
+        16,
+        24
+      ]
+    }
+  },
+  "order": [
+    "ar",
+    "shared_full",
+    "shared_path_local_reference",
+    "shared_path_local_direct",
+    "shared_path_global_direct"
+  ],
+  "timed_arms": 5,
+  "warmup_tokens": 4,
+  "timed_executions_per_arm": 1,
+  "new_calibration": false,
+  "share_prompt_kv": false,
+  "common_shared_ar": true,
+  "canonical_free_slots": true,
+  "original_cost_input_provenance": {
+    "original_receipt_sha256": "f0d75163a5d59f1b7ac70db02ccb26d8ec065283f59caf741fb9328a7d18103c",
+    "calibration": {
+      "sha256": "f8724a65b4f966ec64061862d1ceb4cf34574896dcbedbcee016dda77fbbe8eb",
+      "archive_member": "files/gx/LoopSpec_bench_main_d42bb17.H3kniB1O/repo/results/mixed64/gpu6/independent-d8-b16/calibration.json"
+    },
+    "width": {
+      "sha256": "2380e5e163c412041acf418534a9a25bb8a3b629a301e026f18136a530f81943",
+      "archive_member": "files/gx/LoopSpec_bench_main_ef82d8f.HaTwkg/repo/results/native_ouro14_historical_b16_pipeline.hh13WS/width.json"
+    }
+  },
+  "external_baselines_remeasured": false,
+  "decision_epoch": "feedback, root/frontier change or dependency block",
+  "control_definition_sha256": "2543841e6370782fb4a618b3d29fa708a8fbe190baf4e96be9e2d2de23e56bb3",
+  "code_commit": "337c7e6032e795e2662230ae3cc2a2f404ec0262",
+  "gpu_uuid": "GPU-58be08bf-a633-ff91-026d-3b66305e451e",
+  "backend_hash": "3b3f9601c4924d409e33196020354859f17999f58076e94fb75f690d656cd709",
+  "runtime": {
+    "torch": "2.11.0",
+    "triton": "3.6.0",
+    "sglang": "0.5.14",
+    "transformers": "5.8.1"
+  },
+  "sources": {
+    "bench/recurrent/__init__.py": "3dea7c3f2cd4503deb78192d5245551169057d553a9b5414bcc9bda140ea697e",
+    "bench/recurrent/a800_summary.py": "94f3e9ba36057da4df5ce6063443361ab41310c66391cbe4082d6dbce3a3ac25",
+    "bench/recurrent/acceptance.py": "7de0e45b18fdfb563f7dc9ae1cb81257634dd17565cd1092bfd07c29f695c843",
+    "bench/recurrent/ambiguity.py": "7d66afcb54ec89ee765672552333b2e3279872744de1aea8cb9a001ef165cecb",
+    "bench/recurrent/benchmark.py": "fe86789275b3e1c1e3f7852322a11f784a1f82fb8e16fe945182ff7d6ea9b7c0",
+    "bench/recurrent/cell_checkpoint.py": "9d7e81356a87794ef186af29a304ab87384b7284ae45bd9e38a373304f089b34",
+    "bench/recurrent/copyloop.py": "7a49379925e81069adf7c4696c7fe7648b40d6a589f38b63bfd3e0d9bd2e8bf7",
+    "bench/recurrent/forest.py": "6efa32ead7d146aa92c3fe5fdaee01efd944bfe6b569a5d7b375bf2e6dadc0a2",
+    "bench/recurrent/forest_cost_extrapolation.py": "f64303cd2c32ff6dd251ef8e8f0ed22bf5c005ac0fdc399c2fdc29abc134c867",
+    "bench/recurrent/forest_costs.py": "9438c1f163260336ad101863c3a130ccc7ed5e5ad2f26ce35ffdb88111765890",
+    "bench/recurrent/forest_evaluation.py": "bdcd92a441d33e595e62728f965c7ebb6edea5275cd2b3690040075961085b20",
+    "bench/recurrent/forest_layout.py": "d063ca7f053f71f141539f4d27a1002c7438ee241b82dcb249908120c7b38cd9",
+    "bench/recurrent/forest_opportunity.py": "39bde5207a558af6cdda15fb08c9dc162168ab1ae75af1a2ed73604251a2f279",
+    "bench/recurrent/forest_stage_budget.py": "562e5227e1e9cb37a7bb7ddd70d31cc7273715fba3dbd2ae68a1d86200cdc418",
+    "bench/recurrent/huginn_ar_probe.py": "b89a4789b474d67cfdbeb1ee6891631741ab9c4131bb45108f6e1a64988aac2c",
+    "bench/recurrent/huginn_stage_trace.py": "d082917f00a584fe6fe435b4a005edce0dd8d870ef2eee8d52376dacf13178f2",
+    "bench/recurrent/logit_audit.py": "17b4de8c1a18e5d4c17be5e2a206aee4214a53ccb52878c4c9484cbf1d4ee992",
+    "bench/recurrent/loopcache.py": "a6140d34cc96599e402f5fde2c775b9f80a53d51d6dda48a74c1c5ea6ea76057",
+    "bench/recurrent/loopcache_cyclic.py": "53a845b993e311605f139d5ab55d79a804d512b00109ef9eafe74cc5ba0c8fae",
+    "bench/recurrent/loopspec.py": "5cdd9cbefaa462a38dd8eb95ae2a62e6465b4595db4ddf8731108c7d4fdb72c0",
+    "bench/recurrent/matrix.py": "1faf61a64002720c8af2ea60afef8fd48c246624a7400d9cb6ce960ba8ec1694",
+    "bench/recurrent/narrow_admission.py": "855cd05a0ba5774f508618f922e010cb89a530d4232a395544749a4732f6287d",
+    "bench/recurrent/narrow_budget.py": "92b76610facc153096adb88704cf9f6e489cd9776ee5b0b174879fa6550285f8",
+    "bench/recurrent/narrow_chain.py": "989bba2ad72cb7ced789ab02571e43b9eebcff4fac9b72af67b98549cdd9b689",
+    "bench/recurrent/native_gate.py": "298ae12e4ad9f808c8dcf0b65d935abef3c02925a8c80c91223c3135be2e67f3",
+    "bench/recurrent/ouro.py": "ac3ed26c2b6ab01157c383e6d0cb5a9749648167111409ba76bb7bdafc8be661",
+    "bench/recurrent/packloop.py": "903bc52d6d8dec9a5e32006d98eee50a819254cd2dcbf50a5dc679832bcedea4",
+    "bench/recurrent/packloop_attention_replay.py": "a30fadb1d23534684a49b0c801212bceb78dcc791ac47fdc8668a0c7fda2a98b",
+    "bench/recurrent/packloop_calibrate.py": "58e343b8402172f21168aa5e108852a9cd2ae4a04c30f7031f972f4406ac0ac0",
+    "bench/recurrent/packloop_calibration.py": "add1231db50d9433c159f921aaea71826586854690e9ee91ffca51b047b7519b",
+    "bench/recurrent/packloop_controls.py": "5d248a1f0a7fc21ffc4a5f188edee27afa9887129848f588cfb57a42df360041",
+    "bench/recurrent/packloop_ragged.py": "43d98f1f96389ec25456956d192ab17bec6b968daba5fd15418c24403164b615",
+    "bench/recurrent/packloop_timing.py": "393fee0adb75c7ecf0d1b1c29cedd4c51b4e4e93a03a381a08d77ec5a215fcaf",
+    "bench/recurrent/packloop_width.py": "f2c4316d435f33128b796195843ed289735907d1f4a6314e5992b45cb3b85d5f",
+    "bench/recurrent/paired64.py": "bf2efd9dd50ce8bd7fe809e46c79415ad0a8991f0b0910be9943b46b5a59fdeb",
+    "bench/recurrent/policies.py": "35036123e0caa898dfa0bc0636cf30fd3cfceb8f28c8b62ebe94a023f5beebc4",
+    "bench/recurrent/quiet.py": "0073a6b998b7c0ce7dac13b6267b3803be70134cd5cf5252f33fed6df03a95f5",
+    "bench/recurrent/readout_fused.py": "0fb7c831638614c806a65b30131622750805f9b28b99dc434502e78a592f1e96",
+    "bench/recurrent/readout_gap.py": "de2fa03abdd0084562bce9e9996a53024c408b71c5bbfeb582535734ad926b80",
+    "bench/recurrent/runtime.py": "f5e460b130a14be3314b869713a47dbad03794d3bb0ade0aca24958f97f34c80",
+    "bench/recurrent/sampling.py": "c89f9d1f5b78ed5c9c38f2d5c818b0e8c4e3c0ed72e373cc6063ad221f9de9d9",
+    "bench/recurrent/sglang_attention.py": "aa0210982d7893cafac8b6e9197fba6b724fbaeadcf94cacf5257ea30d1575e0",
+    "bench/recurrent/sglang_compact_kv.py": "2829c9400d6bea82cbd4bf130b81dc4afb807faa41e6debced1ae38ff2438f17",
+    "bench/recurrent/sglang_compat.py": "d003d95be0fa470adf05bd00b27ab9bec6a3da313d979478654d6e8fd623a972",
+    "bench/recurrent/sglang_cyclic.py": "c19213bbeffcd96c91060788ed8fa23c220fe18f8f4bffbd9e840adf53e1e34c",
+    "bench/recurrent/sglang_frontier_state.py": "54653c0e496ad647c248d98e8a54a9bebc1a80d2ea1403e67c7dd7e806872d00",
+    "bench/recurrent/sglang_huginn.py": "c8254b4b342f6646ddebcf6ab6d7ccbaab864fed8793f51740f71a75f0a7d144",
+    "bench/recurrent/sglang_loopcache.py": "e01f783b969e48eb0a0673b22b91f4dd54d42cb00debfdbadde364f8383ef1e1",
+    "bench/recurrent/sglang_native_packloop.py": "388d660b8d04d4df176a6693189fd31bd8806da5db8c453c3f9ca25a4fe0ce28",
+    "bench/recurrent/sglang_native_packloop_kernel.py": "2ae174c098d17a93f2dfad3cef645edb0d17ca5bddd931d3d97a6c265ef8f3fd",
+    "bench/recurrent/sglang_ouro.py": "24832ec179645bfbef8df1ab1adc7e31ce457fc4fba221c2fb0e9dbfe085c714",
+    "bench/recurrent/sglang_selective_logits.py": "33d838858d7e24025283f71b4b8f60a5fd281e2848707ea6cdd49ff2ace0122d",
+    "bench/recurrent/sglang_state_bank.py": "dd616b3533201e29500c23f6f59395815ac2137e15abe7360f6086a679e41e6d",
+    "bench/recurrent/sglang_unified_decode.py": "50fc792c8efb3da623967ee260742f897caf7ea9d5b0b270e3a35e315fa61722",
+    "bench/recurrent/shadowcache.py": "6851844aa20168d21f3155388f1892e433815c47f94059dee932ae89b92f301b",
+    "bench/recurrent/suffix.py": "36fdd67d7f7ff98c2fcbb3b1ef2a1217f3d10f40081043dcf8aeebd865207725",
+    "bench/recurrent/target_feedback.py": "4dd90c02e72445cb0234450d8cdbf8fd79b7ea107cff4190996a1537fa87c5e9",
+    "bench/recurrent/unary.py": "a10809c35f922e78de98dde726212f5b9b9621f4516c19f6ca7f8047736e2d92",
+    "bench/recurrent/wavefront.py": "8cc99e9adf19eeb09b51fd1b4a803361135c83f65587d9904c561969e8fc9b4e"
+  },
+  "memory_fraction_static": 0.94,
+  "quiet_semantics": "selected epochs retained through qualified metadata windows",
+  "payload_sha256": "e55795aa8023cf537957726e8d33f0dd133b134efac5cb23c0d1030b5fffa969"
+}

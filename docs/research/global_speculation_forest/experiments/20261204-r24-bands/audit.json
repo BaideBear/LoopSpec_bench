@@ -1,0 +1,45 @@
+{
+  "status": "verified",
+  "new_timed_development_arms": 14,
+  "imported_b64_arms": 7,
+  "all_outputs_match_shared_ar": true,
+  "only_readout_depths_changed_within_pairs": true,
+  "arena_scope": "Shared physical arena within each batch; B16 reuses B32 arena; B64 from separate larger arena",
+  "comparisons": {
+    "B16-Global": {
+      "rate_change": 0.07004696953916079,
+      "core_change": -80,
+      "coda_row_change": 0.3172413793103448
+    },
+    "B16-Local": {
+      "rate_change": 0.04147038117401758,
+      "core_change": -32,
+      "coda_row_change": 0.32580991862429
+    },
+    "B32-Global": {
+      "rate_change": 0.0810103655617529,
+      "core_change": -80,
+      "coda_row_change": 0.3172413793103448
+    },
+    "B32-Local": {
+      "rate_change": 0.014084104572905654,
+      "core_change": -32,
+      "coda_row_change": 0.32580991862429
+    },
+    "B64-Global": {
+      "rate_change": 0.04964346255791474,
+      "core_change": -80,
+      "coda_row_change": 0.3172413793103448
+    },
+    "B64-Local": {
+      "rate_change": 0.03210523972744084,
+      "core_change": -32,
+      "coda_row_change": 0.32580991862429
+    }
+  },
+  "sources": {
+    "20261204-r24-bands/001.json.gz": "828d915f123083b87aafb06f4753a519da102f83546b1ccaaab19f41f9449137",
+    "20261204-r24-bands/000.json.gz": "3101d277b934b75f37c6d597add69e58c0eaa99376f816d5e0aae88c1fda97f9",
+    "20261204-r24-feedback/001.json.gz": "e36fec5e5187de34f57cf31d44eabb1dd1a4b46398304f1637b1cbf0b036d103"
+  }
+}

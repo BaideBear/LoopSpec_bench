@@ -1,0 +1,31 @@
+{
+  "role": "development_only_not_mixed64",
+  "tokens": 128,
+  "timing_repeats": 1,
+  "lanes": [
+    [
+      4,
+      "ouro-2.6b",
+      [
+        64,
+        32,
+        16,
+        8,
+        1
+      ]
+    ],
+    [
+      5,
+      "ouro-1.4b",
+      [
+        32,
+        16,
+        8,
+        1
+      ]
+    ]
+  ],
+  "source": "60291e5edef6d49f7e1f3f53525263ea6251c33b",
+  "deadline_beijing": "2026-12-04 00:00",
+  "purpose": "Broaden deeper-readout global confidence feedback across batch and missing Ouro-2.6B"
+}

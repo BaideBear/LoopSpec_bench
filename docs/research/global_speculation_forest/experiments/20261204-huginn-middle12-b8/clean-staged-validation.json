@@ -1,0 +1,27 @@
+{
+  "scope": "Huginn d8 historical complete panel, unary development controls and input-only coverage; not the full goal",
+  "goal_complete": false,
+  "cpu_tests": 28,
+  "gpu_measurements_in_validation": 0,
+  "main_panel_groups": 64,
+  "main_panel_timed_arms": 704,
+  "complete_queue_and_backup_verified": true,
+  "cost_dependencies_revalidated": true,
+  "development_timed_arms": 14,
+  "coverage": {
+    "status": "original_tokens_and_existing_surface_reverified",
+    "live_count_domains": 288,
+    "endpoint_cost_lookups": 2304,
+    "gpu_measurements": 0,
+    "future_use": "Requires explicit disclosed B64 reuse in the runner; original B32 file is still unavailable"
+  },
+  "old_report_regressions": [
+    "20261204-huginn-frozen64-d8-historical",
+    "20261204-huginn-independent-high"
+  ],
+  "verified_source_sha256": {
+    "tests/test_huginn_panel_compat.py": "f5b0e0fe117a832d6f75aecad11c8bd08de06d30aa78187b1c2421ef6b4ba4be",
+    "docs/research/global_speculation_forest/experiments/20261204-huginn-frozen64-d8-historical/summarize.py": "f011bf28b9c340646dea6bec0b7a5dbe2e9f76aeef0c045d7d6a90c390a6d082",
+    "docs/research/global_speculation_forest/experiments/20261204-unary-specialization/summarize.py": "6e28a716de0bde001e82f739e89eb5c3542767e23db84627aacec1d2f2775153"
+  }
+}

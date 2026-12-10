@@ -1,0 +1,24 @@
+{
+  "role": "development_only",
+  "purpose": "Predeclared B1 cross-input development check; same Diverse16 pool, not held-out mixed64",
+  "prompts": [
+    "There are three boxes labeled apples, oranges, and mixed. Every label is wrong. Explain how drawing one fruit can identify all three boxes.",
+    "写一个简短的科幻故事开头：一位维修员发现空间站的时钟每天慢一秒，而所有日志都声称运行正常。",
+    "Explain how a compiler can eliminate a redundant computation, and give an example where changing a variable prevents that optimization.",
+    "A service processes 240 requests in 6 seconds, then 120 requests in 4 seconds. Calculate its throughput over the complete 10-second interval.",
+    "Describe a debugging plan for a program that succeeds with one thread but intermittently fails with several threads. Prioritize evidence collection.",
+    "Compare a linked list and a dynamic array for appending items and reading the item at a known index. Explain the role of memory locality.",
+    "给出一份三步学习计划，帮助已经理解 Python 列表和字典的学生掌握递归。每一步包含一个练习。",
+    "Explain why measuring only the fastest run can give a misleading performance result. Suggest what information should accompany a single timing sample.",
+    "Explain why an LRU cache can perform poorly on a sequential scan. Give a small concrete example and one practical mitigation.",
+    "A cyclist travels 12 kilometers uphill at 8 km/h and returns along the same road at 24 km/h. Calculate the average speed for the whole trip.",
+    "Write a Python function that merges two sorted lists of non-overlapping closed intervals. State how intervals touching at an endpoint are handled.",
+    "请解释数据库事务的隔离性，并用两个同时修改库存的请求举例说明可能出现的问题。",
+    "A package arrived with a cracked lid but the contents appear intact. Draft a short, polite message asking the seller for a replacement lid.",
+    "Summarize the tradeoffs between breadth-first search and depth-first search for finding a path through a maze with unknown depth.",
+    "Design a simple experiment to test whether a houseplant grows differently near a north-facing or south-facing window. Identify the control variables.",
+    "Convert this specification into clear pseudocode: accept unique event IDs, preserve arrival order, and remove the oldest entry when capacity is exceeded."
+  ],
+  "source_sha256": "ead6cffbb65e2616f9357ebd4be5cf3a4cfc89abee406231be43f0b009d564bf",
+  "source_first_index": 8
+}

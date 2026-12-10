@@ -1,0 +1,37 @@
+{
+  "status": "verified",
+  "arms": 12,
+  "all_outputs_match_shared_ar": true,
+  "scope": "Once per arm, development only, negative end-to-end result; no mixed64 verdict",
+  "comparisons": [
+    {
+      "model": "ouro-1.4b",
+      "all_executed_work_equal": true,
+      "pruning_trace_equal": true,
+      "measured_fast_over_original": 0.9441344992961905
+    },
+    {
+      "model": "ouro-2.6b",
+      "all_executed_work_equal": true,
+      "pruning_trace_equal": true,
+      "measured_fast_over_original": 0.9620436892795631
+    },
+    {
+      "model": "huginn-3.5b",
+      "all_executed_work_equal": true,
+      "pruning_trace_equal": true,
+      "measured_fast_over_original": 0.9896334887066782
+    }
+  ],
+  "sources": {
+    "ouro-1.4b.json.gz": "64a591a46e70fdc73b8d6962e2fedfa1048b87a4634257f93fedb67a71ea141d",
+    "ouro-1.4b.log": "14f7caced8b3073e8b9884afee9156088d6747142d789ae3ac9cd8ab61dc73d3",
+    "huginn-3.5b.json.gz": "275d58bca2e4c26ac28befd2ca701e6f5676a05ffdd2cddd1b1cb2892923aab2",
+    "ouro-2.6b.json.gz": "b256a8a01104616a5a086106513b5cca69c136f72c0cdfeef69cae67232754a3",
+    "ouro-2.6b.log": "5b83afe1c5ff8975dd919e15c4201521a4f03e80087dc89d571485c26f57b788",
+    "cpu-tests.log": "5edfaf83d9950022455a5c527c85cf282a239aaef9a337e4c0f2706e023af5d6",
+    "terminal.json": "2f9eb073bc41132928132029abdc3af0148e092a274c5205826db44cbea480cd",
+    "launch-manifest.json": "ce8497ce03f63321bba90b441d5801469ae0ea12ec433ed6e7083479e0709dc9",
+    "huginn-3.5b.log": "ddef6804c361a6722a19d68ee1691680b9709667d4763edd5323721c2a26769c"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "scope": "CPU synthetic executor diagnostic only; not GPU throughput or mixed64",
+  "actual_rows": 387616,
+  "profiles": {
+    "before": {
+      "total_calls": 11574994,
+      "primitive_calls": 11444402,
+      "total_profiled_seconds": 2.4637823090000004,
+      "functions": {
+        "forest.py:_suffix_origin": {
+          "primitive_calls": 411764,
+          "calls": 411764,
+          "self_seconds": 0.027232069,
+          "inclusive_seconds": 0.027232069
+        },
+        "forest.py:_retain": {
+          "primitive_calls": 8128,
+          "calls": 8128,
+          "self_seconds": 0.003442683,
+          "inclusive_seconds": 0.016142723
+        },
+        "forest.py:on_commit": {
+          "primitive_calls": 8128,
+          "calls": 8128,
+          "self_seconds": 0.004548020000000001,
+          "inclusive_seconds": 0.007123750000000001
+        },
+        "forest.py:step": {
+          "primitive_calls": 130592,
+          "calls": 130592,
+          "self_seconds": 0.16920141200000002,
+          "inclusive_seconds": 0.862068708
+        }
+      }
+    },
+    "after": {
+      "total_calls": 9103286,
+      "primitive_calls": 8972694,
+      "total_profiled_seconds": 2.049468975,
+      "functions": {
+        "forest.py:_suffix_origin": {
+          "primitive_calls": 26780,
+          "calls": 26780,
+          "self_seconds": 0.001998447,
+          "inclusive_seconds": 0.001998447
+        },
+        "forest.py:on_commit": {
+          "primitive_calls": 8128,
+          "calls": 8128,
+          "self_seconds": 0.006091907000000001,
+          "inclusive_seconds": 0.009440175
+        },
+        "forest.py:_retain": {
+          "primitive_calls": 8128,
+          "calls": 8128,
+          "self_seconds": 0.007920935,
+          "inclusive_seconds": 0.021972061
+        },
+        "forest.py:step": {
+          "primitive_calls": 130592,
+          "calls": 130592,
+          "self_seconds": 0.045453924,
+          "inclusive_seconds": 0.482577103
+        }
+      }
+    }
+  },
+  "source_before": "ad854a9",
+  "source_after": "25f3a96",
+  "python": "3.13",
+  "host": "local macOS; not A800 host",
+  "inputs": {
+    "batch": 64,
+    "tokens": 128,
+    "prompt": "(request_index % 16 + 1, 2, 3)",
+    "depth": 32,
+    "draft_depths": [
+      8,
+      16
+    ],
+    "prediction": "tests.test_recurrent_forest.prediction"
+  }
+}

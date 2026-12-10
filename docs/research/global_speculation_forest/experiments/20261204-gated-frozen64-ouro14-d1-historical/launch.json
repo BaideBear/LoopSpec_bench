@@ -1,0 +1,48 @@
+{
+  "code_commit": "f38fb476bc9537dcaddd4350bb914ab3af25b6d3",
+  "candidate": "load_joint16_conditional08_ouro",
+  "model": "ouro-1.4b",
+  "draft": 1,
+  "workload": "historical",
+  "frozen_plan_sha256": "1f626be4f48d94b9314370924034795a9ae28bc67fdaacad8fab10b7c7e4a7cc",
+  "candidate_plan_sha256": "b856fb68159492440f277c12304373cb0234147906dd2500eecc0e53615317cb",
+  "planned_panel_groups": 64,
+  "executed_subset_groups": 9,
+  "canonical_free_slots": true,
+  "selection_note": "Existing development .8 gate; historical panel already observed, exploratory confirmation only",
+  "jobs": [
+    {
+      "batch": 64,
+      "output": "/root/gs/forest-gated-frozen64-f38fb47/repo/results/frozen64/historical-d1-b64",
+      "command": [
+        "/root/gs/LoopSpec_runtime/.venvs/loopspec/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_forest_mixed64",
+        "--assets",
+        "/root/gs/LoopSpec_runtime",
+        "--cohort",
+        "/root/gs/LoopSpec_runtime/data/loopspec_bench/cohort.json",
+        "--mixed64-plan",
+        "/root/gs/forest-gated-frozen64-f38fb47/repo/docs/benchmarks/shared_a800_mixed64_20261202/frozen-plan.json.gz",
+        "--plan",
+        "/root/gs/forest-gated-frozen64-f38fb47/repo/results/candidate-plan.json.gz",
+        "--evidence",
+        "/root/gs/forest-gated-frozen64-f38fb47/repo/docs/benchmarks/shared_a800_mixed64_20261202/evidence/a800-evidence-2026-12-03.tar.gz",
+        "--model",
+        "ouro-1.4b",
+        "--draft",
+        "1",
+        "--workload",
+        "historical",
+        "--gpu",
+        "6",
+        "--batch",
+        "64",
+        "--canonical-free-slots",
+        "--output",
+        "/root/gs/forest-gated-frozen64-f38fb47/repo/results/frozen64/historical-d1-b64"
+      ]
+    }
+  ]
+}

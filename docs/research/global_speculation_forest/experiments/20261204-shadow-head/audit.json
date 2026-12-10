@@ -1,0 +1,241 @@
+{
+  "status": "verified",
+  "source_commit": "aaa763d952673f54bc64d72c1a07c3b3c01750a6",
+  "timed_development_arms": 6,
+  "short_validation_arms": 6,
+  "all_outputs_match_shared_ar": true,
+  "canonical_slots": 13612,
+  "canonical_sha256": "ba90fd6ffa0e199981c4395424b55a36bbecf0e61d0f54f6b27e466991ec6f29",
+  "controls": {
+    "load_joint16_pausezero_conditional08_ouro": {
+      "tokens_per_second": 870.5637218608205,
+      "core": 256,
+      "rows_per_token": 4.664370078740157,
+      "readout_gates": {
+        "1": {
+          "eligible": 11480,
+          "executed": 11480,
+          "skipped": 0
+        },
+        "2": {
+          "eligible": 9628,
+          "executed": 4224,
+          "skipped": 5404
+        },
+        "3": {
+          "eligible": 8676,
+          "executed": 2812,
+          "skipped": 5864
+        }
+      },
+      "zero_pause": {
+        "minimum_active": 32,
+        "active_steps": 152,
+        "new_pause_events": 1480,
+        "paused_cells": 2060,
+        "resumed_nodes": 92,
+        "resume_progress": 60
+      },
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": 0.8,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": 32,
+        "minimum_candidates": 16,
+        "suffix_max_active": 2,
+        "active_bands": []
+      }
+    },
+    "load_joint16_ouro": {
+      "tokens_per_second": 764.3240291541915,
+      "core": 256,
+      "rows_per_token": 4.9138779527559056,
+      "readout_gates": {},
+      "zero_pause": null,
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 2,
+        "active_bands": []
+      }
+    },
+    "load_joint16_conditional08_ouro": {
+      "tokens_per_second": 891.5371390112172,
+      "core": 256,
+      "rows_per_token": 4.9109251968503935,
+      "readout_gates": {
+        "1": {
+          "eligible": 12176,
+          "executed": 12176,
+          "skipped": 0
+        },
+        "2": {
+          "eligible": 10416,
+          "executed": 4952,
+          "skipped": 5464
+        },
+        "3": {
+          "eligible": 9196,
+          "executed": 3240,
+          "skipped": 5956
+        }
+      },
+      "zero_pause": null,
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": 0.8,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": null,
+        "minimum_candidates": 16,
+        "suffix_max_active": 2,
+        "active_bands": []
+      }
+    },
+    "load_joint16_pausezero_ouro": {
+      "tokens_per_second": 858.1875180688901,
+      "core": 256,
+      "rows_per_token": 4.658956692913386,
+      "readout_gates": {},
+      "zero_pause": {
+        "minimum_active": 32,
+        "active_steps": 152,
+        "new_pause_events": 1536,
+        "paused_cells": 2120,
+        "resumed_nodes": 88,
+        "resume_progress": 56
+      },
+      "config": {
+        "cells_per_request": 4,
+        "allocation": "global",
+        "priority": "probability",
+        "layout": "split",
+        "prune_nodes": 3,
+        "min_confidence": 0.0,
+        "branching": "single",
+        "fork_margin": 0.15,
+        "fork_mass": 0.5,
+        "wait_top1": 0.0,
+        "checkpoints": "all",
+        "suffix_trigger": "always",
+        "suffix_confidence": 0.0,
+        "fast_prepare": true,
+        "readout_depths": [
+          1,
+          2,
+          3
+        ],
+        "fast_plan": false,
+        "winner_only_feedback": false,
+        "skip_feedback_confidence": null,
+        "share_readout_cache": false,
+        "budget_scope": "active",
+        "reserve_root_draft": false,
+        "residency_priority": "probability",
+        "event_accounting": true,
+        "feedback_decay": null,
+        "reserve_local_budget": false,
+        "borrow_policy": "all",
+        "pause_zero_min_active": 32,
+        "minimum_candidates": 16,
+        "suffix_max_active": 2,
+        "active_bands": []
+      }
+    }
+  },
+  "formal_mixed64_cells": 0,
+  "full_baseline_sota_coverage": false,
+  "goal_complete": false,
+  "timing_quality_notes": [
+    "Raw-global slow decode remains after canonical slot placement; its cause is unknown.",
+    "One execution per arm and fixed order; no uncertainty estimate or causal timing attribution.",
+    "Development inputs only; not frozen64 confirmation."
+  ],
+  "sources": {
+    "receipts/000.json.gz": "2e3f8f7f2f96edfe551593b7672f95a889e5b746f550fa09fefdaaae8e019a09",
+    "receipts/001.json.gz": "fdd1b9c5761e830f80aeea19835f6c2788894145ed3aca8ad95242bc327aeb3c"
+  }
+}

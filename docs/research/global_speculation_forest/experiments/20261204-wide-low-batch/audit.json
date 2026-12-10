@@ -1,0 +1,36 @@
+{
+  "status": "verified",
+  "timed_development_arms": 16,
+  "all_outputs_match_shared_ar": true,
+  "rankings": {
+    "2": {
+      "loopfill16_quiet_metadata": 31.11337769094863,
+      "lowload_n16q4_quiet_metadata": 29.475705737252298,
+      "load_joint16_quiet_metadata": 28.826101769001475,
+      "load_joint16local_quiet_metadata": 29.178949119307653
+    },
+    "4": {
+      "loopfill16_quiet_metadata": 59.27246353132876,
+      "lowload_n16q4_quiet_metadata": 56.263434339651454,
+      "load_joint16_quiet_metadata": 53.802164577216274,
+      "load_joint16local_quiet_metadata": 53.20940689526618
+    }
+  },
+  "physical_arenas": {
+    "2": {
+      "rows": 160,
+      "logical_slots": 474,
+      "kv_bytes": null
+    },
+    "4": {
+      "rows": 320,
+      "logical_slots": 968,
+      "kv_bytes": null
+    }
+  },
+  "scope": "Two Diverse16 prefixes; one execution per arm; not formal mixed64; same arena within each batch only",
+  "sources": {
+    "005.json.gz": "98852fe0da3455cef8c419adf36d14f133390a21fbcff3e86b420302b8b84fb9",
+    "006.json.gz": "5bf0c9f4b0f3fe417b3d5a137d85b7b5b606652c8b8b4b3f9b845b938767c18a"
+  }
+}
