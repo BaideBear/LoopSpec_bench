@@ -72,6 +72,20 @@ B8 的 6×。这正好对应它 SGLang batch 路径的静态门控：每轮所�
 block，只有“至少一半 lane 过 gate”才让所有 lane 再做第二个 block；
 `LOOPMAX_BLOCKS` 是全局上限，没有按请求价值或行成本分配。
 
+### 最优 block 深度随 batch 反向变化
+
+用 `LOOPMAX_BLOCKS=1` 重跑同一批 prompt：
+
+| Batch | 1 block | 2 blocks | 最优 |
+|---:|---:|---:|---|
+| 1 | 147.44 | **212.61** | 2 blocks |
+| 8 | **752.70** | 627.66 | 1 block |
+
+B1 单 block 比 2 block 慢 **30.7%**；B8 单 block 比 2 block 快 **19.9%**。
+这不是噪声方向，而是两个相反的最优点：低并发需要更长的 block 链来摊薄
+验证，高并发需要缩短 block 降低行成本。**静态 `LOOPMAX_BLOCKS` 必然在
+一端受损。**
+
 ## 机制核对
 
 LoopMax 的实现与论文描述一致：
@@ -126,6 +140,7 @@ LoopMax 的盲区不在单请求算法，而在 **batch 级预算**：
 - `small512.json`、`small512-repeat2.json`：512-token Transformers 对照；
 - `loopmax-sglang.json`、`sglang-ar-server.json`：SGLang server 对照；
 - `loopmax-sglang-b8.json`、`sglang-ar-b8.json`：B8 并发对照；
+- `loopmax-sglang-b8-blocks1.json`、`loopmax-sglang-b1-blocks1.json`：单 block 对照；
 - `deterministic-runtime-ar-512.json`：项目 deterministic SGLang AR 的 10.97 tok/s 记录；
 - `evidence/serve-*.log`：两个 server 的启动和生成日志；
 - `evidence/metadata.json`、`draft_config.json`：drafter 契约；
