@@ -4,6 +4,11 @@
 适用范围：looped transformer（Huginn R=32、Ouro R=4）的 SGLang serving；
 单卡 H800（n33 GPU 5）；目标模型权重冻结；贪心解码、token 无损。
 
+> **2026-12-10 更新：本稿已被 `recurrent_funnel_oracle.md` 取代。**
+> B64 浅层 match 直方图显示 26% 的 lane-round 是 0 匹配、20% 满匹配，
+> copy rung 在 512 输出下不可行（KV arena 耗尽），控制律退化为静态查表。
+> 主线改为“循环漏斗”：block 单原语 + 浅层判定后中段行压缩。
+
 ## 0. 一句话
 
 **每一轮，整批只选一个投机档位（rung）**：AR / copy-k / 1×16 block /
