@@ -1,0 +1,33 @@
+{
+  "kind": "loopmax-small-v1",
+  "samples": 4,
+  "tokens": 512,
+  "prompts": [
+    "gsm8k:0",
+    "gsm8k:1",
+    "gsm8k:2",
+    "gsm8k:3"
+  ],
+  "runs": [
+    {
+      "ar": {
+        "decode_tokens": 2044,
+        "decode_seconds": 152.8654511552304,
+        "tokens_per_second": 13.371235845334192,
+        "verification_rounds": 2044,
+        "tau": 1.0,
+        "wall_seconds": 153.56632530782372
+      },
+      "loopmax": {
+        "decode_tokens": 2044,
+        "decode_seconds": 13.385120511520654,
+        "tokens_per_second": 152.70688061722842,
+        "verification_rounds": 102,
+        "tau": 20.03921568627451,
+        "wall_seconds": 13.974346820730716
+      },
+      "speedup": 11.420550978503195,
+      "repeat": 0
+    }
+  ]
+}

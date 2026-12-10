@@ -1,0 +1,53 @@
+{
+  "kind": "loopmax-small-v1",
+  "samples": 4,
+  "tokens": 512,
+  "prompts": [
+    "gsm8k:0",
+    "gsm8k:1",
+    "gsm8k:2",
+    "gsm8k:3"
+  ],
+  "runs": [
+    {
+      "ar": {
+        "decode_tokens": 2044,
+        "decode_seconds": 154.48837167071179,
+        "tokens_per_second": 13.230769266937038,
+        "verification_rounds": 2044,
+        "tau": 1.0,
+        "wall_seconds": 155.1988678299822
+      },
+      "loopmax": {
+        "decode_tokens": 2044,
+        "decode_seconds": 13.602003378327936,
+        "tokens_per_second": 150.27198149771849,
+        "verification_rounds": 103,
+        "tau": 19.844660194174757,
+        "wall_seconds": 14.194415814243257
+      },
+      "speedup": 11.35776601238447,
+      "repeat": 0
+    },
+    {
+      "ar": {
+        "decode_tokens": 2044,
+        "decode_seconds": 181.0013504489325,
+        "tokens_per_second": 11.29273342397902,
+        "verification_rounds": 2044,
+        "tau": 1.0,
+        "wall_seconds": 181.6597051313147
+      },
+      "loopmax": {
+        "decode_tokens": 2044,
+        "decode_seconds": 21.317055088002235,
+        "tokens_per_second": 95.88566486139138,
+        "verification_rounds": 103,
+        "tau": 19.844660194174757,
+        "wall_seconds": 22.213084559887648
+      },
+      "speedup": 8.490917235129938,
+      "repeat": 1
+    }
+  ]
+}

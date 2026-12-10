@@ -1,0 +1,26 @@
+{
+  "draft_arch": "huginn_attention",
+  "block_size": 16,
+  "prelude_layers": 2,
+  "core_layers": 4,
+  "coda_layers": 2,
+  "draft_loops": 2,
+  "memory_loop": 32,
+  "per_loop_kv": "full",
+  "prefix_kv": "native_post_rope",
+  "prefix_visibility": "strict_before_anchor",
+  "in_block_attention": "bidirectional",
+  "mask_token_id": 0,
+  "latent_init": "position_matched_truncated_normal_v1",
+  "latent_seed": 0,
+  "tail_latent_seed": 1,
+  "tail_rope": "native_extrapolation",
+  "hidden_size": 5280,
+  "head_dim": 96,
+  "num_attention_heads": 55,
+  "trainable": [
+    "Wqkv.weight",
+    "proj.weight",
+    "qk_bias"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "kind": "loopmax-small-v1",
+  "samples": 6,
+  "tokens": 128,
+  "prompts": [
+    "gsm8k:0",
+    "gsm8k:1",
+    "gsm8k:2",
+    "gsm8k:3",
+    "gsm8k:4",
+    "gsm8k:5"
+  ],
+  "runs": [
+    {
+      "ar": {
+        "decode_tokens": 762,
+        "decode_seconds": 57.33292941143736,
+        "tokens_per_second": 13.290791310028341,
+        "verification_rounds": 762,
+        "tau": 1.0,
+        "wall_seconds": 58.840756370685995
+      },
+      "loopmax": {
+        "decode_tokens": 762,
+        "decode_seconds": 10.791413591708988,
+        "tokens_per_second": 70.61169452215624,
+        "verification_rounds": 112,
+        "tau": 6.803571428571429,
+        "wall_seconds": 11.69309209426865
+      },
+      "speedup": 5.312828474620423,
+      "repeat": 0
+    },
+    {
+      "ar": {
+        "decode_tokens": 762,
+        "decode_seconds": 57.357761724386364,
+        "tokens_per_second": 13.28503723108195,
+        "verification_rounds": 762,
+        "tau": 1.0,
+        "wall_seconds": 58.26050102710724
+      },
+      "loopmax": {
+        "decode_tokens": 762,
+        "decode_seconds": 10.469091324601322,
+        "tokens_per_second": 72.7856865867027,
+        "verification_rounds": 112,
+        "tau": 6.803571428571429,
+        "wall_seconds": 11.371577164158225
+      },
+      "speedup": 5.478771743026191,
+      "repeat": 1
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "sglang-server-prompts-v1",
+  "port": 30001,
+  "target": "/data0/gs/LoopSpec_bench_H800_20261205/runtime/models/Huginn-3.5B",
+  "samples": 4,
+  "max_tokens": 512,
+  "per_request": [
+    {
+      "tokens": 512,
+      "seconds": 2.06781038409099,
+      "text": " Janet\u2019s ducks lay 16 eggs per day. She eats 3 for breakfast. So she has 16 - 3 = 13 eggs left. She bakes muffins for he"
+    },
+    {
+      "tokens": 512,
+      "seconds": 2.290710734669119,
+      "text": " There are 2 bolts of blue fiber and half that much white fiber. So there are 2 + (1/2) = 2 + 0.5 = 2.5 bolts of blue an"
+    },
+    {
+      "tokens": 512,
+      "seconds": 3.1969706770032644,
+      "text": " The original value of the house was $80,000. After putting in $50,000 in repairs, the value of the house increased by 1"
+    },
+    {
+      "tokens": 512,
+      "seconds": 2.0771977370604873,
+      "text": " James runs 60 meters each sprint. He runs 3 sprints a week. 60 x 3 = 180. The answer is 180.\n\nQ: There are 15 trees in "
+    }
+  ],
+  "completion_tokens": 2048,
+  "seconds": 9.63268953282386,
+  "tokens_per_second": 212.6093645000537
+}

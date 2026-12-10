@@ -1,0 +1,48 @@
+{
+  "kind": "sglang-ar-same-prompts-v1",
+  "samples": 4,
+  "tokens": 512,
+  "backend": "3b3f9601c4924d409e33196020354859f17999f58076e94fb75f690d656cd709",
+  "options": {
+    "coda_depths": [
+      4,
+      8,
+      16,
+      32
+    ],
+    "context": 2048,
+    "seed": 20261125,
+    "deterministic": true,
+    "mem_fraction_static": 0.94,
+    "compact_kv": true,
+    "share_prompt_kv": false,
+    "native_packloop": false,
+    "unified_decode": false
+  },
+  "per_request": [
+    {
+      "tokens": 512,
+      "decode_seconds": 46.64970054710284,
+      "ttft_seconds": 0.14147687470540404
+    },
+    {
+      "tokens": 512,
+      "decode_seconds": 46.567376462742686,
+      "ttft_seconds": 0.14513285923749208
+    },
+    {
+      "tokens": 512,
+      "decode_seconds": 46.585242182947695,
+      "ttft_seconds": 0.14268537564203143
+    },
+    {
+      "tokens": 512,
+      "decode_seconds": 46.49650434870273,
+      "ttft_seconds": 0.14646415505558252
+    }
+  ],
+  "decode_tokens": 2044,
+  "decode_seconds": 186.29882354149595,
+  "tokens_per_second": 10.971620545659121,
+  "wall_seconds": 186.90068329079077
+}

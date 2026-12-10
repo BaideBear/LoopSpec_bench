@@ -1,0 +1,45 @@
+{
+  "format_version": 2,
+  "step": 21971,
+  "contract": {
+    "mask_embedding": "frozen_target_lookup",
+    "label_alignment": "same_position",
+    "memory_prefix": "position < anchor",
+    "config": {
+      "target_model": "tomg-group-umd/huginn-0125",
+      "target_revision": "bb6621b65e90b6a4b9b29ef88dc83866d450470c",
+      "memory_loop": 32,
+      "block_size": 16,
+      "mask_token_id": 0,
+      "dtype": "bfloat16",
+      "drafter_architecture": "huginn_attention",
+      "draft_loops": 2
+    }
+  },
+  "drafter_architecture_config": {
+    "draft_arch": "huginn_attention",
+    "block_size": 16,
+    "prelude_layers": 2,
+    "core_layers": 4,
+    "coda_layers": 2,
+    "draft_loops": 2,
+    "memory_loop": 32,
+    "per_loop_kv": "full",
+    "prefix_kv": "native_post_rope",
+    "prefix_visibility": "strict_before_anchor",
+    "in_block_attention": "bidirectional",
+    "mask_token_id": 0,
+    "latent_init": "position_matched_truncated_normal_v1",
+    "latent_seed": 0,
+    "tail_latent_seed": 1,
+    "tail_rope": "native_extrapolation",
+    "hidden_size": 5280,
+    "head_dim": 96,
+    "num_attention_heads": 55,
+    "trainable": [
+      "Wqkv.weight",
+      "proj.weight",
+      "qk_bias"
+    ]
+  }
+}

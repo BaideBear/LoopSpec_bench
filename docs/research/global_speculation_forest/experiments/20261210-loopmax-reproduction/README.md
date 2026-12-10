@@ -1,0 +1,115 @@
+# LoopMax 小规模复现：9.9× 是真的，但依赖长输出与单请求
+
+日期：2026-12-10。对象：[LoopMax](https://github.com/haiquanlu/LoopMax)
+（arXiv:2612.11533，仓库 commit `4b63e10`）。目标：验证标称 9.9× 是否可复现，
+并确认它在 SGLang / 高并发下还剩多少。
+
+## 环境与资产
+
+- 目标：本地 Huginn-3.5B，`config.json`/`tokenizer.json` 的 SHA256 与 LoopMax
+  固定 revision `bb6621b65e90b6a4b9b29ef88dc83866d450470c` **完全一致**。
+- drafter：`haiquanlu/Huginn-0125-LoopMax`，1,784,388,984 bytes，
+  SHA256 `a7c857d6d361d191a8a1f7bf8e170ca8546f41eba69b06d64c7e043169e22e13`。
+- GPU：n33 的 **NVIDIA H800 PCIe（GPU 5）**，单卡。
+- Transformers 路径：torch 2.14.1+cu130、transformers 5.19.0，
+  独立 venv `/data0/gs/LoopSpec_bench_H800_20261205/runtime/.venvs/loopmax`。
+- SGLang 路径：sglang 0.5.23、FA3、BF16、page size 1、context 4096、
+  `--max-running-requests 1`、`--mem-fraction-static 0.72`。
+
+## 结果一：相对 Transformers AR
+
+同一批 GSM8K few-shot prompt、贪心解码、512 输出：
+
+| 运行 | AR tok/s | LoopMax tok/s | speedup | τ |
+|---|---:|---:|---:|---:|
+| 1 | 13.37 | 152.71 | **11.42×** | 20.04 |
+| 2 | 13.23 | 150.27 | **11.36×** | 19.84 |
+| 3 | 11.29 | 95.89 | **8.49×** | 19.84 |
+
+三次的中位数 **11.36×**，均值约 **10.4×**，τ 稳定在 **19.8–20.0**。
+论文 Huginn 平均 11.47×、τ 21.17，**在长输出下复现吻合**；第 3 次
+AR 与 LoopMax 同时变慢，属于机器时钟/负载波动，不是 τ 变化。
+
+128 输出、6 条 prompt 的短输出对照：
+
+| 运行 | AR tok/s | LoopMax tok/s | speedup | τ |
+|---|---:|---:|---:|---:|
+| 1 | 13.29 | 70.61 | **5.31×** | 6.80 |
+| 2 | 13.29 | 72.79 | **5.48×** | 6.80 |
+
+**结论：9.9× 不是每个请求都成立。** 16-token block + gate 8 需要足够长的
+输出才能摊薄一次全深度验证；128 token 时 τ 只有 6.8，speedup 约 5.4×。
+
+## 结果二：相对同版本 SGLang AR
+
+同一批 4 条 512-token prompt，两个 server 都是 sglang 0.5.23 / FA3 / BF16 /
+page size 1 / max-running-requests=1 / context 4096：
+
+| Server | tok/s | 说明 |
+|---|---:|---|
+| SGLang AR | 15.04 | 普通 AR，overlap schedule 开启 |
+| LoopMax SGLang | **212.61** | 单请求 LoopMax window |
+| 比值 | **14.14×** | 一次运行，4 条 prompt |
+
+SGLang AR server 的 overlap 是开着的，因此这个 14.1× **偏保守**（如果强制与
+LoopMax 一样关闭 overlap，AR 可能更慢、比值更高）。但它也说明：SGLang 下的
+绝对对比强烈依赖 server 配置；不能用我们项目里 deterministic、无 CUDA Graph
+的 SGLang AR（10.97 tok/s）当生产基线。
+
+## 机制核对
+
+LoopMax 的实现与论文描述一致：
+
+- `HuginnDecoder.draft()`：16 行 block，只跑 drafter 的 2 个 loop，
+  读取目标模型最后 loop 的 KV；
+- `_verify_window()`：先 shallow（Huginn depth 8）检查 block，
+  `MIN_MATCH=8` 才允许再起草一个 block；
+- `finish()`：把浅层状态保留下来，从 depth 8 继续到 32，一次全深度验证
+  多个 block；不是每个 block 都重新跑全深度；
+- SGLang plugin 的 `rounds.py` 把同一轮所有请求的 block 放进共享 shallow/full
+  stage；扩展条件是 **至少一半 lane 过 gate**，`LOOPMAX_BLOCKS` 是全局上限。
+
+这解释了为什么 τ 能到 20：一次验证覆盖约 20 个 token，而不是 3–6 个。
+
+## 对我们最有价值的吸收点
+
+LoopMax 的盲区不在单请求算法，而在 **batch 级预算**：
+
+- SGLang plugin 的 `depths` 已经是 per-lane 的（受剩余 token / context 限制），
+  但扩展门控是 **全 batch 的“一半 lane 过 gate”**，没有按请求价值分配；
+- `LOOPMAX_BLOCKS` 是全局环境变量，默认 2；高并发下每个请求都可能起草
+  2×16 token，row 成本会压过收益；
+- 它没有把“当前 batch 的行价格 / KV 余量”反馈给每个请求的 block 深度。
+
+我们的接入方式不需要重训 drafter：把 LoopMax 的 block 当作一个**多 token
+动作**，接到已有的价格分配器上：
+
+1. 保留 `DRAFT_BLOCK(16)` + shallow gate + 保留状态续算；
+2. 把全局 `LOOPMAX_BLOCKS` 改成 per-request `depths[lane]`，由行价格和
+   该请求的 gate match 数决定；
+3. 扩展门控从“半数 lane”改成“每个 lane 的边际价值 ≥ 当前行价格”，
+   高负载只允许单 block，低负载允许 2–4 block；
+4. 这与我们现有的 copy-run 价格规则同构：copy 是可变的短动作，
+   LoopMax block 是 16-token 的长动作，二者可以共用同一预算账本。
+
+最小改动点就是 `loopmax/sglang/runtime/rounds.py` 的 `depths` 计算和
+`2 * gated < n` 门控；不需要改 drafter/target 的 kernel。
+
+## 边界
+
+- 只测了 Huginn-3.5B、4/6 条 GSM8K prompt、512/128 输出，不是论文的
+  7 benchmark × 128 请求平均；
+- SGLang 对比是单次运行，AR server 与 LoopMax server 的 overlap 配置不同；
+- 未测 `max-running-requests > 1`，因此高并发盲区仍是推断，不是实测；
+- 512 的第三次运行受机器波动影响，speedup 8.49×；
+- drafter 是外部预训练 adapter，不是我们训练或复现的训练管线。
+
+## 文件
+
+- `small.json`：128-token、6 prompt、2 次 Transformers 对照；
+- `small512.json`、`small512-repeat2.json`：512-token Transformers 对照；
+- `loopmax-sglang.json`、`sglang-ar-server.json`：SGLang server 对照；
+- `deterministic-runtime-ar-512.json`：项目 deterministic SGLang AR 的 10.97 tok/s 记录；
+- `evidence/serve-*.log`：两个 server 的启动和生成日志；
+- `evidence/metadata.json`、`draft_config.json`：drafter 契约；
+- `evidence/SHA256SUMS`：证据校验和。
