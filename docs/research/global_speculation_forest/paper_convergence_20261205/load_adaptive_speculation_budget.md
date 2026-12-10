@@ -63,6 +63,28 @@ budget.copy_length(width, active, max_length=8)
   `2 * gated < n` 门控换成逐 lane 预算门控；需要把长链请求与单 block
   请求分组，避免固定 batch 图仍然为未选中 lane 付行成本。
 
+## per-request `room` 的负结果与 cohort 规划器
+
+只按上一轮接受率设置 `room`（≥0.80 给 2 block）时，B8 为 **766.80 tok/s**，
+与全局 cap 的 763.33 只差 0.45%。packed graph 仍为整批 lane 计算扩展 stage，
+`room` 只关闭 open mask，**不减少实际 row**。因此需要真正的 cohort 拆分。
+
+新增 `bench/recurrent/cohort_budget.py`：
+
+```python
+plan = plan_cohorts(rates, extra_blocks, remaining=remaining)
+# long: 获得第二个 block 的请求
+# short: 保持单 block 的请求
+```
+
+每个额外 block 的行成本相同，所以按预测接受率降序取前 `extra_blocks` 个请求
+就是该预算下的贪心最优；`remaining` 不足 2 个 block 的请求不会被选中。
+B8 实测接受率 0.974/0.803/0.800/…/0.702，预算 2 时选前两个，而不是平均分配。
+
+运行时接入需要把请求分成两组，各自跑 front + (extend) + finish，再按原
+request 顺序合并；直接改 `room` 不行。`tests/test_cohort_budget.py` 已覆盖
+预算、短剩余、单调性和实测 B8 数据。
+
 ## 测试
 
 - `tests/test_speculation_budget.py`：价格分层、block 深度随并发收缩、
