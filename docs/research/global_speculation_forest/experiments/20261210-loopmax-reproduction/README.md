@@ -107,6 +107,18 @@ n=1 的 round 路径是 184.30 tok/s，而生产 `max-running-requests=1` 走 so
 `1 + 1[该 lane 的边际接受收益 > 当前行价格]`，并把 `2 * gated < n` 的
 全 batch 门控改成逐 lane 的预算门控。
 
+### B4/B16 验证断点
+
+| Batch | 1 block | 2 blocks | 最优 |
+|---:|---:|---:|---|
+| 4 | 433.58 | **539.48** | 2 blocks |
+| 16 | **797.07** | 768.36 | 1 block |
+
+B4 的 2-block 比 1-block 快 **24.4%**；B16 的 1-block 比 2-block 快 **3.7%**。
+断点在 B4–B8 之间，和 `LoadBudget.block_depth` 的
+“active≤4 用 2 block，否则 1 block”一致；B16 的差距已缩小，说明高并发下
+block 链的边际收益接近行成本。
+
 ## 机制核对
 
 LoopMax 的实现与论文描述一致：
@@ -163,6 +175,7 @@ LoopMax 的盲区不在单请求算法，而在 **batch 级预算**：
 - `loopmax-sglang-b8.json`、`sglang-ar-b8.json`：B8 并发对照；
 - `loopmax-sglang-b8-blocks1.json`、`loopmax-sglang-b1-blocks1.json`：单 block 对照；
 - `loopmax-sglang-b8-adaptive.json`、`loopmax-sglang-b1-adaptive.json`：自适应 cap；
+- `b4-blocks{1,2}.json`、`b16-blocks{1,2}.json`：B4/B16 深度扫描；
 - `deterministic-runtime-ar-512.json`：项目 deterministic SGLang AR 的 10.97 tok/s 记录；
 - `evidence/serve-*.log`：两个 server 的启动和生成日志；
 - `evidence/metadata.json`、`draft_config.json`：drafter 契约；
