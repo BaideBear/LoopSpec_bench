@@ -1,9 +1,20 @@
 """Resumable greedy CopyLoop with grouped, same-iteration lookup chains."""
 from dataclasses import dataclass
 
+from .draft_portfolio import copy_length
 from .runtime import Lane, NodeKey, Request, Retention
 
 _NATIVE_SINGLE_ADMISSION_CAP = 80
+
+
+def match_width(context, max_width=4):
+    """Width of the longest suffix that occurred earlier in the context."""
+    for width in range(min(max_width, len(context)), 0, -1):
+        suffix = context[-width:]
+        for start in range(len(context) - width - 1, -1, -1):
+            if context[start:start + width] == suffix:
+                return width
+    return 0
 
 
 def lookup_continuation(context, limit):
@@ -38,17 +49,21 @@ class CopyLoop:
     supports_atomic_core_reuse = True
 
     def __init__(self, request: Request, depth: int, stride: int, second_step: int | None = None,
-                 *, chain_k: int = 6, width_cap: int = 80, shallow_truncate: bool = True):
+                 *, chain_k: int = 6, width_cap: int = 80, shallow_truncate: bool = True,
+                 length_fn=None):
         if not 1 <= stride <= depth or depth % stride:
             raise ValueError("CopyLoop stride must be a positive divisor of target depth")
         if second_step is not None and not 1 < second_step < depth // stride:
             raise ValueError("CopyLoop q2 must be between q1 and the target")
         if chain_k < 1 or width_cap < 1:
             raise ValueError("CopyLoop requires positive chain and width limits")
+        if length_fn is not None and not callable(length_fn):
+            raise ValueError("CopyLoop length_fn must be callable")
         self.request, self.depth, self.stride = request, depth, stride
         self.second_depth = stride * second_step if second_step is not None else None
         self.draft_depths = tuple(d for d in (stride, self.second_depth) if d is not None and d < depth)
         self.chain_k, self.width_cap, self.shallow_truncate = chain_k, width_cap, shallow_truncate
+        self.length_fn = length_fn
         self.output: list[int] = []
         self.stop: str | None = None
         self.groups: list[_Chain] = []
@@ -71,7 +86,10 @@ class CopyLoop:
 
     def _birth(self, prefix, token, parent=None, parent_group=None, live=0):
         context = self.request.prompt + prefix + (token,)
-        tokens = ((token,) + lookup_continuation(context, self.chain_k))[:self.request.max_new_tokens - len(prefix)]
+        limit = self.chain_k if self.length_fn is None else self.length_fn(context)
+        if type(limit) is not int or not 0 <= limit <= self.chain_k:
+            raise ValueError("CopyLoop length_fn returned an invalid copy length")
+        tokens = ((token,) + lookup_continuation(context, limit))[:self.request.max_new_tokens - len(prefix)]
         cap = _NATIVE_SINGLE_ADMISSION_CAP if self.second_depth is None else self.width_cap
         if (self.second_depth is None or self.shallow_truncate) and live + len(tokens) > cap:
             if self.second_depth is None and live >= cap:
@@ -87,7 +105,6 @@ class CopyLoop:
         chain = _Chain(self._next_group, parent_group, prefix, rows)
         self._next_group += 1
         return chain
-
     def start(self, first_token):
         if self.output or not self.request.max_new_tokens:
             raise ValueError("CopyLoop requires a fresh request with output budget")
@@ -178,3 +195,19 @@ class CopyLoop:
         self.groups = following
         discarded = old.difference(verified, (row.key for group in following for row in group.rows))
         return Retention(tuple(verified), tuple(sorted(discarded)))
+
+
+class AdaptiveCopyLoop(CopyLoop):
+    """Copy length chosen by expected accepted tokens minus row price."""
+
+    def __init__(self, request: Request, depth: int, stride: int, second_step: int | None = None,
+                 *, price: float = 0.25, max_copy: int = 8, width_cap: int = 80,
+                 shallow_truncate: bool = True):
+        if type(max_copy) is not int or not 1 <= max_copy <= 8:
+            raise ValueError("Adaptive copy length must be in 1..8")
+        super().__init__(
+            request, depth, stride, second_step, chain_k=max_copy, width_cap=width_cap,
+            shallow_truncate=shallow_truncate,
+            length_fn=lambda context: copy_length(match_width(context), price, max_copy),
+        )
+        self.copy_price = price

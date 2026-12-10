@@ -16,7 +16,7 @@ from bench.latency import latency_fields
 
 from . import acceptance, paired64
 from .cell_checkpoint import CellCheckpoint
-from .copyloop import CopyLoop
+from .copyloop import AdaptiveCopyLoop, CopyLoop
 from .loopcache import LoopCacheDynamic
 from .loopspec import LoopSpec
 from .matrix import (
@@ -103,6 +103,7 @@ def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
         "loopspec": lambda r: LoopSpec(r, depth, draft),
         "loopspec_dual": lambda r: LoopSpec(r, depth, dual_first, 2),
         "copyloop": lambda r: CopyLoop(r, depth, draft),
+        "copyloop_adaptive": lambda r: AdaptiveCopyLoop(r, depth, draft, price=0.25),
         "loopcache1": lambda r: LoopCacheDynamic(r, depth, draft, margin=None if huginn else 0.125),
         "loopfill": lambda r: LoopFill(r, depth, fill_depths, **(loopfill or {})),
         "packloop_fixed_packed": lambda r: PackLoopFixed(r, depth, 8 if huginn else 1, screen_all=not huginn),
@@ -117,7 +118,8 @@ PACKLOOP_DIAGNOSTICS = ("packloop_fixed_packed", "packloop_fixed_split", *ADAPTI
 CYCLIC_DIAGNOSTICS = ("loopcache2", "loopcache3")
 DIAGNOSTICS = (*PACKLOOP_DIAGNOSTICS, *CYCLIC_DIAGNOSTICS)
 MATRIX_READY_METHODS = (*DEFAULT_METHODS, "loopspec_dual")
-METHODS = (*MATRIX_READY_METHODS, *DIAGNOSTICS)
+RESEARCH_METHODS = ("copyloop_adaptive",)
+METHODS = (*MATRIX_READY_METHODS, *DIAGNOSTICS, *RESEARCH_METHODS)
 
 
 def correctness_methods(matrix_methods):
