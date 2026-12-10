@@ -64,3 +64,23 @@ server 启动日志：`KV Cache is allocated ... #tokens: 18911`（mem 0.72）�
 - 启动日志：`#tokens: 18911`（mem 0.72）、15329（mem 0.60）；
 - 复现：`loopmax-compact-20261210` + `PYTHONPATH` 指向该副本 +
   `LOOPMAX_COMPACT=1 LOOPMAX_COMPACT_STEP=32`。
+
+## 追加：128 输出、有效 lane 34–42 的 A/B
+
+为了把有效 lane 数拉高，把输出改成 128（每请求约 290 prompt + 128 output
+≈ 420 token；KV 池 18911 token 可容 ~45 lane），同一副本、同一 server 配置
+（mem 0.72、max-running-requests 64、LOOPMAX_BLOCKS=1）做 A/B：
+
+| 配置 | run1 | run2 |
+|---|---:|---:|
+| COMPACT=0（同副本，含浅层 verdict） | 538.97 | 553.80 |
+| COMPACT=1 | **554.04** | **554.65** |
+
+压缩相对基线 **+0.2%**（对 run2），在单次计时波动内。日志里实际解码
+batch 的 `size` 为 34–42，说明这次确实跑到了 ~40 lane；但压缩仍然是平的。
+
+结论不变：**每轮的 host 同步 + 削行 + index H2D + set_widths + bind
+开销与深阶段省下的行成本同量级**，在 23–42 lane 都抵消掉了。要把压缩
+变成正收益，必须把 match→gather index、slot 收集、cu_seqlens 全部搬到
+GPU 上，复用 front 的 `out_cache_loc`，去掉 host 回读和 `bind()`；否则
+这条线在 SGLang/LoopMax 的 round 粒度上不划算。
