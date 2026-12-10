@@ -84,3 +84,20 @@ batch 的 `size` 为 34–42，说明这次确实跑到了 ~40 lane；但压缩�
 变成正收益，必须把 match→gather index、slot 收集、cu_seqlens 全部搬到
 GPU 上，复用 front 的 `out_cache_loc`，去掉 host 回读和 `bind()`；否则
 这条线在 SGLang/LoopMax 的 round 粒度上不划算。
+
+## 结构性约束：KV 层把高并发 regime 锁死了
+
+两条旁证：
+
+1. **FP8 KV 被 LoopMax 直接拒绝**：
+   `--kv-cache-dtype fp8_e5m2` 启动即报
+   `ValueError: LOOPMAX needs unquantized BF16 KV and --page-size 1`。
+2. **前缀共享被 radix cache 关闭挡住**：64 条 GSM8K prompt 的公共前缀
+   229 token / 平均 319 token（71.6%），但 LoopMax 用
+   `--disable-radix-cache` + request-owned KV；要共享前缀需要 CoW/refcount KV，
+   是 KV 层改造，不是调度层能解决的。
+
+因此当前 runtime 的有效 lane 上限是：512 输出 ~23、128 输出 ~34–45。
+所有依赖“更高 lane 数”的算法（包括压缩的 +30% oracle）在这个 runtime 里
+都到不了目标 regime；要么做 KV 层（FP8/CoW 前缀共享），要么把论文主张
+改成不依赖高并发的形态。
