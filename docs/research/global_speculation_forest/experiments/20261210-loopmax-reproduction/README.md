@@ -56,6 +56,22 @@ LoopMax 一样关闭 overlap，AR 可能更慢、比值更高）。但它也说�
 绝对对比强烈依赖 server 配置；不能用我们项目里 deterministic、无 CUDA Graph
 的 SGLang AR（10.97 tok/s）当生产基线。
 
+### B8 并发：优势从 14.1× 掉到 6.0×
+
+同一批 8 条 512-token prompt、8 个并发请求、`max-running-requests=8`：
+
+| Server | 总 tok/s | 每请求延迟 | 相对 B1 的吞吐 |
+|---|---:|---:|---:|
+| SGLang AR | 104.33 | ~39.25s | 6.94× |
+| LoopMax SGLang | **627.66** | 4.37–6.51s | 2.95× |
+| 比值 | **6.02×** | — | — |
+
+AR 从 15.04 提升到 104.33（6.94×），LoopMax 从 212.61 提升到 627.66（2.95×）。
+**并发越高，LoopMax 的相对优势越小**：block 级投机把单请求的 14× 摊薄成了
+B8 的 6×。这正好对应它 SGLang batch 路径的静态门控：每轮所有 lane 先做一个
+block，只有“至少一半 lane 过 gate”才让所有 lane 再做第二个 block；
+`LOOPMAX_BLOCKS` 是全局上限，没有按请求价值或行成本分配。
+
 ## 机制核对
 
 LoopMax 的实现与论文描述一致：
@@ -109,6 +125,7 @@ LoopMax 的盲区不在单请求算法，而在 **batch 级预算**：
 - `small.json`：128-token、6 prompt、2 次 Transformers 对照；
 - `small512.json`、`small512-repeat2.json`：512-token Transformers 对照；
 - `loopmax-sglang.json`、`sglang-ar-server.json`：SGLang server 对照；
+- `loopmax-sglang-b8.json`、`sglang-ar-b8.json`：B8 并发对照；
 - `deterministic-runtime-ar-512.json`：项目 deterministic SGLang AR 的 10.97 tok/s 记录；
 - `evidence/serve-*.log`：两个 server 的启动和生成日志；
 - `evidence/metadata.json`、`draft_config.json`：drafter 契约；
