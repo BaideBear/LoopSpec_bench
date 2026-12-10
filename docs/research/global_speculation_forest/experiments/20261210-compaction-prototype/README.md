@@ -101,3 +101,16 @@ GPU 上，复用 front 的 `out_cache_loc`，去掉 host 回读和 `bind()`；�
 所有依赖“更高 lane 数”的算法（包括压缩的 +30% oracle）在这个 runtime 里
 都到不了目标 regime；要么做 KV 层（FP8/CoW 前缀共享），要么把论文主张
 改成不依赖高并发的形态。
+
+## v2：GPU 侧 gather + 双 filler，仍然平
+
+把 v1 的 Python 削行 + index H2D 换成 GPU 上的 `repeat_interleave`
+gather，并用两条 ≤16 行的 filler 序列补齐 bucket（不再削 keep）：
+
+| 配置 | 128 输出（基线 539/554） | 512 输出（1-block @0.72 ≈1004） |
+|---|---:|---:|
+| v2 压缩 | 540.1 / 556.7 | 977.3 / 966.3 |
+
+128 输出 +0.5%（噪声内），512 输出反而低 2–4%。**去掉 host 往返并没有
+把压缩救活**：剩余开销在 `bind()`、额外图 replay 与 FA3 对 ragged width
+的 q padding；在这套 runtime 里，round 粒度的动态行压缩没有正收益空间。
