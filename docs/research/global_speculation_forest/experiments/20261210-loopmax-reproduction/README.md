@@ -144,6 +144,40 @@ block 链的边际收益接近行成本。
 gating 必须配合 **cohort 拆分**（把长链和单 block 请求放进不同的小 batch），
 否则只是改变提交，不改变算力。
 
+### 真 cohort 拆分：反而更慢（B8 −3.4%）
+
+按上面的推断实现了真拆分（`scripts/apply_loopmax_cohort_patch.py`，补丁打在
+pristine `rounds.orig` 上）：每个 round 按请求历史接受率 `accepted/proposed`
+把 lane 分成两批，`rate ≥ LOOPMAX_COHORT_RATE`（0.80）的 batch 以
+`LOOPMAX_COHORT_BLOCKS=2` 跑，其余以 1 block 跑，最后按原 lane 顺序合并。
+server 配置与前面 B8 完全一致（GPU 5、`max-running-requests 8`）：
+
+| 运行 | tok/s |
+|---|---:|
+| 第 1 次（冷启动后首跑） | 695.12 |
+| 第 2 次 | 739.37 |
+| 第 3 次 | 737.50 |
+| 第 4 次 | 735.43 |
+| 稳定中位数 | **737.5** |
+
+对照：全局 cap **763.33**、纯 1-block **752.70**、per-request `room`
+**766.80**、默认 2-block 627.66。真拆分比全局 cap 慢 **3.4%**，比纯 1-block
+还慢 **2.0%**，只比默认 2-block 快 17.5%。
+
+原因是拆分的成本落在每个 cohort 各自的 front/finish graph 上：
+
+- 两个 cohort 各跑一次 front（行数相同，但多一次图启动和一次 host 同步）；
+- 长链 cohort 的 finish 仍要按 2×16 行跑，短 cohort 再跑一次 1×16 行，
+  总 finish 行数比“整批 1 block”多 50%（192 vs 128 行），而不是共享；
+- 每 round 从 2 次图 replay 变成 4 次，round 数 ~26，累计的启动/同步开销
+  超过了省下的行成本。
+
+**这条负结果把设计边界钉死了：分配粒度必须等于执行粒度。** 在 n=8 这个
+规模上，per-request 的精细分配（无论是 `room` 掩码还是 cohort 拆分）都不如
+“整个 round 选一个 rung”。控制器应该每 round 对整批选一个工作点
+（AR / copy-k / 1 block / 2 blocks），而不是把 batch 切碎；per-request
+接受率只用来判断“这一轮值不值得升级 rung”，不直接决定谁进哪个 cohort。
+
 ## 机制核对
 
 LoopMax 的实现与论文描述一致：
@@ -198,6 +232,8 @@ LoopMax 的盲区不在单请求算法，而在 **batch 级预算**：
 - `small512.json`、`small512-repeat2.json`：512-token Transformers 对照；
 - `loopmax-sglang.json`、`sglang-ar-server.json`：SGLang server 对照；
 - `loopmax-sglang-b8.json`、`sglang-ar-b8.json`：B8 并发对照；
+- `cohort-b8-r080*.json`、`serve-loopmax-b8-cohort.log`：真 cohort 拆分
+  （B8，4 次运行，稳定 737.5 tok/s，负结果）。
 - `loopmax-sglang-b8-blocks1.json`、`loopmax-sglang-b1-blocks1.json`：单 block 对照；
 - `loopmax-sglang-b8-adaptive.json`、`loopmax-sglang-b1-adaptive.json`：自适应 cap；
 - `b4-blocks{1,2}.json`、`b16-blocks{1,2}.json`：B4/B16 深度扫描；
