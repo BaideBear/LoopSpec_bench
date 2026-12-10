@@ -119,6 +119,27 @@ B4 的 2-block 比 1-block 快 **24.4%**；B16 的 1-block 比 2-block 快 **3.7
 “active≤4 用 2 block，否则 1 block”一致；B16 的差距已缩小，说明高并发下
 block 链的边际收益接近行成本。
 
+### 高负载延伸：B32/B64，1 block 继续领先
+
+把 server 开到 `max-running-requests 64`（单卡 H800，`mem-fraction-static 0.60`
+给 graph capture 留空间），同 64 条 GSM8K prompt、512 输出：
+
+| Batch | SGLang AR | LoopMax 2 block | LoopMax 1 block | 最优 | 对 AR |
+|---:|---:|---:|---:|---|---:|
+| 1 | 15.04 | **212.61** | 147.44 | 2 block | 14.14× |
+| 8 | 104.33 | 627.66 | **752.70** | 1 block | 7.21× |
+| 32 | 180.17 | 840.50 | **881.39** | 1 block | 4.89× |
+| 64 | 215.65 | 846.33 | **900.38** | 1 block | 4.18× |
+
+B16 的 AR 分母未测（表中省略）；LoopMax B16 仍是 1 block 797.07 / 2 block 768.36。
+
+- 2-block 在 B32→B64 基本饱和（840.5→846.3，+0.7%），1-block 还在涨
+  （881.4→900.4，+2.2%），AR 涨得最快（180.2→215.7，+19.7%）。
+- 对 AR 的加速从 B1 的 **14.1×** 一路衰减到 B64 的 **4.2×**；高负载下
+  LoopMax 的相对优势只剩四分之一左右。**这就是预算分配算法要抢回来的空间。**
+- 64 并发时 AR 的 512-token 跑一轮要 152 s，LoopMax 1-block 只要 36 s；
+  两者的 KV 都放得下（AR 59 GB，LoopMax 70 GB）。
+
 ### B8 内部并不均匀：逐请求接受率 0.53–0.97
 
 解析 server 的 `loopmax_generation_metrics`（8 条请求，512 输出）：
@@ -234,6 +255,8 @@ LoopMax 的盲区不在单请求算法，而在 **batch 级预算**：
 - `loopmax-sglang-b8.json`、`sglang-ar-b8.json`：B8 并发对照；
 - `cohort-b8-r080*.json`、`serve-loopmax-b8-cohort.log`：真 cohort 拆分
   （B8，4 次运行，稳定 737.5 tok/s，负结果）。
+- `sglang-ar-b32/b64.json`、`loopmax-b32/b64-blocks{1,2}.json`、对应的
+  `serve-*.log`：B32/B64 的 AR 与 1/2 block 对照。
 - `loopmax-sglang-b8-blocks1.json`、`loopmax-sglang-b1-blocks1.json`：单 block 对照；
 - `loopmax-sglang-b8-adaptive.json`、`loopmax-sglang-b1-adaptive.json`：自适应 cap；
 - `b4-blocks{1,2}.json`、`b16-blocks{1,2}.json`：B4/B16 深度扫描；
