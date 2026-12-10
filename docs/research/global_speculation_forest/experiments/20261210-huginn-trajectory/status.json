@@ -1,0 +1,32 @@
+{
+ "status": "ok",
+ "kind": "huginn-trajectory-topk-v1",
+ "datasets": {
+  "gsm8k": 8,
+  "math500": 8,
+  "humaneval": 8
+ },
+ "positions": 64,
+ "depths": [
+  4,
+  8,
+  16,
+  24,
+  32
+ ],
+ "topk": 8,
+ "dtype": "torch.bfloat16",
+ "gpu": "NVIDIA H800 PCIe",
+ "seed": 20261125,
+ "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+ "cohort_sha256": "50bb90917369985ac9cc02dc3b58d4fc817072556fca6e1b48bbf27d7aa08bcd",
+ "script_sha256": "f451038b72f810105438c6fe766bf80be9dc80a3076af03b2564f6e2d6b27993",
+ "torch_version": "2.11.0+cu130",
+ "evaluated_positions": 1536,
+ "controls": {
+  "prefill_positions": 24,
+  "evaluated_positions": 1536,
+  "final_topk_mismatches": 7
+ },
+ "elapsed_seconds": 169.7
+}
