@@ -1,0 +1,324 @@
+{
+  "kind": "huginn-adaptive-copy-smoke-v1",
+  "observed_at": "2026-12-10T04:02:31.416748+00:00",
+  "gpu_uuid": "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f",
+  "source": "2e937e2127a4cb9a498aa5651281098bd25af97d",
+  "packets": {
+    "ar": {
+      "batch_seconds": 11.690194151364267,
+      "decode_seconds": 11.581846226006746,
+      "decoded_tokens": 254,
+      "output_tokens": 256,
+      "loop_steps": 8128,
+      "loop_rows": 8128,
+      "gamma": 1.0,
+      "loop_rows_per_decoded_token": 32.0,
+      "peak_allocated_bytes": 9795698688,
+      "recurrent_forwards": 4064,
+      "mixed_forwards": 4064,
+      "max_width": 2,
+      "max_forward_requests": 2,
+      "requests": [
+        {
+          "request_id": "smoke/0",
+          "input_tokens": 62,
+          "input_sha256": "f8f906c7055fa7313bf2df46bd0a639f78b8ea25688a3d27cf0fc1f08b134fcf",
+          "loop_steps": 4064,
+          "loop_rows": 4064,
+          "request_seconds": 11.690150550100952,
+          "ttft_seconds": 0.10833508474752307,
+          "tpot_seconds": 0.09119539736498763,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "output_tokens": 128,
+          "output_sha256": "28512ce3b8966c622e45f26cd62cbc4db61f46eb45756d5bd84cd59d066f34df"
+        },
+        {
+          "request_id": "smoke/1",
+          "input_tokens": 47,
+          "input_sha256": "69f67ee0269a53bad4be1566edf855625568c5a416000c3508349e7672c216f5",
+          "loop_steps": 4064,
+          "loop_rows": 4064,
+          "request_seconds": 11.690179840661585,
+          "ttft_seconds": 0.10833361465483904,
+          "tpot_seconds": 0.09119563957485627,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "output_tokens": 128,
+          "output_sha256": "0cc90e8079b73d5b603c40a8ebcea172b4a431ed592e4c42d5f62e42bed840eb"
+        }
+      ],
+      "tokens_per_second": 21.89869532407418,
+      "decode_tokens_per_second": 21.93087311327354
+    },
+    "copyloop": {
+      "batch_seconds": 2.3929689549840987,
+      "decode_seconds": 2.2868510130792856,
+      "decoded_tokens": 254,
+      "output_tokens": 256,
+      "loop_steps": 1048,
+      "loop_rows": 11960,
+      "gamma": 7.755725190839694,
+      "loop_rows_per_decoded_token": 47.08661417322835,
+      "peak_allocated_bytes": 9796222976,
+      "recurrent_forwards": 728,
+      "mixed_forwards": 320,
+      "max_width": 38,
+      "max_forward_requests": 2,
+      "requests": [
+        {
+          "request_id": "smoke/0",
+          "input_tokens": 62,
+          "input_sha256": "f8f906c7055fa7313bf2df46bd0a639f78b8ea25688a3d27cf0fc1f08b134fcf",
+          "loop_steps": 728,
+          "loop_rows": 6544,
+          "request_seconds": 2.3929343232885003,
+          "ttft_seconds": 0.10608331020921469,
+          "tpot_seconds": 0.018006700890388076,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "first_hf_ar_difference": null,
+          "output_sha256": "28512ce3b8966c622e45f26cd62cbc4db61f46eb45756d5bd84cd59d066f34df"
+        },
+        {
+          "request_id": "smoke/1",
+          "input_tokens": 47,
+          "input_sha256": "69f67ee0269a53bad4be1566edf855625568c5a416000c3508349e7672c216f5",
+          "loop_steps": 320,
+          "loop_rows": 5416,
+          "request_seconds": 1.134459305088967,
+          "ttft_seconds": 0.10608144989237189,
+          "tpot_seconds": 0.008097463426744844,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "first_hf_ar_difference": null,
+          "output_sha256": "0cc90e8079b73d5b603c40a8ebcea172b4a431ed592e4c42d5f62e42bed840eb"
+        }
+      ],
+      "atomic_cycles": {
+        "scheduler_steps": 91,
+        "phases": 91,
+        "extra_forwards": 637,
+        "bulk_windows": 91,
+        "bulk_forwards": 637,
+        "max_span": 7
+      },
+      "tokens_per_second": 106.98007572008018,
+      "decode_tokens_per_second": 111.06976298293455
+    },
+    "copyloop_adaptive_p10": {
+      "batch_seconds": 2.410246650222689,
+      "decode_seconds": 2.301840112078935,
+      "decoded_tokens": 254,
+      "output_tokens": 256,
+      "loop_steps": 1032,
+      "loop_rows": 11104,
+      "gamma": 7.875968992248062,
+      "loop_rows_per_decoded_token": 43.71653543307087,
+      "peak_allocated_bytes": 9796222976,
+      "recurrent_forwards": 736,
+      "mixed_forwards": 296,
+      "max_width": 42,
+      "max_forward_requests": 2,
+      "requests": [
+        {
+          "request_id": "smoke/0",
+          "input_tokens": 62,
+          "input_sha256": "f8f906c7055fa7313bf2df46bd0a639f78b8ea25688a3d27cf0fc1f08b134fcf",
+          "loop_steps": 736,
+          "loop_rows": 5632,
+          "request_seconds": 2.4102069782093167,
+          "ttft_seconds": 0.10836686613038182,
+          "tpot_seconds": 0.018124725291960117,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "first_hf_ar_difference": null,
+          "output_sha256": "28512ce3b8966c622e45f26cd62cbc4db61f46eb45756d5bd84cd59d066f34df"
+        },
+        {
+          "request_id": "smoke/1",
+          "input_tokens": 47,
+          "input_sha256": "69f67ee0269a53bad4be1566edf855625568c5a416000c3508349e7672c216f5",
+          "loop_steps": 296,
+          "loop_rows": 5472,
+          "request_seconds": 1.0560188540257514,
+          "ttft_seconds": 0.10836537601426244,
+          "tpot_seconds": 0.007461838409539283,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "first_hf_ar_difference": null,
+          "output_sha256": "0cc90e8079b73d5b603c40a8ebcea172b4a431ed592e4c42d5f62e42bed840eb"
+        }
+      ],
+      "atomic_cycles": {
+        "scheduler_steps": 92,
+        "phases": 92,
+        "extra_forwards": 644,
+        "bulk_windows": 92,
+        "bulk_forwards": 644,
+        "max_span": 7
+      },
+      "tokens_per_second": 106.21319605458118,
+      "decode_tokens_per_second": 110.34650003148863
+    },
+    "copyloop_adaptive_p25": {
+      "batch_seconds": 2.409627332817763,
+      "decode_seconds": 2.3048327770084143,
+      "decoded_tokens": 254,
+      "output_tokens": 256,
+      "loop_steps": 1064,
+      "loop_rows": 10528,
+      "gamma": 7.639097744360902,
+      "loop_rows_per_decoded_token": 41.44881889763779,
+      "peak_allocated_bytes": 9796222976,
+      "recurrent_forwards": 744,
+      "mixed_forwards": 320,
+      "max_width": 40,
+      "max_forward_requests": 2,
+      "requests": [
+        {
+          "request_id": "smoke/0",
+          "input_tokens": 62,
+          "input_sha256": "f8f906c7055fa7313bf2df46bd0a639f78b8ea25688a3d27cf0fc1f08b134fcf",
+          "loop_steps": 744,
+          "loop_rows": 5000,
+          "request_seconds": 2.4095936119556427,
+          "ttft_seconds": 0.10476083494722843,
+          "tpot_seconds": 0.01814828958274342,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "first_hf_ar_difference": null,
+          "output_sha256": "28512ce3b8966c622e45f26cd62cbc4db61f46eb45756d5bd84cd59d066f34df"
+        },
+        {
+          "request_id": "smoke/1",
+          "input_tokens": 47,
+          "input_sha256": "69f67ee0269a53bad4be1566edf855625568c5a416000c3508349e7672c216f5",
+          "loop_steps": 320,
+          "loop_rows": 5528,
+          "request_seconds": 1.1164202480576932,
+          "ttft_seconds": 0.1047600251622498,
+          "tpot_seconds": 0.007965828526735776,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "first_hf_ar_difference": null,
+          "output_sha256": "0cc90e8079b73d5b603c40a8ebcea172b4a431ed592e4c42d5f62e42bed840eb"
+        }
+      ],
+      "atomic_cycles": {
+        "scheduler_steps": 93,
+        "phases": 93,
+        "extra_forwards": 651,
+        "bulk_windows": 93,
+        "bulk_forwards": 651,
+        "max_span": 7
+      },
+      "tokens_per_second": 106.24049474930194,
+      "decode_tokens_per_second": 110.20322278203732
+    },
+    "copyloop_adaptive_p50": {
+      "batch_seconds": 2.666972220875323,
+      "decode_seconds": 2.559915849007666,
+      "decoded_tokens": 254,
+      "output_tokens": 256,
+      "loop_steps": 1216,
+      "loop_rows": 9856,
+      "gamma": 6.684210526315789,
+      "loop_rows_per_decoded_token": 38.803149606299215,
+      "peak_allocated_bytes": 9796222976,
+      "recurrent_forwards": 832,
+      "mixed_forwards": 384,
+      "max_width": 29,
+      "max_forward_requests": 2,
+      "requests": [
+        {
+          "request_id": "smoke/0",
+          "input_tokens": 62,
+          "input_sha256": "f8f906c7055fa7313bf2df46bd0a639f78b8ea25688a3d27cf0fc1f08b134fcf",
+          "loop_steps": 832,
+          "loop_rows": 4800,
+          "request_seconds": 2.6669419198296964,
+          "ttft_seconds": 0.1070260708220303,
+          "tpot_seconds": 0.02015681770872178,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "first_hf_ar_difference": null,
+          "output_sha256": "28512ce3b8966c622e45f26cd62cbc4db61f46eb45756d5bd84cd59d066f34df"
+        },
+        {
+          "request_id": "smoke/1",
+          "input_tokens": 47,
+          "input_sha256": "69f67ee0269a53bad4be1566edf855625568c5a416000c3508349e7672c216f5",
+          "loop_steps": 384,
+          "loop_rows": 5056,
+          "request_seconds": 1.3053117240779102,
+          "ttft_seconds": 0.10702478094026446,
+          "tpot_seconds": 0.009435330260926343,
+          "latency_scope": "shared_engine",
+          "latency_definition": "TTFT=start to first committed token; TPOT=(complete request-TTFT)/(per-sequence output tokens-1)",
+          "first_hf_ar_difference": null,
+          "output_sha256": "0cc90e8079b73d5b603c40a8ebcea172b4a431ed592e4c42d5f62e42bed840eb"
+        }
+      ],
+      "atomic_cycles": {
+        "scheduler_steps": 104,
+        "phases": 104,
+        "extra_forwards": 728,
+        "bulk_windows": 104,
+        "bulk_forwards": 728,
+        "max_span": 7
+      },
+      "tokens_per_second": 95.98900130874952,
+      "decode_tokens_per_second": 99.222011574506
+    }
+  },
+  "exact_vs_shared_ar": {
+    "copyloop": true,
+    "copyloop_adaptive_p10": true,
+    "copyloop_adaptive_p25": true,
+    "copyloop_adaptive_p50": true
+  },
+  "external_gpu_processes": {
+    "ar": {
+      "before": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9982 MiB"
+      ],
+      "after": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9982 MiB"
+      ]
+    },
+    "copyloop": {
+      "before": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9982 MiB"
+      ],
+      "after": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9984 MiB"
+      ]
+    },
+    "copyloop_adaptive_p10": {
+      "before": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9984 MiB"
+      ],
+      "after": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9984 MiB"
+      ]
+    },
+    "copyloop_adaptive_p25": {
+      "before": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9984 MiB"
+      ],
+      "after": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9984 MiB"
+      ]
+    },
+    "copyloop_adaptive_p50": {
+      "before": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9984 MiB"
+      ],
+      "after": [
+        "GPU-e1f1896c-2ef4-c506-381b-6ec7d068212f, 234263, 9984 MiB"
+      ]
+    }
+  },
+  "caveat": "One B2 group, one timing per arm; not formal64 and not a SOTA claim."
+}

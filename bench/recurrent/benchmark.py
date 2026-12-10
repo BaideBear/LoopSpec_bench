@@ -93,7 +93,7 @@ def frozen_outputs(evaluation, holdout):
     return tuple(output for _, output in holdout.values())
 
 
-def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
+def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH, copy_price=None):
     huginn = depth == HUGINN_DEPTH
     dual_first = draft if huginn else 1
     fill_depths = (4, 8) if huginn else (1, 2)
@@ -104,6 +104,11 @@ def policy_for(method, draft, loopfill=None, *, depth=OURO_DEPTH):
         "loopspec_dual": lambda r: LoopSpec(r, depth, dual_first, 2),
         "copyloop": lambda r: CopyLoop(r, depth, draft),
         "copyloop_adaptive": lambda r: AdaptiveCopyLoop(r, depth, draft, price=0.25),
+        "copyloop_adaptive_p10": lambda r: AdaptiveCopyLoop(r, depth, draft, price=0.10),
+        "copyloop_adaptive_p25": lambda r: AdaptiveCopyLoop(r, depth, draft, price=0.25),
+        "copyloop_adaptive_p50": lambda r: AdaptiveCopyLoop(r, depth, draft, price=0.50),
+        "copyloop_adaptive_load": lambda r: AdaptiveCopyLoop(
+            r, depth, draft, price=0.25 if copy_price is None else copy_price),
         "loopcache1": lambda r: LoopCacheDynamic(r, depth, draft, margin=None if huginn else 0.125),
         "loopfill": lambda r: LoopFill(r, depth, fill_depths, **(loopfill or {})),
         "packloop_fixed_packed": lambda r: PackLoopFixed(r, depth, 8 if huginn else 1, screen_all=not huginn),
@@ -118,7 +123,9 @@ PACKLOOP_DIAGNOSTICS = ("packloop_fixed_packed", "packloop_fixed_split", *ADAPTI
 CYCLIC_DIAGNOSTICS = ("loopcache2", "loopcache3")
 DIAGNOSTICS = (*PACKLOOP_DIAGNOSTICS, *CYCLIC_DIAGNOSTICS)
 MATRIX_READY_METHODS = (*DEFAULT_METHODS, "loopspec_dual")
-RESEARCH_METHODS = ("copyloop_adaptive",)
+RESEARCH_METHODS = ("copyloop_adaptive", "copyloop_adaptive_p10",
+                    "copyloop_adaptive_p25", "copyloop_adaptive_p50",
+                    "copyloop_adaptive_load")
 METHODS = (*MATRIX_READY_METHODS, *DIAGNOSTICS, *RESEARCH_METHODS)
 
 
@@ -189,7 +196,7 @@ def cyclic_options(method, model, draft, profile):
 
 def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cyclic=None, packloop=None,
             target_depth=OURO_DEPTH, trace_admissions=True, prefill_chunk_tokens=None, forest=None,
-            native_gate_threshold=None, stage_budget=None):
+            native_gate_threshold=None, stage_budget=None, copy_price=None):
     """Dispatch the same model and scheduling path for correctness and timing."""
     if native_gate_threshold is not None and arm != "forest_native_gate":
         raise ValueError("Native gate threshold belongs only to its explicit research arm")
@@ -369,7 +376,7 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
         finally:
             runtime.executor.pass_timer = None
     else:
-        make_policy = policy_for(arm, draft, options, depth=target_depth)
+        make_policy = policy_for(arm, draft, options, depth=target_depth, copy_price=copy_price)
         if arm == "loopfill" and bool((loopfill or {}).get("audit_emissions")):
             def track_policy(request):
                 policy = make_policy(request)
@@ -453,14 +460,14 @@ def run_arm(runtime, requests, arm, draft, *, loopfill=None, history=None, cycli
 def measure_fixed_arm(runtime, requests, targets, arm, draft, synchronize, peak_memory, reset_peak,
                       *, loopfill=None, history=None, cyclic=None, packloop=None, target_depth=OURO_DEPTH,
                       require_full_batch=False, formal=False, prefill_chunk_tokens=None, shared_ar_only=False,
-                      forest=None, native_gate_threshold=None, stage_budget=None):
+                      forest=None, native_gate_threshold=None, stage_budget=None, copy_price=None):
     synchronize()
     reset_peak()
     result, diagnostics = run_arm(runtime, requests, arm, draft, loopfill=loopfill, history=history,
                                   cyclic=cyclic, packloop=packloop, target_depth=target_depth,
                                   trace_admissions=not formal, prefill_chunk_tokens=prefill_chunk_tokens,
                                   forest=forest, native_gate_threshold=native_gate_threshold,
-                                  stage_budget=stage_budget)
+                                  stage_budget=stage_budget, copy_price=copy_price)
     synchronize()
     peak = peak_memory()
     decoded = 0

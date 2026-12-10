@@ -208,6 +208,6 @@ class AdaptiveCopyLoop(CopyLoop):
         super().__init__(
             request, depth, stride, second_step, chain_k=max_copy, width_cap=width_cap,
             shallow_truncate=shallow_truncate,
-            length_fn=lambda context: copy_length(match_width(context), price, max_copy),
+            length_fn=lambda context: copy_length(match_width(context), self.copy_price, max_copy),
         )
         self.copy_price = price

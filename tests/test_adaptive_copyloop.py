@@ -1,5 +1,6 @@
 from unittest import TestCase
 
+from bench.recurrent.benchmark import policy_for
 from bench.recurrent.copyloop import AdaptiveCopyLoop, CopyLoop, match_width
 from bench.recurrent.policies import GreedyPipeline
 from bench.recurrent.runtime import Request, Runtime
@@ -58,3 +59,16 @@ class AdaptiveCopyLoopTests(TestCase):
             requests, lambda r: AdaptiveCopyLoop(r, 8, 4, price=0.5))
         self.assertEqual(cheap.requests["a"].tokens, costly.requests["a"].tokens)
         self.assertLess(costly.requests["a"].loop_rows, cheap.requests["a"].loop_rows)
+
+    def test_copy_price_can_change_between_births(self):
+        request = Request("a", tuple(range(12)) + (0, 1, 2, 3), 40)
+        policy = AdaptiveCopyLoop(request, 32, 8, price=0.25)
+        self.assertEqual(self.birth_rows(policy, 4)[0], 9)
+        policy.copy_price = 0.5
+        self.assertEqual(self.birth_rows(policy, 4)[0], 6)
+
+    def test_policy_for_load_uses_the_declared_price(self):
+        request = Request("a", (1, 2), 8)
+        self.assertEqual(policy_for("copyloop_adaptive_load", 8, depth=8, copy_price=0.5)(request).copy_price,
+                         0.5)
+        self.assertEqual(policy_for("copyloop_adaptive_load", 8, depth=8)(request).copy_price, 0.25)
