@@ -66,6 +66,8 @@ Looped transformer（Huginn、Ouro）把同一组层重复 R 次（R=4 或 32）
 3 block 在 B1/B2/B4 分别只有 147.6/266/440，比 2 block 低 17–20%，
 所以深度阶梯上限是 2。
 
+![Depth envelope](figures/fig1_depth_envelope.svg){width=6.2in}
+
 ## 4. Load-Priced Depth
 
 策略只有一行：
@@ -88,6 +90,8 @@ depths = [min(self.depth, depth_cap, remaining // 16, ...) for ...]
 2 block 的低负载优势。B1 的 round 路径是 184.5，solo 路径 212.6，
 路径派发是正交的工程问题。
 
+![Adaptive cap vs static 2 blocks](figures/fig2_adaptive_cap.svg){width=6.2in}
+
 ## 5. The Negative Space: Why Finer Allocation Fails
 
 同一批 prompt/卡/协议：
@@ -105,9 +109,14 @@ depths = [min(self.depth, depth_cap, remaining // 16, ...) for ...]
 一轮只有 3–10 ms，这个开销与行节省同量级。由此得到设计原则：
 预算分配粒度 = 执行粒度；在本 runtime 中，执行粒度就是整轮。
 
+![Negative space](figures/fig4_negative_space.svg){width=6.2in}
+
 ## 6. KV and Compute Limits
 
 - 512 输出、mem 0.72：KV 池 18,911 token → 活跃 lane ~23；
+
+![Saturation](figures/fig3_saturation.svg){width=6.2in}
+
 - 128 输出：活跃 lane 34–45；提交并发扫描
   8/16/24/32/48/64 → 397/446/506/547/529/547 tok/s，
   **~32 lane 算力饱和**；
