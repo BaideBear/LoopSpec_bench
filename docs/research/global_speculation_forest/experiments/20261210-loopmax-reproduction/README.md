@@ -86,6 +86,27 @@ B1 单 block 比 2 block 慢 **30.7%**；B8 单 block 比 2 block 快 **19.9%**�
 验证，高并发需要缩短 block 降低行成本。**静态 `LOOPMAX_BLOCKS` 必然在
 一端受损。**
 
+### 自适应 block 深度：B8 直接收回 21.6%
+
+在 LoopMax 的 `loopmax/sglang/runtime/rounds.py` 里，把
+`depths = ... self.depth ...` 改为
+`depth_cap = 2 if n <= 4 else 1`，再取 `min(self.depth, depth_cap, ...)`。
+服务器仍是同一个 `max-running-requests=8` 配置：
+
+| 场景 | 默认 2 block | 自适应 cap | 提升 |
+|---|---:|---:|---:|
+| B8 并发 | 627.66 | **763.33** | **+21.6%** |
+| n=1（round 路径） | — | 184.30 | 保留 2-block |
+
+自适应 B8 与纯 1-block 的 752.70 基本持平（+1.4%，单次计时波动）；
+n=1 的 round 路径是 184.30 tok/s，而生产 `max-running-requests=1` 走 solo
+路径时仍是 212.61 tok/s，因此 B1 不需要为这个策略付代价。
+
+这是**第一版**：cap 只看活跃请求数 `n`，还没有按每个请求的 match 数/行价格
+逐 lane 分配。下一步是把 `depths[lane]` 设为
+`1 + 1[该 lane 的边际接受收益 > 当前行价格]`，并把 `2 * gated < n` 的
+全 batch 门控改成逐 lane 的预算门控。
+
 ## 机制核对
 
 LoopMax 的实现与论文描述一致：
@@ -141,6 +162,7 @@ LoopMax 的盲区不在单请求算法，而在 **batch 级预算**：
 - `loopmax-sglang.json`、`sglang-ar-server.json`：SGLang server 对照；
 - `loopmax-sglang-b8.json`、`sglang-ar-b8.json`：B8 并发对照；
 - `loopmax-sglang-b8-blocks1.json`、`loopmax-sglang-b1-blocks1.json`：单 block 对照；
+- `loopmax-sglang-b8-adaptive.json`、`loopmax-sglang-b1-adaptive.json`：自适应 cap；
 - `deterministic-runtime-ar-512.json`：项目 deterministic SGLang AR 的 10.97 tok/s 记录；
 - `evidence/serve-*.log`：两个 server 的启动和生成日志；
 - `evidence/metadata.json`、`draft_config.json`：drafter 契约；

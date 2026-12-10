@@ -1,0 +1,44 @@
+{
+  "kind": "sglang-server-concurrent-v1",
+  "port": 30007,
+  "target": "/data0/gs/LoopSpec_bench_H800_20261205/runtime/models/Huginn-3.5B",
+  "requests": 8,
+  "max_tokens": 512,
+  "wall_seconds": 5.365987724158913,
+  "completion_tokens": 4096,
+  "tokens_per_second": 763.3263828686869,
+  "per_request": [
+    {
+      "seconds": 4.7956682979129255,
+      "tokens": 512
+    },
+    {
+      "seconds": 5.081968628801405,
+      "tokens": 512
+    },
+    {
+      "seconds": 5.200419079046696,
+      "tokens": 512
+    },
+    {
+      "seconds": 4.791225492022932,
+      "tokens": 512
+    },
+    {
+      "seconds": 5.358015310950577,
+      "tokens": 512
+    },
+    {
+      "seconds": 4.585910127963871,
+      "tokens": 512
+    },
+    {
+      "seconds": 5.070221267174929,
+      "tokens": 512
+    },
+    {
+      "seconds": 5.269986637867987,
+      "tokens": 512
+    }
+  ]
+}
