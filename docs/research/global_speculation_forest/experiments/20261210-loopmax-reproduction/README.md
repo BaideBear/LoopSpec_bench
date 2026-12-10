@@ -133,6 +133,17 @@ block 链的边际收益接近行成本。
 这说明下一步的 per-request cohort 不是理论上的美化：同一 batch 内确实存在
 “该给 2 block”和“该给 1 block”的两类请求。
 
+### 只改 per-request `room` 不够
+
+按上一轮接受率设置 `room`（≥0.80 给 2 block，否则 1 block）后，B8 为
+**766.80 tok/s**，和全局 cap 的 763.33 只差 **0.45%**，相对纯 1-block 的
+752.70 也只有 1.9%，都在单次计时波动内。
+
+原因是 packed graph 仍按整批 lane 计算扩展 stage：低接受率 lane 的 `open`
+被关掉，但对应的行/图仍然执行，**没有真正节省 row 成本**。因此 per-request
+gating 必须配合 **cohort 拆分**（把长链和单 block 请求放进不同的小 batch），
+否则只是改变提交，不改变算力。
+
 ## 机制核对
 
 LoopMax 的实现与论文描述一致：
@@ -190,6 +201,7 @@ LoopMax 的盲区不在单请求算法，而在 **batch 级预算**：
 - `loopmax-sglang-b8-blocks1.json`、`loopmax-sglang-b1-blocks1.json`：单 block 对照；
 - `loopmax-sglang-b8-adaptive.json`、`loopmax-sglang-b1-adaptive.json`：自适应 cap；
 - `b4-blocks{1,2}.json`、`b16-blocks{1,2}.json`：B4/B16 深度扫描；
+- `loopmax-sglang-b8-perreq.json`：per-request `room` 对照（否结果）；
 - `deterministic-runtime-ar-512.json`：项目 deterministic SGLang AR 的 10.97 tok/s 记录；
 - `evidence/serve-*.log`：两个 server 的启动和生成日志；
 - `evidence/metadata.json`、`draft_config.json`：drafter 契约；
