@@ -41,3 +41,22 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/test_frontier.py"
 bash "$N/run.sh" "$GPU" 155 "$N/frontier_bench.py" frontier01.json --seed 71 --length 1024 --warm 12 --cold 4 --steps 16 --repeats 2
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier01.json > frontier01_audit.json
 ```
+
+## 六条请求同时恢复
+
+[原始记录](frontier02.json) · [核账](frontier02_audit.json)　换输入和随机种子，在统一第 9 步结束后冻结。6 条恢复请求、6 条热请求。仍有 6 条恢复请求的最左位置都已到 R24，其中一条在途链缺少 R8 推测。平均传输约 306 ms。又有 3072 个新输出通过参照。不同构造历史可能有相同的末尾问题。
+
+| 方法 | T1 | T2 | T4 | T8 | T16 | 最长停顿 | 热请求 T16 | 整队排空 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| page | 242 | 283 | 388 | 562 | 899 | 170 | 743 | 956 |
+| rotate | 209 | 283 | 388 | 562 | 898 | 169 | 743 | 956 |
+| path | 210 | 264 | 382 | 558 | 896 | 168 | 745 | 957 |
+| roots | 116 | 228 | 452 | 627 | 953 | 195 | 729 | 1006 |
+| turn | 116 | 228 | 458 | 632 | 956 | 194 | 728 | 1005 |
+
+turn 平均有 12 个新输出在各自历史返回完之前已交付。它需要的首项时间大约是 path 的一半，但平均第 4 项晚约 76 ms。两条轨迹上热请求的第 16 项未变慢。交错传输的代价是下一条所需历史可能被其他请求延后。下一轮增加每次只在 2 或 3 个请求间交错，以及每次先为单条请求恢复足够支持两个后继的历史。还要和固定按物理层深度逆序的做法比较。若同一个固定顺序就能解释收益，不能把它归为基于候选的调度。
+
+```bash
+bash "$N/run.sh" "$GPU" 155 "$N/frontier_bench.py" frontier02.json --seed 72 --length 1024 --warm 9 --cold 6 --steps 16 --repeats 2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier02.json > frontier02_audit.json
+```
