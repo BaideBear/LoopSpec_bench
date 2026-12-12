@@ -5,6 +5,7 @@ the readout distribution at selected recurrent depths.  It does not time,
 score, or alter the committed path.
 """
 import argparse
+from copy import copy
 import gzip
 import hashlib
 import json
@@ -18,6 +19,24 @@ sys.path.insert(0, str(ROOT))
 from bench.common import digest, read_json
 
 
+def fork_cache(source):
+    """DenseTargetCache writes by assignment of new tensors (torch.cat)."""
+    fork = copy(source)
+    fork.key_cache = source.key_cache.copy()
+    fork.value_cache = source.value_cache.copy()
+    return fork
+
+
+def check_cache(cache, length, slots):
+    if set(cache.key_cache) != slots or set(cache.value_cache) != slots:
+        raise AssertionError("Unexpected KV layer identities")
+    for slot in slots:
+        for plane in (cache.key_cache, cache.value_cache):
+            actual = plane[slot].shape[-2]
+            if actual != length:
+                raise AssertionError((slot, actual, length))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cohort", required=True)
@@ -27,7 +46,11 @@ def main():
     parser.add_argument("--positions", type=int, default=64)
     parser.add_argument("--topk", type=int, default=8)
     parser.add_argument("--depths", default="4,8,16,24,32")
+    parser.add_argument("--verify-greedy", action="store_true",
+                        help="compare each trace token to a separate, uninstrumented decode")
     args = parser.parse_args()
+    if min(args.samples_per_dataset, args.positions) < 1 or args.topk < 2:
+        parser.error("positive counts and topk >= 2 required")
 
     depths = tuple(int(v) for v in args.depths.split(","))
     assert depths and depths[-1] == 32 and all(0 < d < 32 for d in depths[:-1])
@@ -84,9 +107,10 @@ def main():
 
     status = dict(
         status="running",
-        kind="huginn-trajectory-topk-v1",
+        kind="huginn-trajectory-topk-v2",
         datasets={d: args.samples_per_dataset for d in ("gsm8k", "math500", "humaneval")},
         positions=args.positions,
+        verify_greedy=args.verify_greedy,
         depths=list(depths),
         topk=args.topk,
         dtype=str(model.dtype),
@@ -131,8 +155,9 @@ def main():
         probs = values.exp()
         entropy = float(-(probs * values).sum())
         return dict(
-            ids=[int(v) for v in indices],
-            logprobs=[round(float(v), 6) for v in values],
+            argmax=int(logits.argmax()),
+            ids=indices.tolist(),
+            logprobs=[round(float(v), 6) for v in values.tolist()],
             entropy=round(entropy, 6),
             margin=round(float(values[0] - values[1]), 6),
         )
@@ -143,9 +168,12 @@ def main():
         for i, block in enumerate(model.transformer.coda):
             x = block(x, freqs, torch.tensor(-i - 1), past_key_values=cache)
         x = model.transformer.ln_f(x)
-        return topk_logits(model.lm_head(x).float()[0, -1])
+        return model.lm_head(x).float()[0, -1]
 
-    controls = dict(prefill_positions=0, evaluated_positions=0, final_topk_mismatches=0)
+    controls = dict(prefill_positions=0, evaluated_positions=0, final_topk_mismatches=0,
+                    cache_checks=0, r32_exact_logit_matches=0, greedy_reference_matches=0)
+    slots = set(range(len(model.transformer.prelude) + 32 * len(model.transformer.core_block)))
+    slots.update(-i - 1 for i in range(len(model.transformer.coda)))
     started = time.time()
     try:
         with torch.inference_mode(), gzip.open(output / "positions.jsonl.gz", "wt") as stream:
@@ -156,6 +184,17 @@ def main():
                 tensor = torch.tensor([ids], device="cuda")
                 length = tensor.shape[1]
                 assert length + args.positions <= job["max_context_tokens"], (length, args.positions)
+                reference = []
+                if args.verify_greedy:
+                    model.core_block_forward = original_core
+                    golden = DenseTargetCache()
+                    token = forward(tensor, 0, golden, 32).logits[0, -1].argmax()
+                    reference.append(int(token))
+                    for offset in range(args.positions):
+                        token = forward(token.view(1, 1), length + offset, golden, 32).logits[0, -1].argmax()
+                        reference.append(int(token))
+                    del golden
+                    model.core_block_forward = MethodType(core_forward, model)
                 cache = DenseTargetCache()
                 capture["enabled"] = False
                 prefill = forward(tensor, 0, cache, 32)
@@ -166,14 +205,30 @@ def main():
                     current = previous
                     one = torch.tensor([[current]], device="cuda")
                     capture.update(enabled=True, states={})
+                    prefix = fork_cache(cache)
+                    check_cache(prefix, position, slots)
                     target = forward(one, position, cache, 32)
                     prediction = int(target.logits[0, -1].argmax())
                     states = dict(capture["states"])
                     capture.update(enabled=False, states={})
                     assert set(states) == set(depths), (sorted(states), depths)
-                    per_depth = {str(d): readout(states[d], position, cache)
-                                 for d in depths if d < 32}
-                    per_depth["32"] = topk_logits(target.logits[0, -1].float())
+                    # The coda appends KV even for negative slots. Read the
+                    # committed prefix only, with a fresh fork for each depth.
+                    per_depth = {}
+                    for d in depths:
+                        logits = readout(states[d], position, fork_cache(prefix))
+                        if d == 32:
+                            torch.testing.assert_close(logits, target.logits[0, -1].float(), rtol=0, atol=0)
+                            controls["r32_exact_logit_matches"] += 1
+                        per_depth[str(d)] = topk_logits(logits)
+                    check_cache(prefix, position, slots)
+                    check_cache(cache, position + 1, slots)
+                    controls["cache_checks"] += 1
+                    del prefix
+                    if reference:
+                        if [current, prediction] != reference[offset:offset + 2]:
+                            raise AssertionError((sample["id"], offset, "greedy disagreement"))
+                        controls["greedy_reference_matches"] += 1
                     controls["final_topk_mismatches"] += int(per_depth["32"]["ids"][0] != prediction)
                     controls["evaluated_positions"] += 1
                     record = dict(
