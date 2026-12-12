@@ -25,6 +25,7 @@ def worker():
         "--context-length", "4096", "--disable-radix-cache", "--mem-fraction-static", "0.60",
         "--speculative-algorithm", "LOOPMAX", "--speculative-draft-model-path",
         str(ROOT / "models/LoopMax-Huginn"), "--random-seed", "42",
+        *(["--enable-deterministic-inference"] if os.getenv("RECLAIM_DETERMINISTIC")=="1" else []),
     ])
     args.resolve_once()
     _set_envs_and_config(args)

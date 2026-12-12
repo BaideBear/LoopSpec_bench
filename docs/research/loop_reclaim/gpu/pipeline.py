@@ -64,8 +64,8 @@ class Pipeline:
         s = Stage(rt,[16]*n+[stop-start])
         s.rows.copy_(self.rows)
         s.prefix[n]=start
-        s.batch.input_ids[a:].copy_(self.ids[a+start:a+stop])
         def body():
+            s.batch.input_ids[a:].copy_(self.ids[a+start:a+stop])
             s.prefix[:n].copy_(self.prefix)
             s.bind()
             ids = s.batch.input_ids
