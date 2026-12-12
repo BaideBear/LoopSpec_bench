@@ -1688,5 +1688,709 @@
         }
       ]
     }
+  },
+  "new": {
+    "totals": {
+      "rotate": {
+        "decisions": 40,
+        "offers": 18,
+        "second_veto": 8,
+        "first_change": 2,
+        "bypassed": 12,
+        "returns": 12,
+        "contested": 10,
+        "fifo_different": 6,
+        "return_R16": 12
+      },
+      "protect": {
+        "decisions": 42,
+        "offers": 18,
+        "second_veto": 6,
+        "first_change": 2,
+        "bypassed": 6,
+        "returns": 12,
+        "contested": 10,
+        "fifo_different": 0,
+        "return_R16": 12
+      },
+      "relay": {
+        "decisions": 42,
+        "offers": 26,
+        "second_veto": 14,
+        "first_change": 2,
+        "bypassed": 4,
+        "returns": 8,
+        "contested": 6,
+        "fifo_different": 0,
+        "return_R16": 8
+      },
+      "relay_all": {
+        "decisions": 42,
+        "offers": 26,
+        "second_veto": 14,
+        "first_change": 2,
+        "bypassed": 4,
+        "returns": 8,
+        "contested": 6,
+        "fifo_different": 0,
+        "return_R16": 8
+      }
+    },
+    "cases": {
+      "traffic51": [
+        {
+          "rep": 0,
+          "arm": "rotate",
+          "counts": {
+            "decisions": 20,
+            "offers": 9,
+            "second_veto": 4,
+            "first_change": 1,
+            "bypassed": 6,
+            "returns": 6,
+            "contested": 5,
+            "fifo_different": 3,
+            "return_R16": 6
+          },
+          "selected": [
+            10,
+            9,
+            12,
+            13,
+            17,
+            19,
+            20,
+            22,
+            23
+          ],
+          "returns": [
+            {
+              "j": 20,
+              "slots": 6,
+              "fifo": 10,
+              "root": 16,
+              "admission": 1187.108673620969,
+              "first": 899.6855556033552,
+              "second": 1310.4571187868714,
+              "gap": 410.77156318351626,
+              "late": false
+            },
+            {
+              "j": 23,
+              "slots": 5,
+              "fifo": 10,
+              "root": 16,
+              "admission": 1267.8054496645927,
+              "first": 1107.070495840162,
+              "second": 1392.055562697351,
+              "gap": 284.98506685718894,
+              "late": false
+            },
+            {
+              "j": 9,
+              "slots": 4,
+              "fifo": 10,
+              "root": 16,
+              "admission": 1586.6353856399655,
+              "first": 309.6847226843238,
+              "second": 1712.5549386255443,
+              "gap": 1402.8702159412205,
+              "late": true
+            },
+            {
+              "j": 10,
+              "slots": 3,
+              "fifo": 10,
+              "root": 16,
+              "admission": 1796.1709066294134,
+              "first": 222.27760590612888,
+              "second": 1923.368422780186,
+              "gap": 1701.090816874057,
+              "late": true
+            },
+            {
+              "j": 12,
+              "slots": 2,
+              "fifo": 12,
+              "root": 16,
+              "admission": 2043.0268626660109,
+              "first": 398.2810699380934,
+              "second": 2149.0449509583414,
+              "gap": 1750.763881020248,
+              "late": true
+            },
+            {
+              "j": 13,
+              "slots": 1,
+              "fifo": 13,
+              "root": 16,
+              "admission": 2080.0140048377216,
+              "first": 485.0567099638283,
+              "second": 2218.901271931827,
+              "gap": 1733.8445619679987,
+              "late": true
+            }
+          ]
+        },
+        {
+          "rep": 0,
+          "arm": "protect",
+          "counts": {
+            "decisions": 21,
+            "offers": 9,
+            "second_veto": 3,
+            "first_change": 1,
+            "bypassed": 3,
+            "returns": 6,
+            "contested": 5,
+            "fifo_different": 0,
+            "return_R16": 6
+          },
+          "selected": [
+            10,
+            9,
+            12,
+            13,
+            17,
+            19,
+            20,
+            22,
+            23
+          ],
+          "returns": [
+            {
+              "j": 10,
+              "slots": 4,
+              "fifo": 10,
+              "root": 16,
+              "admission": 569.2483019083738,
+              "first": 222.10696805268526,
+              "second": 690.7844510860741,
+              "gap": 468.67748303338885,
+              "late": false
+            },
+            {
+              "j": 9,
+              "slots": 5,
+              "fifo": 9,
+              "root": 16,
+              "admission": 1185.3185091167688,
+              "first": 309.58726815879345,
+              "second": 1306.6696100868285,
+              "gap": 997.082341928035,
+              "late": true
+            },
+            {
+              "j": 12,
+              "slots": 4,
+              "fifo": 12,
+              "root": 16,
+              "admission": 1265.9342708066106,
+              "first": 398.2753688469529,
+              "second": 1384.3466192483902,
+              "gap": 986.0712504014373,
+              "late": true
+            },
+            {
+              "j": 13,
+              "slots": 3,
+              "fifo": 13,
+              "root": 16,
+              "admission": 1306.7301618866622,
+              "first": 484.9936570972204,
+              "second": 1460.1684999652207,
+              "gap": 975.1748428680003,
+              "late": true
+            },
+            {
+              "j": 20,
+              "slots": 2,
+              "fifo": 20,
+              "root": 16,
+              "admission": 1421.3485210202634,
+              "first": 897.8140968829393,
+              "second": 1541.0169209353626,
+              "gap": 643.2028240524232,
+              "late": false
+            },
+            {
+              "j": 23,
+              "slots": 1,
+              "fifo": 23,
+              "root": 16,
+              "admission": 1460.2126008830965,
+              "first": 1105.2836808376014,
+              "second": 1622.968589887023,
+              "gap": 517.6849090494215,
+              "late": false
+            }
+          ]
+        },
+        {
+          "rep": 0,
+          "arm": "relay",
+          "counts": {
+            "decisions": 21,
+            "offers": 13,
+            "second_veto": 7,
+            "first_change": 1,
+            "bypassed": 2,
+            "returns": 4,
+            "contested": 3,
+            "fifo_different": 0,
+            "return_R16": 4
+          },
+          "selected": [
+            10,
+            9,
+            12,
+            13,
+            17,
+            19
+          ],
+          "returns": [
+            {
+              "j": 10,
+              "slots": 4,
+              "fifo": 10,
+              "root": 16,
+              "admission": 569.4524911232293,
+              "first": 222.43927279487252,
+              "second": 690.9410580992699,
+              "gap": 468.50178530439734,
+              "late": false
+            },
+            {
+              "j": 9,
+              "slots": 3,
+              "fifo": 9,
+              "root": 16,
+              "admission": 936.1206749454141,
+              "first": 309.80890803039074,
+              "second": 1059.0846128761768,
+              "gap": 749.2757048457861,
+              "late": false
+            },
+            {
+              "j": 12,
+              "slots": 2,
+              "fifo": 12,
+              "root": 16,
+              "admission": 1180.1219410263002,
+              "first": 398.45158718526363,
+              "second": 1303.0433380044997,
+              "gap": 904.591750819236,
+              "late": true
+            },
+            {
+              "j": 13,
+              "slots": 1,
+              "fifo": 13,
+              "root": 16,
+              "admission": 1262.3539911583066,
+              "first": 485.24371813982725,
+              "second": 1379.5251371338964,
+              "gap": 894.2814189940691,
+              "late": true
+            }
+          ]
+        },
+        {
+          "rep": 0,
+          "arm": "relay_all",
+          "counts": {
+            "decisions": 21,
+            "offers": 13,
+            "second_veto": 7,
+            "first_change": 1,
+            "bypassed": 2,
+            "returns": 4,
+            "contested": 3,
+            "fifo_different": 0,
+            "return_R16": 4
+          },
+          "selected": [
+            9,
+            10,
+            12,
+            13,
+            17,
+            19
+          ],
+          "returns": [
+            {
+              "j": 9,
+              "slots": 4,
+              "fifo": 9,
+              "root": 16,
+              "admission": 569.2453621886671,
+              "first": 222.25618408992887,
+              "second": 690.8369031734765,
+              "gap": 468.5807190835476,
+              "late": false
+            },
+            {
+              "j": 10,
+              "slots": 3,
+              "fifo": 10,
+              "root": 16,
+              "admission": 935.8003800734878,
+              "first": 309.84989926218987,
+              "second": 1058.5566302761436,
+              "gap": 748.7067310139537,
+              "late": false
+            },
+            {
+              "j": 12,
+              "slots": 2,
+              "fifo": 12,
+              "root": 16,
+              "admission": 1180.1989739760756,
+              "first": 398.50354893133044,
+              "second": 1301.5580950304866,
+              "gap": 903.0545460991561,
+              "late": true
+            },
+            {
+              "j": 13,
+              "slots": 1,
+              "fifo": 13,
+              "root": 16,
+              "admission": 1261.474494356662,
+              "first": 485.06930004805326,
+              "second": 1379.1469912976027,
+              "gap": 894.0776912495494,
+              "late": true
+            }
+          ]
+        },
+        {
+          "rep": 1,
+          "arm": "relay_all",
+          "counts": {
+            "decisions": 21,
+            "offers": 13,
+            "second_veto": 7,
+            "first_change": 1,
+            "bypassed": 2,
+            "returns": 4,
+            "contested": 3,
+            "fifo_different": 0,
+            "return_R16": 4
+          },
+          "selected": [
+            9,
+            10,
+            12,
+            13,
+            17,
+            19
+          ],
+          "returns": [
+            {
+              "j": 9,
+              "slots": 4,
+              "fifo": 9,
+              "root": 16,
+              "admission": 569.0218028612435,
+              "first": 222.22673380747437,
+              "second": 690.622434951365,
+              "gap": 468.3957011438906,
+              "late": false
+            },
+            {
+              "j": 10,
+              "slots": 3,
+              "fifo": 10,
+              "root": 16,
+              "admission": 935.450796969235,
+              "first": 309.5784089528024,
+              "second": 1057.8297111205757,
+              "gap": 748.2513021677732,
+              "late": false
+            },
+            {
+              "j": 12,
+              "slots": 2,
+              "fifo": 12,
+              "root": 16,
+              "admission": 1179.4427828863263,
+              "first": 398.12621381133795,
+              "second": 1300.889158155769,
+              "gap": 902.7629443444312,
+              "late": true
+            },
+            {
+              "j": 13,
+              "slots": 1,
+              "fifo": 13,
+              "root": 16,
+              "admission": 1260.7914358377457,
+              "first": 484.85029209405184,
+              "second": 1378.5300548188388,
+              "gap": 893.679762724787,
+              "late": true
+            }
+          ]
+        },
+        {
+          "rep": 1,
+          "arm": "relay",
+          "counts": {
+            "decisions": 21,
+            "offers": 13,
+            "second_veto": 7,
+            "first_change": 1,
+            "bypassed": 2,
+            "returns": 4,
+            "contested": 3,
+            "fifo_different": 0,
+            "return_R16": 4
+          },
+          "selected": [
+            10,
+            9,
+            12,
+            13,
+            17,
+            19
+          ],
+          "returns": [
+            {
+              "j": 10,
+              "slots": 4,
+              "fifo": 10,
+              "root": 16,
+              "admission": 569.4193989038467,
+              "first": 222.38476993516088,
+              "second": 691.1839679814875,
+              "gap": 468.79919804632664,
+              "late": false
+            },
+            {
+              "j": 9,
+              "slots": 3,
+              "fifo": 9,
+              "root": 16,
+              "admission": 936.1645062454045,
+              "first": 309.793246909976,
+              "second": 1059.0945328585804,
+              "gap": 749.3012859486043,
+              "late": false
+            },
+            {
+              "j": 12,
+              "slots": 2,
+              "fifo": 12,
+              "root": 16,
+              "admission": 1180.1925338804722,
+              "first": 398.49494909867644,
+              "second": 1302.8307491913438,
+              "gap": 904.3358000926673,
+              "late": true
+            },
+            {
+              "j": 13,
+              "slots": 1,
+              "fifo": 13,
+              "root": 16,
+              "admission": 1262.14055204764,
+              "first": 485.1849162951112,
+              "second": 1379.2030629701912,
+              "gap": 894.0181466750801,
+              "late": true
+            }
+          ]
+        },
+        {
+          "rep": 1,
+          "arm": "protect",
+          "counts": {
+            "decisions": 21,
+            "offers": 9,
+            "second_veto": 3,
+            "first_change": 1,
+            "bypassed": 3,
+            "returns": 6,
+            "contested": 5,
+            "fifo_different": 0,
+            "return_R16": 6
+          },
+          "selected": [
+            10,
+            9,
+            12,
+            13,
+            17,
+            19,
+            20,
+            22,
+            23
+          ],
+          "returns": [
+            {
+              "j": 10,
+              "slots": 4,
+              "fifo": 10,
+              "root": 16,
+              "admission": 569.2028701305389,
+              "first": 222.28448605164886,
+              "second": 690.7233190722764,
+              "gap": 468.4388330206275,
+              "late": false
+            },
+            {
+              "j": 9,
+              "slots": 5,
+              "fifo": 9,
+              "root": 16,
+              "admission": 1185.3365902788937,
+              "first": 309.6954729408026,
+              "second": 1306.80121621117,
+              "gap": 997.1057432703674,
+              "late": true
+            },
+            {
+              "j": 12,
+              "slots": 4,
+              "fifo": 12,
+              "root": 16,
+              "admission": 1266.1002581007779,
+              "first": 398.310961201787,
+              "second": 1384.4417328946292,
+              "gap": 986.1307716928422,
+              "late": true
+            },
+            {
+              "j": 13,
+              "slots": 3,
+              "fifo": 13,
+              "root": 16,
+              "admission": 1306.8464281968772,
+              "first": 485.0124679505825,
+              "second": 1460.2461932227015,
+              "gap": 975.233725272119,
+              "late": true
+            },
+            {
+              "j": 20,
+              "slots": 2,
+              "fifo": 20,
+              "root": 16,
+              "admission": 1421.3630422018468,
+              "first": 897.8070071898401,
+              "second": 1541.1325972527266,
+              "gap": 643.3255900628865,
+              "late": false
+            },
+            {
+              "j": 23,
+              "slots": 1,
+              "fifo": 23,
+              "root": 16,
+              "admission": 1460.2910852991045,
+              "first": 1105.2463902160525,
+              "second": 1623.101465869695,
+              "gap": 517.8550756536424,
+              "late": false
+            }
+          ]
+        },
+        {
+          "rep": 1,
+          "arm": "rotate",
+          "counts": {
+            "decisions": 20,
+            "offers": 9,
+            "second_veto": 4,
+            "first_change": 1,
+            "bypassed": 6,
+            "returns": 6,
+            "contested": 5,
+            "fifo_different": 3,
+            "return_R16": 6
+          },
+          "selected": [
+            10,
+            9,
+            12,
+            13,
+            17,
+            19,
+            20,
+            22,
+            23
+          ],
+          "returns": [
+            {
+              "j": 20,
+              "slots": 6,
+              "fifo": 10,
+              "root": 16,
+              "admission": 1187.574143987149,
+              "first": 900.0215600244701,
+              "second": 1310.92186877504,
+              "gap": 410.9003087505698,
+              "late": false
+            },
+            {
+              "j": 23,
+              "slots": 5,
+              "fifo": 10,
+              "root": 16,
+              "admission": 1268.2509277947247,
+              "first": 1107.5437059625983,
+              "second": 1392.4695998430252,
+              "gap": 284.9258938804269,
+              "late": false
+            },
+            {
+              "j": 9,
+              "slots": 4,
+              "fifo": 10,
+              "root": 16,
+              "admission": 1587.1086060069501,
+              "first": 309.83144883066416,
+              "second": 1713.4587969630957,
+              "gap": 1403.6273481324315,
+              "late": true
+            },
+            {
+              "j": 10,
+              "slots": 3,
+              "fifo": 10,
+              "root": 16,
+              "admission": 1797.194039914757,
+              "first": 222.44138177484274,
+              "second": 1924.4129569269717,
+              "gap": 1701.971575152129,
+              "late": true
+            },
+            {
+              "j": 12,
+              "slots": 2,
+              "fifo": 12,
+              "root": 16,
+              "admission": 2044.110728893429,
+              "first": 398.5933931544423,
+              "second": 2150.4834010265768,
+              "gap": 1751.8900078721344,
+              "late": true
+            },
+            {
+              "j": 13,
+              "slots": 1,
+              "fifo": 13,
+              "root": 16,
+              "admission": 2081.3169297762215,
+              "first": 485.2906600572169,
+              "second": 2220.364003907889,
+              "gap": 1735.0733438506722,
+              "late": true
+            }
+          ]
+        }
+      ]
+    }
   }
 }
