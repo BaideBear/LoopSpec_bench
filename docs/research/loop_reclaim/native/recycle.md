@@ -89,3 +89,16 @@ for name in recycle03 recycle04; do
 done
 CUDA_VISIBLE_DEVICES="" python -B "$N/compare_slots.py" recycle01.json recycle04.json recycle03.json recycle02.json > recycle_slots.json
 ```
+
+## 对照设计　复制有没有被其他请求的撤销读出挤占
+
+在第二组 24 条短后缀请求上复测，再用每类跳过前 60 条的 12 条新请求检验。新请求的未缓存输入长度变为 4 至 36。均为 12 槽位、48 行图、32 个输出、同时到达、正反顺序各一次。复测和新输入的长度分布不同。既定策略如下。
+
+- `copy` 只复制前文。`fallback` 在本请求不能复制时尝试撤销读出。两者追加时都按距链尾的位置距离，再按上一次交付时间升序排列。
+- `priority` 对所有请求统一先复制前文，再分配给撤销读出。`tail` 额外规定并发降到六条及以下才能使用撤销读出。每个请求在一次追加时最多用一种来源。两种保护只针对当次追加，此后保留的候选仍会参与竞争。
+- 每组保留固定间隔 8、4 及按并发门槛切换。始终没有解码时都按 8 轮推进。判断增益时，先比较同起草间距下只复制和允许撤销读出，再与只复制方法中排空或平均完成最早的一种对照。
+
+```bash
+bash "$N/run.sh" "$GPU" 175 "$N/document_cadence_bench.py" recycle05.json --count 24 --skip 52 --steps 32 --mode short --slots 12 --patterns saturated --repeats 2 --policies eight_copy eight_fallback eight_priority eight_tail four_copy four_fallback four_priority switch_copy switch_fallback switch_priority switch_tail
+bash "$N/run.sh" "$GPU" 150 "$N/document_cadence_bench.py" recycle06.json --count 12 --skip 60 --steps 32 --mode varied --slots 12 --patterns saturated --repeats 2 --policies eight_copy eight_fallback eight_priority eight_tail four_copy four_fallback four_priority switch_copy switch_fallback switch_priority switch_tail
+```

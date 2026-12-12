@@ -7,7 +7,7 @@ import unittest
 from document_cadence import Node, Request, POLICIES, advance, prompt_steps, serve
 from document_stream import serve as old_serve
 from test_stream import Machine, Clock
-from document_recycle import copied, Guess
+from document_recycle import copied, Guess, fill
 
 
 class Tests(unittest.TestCase):
@@ -26,6 +26,28 @@ class Tests(unittest.TestCase):
         self.assertEqual(stats["waste"],6)
         advance(r,[6,8],2.,1,"four_recycle",stats)
         self.assertEqual(r.discarded,[])
+
+    def test_sources(self):
+        for mode in ("eight_fallback","eight_priority","eight_tail","switch_tail"):
+            for cap in (3,4,16):
+                reqs=[]
+                for i in range(2):
+                    r=Request(i,[2+i,9],9,0.)
+                    r.done=2
+                    r.outputs=[3]
+                    r.sent=[float(i)]
+                    r.path=[Node(3)]
+                    r.discarded=[8]
+                    reqs.append(r)
+                counts={0:1,1:1}
+                fill(reqs,[[],[]],counts,cap,mode,Counter())
+                sources=[x.origin for r in reqs for x in r.path[1:]]
+                if cap==3:
+                    self.assertEqual(sources,["recycle" if mode=="eight_fallback" else "copy"])
+                if cap==4 and mode.endswith("_tail"):
+                    self.assertEqual(sources,["copy","copy"])
+                if cap==16:
+                    self.assertEqual(sources,["recycle","copy","copy"])
 
     def test_join(self):
         for mismatch in (True,False):

@@ -6,6 +6,8 @@ from document_stream import Node
 
 MODES=("copy","recycle","fallback")
 POLICIES=tuple(base+"_"+mode for base in ("four","eight") for mode in MODES)
+POLICIES+=("eight_priority","eight_tail","switch_copy","switch_fallback",
+           "switch_priority","switch_tail","four_priority")
 
 
 @dataclass
@@ -41,6 +43,11 @@ def fill(live, docs, counts, cap, policy, stats):
     if not available:
         return
     mode=policy.split("_",1)[1]
+    priority=mode in ("priority","tail")
+    if mode=="tail" and 8*len(live)>cap:
+        mode="copy"
+    elif priority:
+        mode="fallback"
     offers=[]
     for r in live:
         if r.pending or counts[r.idx]!=len(r.path) or r.path[-1].depth:
@@ -49,8 +56,11 @@ def fill(live, docs, counts, cap, policy, stats):
         if n<=0:
             continue
         src,ids=offer(r,docs,n,mode)
-        offers.extend((i,r.sent[-1],r.idx,r,src,tok) for i,tok in enumerate(ids))
-    for _,_,idx,r,src,tok in sorted(offers)[:available]:
+        # Source-first across requests. Never put the kth token before
+        # its own predecessors, even for a lower-priority source.
+        rank=int(priority and src=="recycle")
+        offers.extend((rank,i,r.sent[-1],r.idx,r,src,tok) for i,tok in enumerate(ids))
+    for _,_,_,idx,r,src,tok in sorted(offers)[:available]:
         counts[idx]+=1
         r.path.append(Guess(tok,origin=src))
         stats["proposed"]+=1

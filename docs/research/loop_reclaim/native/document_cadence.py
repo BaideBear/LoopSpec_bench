@@ -19,7 +19,7 @@ def select(live, cap, policy):
     inputs=sorted((r for r in live if r.pending),
                   key=lambda r:(8*len(r.ages)-sum(r.ages),r.idx))
     fast=policy.startswith("four")
-    if policy=="switch":
+    if policy.split("_",1)[0]=="switch":
         fast=8*len(live)<=cap
     if policy=="slack":
         fast=(sum(min(8,r.limit-len(r.outputs)) for r in streams)
