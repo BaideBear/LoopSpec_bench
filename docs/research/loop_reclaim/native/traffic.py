@@ -7,14 +7,15 @@ import time
 from frontier import step
 from rotation import eligible,plan
 
-RENEW=("renew","fullrenew","anyrenew")
+SLACK=("slack","srenew","sfull","sany")
+RENEW=("renew","fullrenew","anyrenew","srenew","sfull","sany")
 TWO=("pairone","two","fulltwo")
 PAIR=("duoroot","duo")
 KEEP=("keep","fullkeep")
 GROUPS=("series","fullseries")+PAIR+KEEP+TWO+RENEW
-THIN=("lend","series","keep","pairone","two","renew","anyrenew")+PAIR
+THIN=("lend","series","keep","pairone","two","renew","anyrenew","srenew","sany")+PAIR
 VISITS=("whole","lend")+GROUPS
-SCHED=("drain","q8","urgent","boundary","overlap")+VISITS
+SCHED=("drain","q8","urgent","boundary","overlap","slack")+VISITS
 RESTORE=("page","head2","path")
 
 
@@ -60,12 +61,21 @@ def deadline(j,arrivals,rs):
     return (rs[j].sent[-1]+750 if rs[j].sent else arrivals[j]+500)
 
 
+def waiting_key(j,cfg,mode,times,rs):
+    # Latest start time up to a common one-step offset. Estimate only
+    # the current root; never use a future correction or actual duration.
+    due=deadline(j,times,rs)
+    if mode in SLACK:
+        due-=(3-rs[j].depths()[0])*cfg["tick_ms"]
+    return due,times[j],j
+
+
 def choose(cfg,mode,rs,times,owners,entry,masks,now,held):
     # Only released requests are visible. An evicted stream retains the
     # time stamp of its last real output. No access to future admissions.
     live=set(owners)|set(held.values())
     ready=[j for j,t in enumerate(times) if t<=now and j not in live and rs[j].path]
-    ready.sort(key=lambda j:(deadline(j,times,rs),times[j],j))
+    ready.sort(key=lambda j:waiting_key(j,cfg,mode,times,rs))
     if not ready:
         return [],None
     idle=[i for i,o in enumerate(owners) if masks[i]==15 and (o<0 or not rs[o].path)]
@@ -152,7 +162,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
             margin=3*cfg["tick_ms"]+2*cfg["copy_ms"]
             near=deadline(j,arrivals,rs)-now<=margin
             return (p[0]==3 and len(rs[j].sent)>=4 and left>=3
-                    and (near or mode=="anyrenew"))
+                    and (near or mode in ("anyrenew","sany")))
         return not rs[j].sent and (p[:2]==[3,2] if mode in TWO else p[0]==3)
     def second_due(r):
         # A rejected successor restarts at depth 0 and cannot read the
@@ -201,7 +211,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
                         wait=[j for j,t in enumerate(arrivals) if t<=now and rs[j].path
                               and j not in owners and j not in held.values()]
                         if wait:
-                            j=min(wait,key=lambda k:(deadline(k,arrivals,rs),arrivals[k],k))
+                            j=min(wait,key=lambda k:waiting_key(k,cfg,mode,arrivals,rs))
                             if may_visit(j):
                                 candidate=j
                 if candidate is None and mode in KEEP:

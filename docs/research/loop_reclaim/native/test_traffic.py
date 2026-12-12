@@ -6,7 +6,7 @@ import unittest
 
 from frontier import Node,Stream,step
 from test_stream import Clock,Machine
-from traffic import RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
+from traffic import waiting_key,RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
 
 
 class SlowerSteps(Machine):
@@ -88,6 +88,17 @@ class FakePool:
 
 
 class Check(unittest.TestCase):
+    def test_order(self):
+        cfg=dict(tick_ms=40)
+        rs=[Stream(j,12,[Node(2,depth=k)]) for j,k in enumerate([6,2,4])]
+        for j,r in enumerate(rs):
+            r.sent=[100+30*j]
+        def ordering(mode):
+            return sorted(range(3),key=lambda j:waiting_key(j,cfg,mode,[0]*3,rs))
+        self.assertEqual(ordering("urgent"),[0,1,2])
+        for mode in ("slack","srenew","sfull","sany"):
+            self.assertEqual(ordering(mode),[1,0,2])
+
     def test_pool(self):
         n=6
         init=4

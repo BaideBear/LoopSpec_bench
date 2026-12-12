@@ -68,3 +68,16 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 240 "$N/traffic_bench.py" traffic13.json --seed 114 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms urgent/head2 urgent/path series/head2 anyrenew/path fullrenew/path renew/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic13.json > traffic13_audit.json
 ```
+
+## 排队时计入离交付还有多少轮
+
+在共享等待队列中，以最近期限 D 减去根还需的额外计算时间作为优先级，数值更小者先恢复。若根已完成 d 个 8 轮计算段，排序键为 D − (3 − d) × 40 ms。所有请求都至少还需要一步，因此减去相同的最后一步不会影响排序。按此顺序选择空槽的使用者、下一名等待者和连续借用者。触发抢占时仍使用原始期限、原始计算与传输预算，避免重复计入。已有请求的选择、到达输入和模型执行方式不变。
+
+| 方法 | 下一项期限排序 | 扣除根还需的额外计算后排序 |
+|---|---|---|
+| 普通整请求调度 | urgent/path | slack/path |
+| 临近期限的单段借用 | renew/path | srenew/path |
+| 临近期限的完整换入与归还 | fullrenew/path | sfull/path |
+| 无 220 ms 门槛的单段借用 | anyrenew/path | sany/path |
+
+新的分组核查逐次记录每位借用者下一次进入设备时的根深度和交付超时情况，数组下标 0、1、2、3 分别指 R0、R8、R16、R24。某个间隔若在重新入场前已经超时，也计在该次恢复上。仅覆盖恢复后下一项的间隔，不能代替整个生成过程的最长间隔。n33 CPU 上 7 组各 35 种组合、独立排序检查和 01–13 的审计复算通过。

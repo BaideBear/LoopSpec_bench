@@ -60,10 +60,10 @@ def audit_run(d,r):
     held={}
     lengths=Counter()
     paired=mode in ("duoroot","duo")
-    renew=mode in ("renew","fullrenew","anyrenew")
+    renew=mode in ("renew","fullrenew","anyrenew","srenew","sfull","sany")
     two=mode in ("pairone","two","fulltwo")
     double=mode in ("two","fulltwo")
-    thin=paired or mode in ("lend","series","keep","pairone","two","renew","anyrenew")
+    thin=paired or mode in ("lend","series","keep","pairone","two","renew","anyrenew","srenew","sany")
     loan=[3,2] if paired or two else [3]
     def move(i,b,now,at,early,action=None):
         x=own[i]
@@ -90,14 +90,14 @@ def audit_run(d,r):
         assert max(ready[i])<=now+1 and (b not in unbacked or (action=="return" and thin))
         victim=x>=0 and emitted[x]<w[x]
         if action:
-            assert mode in ("whole","lend","series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew") and style==("path" if renew else "head2") and victim
+            assert mode in ("whole","lend","series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany") and style==("path" if renew else "head2") and victim
             assert not early
             if action in ("visit","next"):
                 if renew:
                     assert 4<=emitted[b]<=w[b]-3 and depth[b][0][0]==3
                     slack=t[b][emitted[b]-1]+750-now
                     near=slack<=3*cfg["tick_ms"]+2*cfg["copy_ms"]
-                    assert near or mode=="anyrenew"
+                    assert near or mode in ("anyrenew","sany")
                     stats["near"]+=int(near)
                     stats["on_time"]+=int(t[b][emitted[b]]<=now+slack)
                 else:
@@ -123,7 +123,7 @@ def audit_run(d,r):
                 stats["visits"]+=1
                 lengths[i]=1
             elif action=="next":
-                assert mode in ("series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew") and lengths[i]<3 and i in held
+                assert mode in ("series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany") and lengths[i]<3 and i in held
                 parent,guest=held[i]
                 assert guest==x and (two or emitted[x]-entry[i]==1) and depth[b][0][0]==3
                 assert b not in [o for o,_ in held.values()]
@@ -268,7 +268,7 @@ def audit_run(d,r):
         result[k]=stats[k]
     if mode in ("whole","lend"):
         result.update(visits=stats["visits"],omitted_bands=saved)
-    if mode in ("series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew"):
+    if mode in ("series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany"):
         result.update(visits=stats["visits"],extra=stats["next"],omitted_bands=saved)
     if mode in ("keep","fullkeep"):
         assert stats["visits"]==stats["kept"]

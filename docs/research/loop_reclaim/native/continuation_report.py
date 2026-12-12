@@ -45,6 +45,37 @@ def waiting(d,r):
     return dict(returns=count,r24=deep,under200=close,eligible=eligible)
 
 
+def renewals(d,r):
+    """Replay the next *ordinary* resumption following an actual loan."""
+    n,cap=d["cfg"]["initial"],d["cfg"]["cap"]
+    paths=paths_by_session(n,cap,r["events"])
+    own=list(range(n))+[-1]*(cap-n)
+    guests=set()
+    counts=[0]*4
+    late=[0]*4
+    all_late=[0]*4
+    for now,changes,pending,_,_,rows,_ in r["events"]:
+        assert not pending
+        for i,b,*tags in changes:
+            times=r["times"][b]
+            done=[ms for ms in times if ms<=now]
+            next_ts=times[len(done)]
+            depth=paths[b][0][0]
+            missed=bool(done and next_ts-done[-1]>750)
+            all_late[depth]+=int(missed)
+            if b in guests:
+                counts[depth]+=1
+                late[depth]+=int(missed)
+                guests.remove(b)
+            if tags and tags[0] in ("visit","next"):
+                guests.add(b)
+            own[i]=b
+        for i,p,_ in rows:
+            assert paths[own[i]].popleft()==p
+    assert not guests
+    return dict(reentry=counts,late_reentry=late,late_at_admission=all_late)
+
+
 def metrics(d,verified):
     n=d["cfg"]["initial"]
     size=len(d["arrivals"])
@@ -69,7 +100,7 @@ def metrics(d,verified):
     deltas={}
     for arm in d["arms"]:
         for control in ("urgent/path","series/head2","fulltwo/head2","pairone/head2",
-                        "fullrenew/path","anyrenew/path"):
+                        "fullrenew/path","anyrenew/path","slack/path","sfull/path"):
             if control==arm or control not in per_id:
                 continue
             stats={}
@@ -78,7 +109,9 @@ def metrics(d,verified):
                 stats[key]=dict(ms=round(mean(xs),4),earlier=sum(x<0 for x in xs))
             deltas[arm+" vs "+control]=stats
     pressure=[waiting(d,r) for r in d["runs"] if r["arm"]=="urgent/path"]
-    return dict(arms=summaries,new_differences=deltas,urgent_waiting=pressure)
+    followup={name:[renewals(d,r) for r in d["runs"] if r["arm"]==name]
+              for name in d["arms"] if name.endswith("/path")}
+    return dict(arms=summaries,new_differences=deltas,urgent_waiting=pressure,followup=followup)
 
 
 def report(paths):
