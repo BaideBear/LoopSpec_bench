@@ -70,7 +70,10 @@ class Exchange(Cohort):
         self.sent = [torch.cuda.Event(enable_timing=True) for _ in self.copy.groups]
         self.front = torch.cuda.Event(enable_timing=True)
         self.end = torch.cuda.Event(enable_timing=True)
-        for ev in (self.clock, self.front, self.end, *self.sent):
+        self.written = torch.cuda.Event(enable_timing=True)
+        self.posted = torch.cuda.Event(enable_timing=True)
+        self.packet = torch.empty((4, 17), dtype=torch.long, device="cpu", pin_memory=True)
+        for ev in (self.clock, self.front, self.end, self.written, self.posted, *self.sent):
             ev.record()
         self.cache = RoundCache(rt)
         self.cache.depth = 2
@@ -164,7 +167,7 @@ class Exchange(Cohort):
                     d[self.a : self.b].zero_()
         self.lengths = self.inlen
 
-    def submit(self, serial):
+    def submit(self, serial, *, packet=None, after=None):
         x = self.copy
         self.off.wait_event(self.clock)
         x.stream.wait_event(self.clock)
@@ -181,13 +184,19 @@ class Exchange(Cohort):
                 for d, h in group:
                     h.copy_(d, non_blocking=True)
                 self.sent[j].record(self.off)
+                if packet is not None and j == after:
+                    # Insert the small, verified host packet between D2H
+                    # plane groups. Never read an unverified hot token.
+                    self.off.wait_event(self.written)
+                    self.packet.copy_(packet, non_blocking=True)
+                    self.posted.record(self.off)
             if not serial:
                 receive(j)
         if serial:
             for j in range(len(self.sent)):
                 receive(j)
 
-    def join(self, ledger, rule):
+    def prime(self, ledger, rule):
         e = self.entry
         rt = self.rt
         target = self.args.tokens
@@ -201,6 +210,11 @@ class Exchange(Cohort):
         e.anchors.copy_(rt._tensor([p[-1] for p in ledger]))
         e.limit.fill_(16)
         e.room.fill_(1 if rule == "one" else 2)
+
+    def join(self, ledger, rule, preloaded=False):
+        e = self.entry
+        if not preloaded:
+            self.prime(ledger, rule)
         torch.cuda.current_stream().wait_event(self.copy.ready[0])
         e.front.replay()
         self.front.record()
@@ -221,6 +235,40 @@ class Exchange(Cohort):
             p.extend(chunk)
         return list(map(len, packets)), rule, gate, out
 
+    def overlap(self, ledger, name, stamp):
+        # Compare the same token path to 1-one. Keep the single hot
+        # predecessor's R32 verdict on device for the merged successor.
+        placement, rule = name.split("-")
+        self.prime(ledger, rule)
+        e = self.entry
+        h = self.tails[4]
+        h.rows.copy_(e.rows[4:])
+        h.anchors.copy_(e.anchors[4:])
+        h.visible.copy_(e.visible[4:])
+        h.limit.fill_(16)
+        h.front.replay()
+        graph, out = h.finishes[0]
+        graph.replay()
+        packet = torch.cat((out[1].long()[:, None], out[0].long()), 1)
+        self.written.record()
+        e.anchors[4:].copy_(out[2])
+        e.visible[4:].copy_(out[3])
+        # All work is enqueued on the same compute stream. Exchange starts
+        # from the clock event and may progress during the hot computation.
+        after = 31 if placement == "late" else self.args.post_after
+        self.submit(False, packet=packet, after=after)
+        self.posted.synchronize()
+        counts = [0] * 4
+        for lane, row in enumerate(self.packet.tolist(), 4):
+            k = row[0]
+            assert 1 <= k <= 16
+            ledger[lane].extend(row[1 : k + 1])
+            counts.append(k)
+        stamp(counts)
+        if placement == "wait":
+            torch.cuda.current_stream().wait_event(self.copy.ready[31])
+        return self.join(ledger, rule, preloaded=True)
+
     def serve(self, name):
         # Stage the identical outgoing state on the GPU outside the clock.
         # Incoming slots are occupied by a different real prefix until DMA.
@@ -240,7 +288,9 @@ class Exchange(Cohort):
         torch.cuda.synchronize()
         t0 = time.perf_counter()
         self.clock.record()
-        self.submit(serial)
+        early = name.split("-")[0] in ("post", "late", "wait")
+        if not early:
+            self.submit(serial)
 
         def stamp(counts):
             steps.append(counts)
@@ -252,7 +302,13 @@ class Exchange(Cohort):
             fake = [[0] * (target + 1) for _ in range(4)] + ledger[4:]
             stamp(self.more(fake, self.inlen, target + 1))
 
-        if name in ("serial", "drain"):
+        if early:
+            warm = 1
+            counts, actual, gate, out = self.overlap(ledger, name, stamp)
+            stamp(counts)
+            if actual == "thin":
+                detail = out[4:]
+        elif name in ("serial", "drain"):
             while not x.ready[31].query() and min(map(len, ledger[4:])) < target + 1:
                 hot()
                 warm += 1
@@ -277,6 +333,8 @@ class Exchange(Cohort):
             return self.clock.elapsed_time(ev)
 
         phases = dict(sent=[ms(e) for e in self.sent], received=[ms(e) for e in x.ready.values()])
+        if early:
+            phases.update(hot_compute=ms(self.written), hot_post=ms(self.posted))
         if actual != "drain":
             phases.update(front=ms(self.front), joined=ms(self.end))
         diag = dict(
@@ -385,6 +443,7 @@ if __name__ == "__main__":
     p.add_argument("--pairs", type=int, default=2)
     p.add_argument("--seed", type=int, default=842)
     p.add_argument("--methods", default="serial,drain,0-one,1-one,2-one,1-two,1-thin")
+    p.add_argument("--post-after", type=int, default=13, choices=range(32))
     p.add_argument("--output", required=True)
     args = p.parse_args()
     assert (
