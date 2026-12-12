@@ -38,6 +38,7 @@ class Schedule:
     gap: int
     admission: str
     phases: tuple = ()
+    relock: bool = False
 
     def admit(self, tick):
         if self.admission == "now":
@@ -61,6 +62,8 @@ def measures(lanes, after):
 def serve(engine, policy, steps, spacing_ms, width=4, sync=lambda:None, solo=False):
     assert 1 < steps <= engine.tail - max(engine.lengths)
     assert 1 <= width <= engine.width and spacing_ms >= 0
+    if policy.relock:
+        assert policy.admission == "wait" and policy.gap > 0
     if policy.phases:
         assert policy.admission == "clock" and 0 in policy.phases
         assert len(set(policy.phases)) == len(policy.phases) <= width
@@ -86,9 +89,16 @@ def serve(engine, policy, steps, spacing_ms, width=4, sync=lambda:None, solo=Fal
                 r.admitted, r.admitted_ms = tick, now
                 r.path.append(Cell(r.seed, r.first_length, tick))
                 exact_starts += 1
-            active.append(r)
+            if r.path[0].birth <= tick:
+                active.append(r)
         if not active:
-            raise ValueError("empty decode window")
+            if not any(r.path and r.path[0].birth > tick for r in lanes):
+                raise ValueError("empty decode window")
+            # Every remaining lane is paused. Skip a clock boundary without
+            # issuing empty GPU work or charging a fictitious kernel.
+            group_sizes.append(0)
+            tick += 1
+            continue
         launch = [r for r in active if len(r.path) < width and len(r.tokens)+len(r.path) < steps
                   and policy.propose(r.path[-1].birth, tick)]
         if launch:
@@ -102,6 +112,8 @@ def serve(engine, policy, steps, spacing_ms, width=4, sync=lambda:None, solo=Fal
             for i, c in enumerate(r.path):
                 assert prev < c.birth <= tick < c.birth + 8
                 assert c.length == r.first_length + len(r.tokens) + i
+                if policy.relock:
+                    assert c.birth % policy.gap == 0
                 if policy.phases:
                     assert c.birth % 8 in policy.phases
                 if c.birth == tick:
@@ -138,7 +150,8 @@ def serve(engine, policy, steps, spacing_ms, width=4, sync=lambda:None, solo=Fal
                 failed_at.append(tick)
                 rejected += len(r.path)
                 wasted += sum(tick-c.birth for c in r.path)
-            r.path = [Cell(target, root.length+1, tick)]
+            resume = tick + ((-tick) % policy.gap if policy.relock else 0)
+            r.path = [Cell(target, root.length+1, resume)]
             exact_starts += 1
     sync()
     elapsed = (perf_counter() - start) * 1000

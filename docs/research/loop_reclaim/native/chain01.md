@@ -39,3 +39,12 @@ export CUDA_VISIBLE_DEVICES=""
 "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/test_chain.py"
 "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_chain.py" chain01.json
 ```
+
+## 追加验证协议
+
+使用新的三份题单，各自独立预填充，取 GSM8K 原顺序的第 12、24、36 个索引起各 12 题，彼此和发现集均不重合。选择间隔 9 ms、固定 24 次解码、正反序各一次。比较 wait8、wait12、relock12、wait16、cycle 和 cycle-alt。relock12 在拒绝时向上取整到下一个 12 轮倍数，所有剩余请求都暂停时直接跳过空时间步，不发空图。4 项集群 CPU 测试覆盖这些情况。每份题单单独检查空卡并单独执行，下面给出第一份的完整参数。
+
+```bash
+bash "$N/run.sh" "$GPU" 75 "$N/document_sweep.py" chain02.json --offset 12 --profile heldout --spacing 9 --repeats 2
+CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_chain.py" chain02.json
+```

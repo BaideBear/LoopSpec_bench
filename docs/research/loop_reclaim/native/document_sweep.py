@@ -12,6 +12,11 @@ from audit import read
 
 HERE = Path(__file__).parent
 PROFILES = {
+    "heldout": [
+        Schedule("wait8", 2, "wait"), Schedule("wait12", 3, "wait"),
+        Schedule("relock12", 3, "wait", relock=True), Schedule("wait16", 4, "wait"),
+        Schedule("cycle", 0, "clock", (0,3,6)), Schedule("cycle-alt", 0, "clock", (0,2,5)),
+    ],
     "survey": [
         Schedule("now8", 2, "now"), Schedule("wait8", 2, "wait"),
         Schedule("now12", 3, "now"), Schedule("wait12", 3, "wait"),
@@ -27,16 +32,17 @@ def benchmark(args):
     sheet = HERE / "sheet02"
     traces = read(sheet)
     meta = json.loads((sheet / "status.json").read_text())
-    engine = Engine(meta, tail=64, width=4)
+    engine = Engine(meta, tail=64, width=4, offset=args.offset)
     engine.capture()
-    assert engine.seeds == [traces[k][0]["current_input_token"] for k in engine.ids]
+    if not args.offset:
+        assert engine.seeds == [traces[k][0]["current_input_token"] for k in engine.ids]
     assert args.repeats >= 1
     sync = torch.cuda.synchronize
     ref = serve(engine, Schedule("ar",8,"now"), args.steps, 0, width=1, sync=sync, solo=True)
     policies = PROFILES[args.profile]
     data = dict(status="running", positions=args.steps, model=meta["model_manifest_sha256"],
                 gpu=torch.cuda.get_device_name(), samples=engine.ids,
-                document=meta["shared_prefix_sha256"], torch=torch.__version__,
+                document=engine.document, document_tokens=engine.s, offset=args.offset, torch=torch.__version__,
                 triton=triton.__version__, seeds=engine.seeds,
                 sources={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
                          for p in HERE.glob("document_*.py")},
@@ -60,6 +66,7 @@ def benchmark(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("output",type=Path)
+    p.add_argument("--offset",type=int, default=0)
     p.add_argument("--steps",type=int, default=24)
     p.add_argument("--spacing",nargs="+",type=float,default=[0., 9.])
     p.add_argument("--repeats",type=int,default=2)

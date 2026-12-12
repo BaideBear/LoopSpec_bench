@@ -40,7 +40,7 @@ def load_model(path):
 
 
 class Engine:
-    def __init__(self, meta, tail=32, width=2):
+    def __init__(self, meta, tail=32, width=2, offset=0):
         # Use exactly the same split prefill as the independent sheet02 control.
         base = Path(os.environ["LOOP_ROOT"]) / "runtime"
         model_dir = base / "models/Huginn-3.5B"
@@ -51,10 +51,13 @@ class Engine:
         self.n = n = meta["datasets"]["gsm8k"]
         assert 0 < n <= 16 and width * n <= tail
         self.width = width
-        samples = [r for r in read_json(cohort)["records"] if r["dataset"] == "gsm8k"][:n]
+        samples = [r for r in read_json(cohort)["records"] if r["dataset"] == "gsm8k"][offset:offset+n]
+        assert len(samples) == n and offset >= 0
         self.ids = [r["id"] for r in samples]
         shared, suffixes = question_sheet(samples, model_dir)
-        assert digest(shared) == meta["shared_prefix_sha256"] and meta["math_sdpa"]
+        self.document = digest(shared)
+        assert (offset or self.document == meta["shared_prefix_sha256"]) and meta["math_sdpa"]
+        assert len(shared) + tail < 2048
         self.lengths = list(map(len, suffixes))
         self.tail = tail
         self.s = len(shared)

@@ -25,8 +25,13 @@ def audit(path):
         assert row["rows"]["pre"] == n*k + row["rejected"] == sum(row["starts"])
         assert row["rows"]["core"] == n*k*8 + row["wasted"]
         assert row["rows"]["head"] == n*k + row["proposed"]
-        assert row["calls"]["core"] == row["ticks"] == len(row["groups"])
-        assert all(1 <= g <= 8 for g in row["groups"])
+        assert row["calls"]["core"] == sum(g>0 for g in row["groups"])
+        assert row["ticks"] == len(row["groups"])
+        assert all(0 <= g <= 8 for g in row["groups"])
+        if profiles[name].get("relock"):
+            assert max(row["groups"]) <= 3
+        else:
+            assert 0 not in row["groups"]
         if not row["solo"]:
             assert sum(row["groups"]) == row["packs"]["core"]
         phases = set(profiles[name]["phases"])

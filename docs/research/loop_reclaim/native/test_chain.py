@@ -61,6 +61,14 @@ class Test(unittest.TestCase):
         r = serve(Sim(5), Schedule("w",3,"wait"), 24, 0)
         self.assertGreater(max(r["groups"]),3)
 
+    def test_relock(self):
+        for period in (0,1,3,7):
+            r = serve(Sim(period), Schedule("locked",3,"wait",relock=True), 24, 0)
+            self.assertEqual(r["tokens"], [list(range(1,25))]*4)
+            self.assertLessEqual(max(r["groups"]),3)
+            if period == 1:
+                self.assertIn(0, r["groups"])
+
     def test_wait16_is_a_clock(self):
         a = serve(Sim(4), Schedule("two",0,"clock",(0,4)), 24, 0)
         b = serve(Sim(4), Schedule("wait",4,"wait"), 24, 0)
