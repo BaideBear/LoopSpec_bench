@@ -102,3 +102,12 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/compare_slots.py" recycle01.json recycle04
 bash "$N/run.sh" "$GPU" 175 "$N/document_cadence_bench.py" recycle05.json --count 24 --skip 52 --steps 32 --mode short --slots 12 --patterns saturated --repeats 2 --policies eight_copy eight_fallback eight_priority eight_tail four_copy four_fallback four_priority switch_copy switch_fallback switch_priority switch_tail
 bash "$N/run.sh" "$GPU" 150 "$N/document_cadence_bench.py" recycle06.json --count 12 --skip 60 --steps 32 --mode varied --slots 12 --patterns saturated --repeats 2 --policies eight_copy eight_fallback eight_priority eight_tail four_copy four_fallback four_priority switch_copy switch_fallback switch_priority switch_tail
 ```
+
+[复测原始记录](recycle05.json) · [核账](recycle05_audit.json) · [配对](recycle05_paired.json)
+
+24 条短后缀请求共核对 16896 个输出位置。8 轮时，跨请求复制优先相对于单请求复制优先，把复制命中从 100 提到 125，撤销读出命中从 21 降到 7。平均完成时间从 1687 ms 降至 1674 ms，排空反而从 2525 ms 延至 2549 ms。简单的按并发切换并且只复制，排空仅 2512 ms。保护正确的候选来源只解决了局部争用。
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" recycle05.json > recycle05_audit.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_recycle.py" recycle05.json > recycle05_paired.json
+```

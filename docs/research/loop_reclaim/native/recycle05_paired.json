@@ -1,0 +1,703 @@
+{
+  "recycle05.json": {
+    "saturated": {
+      "active": {
+        "eight_copy": {
+          "overall": 1000.206,
+          "by_task": [
+            1155.905,
+            922.057,
+            922.656
+          ]
+        },
+        "eight_fallback": {
+          "overall": 1006.936,
+          "by_task": [
+            1125.836,
+            947.749,
+            947.223
+          ]
+        },
+        "eight_priority": {
+          "overall": 992.793,
+          "by_task": [
+            1146.385,
+            916.084,
+            915.91
+          ]
+        },
+        "eight_tail": {
+          "overall": 996.504,
+          "by_task": [
+            1150.211,
+            916.327,
+            922.975
+          ]
+        },
+        "four_copy": {
+          "overall": 1075.097,
+          "by_task": [
+            1212.601,
+            1052.291,
+            960.399
+          ]
+        },
+        "four_fallback": {
+          "overall": 1082.735,
+          "by_task": [
+            1211.675,
+            1057.339,
+            979.19
+          ]
+        },
+        "four_priority": {
+          "overall": 1075.345,
+          "by_task": [
+            1211.783,
+            1053.067,
+            961.184
+          ]
+        },
+        "switch_copy": {
+          "overall": 1000.535,
+          "by_task": [
+            1166.177,
+            916.838,
+            918.59
+          ]
+        },
+        "switch_fallback": {
+          "overall": 1009.652,
+          "by_task": [
+            1136.745,
+            948.459,
+            943.753
+          ]
+        },
+        "switch_priority": {
+          "overall": 996.144,
+          "by_task": [
+            1159.271,
+            917.615,
+            911.545
+          ]
+        },
+        "switch_tail": {
+          "overall": 999.624,
+          "by_task": [
+            1164.888,
+            915.211,
+            918.774
+          ]
+        }
+      },
+      "pairs": {
+        "eight_fallback vs eight_copy": {
+          "drain": 0.921,
+          "finish": -0.311,
+          "active": -0.673,
+          "faster": 10,
+          "by_task": [
+            2.601,
+            -2.786,
+            -2.663
+          ]
+        },
+        "eight_priority vs eight_copy": {
+          "drain": -0.014,
+          "finish": 0.436,
+          "active": 0.741,
+          "faster": 11,
+          "by_task": [
+            0.824,
+            0.648,
+            0.731
+          ]
+        },
+        "eight_tail vs eight_copy": {
+          "drain": -0.051,
+          "finish": 0.216,
+          "active": 0.37,
+          "faster": 8,
+          "by_task": [
+            0.493,
+            0.621,
+            -0.035
+          ]
+        },
+        "four_copy vs eight_copy": {
+          "drain": -3.914,
+          "finish": -6.691,
+          "active": -7.488,
+          "faster": 4,
+          "by_task": [
+            -4.905,
+            -14.124,
+            -4.091
+          ]
+        },
+        "four_fallback vs eight_copy": {
+          "drain": -2.962,
+          "finish": -7.294,
+          "active": -8.251,
+          "faster": 5,
+          "by_task": [
+            -4.825,
+            -14.672,
+            -6.127
+          ]
+        },
+        "four_priority vs eight_copy": {
+          "drain": -3.468,
+          "finish": -6.739,
+          "active": -7.512,
+          "faster": 4,
+          "by_task": [
+            -4.834,
+            -14.208,
+            -4.176
+          ]
+        },
+        "switch_copy vs eight_copy": {
+          "drain": 1.433,
+          "finish": -0.041,
+          "active": -0.033,
+          "faster": 4,
+          "by_task": [
+            -0.889,
+            0.566,
+            0.441
+          ]
+        },
+        "switch_fallback vs eight_copy": {
+          "drain": 1.571,
+          "finish": -0.484,
+          "active": -0.944,
+          "faster": 10,
+          "by_task": [
+            1.658,
+            -2.863,
+            -2.286
+          ]
+        },
+        "switch_priority vs eight_copy": {
+          "drain": 1.467,
+          "finish": 0.212,
+          "active": 0.406,
+          "faster": 10,
+          "by_task": [
+            -0.291,
+            0.482,
+            1.204
+          ]
+        },
+        "switch_tail vs eight_copy": {
+          "drain": 1.394,
+          "finish": 0.017,
+          "active": 0.058,
+          "faster": 4,
+          "by_task": [
+            -0.777,
+            0.742,
+            0.421
+          ]
+        },
+        "eight_priority vs eight_fallback": {
+          "drain": -0.943,
+          "finish": 0.745,
+          "active": 1.405,
+          "faster": 14,
+          "by_task": [
+            -1.825,
+            3.341,
+            3.306
+          ]
+        },
+        "eight_tail vs eight_fallback": {
+          "drain": -0.981,
+          "finish": 0.526,
+          "active": 1.036,
+          "faster": 13,
+          "by_task": [
+            -2.165,
+            3.315,
+            2.56
+          ]
+        },
+        "four_copy vs eight_fallback": {
+          "drain": -4.88,
+          "finish": -6.36,
+          "active": -6.769,
+          "faster": 4,
+          "by_task": [
+            -7.707,
+            -11.031,
+            -1.391
+          ]
+        },
+        "four_fallback vs eight_fallback": {
+          "drain": -3.918,
+          "finish": -6.961,
+          "active": -7.528,
+          "faster": 3,
+          "by_task": [
+            -7.624,
+            -11.563,
+            -3.375
+          ]
+        },
+        "four_priority vs eight_fallback": {
+          "drain": -4.43,
+          "finish": -6.408,
+          "active": -6.794,
+          "faster": 4,
+          "by_task": [
+            -7.634,
+            -11.112,
+            -1.474
+          ]
+        },
+        "switch_copy vs eight_fallback": {
+          "drain": 0.517,
+          "finish": 0.27,
+          "active": 0.636,
+          "faster": 13,
+          "by_task": [
+            -3.583,
+            3.262,
+            3.023
+          ]
+        },
+        "switch_fallback vs eight_fallback": {
+          "drain": 0.657,
+          "finish": -0.172,
+          "active": -0.27,
+          "faster": 3,
+          "by_task": [
+            -0.969,
+            -0.075,
+            0.366
+          ]
+        },
+        "switch_priority vs eight_fallback": {
+          "drain": 0.552,
+          "finish": 0.521,
+          "active": 1.072,
+          "faster": 13,
+          "by_task": [
+            -2.97,
+            3.18,
+            3.767
+          ]
+        },
+        "switch_tail vs eight_fallback": {
+          "drain": 0.478,
+          "finish": 0.327,
+          "active": 0.726,
+          "faster": 13,
+          "by_task": [
+            -3.469,
+            3.433,
+            3.003
+          ]
+        },
+        "eight_tail vs eight_priority": {
+          "drain": -0.037,
+          "finish": -0.221,
+          "active": -0.374,
+          "faster": 13,
+          "by_task": [
+            -0.334,
+            -0.027,
+            -0.771
+          ]
+        },
+        "four_copy vs eight_priority": {
+          "drain": -3.9,
+          "finish": -7.158,
+          "active": -8.29,
+          "faster": 4,
+          "by_task": [
+            -5.776,
+            -14.868,
+            -4.857
+          ]
+        },
+        "four_fallback vs eight_priority": {
+          "drain": -2.947,
+          "finish": -7.764,
+          "active": -9.059,
+          "faster": 5,
+          "by_task": [
+            -5.695,
+            -15.419,
+            -6.909
+          ]
+        },
+        "four_priority vs eight_priority": {
+          "drain": -3.454,
+          "finish": -7.207,
+          "active": -8.315,
+          "faster": 4,
+          "by_task": [
+            -5.705,
+            -14.953,
+            -4.943
+          ]
+        },
+        "switch_copy vs eight_priority": {
+          "drain": 1.447,
+          "finish": -0.479,
+          "active": -0.78,
+          "faster": 8,
+          "by_task": [
+            -1.726,
+            -0.082,
+            -0.293
+          ]
+        },
+        "switch_fallback vs eight_priority": {
+          "drain": 1.585,
+          "finish": -0.924,
+          "active": -1.698,
+          "faster": 11,
+          "by_task": [
+            0.841,
+            -3.534,
+            -3.04
+          ]
+        },
+        "switch_priority vs eight_priority": {
+          "drain": 1.481,
+          "finish": -0.225,
+          "active": -0.338,
+          "faster": 3,
+          "by_task": [
+            -1.124,
+            -0.167,
+            0.477
+          ]
+        },
+        "switch_tail vs eight_priority": {
+          "drain": 1.408,
+          "finish": -0.421,
+          "active": -0.688,
+          "faster": 8,
+          "by_task": [
+            -1.614,
+            0.095,
+            -0.313
+          ]
+        },
+        "four_copy vs eight_tail": {
+          "drain": -3.861,
+          "finish": -6.922,
+          "active": -7.887,
+          "faster": 4,
+          "by_task": [
+            -5.424,
+            -14.838,
+            -4.055
+          ]
+        },
+        "four_fallback vs eight_tail": {
+          "drain": -2.909,
+          "finish": -7.526,
+          "active": -8.653,
+          "faster": 5,
+          "by_task": [
+            -5.344,
+            -15.389,
+            -6.091
+          ]
+        },
+        "four_priority vs eight_tail": {
+          "drain": -3.416,
+          "finish": -6.971,
+          "active": -7.912,
+          "faster": 4,
+          "by_task": [
+            -5.353,
+            -14.923,
+            -4.14
+          ]
+        },
+        "switch_copy vs eight_tail": {
+          "drain": 1.483,
+          "finish": -0.257,
+          "active": -0.404,
+          "faster": 2,
+          "by_task": [
+            -1.388,
+            -0.056,
+            0.475
+          ]
+        },
+        "switch_fallback vs eight_tail": {
+          "drain": 1.621,
+          "finish": -0.701,
+          "active": -1.319,
+          "faster": 10,
+          "by_task": [
+            1.171,
+            -3.507,
+            -2.251
+          ]
+        },
+        "switch_priority vs eight_tail": {
+          "drain": 1.517,
+          "finish": -0.004,
+          "active": 0.036,
+          "faster": 9,
+          "by_task": [
+            -0.788,
+            -0.141,
+            1.238
+          ]
+        },
+        "switch_tail vs eight_tail": {
+          "drain": 1.444,
+          "finish": -0.2,
+          "active": -0.313,
+          "faster": 4,
+          "by_task": [
+            -1.276,
+            0.122,
+            0.455
+          ]
+        },
+        "four_fallback vs four_copy": {
+          "drain": 0.917,
+          "finish": -0.565,
+          "active": -0.71,
+          "faster": 9,
+          "by_task": [
+            0.076,
+            -0.48,
+            -1.957
+          ]
+        },
+        "four_priority vs four_copy": {
+          "drain": 0.429,
+          "finish": -0.046,
+          "active": -0.023,
+          "faster": 1,
+          "by_task": [
+            0.067,
+            -0.074,
+            -0.082
+          ]
+        },
+        "switch_copy vs four_copy": {
+          "drain": 5.146,
+          "finish": 6.233,
+          "active": 6.935,
+          "faster": 19,
+          "by_task": [
+            3.828,
+            12.872,
+            4.353
+          ]
+        },
+        "switch_fallback vs four_copy": {
+          "drain": 5.279,
+          "finish": 5.818,
+          "active": 6.087,
+          "faster": 20,
+          "by_task": [
+            6.256,
+            9.867,
+            1.733
+          ]
+        },
+        "switch_priority vs four_copy": {
+          "drain": 5.179,
+          "finish": 6.47,
+          "active": 7.344,
+          "faster": 19,
+          "by_task": [
+            4.398,
+            12.798,
+            5.087
+          ]
+        },
+        "switch_tail vs four_copy": {
+          "drain": 5.108,
+          "finish": 6.287,
+          "active": 7.02,
+          "faster": 19,
+          "by_task": [
+            3.935,
+            13.027,
+            4.334
+          ]
+        },
+        "four_priority vs four_fallback": {
+          "drain": -0.492,
+          "finish": 0.517,
+          "active": 0.683,
+          "faster": 16,
+          "by_task": [
+            -0.009,
+            0.404,
+            1.839
+          ]
+        },
+        "switch_copy vs four_fallback": {
+          "drain": 4.268,
+          "finish": 6.76,
+          "active": 7.592,
+          "faster": 19,
+          "by_task": [
+            3.755,
+            13.288,
+            6.189
+          ]
+        },
+        "switch_fallback vs four_fallback": {
+          "drain": 4.402,
+          "finish": 6.348,
+          "active": 6.75,
+          "faster": 21,
+          "by_task": [
+            6.184,
+            10.298,
+            3.619
+          ]
+        },
+        "switch_priority vs four_fallback": {
+          "drain": 4.301,
+          "finish": 6.996,
+          "active": 7.997,
+          "faster": 19,
+          "by_task": [
+            4.325,
+            13.215,
+            6.908
+          ]
+        },
+        "switch_tail vs four_fallback": {
+          "drain": 4.23,
+          "finish": 6.814,
+          "active": 7.676,
+          "faster": 19,
+          "by_task": [
+            3.861,
+            13.442,
+            6.17
+          ]
+        },
+        "switch_copy vs four_priority": {
+          "drain": 4.737,
+          "finish": 6.276,
+          "active": 6.957,
+          "faster": 19,
+          "by_task": [
+            3.764,
+            12.936,
+            4.431
+          ]
+        },
+        "switch_fallback vs four_priority": {
+          "drain": 4.871,
+          "finish": 5.861,
+          "active": 6.109,
+          "faster": 20,
+          "by_task": [
+            6.192,
+            9.934,
+            1.814
+          ]
+        },
+        "switch_priority vs four_priority": {
+          "drain": 4.77,
+          "finish": 6.512,
+          "active": 7.365,
+          "faster": 19,
+          "by_task": [
+            4.333,
+            12.863,
+            5.164
+          ]
+        },
+        "switch_tail vs four_priority": {
+          "drain": 4.699,
+          "finish": 6.33,
+          "active": 7.042,
+          "faster": 19,
+          "by_task": [
+            3.87,
+            13.091,
+            4.412
+          ]
+        },
+        "switch_fallback vs switch_copy": {
+          "drain": 0.14,
+          "finish": -0.443,
+          "active": -0.911,
+          "faster": 11,
+          "by_task": [
+            2.524,
+            -3.449,
+            -2.739
+          ]
+        },
+        "switch_priority vs switch_copy": {
+          "drain": 0.035,
+          "finish": 0.252,
+          "active": 0.439,
+          "faster": 11,
+          "by_task": [
+            0.592,
+            -0.085,
+            0.767
+          ]
+        },
+        "switch_tail vs switch_copy": {
+          "drain": -0.039,
+          "finish": 0.058,
+          "active": 0.091,
+          "faster": 18,
+          "by_task": [
+            0.111,
+            0.177,
+            -0.02
+          ]
+        },
+        "switch_priority vs switch_fallback": {
+          "drain": -0.106,
+          "finish": 0.692,
+          "active": 1.338,
+          "faster": 13,
+          "by_task": [
+            -1.982,
+            3.252,
+            3.413
+          ]
+        },
+        "switch_tail vs switch_fallback": {
+          "drain": -0.18,
+          "finish": 0.498,
+          "active": 0.993,
+          "faster": 13,
+          "by_task": [
+            -2.476,
+            3.505,
+            2.647
+          ]
+        },
+        "switch_tail vs switch_priority": {
+          "drain": -0.074,
+          "finish": -0.195,
+          "active": -0.349,
+          "faster": 13,
+          "by_task": [
+            -0.484,
+            0.262,
+            -0.793
+          ]
+        }
+      }
+    }
+  }
+}
