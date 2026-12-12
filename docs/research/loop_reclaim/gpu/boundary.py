@@ -32,7 +32,7 @@ def panel(args):
             offset = args.offset + j * args.batch
             selected = rows[offset : offset + args.batch]
             assert len(selected) == args.batch
-            seqs = []
+            seqs, copies = [], []
             for row in selected:
                 if args.template == "cohort":
                     seqs.append(row["input_ids_by_model"]["huginn-3.5b"])
@@ -40,7 +40,12 @@ def panel(args):
                     q = row.get("question") or row["prompt"]
                     text = _prompt(name, dict(prompt=q, problem=q, question=q))
                     seqs.append(tok.encode(text, add_special_tokens=False).ids)
-            panels.append((name, offset, seqs))
+                    if name == "humaneval" and "copy" in args.modes.split(","):
+                        # Strong template-specific control, use only the source code in the query.
+                        code = text.split("\n```\n", 1)[1].rsplit("\n```\n", 1)[0]
+                        guess = tok.encode(code, add_special_tokens=False).ids[:16]
+                        copies.append(guess + [0] * (16 - len(guess)))
+            panels.append((name, offset, seqs, copies))
     return panels
 
 
@@ -67,6 +72,35 @@ class FirstBlock:
         from loopmax.sglang.runtime.packed import verify_packed
 
         rt, n = self.rt, self.n
+        if mode == "copy":
+            assert n == len(self.copies)
+            s = self.stage([p + 16 for p in self.lengths])
+            s.batch.input_ids.copy_(
+                rt._tensor([t for q, c in zip(self.seqs, self.copies) for t in q + c])
+            )
+            pick = (
+                s.meta.cu_seqlens_q[1:, None].long()
+                - 17
+                + torch.arange(17, device=rt.device)[None, :]
+            ).flatten()
+            starts = rt._tensor([17 * i for i in range(n)], torch.int32)
+            widths = torch.full_like(starts, 17)
+            initial = rt._tensor([k - 1 for k in self.lengths], torch.int32)
+
+            def copy_body():
+                s.bind()
+                with s.active():
+                    h, _ = rt.forward_stage(s.batch, None, False)
+                    f, _ = rt.forward_stage(s.batch, h, False)
+                    ids = s.batch.input_ids.index_select(0, pick)
+                    pred = rt.project_rows(s.batch, ids, f.index_select(0, pick))
+                    return verify_packed(ids, pred, starts, widths, None, ids[::17], initial, 17)[
+                        :2
+                    ]
+
+            graph, out = capture(rt, copy_body, self.pool)
+            self.graphs[mode] = (graph, out, copy_body)
+            return
         normal = mode == "normal"
         seed = mode == "seed"
         cross = mode in ("cross", "seed")
@@ -223,13 +257,14 @@ class FirstBlock:
 
 def run(cache, args):
     plans = panel(args)
-    bounds = [max(len(s[i]) for _, _, s in plans) + args.tokens + 16 for i in range(args.batch)]
+    bounds = [max(len(s[i]) for _, _, s, _ in plans) + args.tokens + 16 for i in range(args.batch)]
     assert sum(bounds) < 15200 and max(bounds) <= 4096
     slots = allocate(cache.runtime, bounds)
     rng = random.Random(7911)
     results = []
-    for name, offset, seqs in plans:
+    for name, offset, seqs, copies in plans:
         test = FirstBlock(cache, slots, seqs, args)
+        test.copies = copies
         modes = args.modes.split(",")
         report = {}
         seen = {}

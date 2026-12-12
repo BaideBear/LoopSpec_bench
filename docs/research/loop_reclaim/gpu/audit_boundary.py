@@ -20,7 +20,7 @@ def packets(item, n, target, pairs, mode):
             if len(lane) == target:
                 assert c == 0
             else:
-                assert 1 <= c <= 16 + int(j == 0 and mode == "seed")
+                assert 1 <= c <= 16 + int(j == 0 and mode in ("seed", "copy"))
                 if j:
                     assert c + len(lane) <= target
                 lane.extend([j] * min(c, target - len(lane)))

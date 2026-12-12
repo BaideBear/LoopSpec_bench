@@ -33,3 +33,22 @@ cross 只在总体 T₂ 上优于 normal。GSM8K 首包均值 1.25，HumanEval 3
 RECLAIM_DETERMINISTIC=1 bash run.sh 4 220 boundary.py --groups 2 --pairs 2 --tokens 8 --output boundary01.json
 python3 -B audit_boundary.py ../evidence/boundary01.json
 ```
+
+## R8 预测首词后再起草
+
+[第二次原始证据](../evidence/boundary02.json)。复用相同 24 条请求，重新执行 normal，使用 seed。各组重评分无分歧，8 个输出位置完全匹配。
+
+| 类型 | 首包数，seed 截到 8 | T₁，normal → seed | T₈，normal → seed | 整批，normal → seed |
+|---|---:|---:|---:|---:|
+| GSM8K | 1.38 | 424.35 → 442.78 | 574.16 → 582.55 | 621.44 → 638.88 |
+| HumanEval | 6.25 | 249.03 → 283.72 | 328.98 → 302.75 | 328.98 → 359.82 |
+| MATH-500 | 4.38 | 988.51 → 1037.52 | 1162.79 → 1149.51 | 1268.19 → 1237.87 |
+| 三组合计 | 4.00 | 553.96 → 588.01 | 688.64 → 678.27 | 739.54 → 745.52 |
+
+整体平均 T₈ 缩短 1.51%，首 token 和整批时间分别增加 6.15%、0.81%。HumanEval 每批中有一条首 token 预测错误，导致其他请求提前完成时仍需要一次原生解码。该模板让模型在输出开头可能重述已有代码。要另测无需模型的复制对照，不能把重复开头的全部收益归于循环模型。
+
+```bash
+RECLAIM_DETERMINISTIC=1 bash run.sh 4 200 boundary.py --groups 2 --pairs 2 --tokens 8 --modes normal,seed --output boundary02.json
+```
+
+**预设第二个负对照。** 从第 8 条开始取 12 个新 HumanEval 输入，单条到达。copy 直接用输入第一个代码块的开头 16 个 token，和 prompt 拼接做一次完整目标前向，验证后才发送。该策略使用题型格式，没有使用答案或任何模型运行结果。复制候选在计时前准备。
