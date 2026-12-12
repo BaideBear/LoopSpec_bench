@@ -12,9 +12,11 @@
 
 ## 一　新意究竟在哪
 
+本文保留初始提案。当前以[研究定位](../positioning.md)为准，表中通用 Transformer 方法只作为设计来源和实验参考。
+
 [LoopMax 的论文](https://arxiv.org/abs/2612.11533) 与 [作者 round 实现](https://github.com/haiquanlu/LoopMax/blob/4b63e10/loopmax/sglang/runtime/rounds.py#L313-L437) 已经有多块扩展、浅层 gate，以及在轮前把整个待处理 prompt 放进额外空间。已有相关工作把以下单个点做得很充分。
 
-| 最接近的工作 | 已有能力 | 本提案必须独立证明的增量 |
+| 参考工作 | 已有能力 | 可检验的增量 |
 |---|---|---|
 | [FASER](https://arxiv.org/abs/2604.20503) | 在目标验证中途预测拒绝、提早剪枝、分段与重叠 | 固定密集计算尺寸，立即让独立的必要工作占用主动放弃的投机位置，与单纯压缩比较 |
 | [ForeSpark](https://arxiv.org/abs/2611.13442)、[D-Cut](https://arxiv.org/abs/2607.14647)、[TETRIS](https://arxiv.org/abs/2502.15197) | 按请求联合优化 draft/verify 预算或分配验证 token | 在目标已经执行一部分之后利用新观测，跨请求将投机工作改派为前缀工作，验证其相对同配额方案的价值 |

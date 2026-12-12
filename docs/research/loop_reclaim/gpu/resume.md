@@ -2,13 +2,13 @@
 
 [单请求执行器](resume.py) · [CPU 复核](audit_resume.py) · [原始计时](../evidence/restore01.json)
 
-## 假设与直接竞争者
+## 假设与 Loop Transformer 直接对照
 
 模型已经输出一个作为下一次解码 anchor 的 token。过去的 KV 全部在主机内存，GPU 上的相应位置清零。怎样让它尽快恢复有效的流式输出？这里没有改输入、没有重新分词，也没有共享前缀命中。只讨论恢复已有上下文。输入若改变必须重新判断有效前缀。
 
 Huginn 的 LoopMax drafter 对已提交位置只读 prelude、最后一次循环和最终 coda 的 KV。先送来这 8 组，接着按计算顺序恢复 R1 到 R31 的 KV，并把浅层 coda 放在 R8 组。这样发送 134 组中的每组恰好一次。R8 在新位置写出的 tentative KV 能供下一块草稿使用。其余深层 KV 回传时，可以做额外的 R8 推测。完整 R32 核验后才向用户交付。代码在复制流上逐组记录事件，在目标模型每次循环的第一块 attention 前插入等待，依靠 CUDA Graph 的外部事件维持依赖。R32 的输入 KV 在最先传回的组里。
 
-[LoopMax](https://arxiv.org/abs/2612.11533) 已有[双来源 KV 的起草接口](https://github.com/haiquanlu/LoopMax/blob/4b63e10/loopmax/sglang/runtime/huginn_drafter.py)和多块验证。[CacheFlow](https://arxiv.org/abs/2604.25080) 等工作研究了恢复流水化，[Callo](https://arxiv.org/abs/2611.18459) 在输入编辑后利用失效 KV 做草稿，[SplitVerify](https://arxiv.org/abs/2611.39543) 研究长上下文越过 GPU 容量时如何分担验证。[LoopCache](https://arxiv.org/abs/2611.24301) 已研究按循环安排 KV 读和精确验证。**待证的贡献**是用真实回传进度控制投机链长度，把恢复等待时间变成更多通过完整验证的生成进度。要和同样利用逐层事件的强对照比较。搬运重叠本身不能写成投机算法贡献。
+[LoopMax](https://arxiv.org/abs/2612.11533) 已有[双来源 KV 的起草接口](https://github.com/haiquanlu/LoopMax/blob/4b63e10/loopmax/sglang/runtime/huginn_drafter.py)和多块验证。[LoopCache](https://arxiv.org/abs/2611.24301) 已研究按循环安排 KV 读和精确验证。**待证的贡献**是按循环的真实读依赖交接显存，在所有历史尚未就绪时推进可核验的候选，并控制热请求的流式停顿。[研究定位](../positioning.md) 列出直接对照与可借鉴的通用系统机制。
 
 ## 首轮设置
 
@@ -100,12 +100,12 @@ CUDA_VISIBLE_DEVICES="" python3 -B audit_reload.py reload02.json
 
 [验证方法、结果和随机策略比较](partial_restore.md) 显示回传量相同时，在线计时没有给出不同于字节门槛的决策。
 
-## 需要排除的已有解释
+## 借鉴通用 Serving 机制
 
-- [SpecStream](https://arxiv.org/abs/2609.33184) 已明确使用 KV 传输期间的 GPU 空闲算力并行投机，并以多查询方式消费目标 KV。仅表述“在搬运时投机”会与它重叠。这里的差异要落在同一个循环目标下，先恢复非连续的少数依赖面，随后用本轮产生的浅层 KV 延伸本请求，再由逐循环到达的深层面处理一次或多条路径。对照必须能预取和分层恢复。
+- [SpecStream](https://arxiv.org/abs/2609.33184) 启发我们在 KV 传输期间安排额外投机。在同一个循环目标下，先恢复非连续的少数依赖面，随后用本轮产生的浅层 KV 延伸本请求，再由逐循环到达的深层面处理一次或多条路径。对照必须能预取和分层恢复。
 - [Stint](https://arxiv.org/abs/2611.20106) 已研究抢占后的有效生成进度，使用 CPU 连续快照、恢复后执行保护与按等待时间重入。能多发几个 token 的主张需要在等价重入保护下，逐次统计从第一次驱逐到新的实际进度。当前实现未测驱逐成本、抢占频率和任务抢占后的等待。
-- [CacheFlow](https://arxiv.org/abs/2604.25080) 以请求、位置、层与设备为维度做恢复计划。重排 KV 与恢复计算本身已有先例。本文应考察相同恢复图上，给哪条请求增加何种候选路径，能以多小的首包代价换到多少**全深度已核验的新进度**。
-- 还没有复现上述系统。以分层传输和不同块数作机理消融不能代替完整基线。SGLang 单进程实验的物理布局提前给定，未包含主机碎片、网络、实际迁移或与并发在线请求争算力。
+- [CacheFlow](https://arxiv.org/abs/2604.25080) 以请求、位置、层与设备为维度做恢复计划。借用这种资源视角，在相同恢复图上比较，给哪条请求增加何种候选路径，能以多小的首包代价换到多少**全深度已核验的新进度**。
+- 另可借鉴 [Callo](https://arxiv.org/abs/2611.18459) 对失效 KV 的处理和 [SplitVerify](https://arxiv.org/abs/2611.39543) 对超容量历史验证的拆分。这些通用系统只作为设计参考，未复现其完整系统。SGLang 单进程实验的物理布局提前给定，未包含主机碎片、网络、实际迁移或与并发在线请求争算力。
 
 ## 下一步判据
 
