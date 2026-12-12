@@ -34,3 +34,23 @@ bash "$N/run.sh" "$GPU" 150 scripts/probe_huginn_trajectory.py \
   --samples-per-dataset 4 --positions 32 --depths 4,8,12,16,20,24,28,32 --verify-greedy
 CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit.py" "$N/clean01"
 ```
+
+## 同一前缀的 12 个请求
+
+[采集器](../../../../scripts/probe_huginn_trajectory.py)只把冻结 cohort 中前 12 个 GSM8K 问题排成一张题单，不使用解答。每条请求用独立的短后缀指定题号。一次 prefill 得到 771 个公共 token 的 KV，各请求继承相同历史。每条金标准路径另算一遍公共前缀。使用相同的分段 prefill 边界和相同的初始隐状态。只验证贪心语义，未评测解题正确率。
+
+[首次试验 sheet01](sheet01/status.json) 在 gsm8k:3 的 offset 7 处与独立贪心参考发生分歧，直接排除。原因未确定。第二版显式使用 PyTorch math SDPA，对每个请求逐层核对重新计算的前缀 KV，保持逐 token 对照。
+
+[回放代码](phase.py)中一个时间步为 4 轮。每条请求的根持续执行，未命中不阻塞。fixed 在达到指定深度后尽早启动，group 在下一个全组指定时刻启动，wait 通过推迟请求入场来对齐，入场后按 fixed 运行。计算每个时间步中不同的深度组数，累加得到理想共享下读公共前缀的组数。这里只计循环块。分组不计入实际访存、计算和额外读出开销。
+
+```bash
+bash "$N/run.sh" "$GPU" 150 scripts/probe_huginn_trajectory.py \
+  --cohort "$LOOP_ROOT/runtime/data/loopspec_bench/cohort.json" \
+  --model-path "$LOOP_ROOT/runtime/models/Huginn-3.5B" --output "$OUT" \
+  --samples-per-dataset 12 --shared-gsm8k --positions 24 \
+  --depths 4,8,12,16,20,24,28,32 --verify-greedy --math-sdpa
+export CUDA_VISIBLE_DEVICES=""
+"$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/test_phase.py"
+"$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit.py" "$OUT"
+"$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/phase.py" "$OUT"
+```

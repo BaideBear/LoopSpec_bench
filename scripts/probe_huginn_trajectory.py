@@ -37,6 +37,28 @@ def check_cache(cache, length, slots):
                 raise AssertionError((slot, actual, length))
 
 
+def question_sheet(samples, model_path):
+    """One token-identical sheet, one task per suffix. Never include answers."""
+    from tokenizers import Tokenizer
+    tok = Tokenizer.from_file(str(model_path / "tokenizer.json"))
+    questions = []
+    for sample in samples:
+        _, sep, body = sample["prompt"].partition("Question:")
+        if not sep or not body.rstrip().endswith("Answer:"):
+            raise ValueError(sample["id"])
+        questions.append(body.rstrip().removesuffix("Answer:").strip())
+    text = "Math worksheet\n\n" + "\n\n".join(
+        f"Problem {i}. {q}" for i, q in enumerate(questions, start=1))
+    text += "\n\nSolve just the requested problem step by step.\n"
+    bos = samples[0]["input_ids_by_model"]["huginn-3.5b"][0]
+    if not all(s["input_ids_by_model"]["huginn-3.5b"][0] == bos for s in samples):
+        raise ValueError("inconsistent BOS")
+    prefix = [bos] + tok.encode(text, add_special_tokens=False).ids
+    suffixes = [tok.encode(f"Problem {i}\nAnswer:", add_special_tokens=False).ids
+                for i in range(1, len(samples) + 1)]
+    return prefix, suffixes
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cohort", required=True)
@@ -46,6 +68,10 @@ def main():
     parser.add_argument("--positions", type=int, default=64)
     parser.add_argument("--topk", type=int, default=8)
     parser.add_argument("--depths", default="4,8,16,24,32")
+    parser.add_argument("--shared-gsm8k", action="store_true",
+                        help="GSM8K only, split prefill of one common worksheet and unique suffixes")
+    parser.add_argument("--math-sdpa", action="store_true",
+                        help="force the same PyTorch math attention in both reference and probe")
     parser.add_argument("--verify-greedy", action="store_true",
                         help="compare each trace token to a separate, uninstrumented decode")
     args = parser.parse_args()
@@ -61,13 +87,19 @@ def main():
         raise FileExistsError("Choose a fresh probe directory")
 
     import torch
+    if args.math_sdpa:
+        torch.backends.cuda.enable_cudnn_sdp(False)
+        torch.backends.cuda.enable_flash_sdp(False)
+        torch.backends.cuda.enable_mem_efficient_sdp(False)
+        torch.backends.cuda.enable_math_sdp(True)
     from bench.depth_probe import DenseTargetCache
     from bench.huginn_state import state_bank
 
     cohort_path = Path(args.cohort)
     cohort = read_json(cohort_path)
     picked = []
-    for dataset in ("gsm8k", "math500", "humaneval"):
+    datasets = ("gsm8k",) if args.shared_gsm8k else ("gsm8k", "math500", "humaneval")
+    for dataset in datasets:
         records = [r for r in cohort["records"] if r["dataset"] == dataset]
         assert len(records) >= args.samples_per_dataset, (dataset, len(records))
         picked.extend(records[: args.samples_per_dataset])
@@ -75,6 +107,7 @@ def main():
     job = dict(read_json(ROOT / "configs/latency_huginn.json"),
                model="huginn-3.5b", max_context_tokens=2048)
     model_path = Path(args.model_path)
+    shared, suffixes = question_sheet(picked, model_path) if args.shared_gsm8k else ([], [])
     manifest = read_json(model_path / "benchmark_manifest.json")
     assert manifest["weights_verified"]
     # The released Huginn remote code declares the legacy list form of
@@ -108,9 +141,12 @@ def main():
     status = dict(
         status="running",
         kind="huginn-trajectory-topk-v2",
-        datasets={d: args.samples_per_dataset for d in ("gsm8k", "math500", "humaneval")},
+        datasets={d: args.samples_per_dataset for d in datasets},
+        shared_prefix_tokens=len(shared),
+        shared_prefix_sha256=digest(shared) if shared else None,
         positions=args.positions,
         verify_greedy=args.verify_greedy,
+        math_sdpa=args.math_sdpa,
         depths=list(depths),
         topk=args.topk,
         dtype=str(model.dtype),
@@ -171,33 +207,48 @@ def main():
         return model.lm_head(x).float()[0, -1]
 
     controls = dict(prefill_positions=0, evaluated_positions=0, final_topk_mismatches=0,
-                    cache_checks=0, r32_exact_logit_matches=0, greedy_reference_matches=0)
+                    prefix_kv_pairs_checked=0, cache_checks=0, r32_exact_logit_matches=0, greedy_reference_matches=0)
     slots = set(range(len(model.transformer.prelude) + 32 * len(model.transformer.core_block)))
     slots.update(-i - 1 for i in range(len(model.transformer.coda)))
     started = time.time()
     try:
         with torch.inference_mode(), gzip.open(output / "positions.jsonl.gz", "wt") as stream:
-            for sample in picked:
+            common_cache = DenseTargetCache()
+            if shared:
+                forward(torch.tensor([shared], device="cuda"), 0, common_cache, 32)
+                check_cache(common_cache, len(shared), slots)
+            for index, sample in enumerate(picked):
                 ids = sample["input_ids_by_model"]["huginn-3.5b"]
                 input_sha = sample["input_sha256_by_model"]["huginn-3.5b"]
                 assert digest(ids) == input_sha
+                if shared:
+                    ids = suffixes[index]
+                    input_sha = digest(shared + ids)
                 tensor = torch.tensor([ids], device="cuda")
-                length = tensor.shape[1]
+                length = len(shared) + tensor.shape[1]
                 assert length + args.positions <= job["max_context_tokens"], (length, args.positions)
                 reference = []
                 if args.verify_greedy:
                     model.core_block_forward = original_core
                     golden = DenseTargetCache()
-                    token = forward(tensor, 0, golden, 32).logits[0, -1].argmax()
+                    if shared:
+                        forward(torch.tensor([shared], device="cuda"), 0, golden, 32)
+                        for slot in slots:
+                            if not (torch.equal(common_cache.key_cache[slot], golden.key_cache[slot])
+                                    and torch.equal(common_cache.value_cache[slot], golden.value_cache[slot])):
+                                raise AssertionError((sample["id"], slot, "prefix KV disagreement"))
+                            controls["prefix_kv_pairs_checked"] += 1
+                    token = forward(tensor, len(shared), golden, 32).logits[0, -1].argmax()
                     reference.append(int(token))
                     for offset in range(args.positions):
                         token = forward(token.view(1, 1), length + offset, golden, 32).logits[0, -1].argmax()
                         reference.append(int(token))
                     del golden
                     model.core_block_forward = MethodType(core_forward, model)
-                cache = DenseTargetCache()
+                check_cache(common_cache, len(shared), slots if shared else set())
+                cache = fork_cache(common_cache)
                 capture["enabled"] = False
-                prefill = forward(tensor, 0, cache, 32)
+                prefill = forward(tensor, len(shared), cache, 32)
                 controls["prefill_positions"] += 1
                 previous = int(prefill.logits[0, -1].argmax())
                 for offset in range(args.positions):
@@ -227,7 +278,8 @@ def main():
                     del prefix
                     if reference:
                         if [current, prediction] != reference[offset:offset + 2]:
-                            raise AssertionError((sample["id"], offset, "greedy disagreement"))
+                            raise AssertionError((sample["id"], offset, "greedy disagreement",
+                                                  [current, prediction], reference[offset:offset + 2]))
                         controls["greedy_reference_matches"] += 1
                     controls["final_topk_mismatches"] += int(per_depth["32"]["ids"][0] != prediction)
                     controls["evaluated_positions"] += 1

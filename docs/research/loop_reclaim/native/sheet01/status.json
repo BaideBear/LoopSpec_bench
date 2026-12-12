@@ -1,0 +1,39 @@
+{
+ "status": "failed",
+ "kind": "huginn-trajectory-topk-v2",
+ "datasets": {
+  "gsm8k": 12
+ },
+ "shared_prefix_tokens": 771,
+ "shared_prefix_sha256": "1b44ac217c3d4c49f81aa84cc8004b79bd579b78540e638d32878b505e0ed171",
+ "positions": 24,
+ "verify_greedy": true,
+ "depths": [
+  4,
+  8,
+  12,
+  16,
+  20,
+  24,
+  28,
+  32
+ ],
+ "topk": 8,
+ "dtype": "torch.bfloat16",
+ "gpu": "NVIDIA H800 PCIe",
+ "seed": 20261125,
+ "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+ "cohort_sha256": "50bb90917369985ac9cc02dc3b58d4fc817072556fca6e1b48bbf27d7aa08bcd",
+ "script_sha256": "67144b811544eaf7768c2d751533b7414f800675b0df7d2fd7dfa2e03805af2a",
+ "torch_version": "2.11.0+cu130",
+ "traceback": "Traceback (most recent call last):\n  File \"/data0/gs/LoopSpec_bench_H800_20261205/research/loop-reclaim-20261212/native/scripts/probe_huginn_trajectory.py\", line 268, in main\n    raise AssertionError((sample[\"id\"], offset, \"greedy disagreement\"))\nAssertionError: ('gsm8k:3', 7, 'greedy disagreement')\n",
+ "controls": {
+  "prefill_positions": 4,
+  "evaluated_positions": 79,
+  "final_topk_mismatches": 2,
+  "cache_checks": 80,
+  "r32_exact_logit_matches": 80,
+  "greedy_reference_matches": 79
+ },
+ "elapsed_seconds": 20.9
+}
