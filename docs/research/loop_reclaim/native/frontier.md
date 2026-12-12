@@ -142,3 +142,13 @@ bash "$N/run.sh" "$GPU" 180 "$N/frontier_bench.py" frontier06.json --seed 75 --l
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier06.json > frontier06_audit.json
 CUDA_VISIBLE_DEVICES="" python -B "$N/compare_frontier.py" frontier06.json > frontier06_compare.json
 ```
+
+## 512 位置的历史
+
+[第七组原始记录](frontier07.json) · [核账](frontier07_audit.json) · [配对](frontier07_compare.json)　另换 12 条请求，在第 16 次 8 轮推理后冻结，前 6 条作为冷请求。它们的在途位置数分别为 3、2、4、3、4、4。再确认 5376 个恢复输出。按 path 逐条回传时，完全在第 0 轮重算所有 ID 的 T1、T2、T4、T16 分别为 222、244、298、844 ms。保存前两位置并重算其余 ID 时分别为 134、183、272、793 ms。完整链为 134、184、279、786 ms。交错回传 turn 能将前两位置保存策略的 T1 缩短至 85 ms，但 T4 延至 291 ms。这些测量仅支持依据服务目标区分首项和后续交付。
+
+```bash
+bash "$N/run.sh" "$GPU" 170 "$N/frontier_bench.py" frontier07.json --seed 76 --length 512 --warm 16 --cold 6 --steps 16 --repeats 2 --replay --policies path turn
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier07.json > frontier07_audit.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_frontier.py" frontier07.json > frontier07_compare.json
+```
