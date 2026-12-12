@@ -265,6 +265,14 @@ def run(cache,args):
     if args.oracle:
         plans={"physical":(0,None),"physical_previous":(0,None),
                "physical_late":(0,args.cap)}
+        if args.max_ready:
+            # Fill the available shallow capacity as soon as possible.
+            # With T=12 and 223 rows per step, the first 11 chunks are
+            # exactly 224 rows, the final one is 212 rows.
+            assert args.lead==(args.rounds-1)*(512-16*args.active-args.tile)
+            plans["physical_frontload"]=(0,None)
+            plans["physical_spread"]=(0,args.cap)
+            del plans["physical_previous"]
         # A preliminary run supplies future A counts to the two baselines only.
         from oracle import oracle_chunks
         _,cal,_=pipe.serve(args,"physical",0,None)
@@ -321,7 +329,10 @@ if __name__=="__main__":
     parser.add_argument("--physical",action="store_true")
     parser.add_argument("--knee",action="store_true")
     parser.add_argument("--oracle",action="store_true")
+    parser.add_argument("--max-ready", action="store_true")
     args=parser.parse_args()
+    if args.max_ready and not args.oracle:
+        parser.error("--max-ready requires --oracle")
     if args.oracle and not args.knee:
         parser.error("--oracle requires --knee")
     assert os.environ.get("RECLAIM_DETERMINISTIC")=="1"
