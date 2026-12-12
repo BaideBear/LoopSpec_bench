@@ -5063,6 +5063,928 @@
           }
         ]
       }
+    },
+    "traffic38": {
+      "primary": "sany+pledge@3/path",
+      "versus": {
+        "drain/path": [
+          {
+            "counts": {
+              "gains": 21,
+              "losses": 0,
+              "primary": 31,
+              "control": 10,
+              "new_r24": 29,
+              "missed_r24": 27,
+              "guest_gain": 8,
+              "guest_loss": 0,
+              "both_guest": 0,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 13,
+              "other_loss": 0,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 0,
+              "clear_gain": 19,
+              "clear_loss": 0,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 19,
+              "missed_eligible_borrowed": 8,
+              "retained": 10
+            },
+            "changes": {
+              "guest_gain": [
+                [
+                  10,
+                  348.796,
+                  -193.654
+                ],
+                [
+                  13,
+                  195.708,
+                  -3.557
+                ],
+                [
+                  15,
+                  149.958,
+                  -344.049
+                ],
+                [
+                  26,
+                  183.921,
+                  -228.077
+                ],
+                [
+                  27,
+                  94.075,
+                  -284.088
+                ],
+                [
+                  30,
+                  159.63,
+                  -44.699
+                ],
+                [
+                  42,
+                  231.003,
+                  -373.62
+                ],
+                [
+                  44,
+                  412.112,
+                  -262.763
+                ]
+              ],
+              "other_gain": [
+                [
+                  16,
+                  348.417,
+                  -144.517
+                ],
+                [
+                  17,
+                  222.626,
+                  -119.08
+                ],
+                [
+                  20,
+                  117.049,
+                  -8.405
+                ],
+                [
+                  21,
+                  61.026,
+                  -175.848
+                ],
+                [
+                  22,
+                  97.597,
+                  -361.371
+                ],
+                [
+                  25,
+                  69.837,
+                  -379.302
+                ],
+                [
+                  29,
+                  41.277,
+                  -199.132
+                ],
+                [
+                  31,
+                  185.979,
+                  -56.486
+                ],
+                [
+                  38,
+                  211.104,
+                  -213.776
+                ],
+                [
+                  39,
+                  151.503,
+                  -496.188
+                ],
+                [
+                  40,
+                  147.674,
+                  -459.245
+                ],
+                [
+                  41,
+                  242.527,
+                  -400.726
+                ],
+                [
+                  43,
+                  413.017,
+                  -262.285
+                ]
+              ]
+            }
+          },
+          {
+            "counts": {
+              "gains": 21,
+              "losses": 0,
+              "primary": 30,
+              "control": 9,
+              "new_r24": 29,
+              "missed_r24": 28,
+              "guest_gain": 9,
+              "guest_loss": 0,
+              "both_guest": 0,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 12,
+              "other_loss": 0,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 0,
+              "clear_gain": 18,
+              "clear_loss": 0,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 19,
+              "missed_eligible_borrowed": 9,
+              "retained": 9
+            },
+            "changes": {
+              "guest_gain": [
+                [
+                  10,
+                  348.8,
+                  -211.04
+                ],
+                [
+                  12,
+                  313.782,
+                  -10.484
+                ],
+                [
+                  13,
+                  197.511,
+                  -20.557
+                ],
+                [
+                  15,
+                  152.184,
+                  -360.625
+                ],
+                [
+                  26,
+                  186.844,
+                  -243.921
+                ],
+                [
+                  27,
+                  95.282,
+                  -300.769
+                ],
+                [
+                  30,
+                  161.791,
+                  -60.759
+                ],
+                [
+                  40,
+                  172.691,
+                  -473.287
+                ],
+                [
+                  43,
+                  329.449,
+                  -276.239
+                ]
+              ],
+              "other_gain": [
+                [
+                  16,
+                  349.878,
+                  -160.901
+                ],
+                [
+                  17,
+                  224.807,
+                  -134.453
+                ],
+                [
+                  20,
+                  118.737,
+                  -23.79
+                ],
+                [
+                  21,
+                  62.609,
+                  -191.053
+                ],
+                [
+                  22,
+                  99.353,
+                  -376.472
+                ],
+                [
+                  25,
+                  72.805,
+                  -395.047
+                ],
+                [
+                  29,
+                  43.122,
+                  -215.572
+                ],
+                [
+                  31,
+                  188.041,
+                  -72.472
+                ],
+                [
+                  38,
+                  211.677,
+                  -227.77
+                ],
+                [
+                  39,
+                  138.456,
+                  -510.276
+                ],
+                [
+                  41,
+                  267.053,
+                  -414.333
+                ],
+                [
+                  42,
+                  181.561,
+                  -387.178
+                ]
+              ]
+            }
+          }
+        ],
+        "sany+order@3/path": [
+          {
+            "counts": {
+              "gains": 6,
+              "losses": 4,
+              "primary": 31,
+              "control": 29,
+              "new_r24": 29,
+              "missed_r24": 10,
+              "guest_gain": 2,
+              "guest_loss": 0,
+              "both_guest": 0,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 4,
+              "other_loss": 4,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 10,
+              "clear_gain": 5,
+              "clear_loss": 3,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 8,
+              "missed_eligible_borrowed": 2,
+              "retained": 25
+            },
+            "changes": {
+              "other_loss": [
+                [
+                  14,
+                  -1151.163,
+                  64.552
+                ],
+                [
+                  23,
+                  -1183.104,
+                  82.61
+                ],
+                [
+                  36,
+                  -1129.233,
+                  12.131
+                ],
+                [
+                  46,
+                  -376.653,
+                  62.898
+                ]
+              ],
+              "other_gain": [
+                [
+                  17,
+                  222.626,
+                  -942.302
+                ],
+                [
+                  21,
+                  61.026,
+                  -12.922
+                ],
+                [
+                  25,
+                  69.837,
+                  -1150.676
+                ],
+                [
+                  43,
+                  413.017,
+                  -464.055
+                ]
+              ],
+              "guest_gain": [
+                [
+                  42,
+                  231.003,
+                  -538.277
+                ],
+                [
+                  44,
+                  412.112,
+                  -533.386
+                ]
+              ]
+            }
+          },
+          {
+            "counts": {
+              "gains": 5,
+              "losses": 5,
+              "primary": 30,
+              "control": 30,
+              "new_r24": 29,
+              "missed_r24": 10,
+              "guest_gain": 1,
+              "guest_loss": 0,
+              "both_guest": 0,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 4,
+              "other_loss": 5,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 10,
+              "clear_gain": 4,
+              "clear_loss": 2,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 9,
+              "missed_eligible_borrowed": 1,
+              "retained": 25
+            },
+            "changes": {
+              "other_loss": [
+                [
+                  14,
+                  -1148.195,
+                  66.721
+                ],
+                [
+                  23,
+                  -1182.122,
+                  88.39
+                ],
+                [
+                  28,
+                  -2.836,
+                  2.944
+                ],
+                [
+                  36,
+                  -1030.594,
+                  23.533
+                ],
+                [
+                  37,
+                  -1147.636,
+                  10.177
+                ]
+              ],
+              "other_gain": [
+                [
+                  17,
+                  224.807,
+                  -934.916
+                ],
+                [
+                  21,
+                  62.609,
+                  -7.908
+                ],
+                [
+                  25,
+                  72.805,
+                  -1139.468
+                ],
+                [
+                  42,
+                  181.561,
+                  -525.785
+                ]
+              ],
+              "guest_gain": [
+                [
+                  43,
+                  329.449,
+                  -452.365
+                ]
+              ]
+            }
+          }
+        ],
+        "sany+immediate@3/path": [
+          {
+            "counts": {
+              "gains": 0,
+              "losses": 0,
+              "primary": 31,
+              "control": 31,
+              "new_r24": 29,
+              "missed_r24": 7,
+              "guest_gain": 0,
+              "guest_loss": 0,
+              "both_guest": 9,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 0,
+              "other_loss": 0,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 13,
+              "clear_gain": 0,
+              "clear_loss": 0,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 7,
+              "missed_eligible_borrowed": 0,
+              "retained": 31
+            },
+            "changes": {}
+          },
+          {
+            "counts": {
+              "gains": 0,
+              "losses": 1,
+              "primary": 30,
+              "control": 31,
+              "new_r24": 29,
+              "missed_r24": 7,
+              "guest_gain": 0,
+              "guest_loss": 0,
+              "both_guest": 7,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 0,
+              "other_loss": 1,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 13,
+              "clear_gain": 0,
+              "clear_loss": 1,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 7,
+              "missed_eligible_borrowed": 0,
+              "retained": 30
+            },
+            "changes": {
+              "other_loss": [
+                [
+                  44,
+                  -506.887,
+                  409.725
+                ]
+              ]
+            }
+          }
+        ],
+        "sanyfull+pledge@3/path": [
+          {
+            "counts": {
+              "gains": 3,
+              "losses": 1,
+              "primary": 31,
+              "control": 29,
+              "new_r24": 29,
+              "missed_r24": 9,
+              "guest_gain": 1,
+              "guest_loss": 0,
+              "both_guest": 7,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 2,
+              "other_loss": 1,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 16,
+              "clear_gain": 3,
+              "clear_loss": 1,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 8,
+              "missed_eligible_borrowed": 1,
+              "retained": 28
+            },
+            "changes": {
+              "other_gain": [
+                [
+                  29,
+                  41.277,
+                  -98.237
+                ],
+                [
+                  43,
+                  413.017,
+                  -615.375
+                ]
+              ],
+              "guest_gain": [
+                [
+                  44,
+                  412.112,
+                  -837.311
+                ]
+              ],
+              "other_loss": [
+                [
+                  46,
+                  -376.653,
+                  60.699
+                ]
+              ]
+            }
+          },
+          {
+            "counts": {
+              "gains": 2,
+              "losses": 1,
+              "primary": 30,
+              "control": 29,
+              "new_r24": 29,
+              "missed_r24": 9,
+              "guest_gain": 1,
+              "guest_loss": 0,
+              "both_guest": 6,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 1,
+              "other_loss": 1,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 16,
+              "clear_gain": 2,
+              "clear_loss": 1,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 8,
+              "missed_eligible_borrowed": 1,
+              "retained": 28
+            },
+            "changes": {
+              "other_gain": [
+                [
+                  29,
+                  43.122,
+                  -94.915
+                ]
+              ],
+              "guest_gain": [
+                [
+                  43,
+                  329.449,
+                  -646.226
+                ]
+              ],
+              "other_loss": [
+                [
+                  46,
+                  -460.45,
+                  65.743
+                ]
+              ]
+            }
+          }
+        ],
+        "sany+reserve@3/path": [
+          {
+            "counts": {
+              "gains": 5,
+              "losses": 5,
+              "primary": 31,
+              "control": 31,
+              "new_r24": 29,
+              "missed_r24": 7,
+              "guest_gain": 3,
+              "guest_loss": 0,
+              "both_guest": 7,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 2,
+              "other_loss": 5,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 12,
+              "clear_gain": 4,
+              "clear_loss": 3,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 4,
+              "missed_eligible_borrowed": 3,
+              "retained": 26
+            },
+            "changes": {
+              "other_loss": [
+                [
+                  18,
+                  -863.642,
+                  306.643
+                ],
+                [
+                  23,
+                  -1183.104,
+                  88.97
+                ],
+                [
+                  28,
+                  -4.506,
+                  71.327
+                ],
+                [
+                  32,
+                  -1045.587,
+                  203.032
+                ],
+                [
+                  34,
+                  -1106.671,
+                  23.443
+                ]
+              ],
+              "guest_gain": [
+                [
+                  27,
+                  94.075,
+                  -977.549
+                ],
+                [
+                  42,
+                  231.003,
+                  -11.468
+                ],
+                [
+                  44,
+                  412.112,
+                  -669.024
+                ]
+              ],
+              "other_gain": [
+                [
+                  29,
+                  41.277,
+                  -856.935
+                ],
+                [
+                  40,
+                  147.674,
+                  -939.99
+                ]
+              ]
+            }
+          },
+          {
+            "counts": {
+              "gains": 11,
+              "losses": 2,
+              "primary": 30,
+              "control": 21,
+              "new_r24": 29,
+              "missed_r24": 17,
+              "guest_gain": 5,
+              "guest_loss": 0,
+              "both_guest": 6,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 6,
+              "other_loss": 2,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 18,
+              "clear_gain": 11,
+              "clear_loss": 2,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 12,
+              "missed_eligible_borrowed": 5,
+              "retained": 19
+            },
+            "changes": {
+              "other_loss": [
+                [
+                  18,
+                  -861.922,
+                  278.238
+                ],
+                [
+                  34,
+                  -1007.416,
+                  136.303
+                ]
+              ],
+              "other_gain": [
+                [
+                  22,
+                  99.353,
+                  -237.336
+                ],
+                [
+                  25,
+                  72.805,
+                  -227.019
+                ],
+                [
+                  29,
+                  43.122,
+                  -1013.082
+                ],
+                [
+                  31,
+                  188.041,
+                  -861.557
+                ],
+                [
+                  41,
+                  267.053,
+                  -566.917
+                ],
+                [
+                  42,
+                  181.561,
+                  -1262.706
+                ]
+              ],
+              "guest_gain": [
+                [
+                  26,
+                  186.844,
+                  -211.704
+                ],
+                [
+                  27,
+                  95.282,
+                  -1096.189
+                ],
+                [
+                  30,
+                  161.791,
+                  -852.492
+                ],
+                [
+                  40,
+                  172.691,
+                  -903.653
+                ],
+                [
+                  43,
+                  329.449,
+                  -601.939
+                ]
+              ]
+            }
+          }
+        ],
+        "sanyfull+wholecost@3/path": [
+          {
+            "counts": {
+              "gains": 3,
+              "losses": 1,
+              "primary": 31,
+              "control": 29,
+              "new_r24": 29,
+              "missed_r24": 9,
+              "guest_gain": 1,
+              "guest_loss": 0,
+              "both_guest": 7,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 2,
+              "other_loss": 1,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 16,
+              "clear_gain": 3,
+              "clear_loss": 1,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 8,
+              "missed_eligible_borrowed": 1,
+              "retained": 28
+            },
+            "changes": {
+              "other_gain": [
+                [
+                  29,
+                  41.277,
+                  -95.252
+                ],
+                [
+                  43,
+                  413.017,
+                  -647.49
+                ]
+              ],
+              "guest_gain": [
+                [
+                  44,
+                  412.112,
+                  -832.229
+                ]
+              ],
+              "other_loss": [
+                [
+                  46,
+                  -376.653,
+                  63.769
+                ]
+              ]
+            }
+          },
+          {
+            "counts": {
+              "gains": 2,
+              "losses": 1,
+              "primary": 30,
+              "control": 29,
+              "new_r24": 29,
+              "missed_r24": 9,
+              "guest_gain": 1,
+              "guest_loss": 0,
+              "both_guest": 6,
+              "guest_passed": 9,
+              "guests": 9,
+              "other_gain": 1,
+              "other_loss": 1,
+              "old_gain": 0,
+              "old_loss": 0,
+              "new_past_1250": 13,
+              "control_past_1250": 16,
+              "clear_gain": 2,
+              "clear_loss": 1,
+              "gap_violations": 0,
+              "missed_eligible_not_borrowed": 8,
+              "missed_eligible_borrowed": 1,
+              "retained": 28
+            },
+            "changes": {
+              "other_gain": [
+                [
+                  29,
+                  43.122,
+                  -94.066
+                ]
+              ],
+              "guest_gain": [
+                [
+                  43,
+                  329.449,
+                  -644.151
+                ]
+              ],
+              "other_loss": [
+                [
+                  46,
+                  -460.45,
+                  67.915
+                ]
+              ]
+            }
+          }
+        ]
+      }
     }
   },
   "pooled": {
@@ -5626,154 +6548,154 @@
     },
     "ms_4000": {
       "drain/path": {
-        "gains": 36,
+        "gains": 78,
         "losses": 3,
-        "primary": 68,
-        "control": 35,
-        "new_r24": 48,
-        "missed_r24": 38,
-        "guest_gain": 20,
+        "primary": 129,
+        "control": 54,
+        "new_r24": 106,
+        "missed_r24": 93,
+        "guest_gain": 37,
         "guest_loss": 0,
         "both_guest": 0,
-        "guest_passed": 28,
-        "guests": 28,
-        "other_gain": 16,
+        "guest_passed": 46,
+        "guests": 46,
+        "other_gain": 41,
         "other_loss": 3,
         "old_gain": 0,
         "old_loss": 0,
-        "new_past_1250": 26,
+        "new_past_1250": 52,
         "control_past_1250": 0,
-        "clear_gain": 30,
+        "clear_gain": 67,
         "clear_loss": 2,
         "gap_violations": 0,
-        "missed_eligible_not_borrowed": 18,
-        "missed_eligible_borrowed": 20,
-        "retained": 32
+        "missed_eligible_not_borrowed": 56,
+        "missed_eligible_borrowed": 37,
+        "retained": 51
       },
       "sany+order@3/path": {
-        "gains": 12,
-        "losses": 12,
-        "primary": 68,
-        "control": 68,
-        "new_r24": 48,
-        "missed_r24": 12,
-        "guest_gain": 6,
+        "gains": 23,
+        "losses": 21,
+        "primary": 129,
+        "control": 127,
+        "new_r24": 106,
+        "missed_r24": 32,
+        "guest_gain": 9,
         "guest_loss": 0,
         "both_guest": 0,
-        "guest_passed": 28,
-        "guests": 28,
-        "other_gain": 6,
-        "other_loss": 12,
+        "guest_passed": 46,
+        "guests": 46,
+        "other_gain": 14,
+        "other_loss": 21,
         "old_gain": 0,
         "old_loss": 0,
-        "new_past_1250": 26,
-        "control_past_1250": 18,
-        "clear_gain": 8,
-        "clear_loss": 12,
+        "new_past_1250": 52,
+        "control_past_1250": 38,
+        "clear_gain": 17,
+        "clear_loss": 17,
         "gap_violations": 0,
-        "missed_eligible_not_borrowed": 6,
-        "missed_eligible_borrowed": 6,
-        "retained": 56
+        "missed_eligible_not_borrowed": 23,
+        "missed_eligible_borrowed": 9,
+        "retained": 106
       },
       "sany+immediate@3/path": {
         "gains": 0,
-        "losses": 0,
-        "primary": 68,
-        "control": 68,
-        "new_r24": 48,
-        "missed_r24": 6,
+        "losses": 1,
+        "primary": 129,
+        "control": 130,
+        "new_r24": 106,
+        "missed_r24": 20,
         "guest_gain": 0,
         "guest_loss": 0,
-        "both_guest": 28,
-        "guest_passed": 28,
-        "guests": 28,
+        "both_guest": 44,
+        "guest_passed": 46,
+        "guests": 46,
         "other_gain": 0,
-        "other_loss": 0,
+        "other_loss": 1,
         "old_gain": 0,
         "old_loss": 0,
-        "new_past_1250": 26,
-        "control_past_1250": 26,
+        "new_past_1250": 52,
+        "control_past_1250": 52,
         "clear_gain": 0,
-        "clear_loss": 0,
+        "clear_loss": 1,
         "gap_violations": 0,
-        "missed_eligible_not_borrowed": 6,
+        "missed_eligible_not_borrowed": 20,
         "missed_eligible_borrowed": 0,
-        "retained": 68
+        "retained": 129
       },
       "sanyfull+pledge@3/path": {
-        "gains": 17,
-        "losses": 8,
-        "primary": 68,
-        "control": 59,
-        "new_r24": 48,
-        "missed_r24": 17,
-        "guest_gain": 7,
+        "gains": 22,
+        "losses": 10,
+        "primary": 129,
+        "control": 117,
+        "new_r24": 106,
+        "missed_r24": 35,
+        "guest_gain": 9,
         "guest_loss": 0,
-        "both_guest": 16,
-        "guest_passed": 28,
-        "guests": 28,
-        "other_gain": 10,
-        "other_loss": 8,
+        "both_guest": 29,
+        "guest_passed": 46,
+        "guests": 46,
+        "other_gain": 13,
+        "other_loss": 10,
         "old_gain": 0,
         "old_loss": 0,
-        "new_past_1250": 26,
-        "control_past_1250": 29,
-        "clear_gain": 12,
-        "clear_loss": 8,
+        "new_past_1250": 52,
+        "control_past_1250": 61,
+        "clear_gain": 17,
+        "clear_loss": 10,
         "gap_violations": 0,
-        "missed_eligible_not_borrowed": 10,
-        "missed_eligible_borrowed": 7,
-        "retained": 51
+        "missed_eligible_not_borrowed": 26,
+        "missed_eligible_borrowed": 9,
+        "retained": 107
       },
       "sany+reserve@3/path": {
-        "gains": 18,
-        "losses": 3,
-        "primary": 68,
-        "control": 53,
-        "new_r24": 48,
-        "missed_r24": 16,
-        "guest_gain": 6,
+        "gains": 34,
+        "losses": 10,
+        "primary": 129,
+        "control": 105,
+        "new_r24": 106,
+        "missed_r24": 40,
+        "guest_gain": 14,
         "guest_loss": 0,
-        "both_guest": 24,
-        "guest_passed": 28,
-        "guests": 28,
-        "other_gain": 12,
-        "other_loss": 3,
+        "both_guest": 37,
+        "guest_passed": 46,
+        "guests": 46,
+        "other_gain": 20,
+        "other_loss": 10,
         "old_gain": 0,
         "old_loss": 0,
-        "new_past_1250": 26,
-        "control_past_1250": 35,
-        "clear_gain": 13,
-        "clear_loss": 3,
-        "gap_violations": 0,
-        "missed_eligible_not_borrowed": 10,
-        "missed_eligible_borrowed": 6,
-        "retained": 50
-      },
-      "sanyfull+wholecost@3/path": {
-        "gains": 16,
-        "losses": 8,
-        "primary": 68,
-        "control": 60,
-        "new_r24": 48,
-        "missed_r24": 16,
-        "guest_gain": 6,
-        "guest_loss": 0,
-        "both_guest": 16,
-        "guest_passed": 28,
-        "guests": 28,
-        "other_gain": 10,
-        "other_loss": 8,
-        "old_gain": 0,
-        "old_loss": 0,
-        "new_past_1250": 26,
-        "control_past_1250": 30,
-        "clear_gain": 12,
+        "new_past_1250": 52,
+        "control_past_1250": 65,
+        "clear_gain": 28,
         "clear_loss": 8,
         "gap_violations": 0,
-        "missed_eligible_not_borrowed": 10,
-        "missed_eligible_borrowed": 6,
-        "retained": 52
+        "missed_eligible_not_borrowed": 26,
+        "missed_eligible_borrowed": 14,
+        "retained": 95
+      },
+      "sanyfull+wholecost@3/path": {
+        "gains": 21,
+        "losses": 10,
+        "primary": 129,
+        "control": 118,
+        "new_r24": 106,
+        "missed_r24": 34,
+        "guest_gain": 8,
+        "guest_loss": 0,
+        "both_guest": 29,
+        "guest_passed": 46,
+        "guests": 46,
+        "other_gain": 13,
+        "other_loss": 10,
+        "old_gain": 0,
+        "old_loss": 0,
+        "new_past_1250": 52,
+        "control_past_1250": 62,
+        "clear_gain": 17,
+        "clear_loss": 10,
+        "gap_violations": 0,
+        "missed_eligible_not_borrowed": 26,
+        "missed_eligible_borrowed": 8,
+        "retained": 108
       }
     }
   }
