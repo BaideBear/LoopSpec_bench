@@ -66,6 +66,30 @@ def check(d,r):
                              head=sum(ceil(t[6]/cap) for t in ticks))
     if r["policy"] not in ("all","trim","chunk16","chunk32","pinned"):
         assert r["calls"]["core"]==2*len(ticks)
+    forecast={}
+    if "chains" in r:
+        from document_deadline import width
+        states=r["chains"]
+        assert len(states)==len(ticks)
+        for i,step in enumerate(states):
+            for idx,remaining,depths in step:
+                assert 1<=len(depths)<=4 and len(depths)<=remaining<=d["limits"][idx]-1
+                assert depths==sorted(set(depths),reverse=True) and 0<=depths[-1]<=depths[0]<4
+            if r["policy"] in ("project","balance","wave","shortest","constant","aging"):
+                assert sum(len(s[2]) for s in step)==ticks[i][4]
+        for delta in (1,2,4,8):
+            naive=[]
+            exact=[]
+            for i,current in enumerate(states[:-delta]):
+                if not current or not ticks[i][3]:
+                    continue
+                later={idx:len(ds) for idx,_,ds in states[i+delta]}
+                target=sum(later.get(idx,0) for idx,_,_ in current)
+                naive.append(abs(sum(len(ds) for _,_,ds in current)-target))
+                exact.append(abs(sum(width(left,ds,delta) for _,left,ds in current)-target))
+            if naive:
+                forecast["flat_mae_"+str(delta)]=mean(naive)
+                forecast["model_mae_"+str(delta)]=mean(exact)
     s=r["ms"]/1000
     slo={f"{f}/{g}":sum(x<=f and y<=g for x,y in zip(ttft,worst))/s
          for f,g in product((500,1000,2000),(100,150,250))}
@@ -76,7 +100,7 @@ def check(d,r):
                 accepted_held=stats["accepted_held"],evicted=stats["evicted"],
                 overlap=stats["overlap_chunks"],paused=sum(t[7] for t in ticks),
                 prompt_pauses=stats["prompt_pauses"],fill=r["rows"]["core"]/(cap*r["calls"]["core"]),
-                **slo)
+                **slo,**forecast)
 
 
 def audit(path):

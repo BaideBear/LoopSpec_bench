@@ -4,7 +4,8 @@ from types import SimpleNamespace
 import random
 import unittest
 from document_stream import serve,POLICIES,minimum_loan,positions
-from itertools import combinations_with_replacement
+from itertools import combinations_with_replacement, combinations, product
+from document_deadline import width,required
 
 
 def full(inputs):
@@ -123,6 +124,33 @@ class Checks(unittest.TestCase):
                         self.assertEqual(extra,min(valid))
                     else:
                         self.assertEqual(extra,0)
+
+    def test_forecast(self):
+        for n in range(1,5):
+            for ds in combinations(range(4),n):
+                initial=ds[::-1]
+                for length in range(n,n+8):
+                    left=length
+                    path=list(initial)
+                    for t in range(18):
+                        self.assertEqual(width(length,initial,t),len(path))
+                        path=[d+1 for d in path]
+                        if path and path[0]==4:
+                            left-=1
+                            path.pop(0)
+                        if len(path)<left:
+                            path.append(0)
+
+    def test_pressure(self):
+        for d in product(range(5),repeat=4):
+            if not sum(d):
+                continue
+            rows=[h for h,c in enumerate(reversed(d)) for _ in range(c)]
+            jobs=[4-i for i in rows]
+            for capacity in ((1,7,3),(9,1,2,0),(0,0),(),(6,)*7):
+                expected=max([0]+[sum(jobs[:k])-sum(min(n,k) for n in capacity)
+                                  for k in range(1,len(rows)+1)])
+                self.assertEqual(required([0,*d],capacity),expected)
 
     def test_no_queued_requests(self):
         clock=Clock()

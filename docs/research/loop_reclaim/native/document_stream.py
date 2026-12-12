@@ -8,6 +8,7 @@ different depths need not be selected together.
 from collections import Counter
 from dataclasses import dataclass, field
 from time import perf_counter, sleep
+import document_deadline as deadline
 
 
 @dataclass
@@ -42,7 +43,7 @@ class Request:
 
 
 POLICIES=("all","trim","chunk16","chunk32","wave","two","one","evict","reserve8","reserve16",
-          "pinned","compact","balance","balance2","balance1","shortest","round","loan","edge","edge1","unit")
+          "pinned","compact","balance","balance2","balance1","shortest","round","loan","edge","edge1","unit")+deadline.POLICIES
 
 
 def positions(ages,done,n,balance):
@@ -74,7 +75,7 @@ def minimum_loan(ages,free):
     return minimum-free
 
 
-def allocate(live, cap, policy, stats):
+def allocate(live, cap, policy, stats, elapsed):
     """Choose how many positions each resident can advance. No future arrivals."""
     assert policy in POLICIES and 0<len(live)<=cap
     prompts=[r for r in live if r.pending]
@@ -82,6 +83,8 @@ def allocate(live, cap, policy, stats):
     counts={r.idx:len(r.path) for r in streams}
     demand=sum(counts.values())
     remaining=sum(r.pending for r in prompts)
+    if policy in deadline.POLICIES:
+        return deadline.allocate_deadline(prompts,streams,counts,cap,elapsed,policy,stats)
     if policy.startswith("chunk"):
         # Whole chunks keep advancing until all their positions reach R32.
         # Total inflight prefill rows are limited across the batch.
@@ -256,6 +259,7 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
     next_id=0
     stats=Counter()
     log=[]
+    chains=[]
     engine.reset_stats()
     engine.split=False
     sync()
@@ -276,7 +280,9 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
         if binding:
             engine.bind(binding)
         assert live and len(live)+len(free)==slots
-        counts=allocate(live,cap,policy,stats)
+        chains.append([[r.idx,r.limit-len(r.outputs),[c.depth for c in r.path]]
+                       for r in live if not r.pending])
+        counts=allocate(live,cap,policy,stats,elapsed)
         pre,core,head=[],[],[]
         selected={}
         n_prompt=n_decode=stalled=0
@@ -287,7 +293,8 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                 n_prompt+=n
                 before=r.frontier
                 indices=positions(r.ages,r.done,n,policy.startswith("balance") or
-                                  policy in ("shortest","round","loan","edge","edge1","unit"))
+                                  policy in ("shortest","round","loan","edge","edge1","unit") or
+                                  policy in deadline.POLICIES)
                 selected[r.idx]=indices
                 if n and indices[-1]>=r.done+n:
                     stats["rebalance"]+=1
@@ -363,7 +370,7 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
     assert engine.counts["core"]==2*(4*essential+stats["waste"])
     assert engine.counts["pre"]==essential+stats["rejected"]-stats["unstarted"]
     assert stats["accepted"]+stats["rejected"]==stats["proposed"]
-    return dict(policy=policy,ms=round(total,4),stats=dict(stats),ticks=log,
+    return dict(policy=policy,ms=round(total,4),stats=dict(stats),ticks=log,chains=chains,
                 calls=dict(engine.calls),rows=dict(engine.counts),slots=slots,
                 admitted=[round(r.admit,4) for r in queue],used=[r.slot for r in queue],
                 tokens=[r.outputs for r in queue],

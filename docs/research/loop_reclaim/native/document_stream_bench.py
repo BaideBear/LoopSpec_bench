@@ -18,7 +18,7 @@ from document_prompt_sweep import clear
 HERE=Path(__file__).parent
 
 
-def workload(seed,count,mode):
+def workload(seed,count,mode,skip=0):
     cohort=Path(os.environ["LOOP_ROOT"])/"runtime/data/loopspec_bench/cohort.json"
     records=read_json(cohort)["records"]
     rng=random.Random(seed)
@@ -28,7 +28,8 @@ def workload(seed,count,mode):
                36<len(r["input_ids_by_model"]["huginn-3.5b"])<=128]
         rng.shuffle(group)
         groups.append(group)
-    selected=[groups[i%3][i//3] for i in range(count)]
+    assert skip>=0 and all(len(g)>=skip+(count+2)//3 for g in groups)
+    selected=[groups[i%3][skip+i//3] for i in range(count)]
     ids=[r["id"] for r in selected]
     sequences=[r["input_ids_by_model"]["huginn-3.5b"] for r in selected]
     assert all(digest(x)==r["input_sha256_by_model"]["huginn-3.5b"]
@@ -82,17 +83,17 @@ def benchmark(args):
     meta=json.loads((HERE/"sheet02/status.json").read_text())
     n=meta["datasets"]["gsm8k"]
     assert args.count>=n and not args.count%n and 1<=args.slots<=n
-    batch,limits=workload(args.seed,args.count,args.mode)
+    batch,limits=workload(args.seed,args.count,args.mode,args.skip)
     tail=256 if args.mode in ("mixed","cold") else 64
     engine=Engine(meta,tail=tail,width=4,joint=True,defer=True,stream_batch=batch)
     engine.capture()
     ref=reference(engine,limits)
     data=dict(status="running",model=meta["model_manifest_sha256"],cohort=meta["cohort_sha256"],
-        seed=args.seed,mode=args.mode,slots=args.slots,capacity=engine.n*engine.width,
+        seed=args.seed,skip=args.skip,mode=args.mode,slots=args.slots,capacity=engine.n*engine.width,
         tail=tail,device=torch.cuda.get_device_name(),torch=torch.__version__,triton=triton.__version__,
         requests=args.count,ids=batch.ids,prefix=list(map(len,batch.docs)),
         suffix=list(map(len,batch.suffixes)),limits=limits,inputs=batch.fingerprints(),reference=ref,
-        schedules={p:schedule(p,args.count,args.seed) for p in args.patterns},
+        schedules={p:schedule(p,args.count,args.seed+args.skip) for p in args.patterns},
         policies=args.policies,repeats=args.repeats,ticks=["end_ms","residents","new","prefill",
              "decode","pre","head","paused","delivered"],
         sources={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in HERE.glob("document_*.py")},
@@ -120,6 +121,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("output",type=Path)
     p.add_argument("--count",type=int,default=36)
+    p.add_argument("--skip",type=int,default=0,help="leave out this many earlier shuffled prompts per dataset")
     p.add_argument("--slots",type=int,default=12)
     p.add_argument("--repeats",type=int,default=2)
     p.add_argument("--seed",type=int,default=1312)
