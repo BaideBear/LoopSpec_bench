@@ -271,3 +271,33 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation10.json > rotat
 ```bash
 CUDA_VISIBLE_DEVICES="" python -B "$N/compare_restoration.py" rotation08.json rotation09.json rotation10.json > restoration.json
 ```
+
+## 固定顺序能否替代按候选依赖排序
+
+[原始记录](rotation11.json) · [核账](rotation11_audit.json) · [跨场景汇总](rotation_summary.json) · [对应代码](https://github.com/BaideBear/LoopSpec_bench/tree/b4374dc3/docs/research/loop_reclaim/native)
+
+种子 93，1280 个历史位置，沿用 09 已经测过的 18 条请求。所有方法都错开交接，都能在只到达一部分区段时运行。这里的倒序是逐请求按 3、2、1、0 传，固定前两段是 3、2、0、1，循环顺序从新请求根进度起向深处，再从 0 补齐。16 次运行、6144 个输出、384 次交接全部通过核账。加入固定顺序后 n33 CPU 模拟检查扩为 1200 种组合。
+
+| 保存 | 排序 | 换入首项 | 第 2 项 | 排空 | 平均完成 | 最长停顿 | 达标 / 18 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 全链 | 按依赖 | 136 | 207 | 2264 | 1865 | 855 | 15 |
+| 全链 | 倒序 | 137 | 209 | 2290 | 1866 | 877 | 14.5 |
+| 全链 | 固定前两段 | 138 | 214 | 2263 | 1865 | 855 | 15 |
+| 全链 | 循环顺序 | 143 | 241 | 2344 | 1878 | 903 | 14 |
+| 前两个位置和 ID | 按依赖 | 134 | 206 | 2281 | 1867 | 843 | 15 |
+| 前两个位置和 ID | 倒序 | 141 | 218 | 2306 | 1884 | 845 | 14.5 |
+| 前两个位置和 ID | 固定前两段 | 135 | 212 | 2307 | 1868 | 842 | 14 |
+| 前两个位置和 ID | 循环顺序 | 141 | 238 | 2333 | 1887 | 844 | 15 |
+
+全链按依赖相对固定前两段，首项和第二项分别提前 1.21%、3.13%，排空慢 0.05%，最长停顿和达标数相同。只保留前两个位置时，按依赖的排空优势为 1.11%。同样的全链按依赖在 09、11 两次采集的排空均值就差约 27 ms。单靠动态排序缺少足够强的性能依据。后续必须保留固定 3、2、0、1 这一简单对照。
+
+```bash
+bash "$N/run.sh" "$GPU" 245 "$N/rotation_bench.py" rotation11.json --seed 93 --length 1280 --slots 6 --warm 16 --quantum 8 --rounds 2 --repeats 2 --arms chain/path/paced chain/descending/paced chain/head2/paced chain/rotate/paced pair_ids/path/paced pair_ids/descending/paced pair_ids/head2/paced pair_ids/rotate/paced --readouts direct --backed
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation11.json > rotation11_audit.json
+```
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -B "$N/summarize_rotation.py" rotation03.json rotation04.json rotation05.json rotation06.json rotation07.json rotation08.json rotation09.json rotation10.json rotation11.json > rotation_summary.json
+```
+
+03–11 聚合共 128 次运行、2952 次交接、49152 个输出位置。反复使用相同的 52 条不同输入。恢复比较只取 08–10，固定排序比较只取 11。复现时按对应实验的提交取代码，尤其 01 使用原始读回，02 仅预热满批，02b 以后预热所有批大小。运行目录需要仓库根目录的依赖和 `LOOP_ROOT` 指向的原生模型资产，按[用卡约束](../../../../configs/n33_resource_policy.json)选择空闲设备，核账时禁用 GPU。
