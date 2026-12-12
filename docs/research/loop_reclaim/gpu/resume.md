@@ -66,3 +66,29 @@ CUDA_VISIBLE_DEVICES="" python3 -B audit_resume.py restore01.json
 RECLAIM_DETERMINISTIC=1 bash run.sh 4 195 resume_batch.py --output reload01.json
 CUDA_VISIBLE_DEVICES="" python3 -B audit_reload.py reload01.json
 ```
+
+## 8 路代码和数学混合恢复
+
+[混合输入逐包证据](../evidence/reload02.json) · [作图程序](plot_recovery.py)
+
+每批交替使用同一范围的四道数学题与四道 HumanEval。数学题分别用 MATH-500 和 GSM8K，两个面板共用 28 到 39 号 HumanEval。合计六批、48 条执行实例，36 条不同请求。所有方法的输出相同，全部请求都经空 KV 重评分。thin-4-128 在第一块 R8 后按纠正词概率挑 4 条，覆盖旧分支的未提交后缀，每条至少留一个位置。8 条流合计使用 128 个后续循环位置。该策略把追加和深层验证放在同一张图里，phases 中的 expanded 只是这张组合图启动前的时刻。其余方案沿用原版链式 attention。给 8 路选择的 slack4 门槛为 132、200、260 ms。
+
+| 混合组 | 首轮 | 每条首包 token | 首包 ms | T₁₆ ms | T₃₂ ms | 批内最晚完成 ms |
+|---|---|---:|---:|---:|---:|---:|
+| MATH + 代码 | 单块 | 9.38 | 193.13 | 330.41 | 499.13 | 867.49 |
+| | 原版门槛，至多两块 | 18.38 | 195.69 | 297.93 | 436.79 | 860.32 |
+| | 固定两块 | 18.38 | 195.75 | 298.01 | 436.92 | 860.58 |
+| | 选 4 条 | 15.71 | 193.32 | 317.10 | 481.56 | 864.00 |
+| GSM8K + 代码 | 单块 | 11.29 | 110.13 | 222.14 | 374.29 | 690.60 |
+| | 原版门槛，至多两块 | 20.96 | 148.28 | 220.52 | 347.10 | 695.71 |
+| | 固定两块 | 20.96 | 151.37 | 224.22 | 351.25 | 700.61 |
+| | 选 4 条 | 15.62 | 123.84 | 220.99 | 373.39 | 702.14 |
+
+每批原版门槛都选择两块。MATH 混合组估计剩余窗口 121.6 至 128.5 ms，GSM8K 混合组为 65.4 至 69.6 ms。原定 132 ms 门槛一次也没有触发。它错过了长组用约 2.6 ms 首包延迟换到 62 ms 平均 T₃₂ 的机会。短组同一动作多花约 41 ms。选 4 条缩小了首包开销，在首包极严的情况下可能有用，但平均 T₃₂ 不及原版门槛。现有结果支持窗口长短改变权衡，尚未证明在线规则胜过已调好的静态策略。两种长度伴随题型变化，下一步应固定输入、接受轨迹和总前缀长度，仅改变实际需恢复的字节量。
+
+![首包和相同输出量的时间变化](../recovery.png)
+
+```bash
+RECLAIM_DETERMINISTIC=1 bash run.sh 4 205 resume_batch.py --batch 8 --offset 28 --groups 3 --datasets math500+humaneval,gsm8k+humaneval --methods stream1,native2,stream2,slack4,thin-4-128 --costs 132 200 260 --output reload02.json
+CUDA_VISIBLE_DEVICES="" python3 -B audit_reload.py reload02.json
+```
