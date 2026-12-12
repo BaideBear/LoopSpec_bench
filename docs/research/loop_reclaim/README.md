@@ -57,3 +57,5 @@ python3 -B docs/research/loop_reclaim/gpu/windows.py
 - 2026-12-12 · [容量上界、反例和真机检查](gpu/capacity.md)。真正能超出预知同轮分块的空间只有 首三组中的 0.56%–2.17%，可能集中影响执行时间台阶。
 
 - 2026-12-12 · [开放到达与连续生成](gpu/open_loop.md)。新请求完成 prefill 后继续生成，逐轮复算准入和输出。
+
+- 2026-12-12 · [提前起草首包](gpu/boundary.md)。记录首 token、第 2、4、8 个 token 和整批完成时间。
