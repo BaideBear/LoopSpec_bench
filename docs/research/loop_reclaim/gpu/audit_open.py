@@ -53,6 +53,7 @@ def check(sample, data):
         done = end
         if visitor is not None:
             r = reqs[visitor]
+            assert len(packets[visitor]) < len(r["emits"])
             stamp, k = r["emits"][len(packets[visitor])]
             assert stamp == send and 1 <= k <= 16
             packets[visitor].append([send, k])
