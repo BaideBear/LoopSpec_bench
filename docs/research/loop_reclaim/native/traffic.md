@@ -215,3 +215,23 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic07.json > traffic
 新增两种对照，与 series 使用相同的截止时间、至多三次连续借用和普通恢复顺序。原请求 A 保留第 0、1 段的长历史。每次短驻留都换入第 3、2 段，两段全就绪后才允许执行。duoroot 只执行根。duo 遇到前两个位置分别位于 R24 和 R16 的请求，会同时把根算至 R32、后继算至 R24。两者都只交付一个 token，若根的验证结果否定了后继，则按原语义撤回。两种策略每次借用的长前缀传输量相同，实际总量会受到调度改变、短尾大小和抢占次数影响。
 
 独立审计核对每段实际字节、可见掩码、允许执行的位置数，并记录实际推进的后继数和离开时已有 R24 根的次数。n33 CPU 用六组构造场景检查 21 种策略与顺序组合，共 126 项，覆盖连续借用、错误猜测和归还。01–07 的审计结果重新计算后与原文件逐字节一致。
+
+### 双段实测
+
+[原始记录](traffic08.json) · [核账](traffic08_audit.json)。复用 07 的会话、时间表和首次抢占需要保存历史的条件，10 次运行，4800 个输出，647 次交接。下表以两次运行取均值。末两列对实际参与短驻留的请求统计，两种双段方法每次各 13 条，单段每次 14 条。不同策略的借用对象会变化。
+
+| 方法 | 全部平均完成 ms | 全部传输 GB | 每秒达标 | 500/750 达标数 | 借用首项到第二项 ms | 借用到达至第二项 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| urgent/head2 | 2366 | 158.38 | 4.37 | 14.5 | — | — |
+| urgent/path | 2248 | 154.97 | 6.29 | 20 | — | — |
+| series/head2 | 2010 | 117.24 | 6.21 | 19 | 713 | 991 |
+| duoroot/head2 | 2057 | 134.97 | 4.48 | 14 | 740 | 1038 |
+| duo/head2 | 2055 | 134.97 | 5.12 | 16 | 708 | 1008 |
+
+每次 duo 有 10 次符合条件并同时推进后继，离开时有 10 个 R24 根，duoroot 为 0。与只算根的双段对照相比，借用者到第二个输出提前约 30 ms，达标数多 2 条，整批排空基本不变。对比单段 series，双段需要多传 15.13%，达标速率低 17.48%。仅看两次输出之间的间隔会误认为双段更快，实际从到达算起还晚约 17 ms。保留单段作为下一轮起点。urgent/head2 第一轮耗时 3438 ms，第二轮 3215 ms，波动较大，优先看两次达标数都为 20 的 urgent/path。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 240 "$N/traffic_bench.py" traffic08.json --seed 113 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --arms urgent/head2 urgent/path series/head2 duoroot/head2 duo/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic08.json > traffic08_audit.json
+```
