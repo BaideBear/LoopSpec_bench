@@ -52,3 +52,20 @@ RECLAIM_DETERMINISTIC=1 bash run.sh 4 200 boundary.py --groups 2 --pairs 2 --tok
 ```
 
 **预设第二个负对照。** 从第 8 条开始取 12 个新 HumanEval 输入，单条到达。copy 直接用输入第一个代码块的开头 16 个 token，和 prompt 拼接做一次完整目标前向，验证后才发送。该策略使用题型格式，没有使用答案或任何模型运行结果。复制候选在计时前准备。
+
+## 代码复制对照
+
+[12 条留出请求](../evidence/boundary03.json)。每条请求单独计时，固定 8 个输出，交错两次。全部输出与重评分通过。
+
+| 方法 | 平均首包数，截到 8 | T₁ ms | T₈ ms |
+|---|---:|---:|---:|
+| normal | 1.00 | 88.30 | 162.80 |
+| seed | 6.83 | 114.52 | 126.89 |
+| copy | 5.67 | 95.03 | 119.91 |
+
+虽然 seed 比 normal 的 T₈ 低 22.06%，只复制输入的对照却更快，且首 token 延迟代价更低。seed 有 10/12 条能直接生成足够多的 token，copy 有 8/12 条。额外两条成功未能抵消起草需要的时间。这一组不能支撑把 R8 起草当作独立论文主张。在没有其他请求提供可共用的计算时，暂停这条路线。
+
+```bash
+RECLAIM_DETERMINISTIC=1 bash run.sh 4 200 boundary.py --batch 1 --groups 12 --offset 8 --pairs 2 --tokens 8 --datasets humaneval --modes normal,seed,copy --output boundary03.json
+python3 -B audit_boundary.py ../evidence/boundary*.json
+```
