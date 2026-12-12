@@ -20,6 +20,11 @@ ARMS.update(
     guarded=(16,False,False,True,True),
     protected_barrier=(32,False,False,True,False),
     last=(24,False,False,False,False),
+    w1=(16,False,False,True,False,1),
+    w4=(16,False,False,True,False,4),
+    w8=(16,False,False,True,False,8),
+    w16=(16,False,False,True,False,16),
+    lazy8=(16,False,False,True,True,8),
 )
 
 
@@ -52,8 +57,9 @@ def main(args):
         for pattern,key in order if rep%2==0 else order[::-1]:
             clear(engine)
             depth,freeze,limit,*opt = ARMS[key]
-            protect, piggyback = opt or (False,False)
-            trial = PromptBatch(engine,depth,freeze=freeze,limit=limit,protect=protect,piggyback=piggyback)
+            protect, piggyback = opt[:2] or (False,False)
+            window = opt[2] if len(opt)>2 else 0
+            trial = PromptBatch(engine,depth,freeze=freeze,limit=limit,protect=protect,piggyback=piggyback,window=window)
             row = trial.bench(arrivals(pattern,engine.n),args.steps,torch.cuda.synchronize)
             row.update(name=key,pattern=pattern,rep=rep)
             data["runs"].append(row)

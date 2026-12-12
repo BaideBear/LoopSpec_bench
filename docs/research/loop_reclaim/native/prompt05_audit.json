@@ -1,0 +1,193 @@
+{
+  "runs": 14,
+  "matched": 2016,
+  "table": {
+    "poisson": {
+      "barrier": {
+        "ms": 2433.233,
+        "ttft": 1520.933,
+        "p95_ttft": 1737.936,
+        "second": 1872.574,
+        "gap": 351.641,
+        "p95_gap": 1101.607,
+        "fourth": 1942.426,
+        "completion": 2189.222,
+        "ticks": 52,
+        "wasted": 52,
+        "calls_core": 194,
+        "head_rows": 1421,
+        "calls_head": 39,
+        "pressure": 0,
+        "reclaim": 0,
+        "denied": 0,
+        "skipped": 0
+      },
+      "lazy8": {
+        "ms": 2433.043,
+        "ttft": 1520.667,
+        "p95_ttft": 1737.714,
+        "second": 1872.381,
+        "gap": 351.713,
+        "p95_gap": 1101.73,
+        "fourth": 1942.211,
+        "completion": 2189.046,
+        "ticks": 52,
+        "wasted": 52,
+        "calls_core": 194,
+        "head_rows": 1445,
+        "calls_head": 39,
+        "pressure": 1,
+        "reclaim": 3,
+        "denied": 21,
+        "skipped": 0
+      },
+      "protected": {
+        "ms": 2509.631,
+        "ttft": 1590.523,
+        "p95_ttft": 1815.152,
+        "second": 1909.154,
+        "gap": 318.631,
+        "p95_gap": 851.868,
+        "fourth": 2008.296,
+        "completion": 2256.942,
+        "ticks": 52,
+        "wasted": 58,
+        "calls_core": 194,
+        "head_rows": 3234,
+        "calls_head": 78,
+        "pressure": 2,
+        "reclaim": 22,
+        "denied": 0,
+        "skipped": 0
+      },
+      "w1": {
+        "ms": 2441.084,
+        "ttft": 1529.039,
+        "p95_ttft": 1746.468,
+        "second": 1867.838,
+        "gap": 338.799,
+        "p95_gap": 1104.668,
+        "fourth": 1946.339,
+        "completion": 2193.231,
+        "ticks": 52,
+        "wasted": 72,
+        "calls_core": 194,
+        "head_rows": 1455,
+        "calls_head": 43,
+        "pressure": 2,
+        "reclaim": 19,
+        "denied": 0,
+        "skipped": 0
+      },
+      "w16": {
+        "ms": 2452.728,
+        "ttft": 1539.598,
+        "p95_ttft": 1758.304,
+        "second": 1877.483,
+        "gap": 337.885,
+        "p95_gap": 1112.49,
+        "fourth": 1955.951,
+        "completion": 2202.705,
+        "ticks": 52,
+        "wasted": 70,
+        "calls_core": 194,
+        "head_rows": 1814,
+        "calls_head": 49,
+        "pressure": 2,
+        "reclaim": 19,
+        "denied": 0,
+        "skipped": 0
+      },
+      "w4": {
+        "ms": 2442.908,
+        "ttft": 1530.53,
+        "p95_ttft": 1748.417,
+        "second": 1869.77,
+        "gap": 339.24,
+        "p95_gap": 1106.5,
+        "fourth": 1948.247,
+        "completion": 2195.047,
+        "ticks": 52,
+        "wasted": 74,
+        "calls_core": 194,
+        "head_rows": 1528,
+        "calls_head": 44,
+        "pressure": 2,
+        "reclaim": 18,
+        "denied": 0,
+        "skipped": 0
+      },
+      "w8": {
+        "ms": 2445.085,
+        "ttft": 1532.478,
+        "p95_ttft": 1750.539,
+        "second": 1848.854,
+        "gap": 316.375,
+        "p95_gap": 806.035,
+        "fourth": 1945.871,
+        "completion": 2194.55,
+        "ticks": 52,
+        "wasted": 64,
+        "calls_core": 194,
+        "head_rows": 1619,
+        "calls_head": 45,
+        "pressure": 2,
+        "reclaim": 21,
+        "denied": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "reduction_percent": {
+    "poisson": {
+      "lazy8": {
+        "ms": 0.01,
+        "ttft": 0.02,
+        "gap": -0.02,
+        "second": 0.01,
+        "fourth": 0.01,
+        "completion": 0.01
+      },
+      "protected": {
+        "ms": -3.14,
+        "ttft": -4.58,
+        "gap": 9.39,
+        "second": -1.95,
+        "fourth": -3.39,
+        "completion": -3.09
+      },
+      "w1": {
+        "ms": -0.32,
+        "ttft": -0.53,
+        "gap": 3.65,
+        "second": 0.25,
+        "fourth": -0.2,
+        "completion": -0.18
+      },
+      "w16": {
+        "ms": -0.8,
+        "ttft": -1.23,
+        "gap": 3.91,
+        "second": -0.26,
+        "fourth": -0.7,
+        "completion": -0.62
+      },
+      "w4": {
+        "ms": -0.4,
+        "ttft": -0.63,
+        "gap": 3.53,
+        "second": 0.15,
+        "fourth": -0.3,
+        "completion": -0.27
+      },
+      "w8": {
+        "ms": -0.49,
+        "ttft": -0.76,
+        "gap": 10.03,
+        "second": 1.27,
+        "fourth": -0.18,
+        "completion": -0.24
+      }
+    }
+  }
+}

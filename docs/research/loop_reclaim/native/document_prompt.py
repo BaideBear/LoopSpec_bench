@@ -9,11 +9,15 @@ from document_joint import Arm, joint_serve
 
 
 class PromptBatch:
-    def __init__(self, engine, start_depth, *, freeze=False, limit=False, protect=False, piggyback=False):
+    def __init__(self, engine, start_depth, *, freeze=False, limit=False, protect=False, piggyback=False, window=0):
         assert engine.defer and engine.joint and engine.width == 4
         assert start_depth in (8,16,24,32)
         assert not (limit and freeze)
         self.protect, self.piggyback = protect, piggyback
+        assert not freeze or not window
+        assert 0 <= window <= engine.tail
+        self.window = window
+        self.open_input = set()
         self.engine = engine
         self.n, self.tail, self.width, self.joint = engine.n, engine.tail, engine.width, engine.joint
         self.seeds, self.lengths = engine.seeds, engine.lengths
@@ -26,6 +30,7 @@ class PromptBatch:
 
     def reset_stats(self):
         self.engine.reset_stats()
+        self.engine.head_skip = {}
         self.engine.split = False
         self.engine.narrow = False
         self.counts = dict(pre=0,core=0,head=0)
@@ -59,6 +64,7 @@ class PromptBatch:
 
     def select(self, active, decisions, tick):
         self.clock = tick
+        self.open_input = {r.rid for r in active if not r.tokens and tick-r.path[0].birth < 8}
         # Before the first output, the earliest cell is a block of known
         # inputs. Suppressing its first proposal does not stall this block.
         out = []
@@ -79,6 +85,8 @@ class PromptBatch:
             optional = []
             for r,i,role in out:
                 size = r.first_length if not r.tokens and i==0 else 1
+                if self.window and r.rid in self.open_input:
+                    size = min(size,self.window)
                 if not r.tokens and i==0 and role=="extend":
                     optional.append((r.rid,size))
                 else:
@@ -112,6 +120,12 @@ class PromptBatch:
     def run(self, stage, rows):
         self.counts[stage] += len(rows)
         expanded, last = [], []
+        skip = {}
+        if stage == "head" and self.window:
+            # This never applies to a commit. While the known prompt is
+            # unfinished no output in its speculative chain is committable.
+            skip = {rid:max(0,len(self.prompt[rid])-self.window) for rid in self.open_input}
+        self.engine.head_skip = skip
         for rid,length,token,layer in rows:
             prompt = self.prompt[rid]
             if length == len(prompt):
@@ -125,9 +139,13 @@ class PromptBatch:
                     age = self.clock - self.admitted_at[rid]
                     materialize = not self.freeze or self.extra[visit] == 1 or age == 8
                     if age == 8:
+                        assert rid not in skip
                         self.extra["final_prompt"] += len(prompt)
+                    else:
+                        self.extra["provisional_rows_omitted"] += skip.get(rid,0)
                 if materialize:
-                    expanded.extend((rid,j,x,layer) for j,x in enumerate(prompt[:-1],1))
+                    lo = skip.get(rid,0)
+                    expanded.extend((rid,j,x,layer) for j,x in enumerate(prompt[lo:-1],lo+1))
             expanded.append((rid,length,token,layer))
             last.append(len(expanded)-1)
         if stage == "pre":
@@ -144,6 +162,7 @@ class PromptBatch:
             y = self.engine.run(stage, expanded[lo:lo+cap])
             if stage == "head":
                 logits.extend(y)
+        self.engine.head_skip = {}
         if stage == "head":
             return [logits[i] for i in last]
 
@@ -158,7 +177,7 @@ class PromptBatch:
         assert physical["core"] == row["rows"]["core"] + 8*overhead
         assert physical["pre"] == row["rows"]["pre"] + overhead
         assert all(row["admitted"][i]==self.admitted_at[i] for i in range(self.n))
-        row.update(protect=self.protect, piggyback=self.piggyback, threshold=4*self.gate, freeze=self.freeze, limit=self.limit,
+        row.update(window=self.window, protect=self.protect, piggyback=self.piggyback, threshold=4*self.gate, freeze=self.freeze, limit=self.limit,
                    physical=physical, prefill_traces={k:v for k,v in self.extra.items()
                                                        if isinstance(k,str)})
         return row

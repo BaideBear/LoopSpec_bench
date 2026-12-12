@@ -36,7 +36,9 @@ class Fake:
                 self.state[key] = token,age+1
             else:
                 final = self.state[key][1] == 8
-                if length>1:
+                floor=getattr(self,"head_skip",{}).get(rid,0)
+                assert not final or not floor
+                if length>floor+1:
                     assert (rid,length-1) in self.coda
                     assert not final or self.coda[rid,length-1]
                 if final:
@@ -83,6 +85,15 @@ class Tests(unittest.TestCase):
         row=trial.bench([0]*4,12,lambda:None)
         self.assertEqual(row["prefill_traces"]["starts_with_child"],0)
         self.assertGreater(row["prefill_traces"]["head_denied"],0)
+
+    def test_window_never_applies_to_final(self):
+        for width in (1,2,4):
+            engine=Fake(3)
+            expected=serial_reference(engine,12)
+            r=PromptBatch(engine,16,window=width).bench([0]*4,12,lambda:None)
+            self.assertEqual(r["tokens"],expected)
+            self.assertTrue(r["prefill_traces"]["provisional_rows_omitted"])
+            self.assertEqual(engine.head_skip,{})
 
     def test_head_work(self):
         a,b=[PromptBatch(Fake(0),8,freeze=f).bench([0]*4,10,lambda:None) for f in (False,True)]

@@ -55,6 +55,7 @@ class Engine:
         self.joint = joint
         self.defer = defer
         self.narrow = False
+        self.head_skip = {}
         self.batch = batch = make_batch(cohort, model_dir, offset, n, workload)
         batch.validate(tail)
         self.ids = batch.ids
@@ -172,6 +173,10 @@ class Engine:
             self.states.index_copy_(0, idx, x[0])
             return
         assert name == "head"
+        # Column 2 is unused by coda. For a provisional readout it holds
+        # a left boundary inside the private tail. Absolute RoPE, write
+        # slots and common-document attention remain unchanged.
+        table[:, 1].sub_(table[:, 2])
         x = tr.ln_f(x)
         for block in tr.coda:
             x = self.block(x, block, freq, table)
@@ -198,6 +203,12 @@ class Engine:
         order = sorted(range(len(rows)), key=lambda i: (rows[i][3],self.owners[rows[i][0]]))
         rows = [rows[i] for i in order]
         data, count = plan(rows, len(buf), self.n, self.tail, self.split, self.owners)
+        if name == "head":
+            for row, (rid, length, _, _) in zip(data,rows):
+                skip = self.head_skip.get(rid, 0)
+                if not 0 <= skip < length:
+                    raise ValueError("unreadable coda window")
+                row[2] = skip
         self.calls[name] += 1
         self.packs[name] += count
         self.counts[name] += len(rows)

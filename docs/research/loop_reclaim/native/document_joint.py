@@ -21,6 +21,8 @@ class Arm:
 def decisions(lanes, arm, tick, steps, width):
     # Record roles before any outputs arrive. The commit, repair and extension
     # decisions below consume the resulting predictions from left to right.
+    if arm.wait and tick % arm.gap:
+        return []
     rows = []
     for r in lanes:
         path = r.path
