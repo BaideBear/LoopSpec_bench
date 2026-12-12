@@ -24,3 +24,11 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 300 "$N/traffic_bench.py" traffic24.json --seed 118 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4 --physical --arms urgent@3/path slack@2/path sany@3/path sany+cap@3/path slack@3/path sany+once@3/path sany+tail@3/path sanyfull+cap@3/path urgent@4/path sany@4/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic24.json > traffic24_audit.json
 ```
+
+## 首项等待的分解
+
+[复算程序](pressure_report.py)从每条新到请求的事件中定位首次调入决策和对应的复制完成时间。设根已完成 d 个 8 轮段。首个确认至少需要剩余的 4−d 段以及短尾。当前运行器把首尾层和短尾一起换入，所以统计首次换入中这些部分与所需循环段全部就绪的最晚时间。首项等待从预定到达开始，包含轮询、等待槽位、主机与设备之间复制、执行与主机确认。主机与设备的时钟以每轮开始为共同起点，对齐有轻微开销。
+
+对超过 500 ms 才拿到首项的新到会话，统计时限到达时所处阶段。三个阶段分别为尚未分配槽位、已经分配但所需数据未就绪、上述数据均已就绪却未交付。计算可能和复制重叠，这个分解记录检查点，无法直接换算出各组件耗时。首次等待、相邻间隔可能同时超时，复算时以请求为单位去重。
+
+另外统计每个新到请求第一次恢复时，从当前深度到 R32 要用的长历史及首尾层字节量。4 个首尾层加每个剩余段 32 层。该值不含短尾、借出者的回传、第二项及后续读写。它描述单独推进根位置的历史需求，不能直接从总传输量中减去。
