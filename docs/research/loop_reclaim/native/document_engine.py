@@ -1,0 +1,168 @@
+"""Native Huginn GPU executor for a common document and independent suffixes.
+
+Input head, four exact recurrent iterations and output head use distinct CUDA
+graphs. All three use the same projection shapes for all scheduler policies.
+"""
+import hashlib
+import os
+from pathlib import Path
+import sys
+
+import torch
+
+from bench.common import digest, read_json
+from bench.depth_probe import DenseTargetCache
+from bench.huginn_state import state_bank
+from scripts.probe_huginn_trajectory import fork_cache, question_sheet, check_cache
+from document_attention import Attention, plan
+
+
+def load_model(path):
+    from transformers import AutoModelForCausalLM
+    from transformers.modeling_utils import PreTrainedModel
+    original = PreTrainedModel.get_expanded_tied_weights_keys
+
+    def expand(self, all_submodels=False):
+        tied = getattr(self, "_tied_weights_keys", None)
+        if isinstance(tied, list):
+            self._tied_weights_keys = {
+                k: "transformer.wte.weight" if k == "lm_head.weight" else k for k in tied
+            }
+        return original(self, all_submodels=all_submodels)
+
+    PreTrainedModel.get_expanded_tied_weights_keys = expand
+    try:
+        return AutoModelForCausalLM.from_pretrained(
+            str(path), trust_remote_code=True, dtype=torch.bfloat16, attn_implementation="eager"
+        ).cuda().eval()
+    finally:
+        PreTrainedModel.get_expanded_tied_weights_keys = original
+
+
+class Engine:
+    def __init__(self, meta, tail=32):
+        # Use exactly the same split prefill as the independent sheet02 control.
+        base = Path(os.environ["LOOP_ROOT"]) / "runtime"
+        model_dir = base / "models/Huginn-3.5B"
+        cohort = base / "data/loopspec_bench/cohort.json"
+        manifest = read_json(model_dir / "benchmark_manifest.json")
+        assert manifest["weights_verified"] and manifest["manifest_sha256"] == meta["model_manifest_sha256"]
+        assert hashlib.sha256(cohort.read_bytes()).hexdigest() == meta["cohort_sha256"]
+        self.n = n = meta["datasets"]["gsm8k"]
+        assert 0 < n <= 16 and 2 * n <= tail
+        samples = [r for r in read_json(cohort)["records"] if r["dataset"] == "gsm8k"][:n]
+        self.ids = [r["id"] for r in samples]
+        shared, suffixes = question_sheet(samples, model_dir)
+        assert digest(shared) == meta["shared_prefix_sha256"] and meta["math_sdpa"]
+        self.lengths = list(map(len, suffixes))
+        self.tail = tail
+        self.s = len(shared)
+        self.m = m = load_model(model_dir)
+        self.tr = tr = m.transformer
+        assert len(tr.core_block) == 4 and len(tr.coda) == len(tr.prelude) == 2
+        assert m.config.test_time_noise == 0 and m.config.n_embd == 5280
+        self.rotate = sys.modules[m.__class__.__module__].apply_rotary_emb_complex_like
+        self.bank = state_bank(2048, 5280, m.config.init_values["std"], m.emb_scale,
+                               meta["seed"], "cuda", m.dtype)
+        self.att = att = Attention(n, tail, self.s)
+        self.states = torch.zeros((att.slots, 5280), dtype=m.dtype, device="cuda")
+        self.embeds = torch.zeros_like(self.states)
+        slots = list(range(130)) + [-1, -2]
+
+        def prefill(tokens, pos, cache):
+            return m(input_ids=torch.tensor([tokens], device="cuda"), num_steps=32,
+                     use_cache=True, past_key_values=cache,
+                     input_states=self.bank[:, pos:pos + len(tokens)].clone(),
+                     cache_position=torch.arange(pos, pos + len(tokens), device="cuda"))
+
+        self.seeds = []
+        common = DenseTargetCache()
+        with torch.nn.attention.sdpa_kernel(torch.nn.attention.SDPBackend.MATH):
+            prefill(shared, 0, common)
+            check_cache(common, self.s, set(slots))
+            for target, src in zip(att.prefix, (common.key_cache, common.value_cache)):
+                for i, key in enumerate(slots):
+                    target[i].copy_(src[key][0])
+            for rid, suffix in enumerate(suffixes):
+                private = fork_cache(common)
+                logits = prefill(suffix, self.s, private).logits[0, -1]
+                self.seeds.append(int(logits.argmax()))
+                check_cache(private, self.s + len(suffix), set(slots))
+                for target, src in zip(att.private, (private.key_cache, private.value_cache)):
+                    for i, key in enumerate(slots):
+                        start = i * att.slots + rid * tail
+                        target[start:start + len(suffix)].copy_(src[key][0, :, self.s:].transpose(0, 1))
+                del private
+        self.graphs = {}
+        self.split = False
+        self.reset_stats()
+
+    def reset_stats(self):
+        self.calls = dict(pre=0, core=0, head=0)
+        self.packs = dict(pre=0, core=0, head=0)
+        self.counts = dict(pre=0, core=0, head=0)
+
+    def block(self, x, block, freq, table):
+        a = block.attn
+        q, k, v = (z.view(1, len(table), 55, 96)
+                   for z in a.Wqkv(block.norm_1(x)).split(a.chunks, dim=-1))
+        qb, kb = a.qk_bias.split(1, dim=0)
+        q, k = self.rotate((q + qb).to(q.dtype), (k + kb).to(k.dtype), freq)
+        y = self.att(table, q[0], k[0], v[0])
+        x = block.norm_2(a.proj(y.reshape_as(x)) + x)
+        table[:, 3].add_(1)
+        return block.norm_4(block.mlp(block.norm_3(x)) + x)
+
+    def stage(self, name, inputs):
+        table = inputs.clone()
+        idx = table[:, 0]
+        pos = table[:, 1] + (self.s - 1)
+        freq = self.m.freqs_cis.index_select(1, pos)
+        tr = self.tr
+        if name == "pre":
+            e = tr.wte(table[:, 2].unsqueeze(0)) * self.m.emb_scale
+            for block in tr.prelude:
+                e = self.block(e, block, freq, table)
+            self.embeds.index_copy_(0, idx, e[0])
+            self.states.index_copy_(0, idx, self.bank[0].index_select(0, pos))
+            return
+        x = self.states.index_select(0, idx).unsqueeze(0)
+        if name == "core":
+            e = self.embeds.index_select(0, idx).unsqueeze(0)
+            for _ in range(4):
+                x = tr.adapter(torch.cat((x, e), dim=-1))
+                for block in tr.core_block:
+                    x = self.block(x, block, freq, table)
+            self.states.index_copy_(0, idx, x[0])
+            return
+        assert name == "head"
+        x = tr.ln_f(x)
+        for block in tr.coda:
+            x = self.block(x, block, freq, table)
+        return self.m.lm_head(tr.ln_f(x))[0].argmax(-1)
+
+    def capture(self):
+        # Warm and capture only on dummy rows. Never overwrite prefill KV.
+        for name in ("pre", "core", "head"):
+            capacity = self.n * (2 if name == "core" else 1)
+            data = [[self.n * self.tail + i, 0, 0, 0, 0, 0] for i in range(capacity)]
+            buf = torch.tensor(data, device="cuda")
+            for _ in range(2):
+                self.stage(name, buf)
+            torch.cuda.synchronize()
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, stream=torch.cuda.current_stream()):
+                output = self.stage(name, buf)
+            self.graphs[name] = (graph, buf, output)
+        torch.cuda.synchronize()
+
+    def run(self, name, rows):
+        graph, buf, output = self.graphs[name]
+        data, count = plan(rows, len(buf), self.n, self.tail, self.split)
+        self.calls[name] += 1
+        self.packs[name] += count
+        self.counts[name] += len(rows)
+        buf.copy_(torch.tensor(data, dtype=torch.long))
+        graph.replay()
+        if output is not None:
+            return output[:len(rows)].tolist()
