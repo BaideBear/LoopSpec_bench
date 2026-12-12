@@ -1,0 +1,255 @@
+{
+  "total": {
+    "same_transitions": 4,
+    "same_selected": 4,
+    "replays": 4,
+    "actual": 46,
+    "hold": 42,
+    "prefetch": 36,
+    "order": 40,
+    "need": 52,
+    "advanced": 10,
+    "earlier_needed": 4,
+    "later_better": 0,
+    "same_promotion": 10
+  },
+  "metrics": {
+    "max_gap": 610.1747988723218,
+    "max_first": 469.8882733397186,
+    "mean_gain_before_promotion": 192.26636956445873,
+    "mean_gain_vs_prefetch": 273.48042665980756,
+    "unique_inputs": 5
+  },
+  "trials": [
+    {
+      "batch": 47,
+      "rep": 0,
+      "counts": {
+        "same_transitions": 1,
+        "same_selected": 1,
+        "replays": 1,
+        "actual": 13,
+        "hold": 12,
+        "prefetch": 10,
+        "order": 11,
+        "need": 12,
+        "advanced": 3,
+        "earlier_needed": 1,
+        "later_better": 0,
+        "same_promotion": 3
+      },
+      "early": [
+        {
+          "batch": 47,
+          "rep": 0,
+          "j": 10,
+          "query": "math500:70",
+          "first": 96.86729621514678,
+          "gap": 463.6728838086128,
+          "second": 560.5401800237596,
+          "promotion": 440.10906836390495,
+          "prefetch": 519.8243612647057,
+          "order": 503.5806091725826,
+          "need": 155.25128582865,
+          "passed": 1,
+          "hold_passed": 1
+        },
+        {
+          "batch": 47,
+          "rep": 0,
+          "j": 14,
+          "query": "humaneval:48",
+          "first": 469.8882733397186,
+          "gap": 206.82472689077258,
+          "second": 676.7130002304912,
+          "promotion": 509.0549860075116,
+          "prefetch": 593.0539990700781,
+          "order": 1640.9385322518647,
+          "need": 1650.2616640105844,
+          "passed": 1,
+          "hold_passed": 0
+        },
+        {
+          "batch": 47,
+          "rep": 0,
+          "j": 18,
+          "query": "gsm8k:117",
+          "first": 458.71300023049116,
+          "gap": 166.19373206049204,
+          "second": 624.9067322909832,
+          "promotion": 497.89694422855973,
+          "prefetch": 582.4360903911293,
+          "order": 1805.3753572143614,
+          "need": 503.540100120008,
+          "passed": 1,
+          "hold_passed": 1
+        }
+      ]
+    },
+    {
+      "batch": 47,
+      "rep": 1,
+      "counts": {
+        "same_transitions": 1,
+        "same_selected": 1,
+        "replays": 1,
+        "actual": 13,
+        "hold": 12,
+        "prefetch": 10,
+        "order": 11,
+        "need": 14,
+        "advanced": 3,
+        "earlier_needed": 1,
+        "later_better": 0,
+        "same_promotion": 3
+      },
+      "early": [
+        {
+          "batch": 47,
+          "rep": 1,
+          "j": 10,
+          "query": "math500:70",
+          "first": 96.57042317464948,
+          "gap": 462.7505149692297,
+          "second": 559.3209381438792,
+          "promotion": 439.58759431168437,
+          "prefetch": 518.3212881200016,
+          "order": 1406.7085290551186,
+          "need": 93.04933699220419,
+          "passed": 1,
+          "hold_passed": 1
+        },
+        {
+          "batch": 47,
+          "rep": 1,
+          "j": 14,
+          "query": "humaneval:48",
+          "first": 468.6640502810478,
+          "gap": 206.61903778091073,
+          "second": 675.2830880619586,
+          "promotion": 507.78817217051983,
+          "prefetch": 591.2291032187641,
+          "order": 1649.2579520605505,
+          "need": 453.6590219400823,
+          "passed": 1,
+          "hold_passed": 0
+        },
+        {
+          "batch": 47,
+          "rep": 1,
+          "j": 18,
+          "query": "gsm8k:117",
+          "first": 457.28308806195855,
+          "gap": 166.07108805328608,
+          "second": 623.3541761152446,
+          "promotion": 496.4754130318761,
+          "prefetch": 580.2443782426417,
+          "order": 1814.9723001383245,
+          "need": 440.58033876121044,
+          "passed": 1,
+          "hold_passed": 1
+        }
+      ]
+    },
+    {
+      "batch": 48,
+      "rep": 0,
+      "counts": {
+        "same_transitions": 1,
+        "same_selected": 1,
+        "replays": 1,
+        "actual": 10,
+        "hold": 9,
+        "prefetch": 8,
+        "order": 8,
+        "need": 13,
+        "advanced": 2,
+        "earlier_needed": 1,
+        "later_better": 0,
+        "same_promotion": 2
+      },
+      "early": [
+        {
+          "batch": 48,
+          "rep": 0,
+          "j": 8,
+          "query": "humaneval:100",
+          "first": 255.08189584314823,
+          "gap": 610.1747988723218,
+          "second": 865.2566947154701,
+          "promotion": 714.6582567244768,
+          "prefetch": 789.6978241503239,
+          "order": 1440.2387068718672,
+          "need": 251.54065630584955,
+          "passed": 1,
+          "hold_passed": 0
+        },
+        {
+          "batch": 48,
+          "rep": 0,
+          "j": 21,
+          "query": "gsm8k:19",
+          "first": 365.20922680199146,
+          "gap": 204.9350580200553,
+          "second": 570.1442848220468,
+          "promotion": 445.81002865731716,
+          "prefetch": 530.2411008886993,
+          "order": 1934.6664830371737,
+          "need": 418.84433694928885,
+          "passed": 1,
+          "hold_passed": 1
+        }
+      ]
+    },
+    {
+      "batch": 48,
+      "rep": 1,
+      "counts": {
+        "same_transitions": 1,
+        "same_selected": 1,
+        "replays": 1,
+        "actual": 10,
+        "hold": 9,
+        "prefetch": 8,
+        "order": 10,
+        "need": 13,
+        "advanced": 2,
+        "earlier_needed": 1,
+        "later_better": 0,
+        "same_promotion": 2
+      },
+      "early": [
+        {
+          "batch": 48,
+          "rep": 1,
+          "j": 8,
+          "query": "humaneval:100",
+          "first": 254.50123111903667,
+          "gap": 609.5614740625024,
+          "second": 864.0627051815391,
+          "promotion": 713.5350989289582,
+          "prefetch": 788.0938971526921,
+          "order": 1392.0738358162344,
+          "need": 250.62877881526947,
+          "passed": 1,
+          "hold_passed": 0
+        },
+        {
+          "batch": 48,
+          "rep": 1,
+          "j": 21,
+          "query": "gsm8k:19",
+          "first": 363.8956018984318,
+          "gap": 204.65072616934776,
+          "second": 568.5463280677795,
+          "promotion": 444.42222018539906,
+          "prefetch": 528.3363110646605,
+          "order": 2260.2852925918996,
+          "need": 416.95560778304935,
+          "passed": 1,
+          "hold_passed": 1
+        }
+      ]
+    }
+  ]
+}
