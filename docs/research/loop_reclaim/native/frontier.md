@@ -77,3 +77,24 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier02.json > front
 bash "$N/run.sh" "$GPU" 170 "$N/frontier_bench.py" frontier03.json --seed 73 --length 1024 --warm 12 --cold 6 --steps 16 --repeats 2 --policies page layer rotate path back turn pair trio burst2 spare first couple
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier03.json > frontier03_audit.json
 ```
+
+### 异质配额压力测试
+
+[记录](frontier04.json) · [核账](frontier04_audit.json)　n33 CPU 复核第 3 和 4 组的完整输入指纹与 R32 输出相同。前 6 条的首个在途位置依次处于 R0、R8、R24、R24、R0、R16。两遍 4608 个新输出均匹配。
+
+| 方法 | T1 | T2 | T4 | T16 | 全部冷输出的平均时刻 | 冷请求最长停顿 | 热请求 T16 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| layer | 281 | 330 | 421 | 918 | 621 | 126 | 775 |
+| rotate | 266 | 335 | 426 | 922 | 625 | 126 | 774 |
+| back | 275 | 385 | 526 | 998 | 705 | 237 | 751 |
+| turn | 190 | 358 | 471 | 959 | 658 | 276 | 765 |
+| pair | 245 | 333 | 438 | 931 | 632 | 160 | 772 |
+| trio | 231 | 344 | 448 | 943 | 642 | 167 | 770 |
+| burst2 | 224 | 283 | 460 | 951 | 646 | 321 | 767 |
+
+对照固定逆序，turn 确实利用不同进度改善了第 1、4、16 项，但固定逆序本身弱于均匀顺序的逐条回传。相较 layer，turn 把首项时间降低 32.56%，同时把第 4 项推迟 11.89%，最长停顿从 126 增至 276 ms。当前不据此认定服务整体加速。接下来分离**保存未确认进度**与**排列历史的回传次序**。还需要从相同冻结点只保存已提交 KV、只多保存根状态、保留在途链三种对照，并允许较小快照传输较少的字节。
+
+```bash
+bash "$N/run.sh" "$GPU" 170 "$N/frontier_bench.py" frontier04.json --seed 73 --length 1024 --warm 12 --cold 6 --steps 16 --repeats 2 --policies page layer rotate path back turn pair trio burst2 spare first couple --pressure
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier04.json > frontier04_audit.json
+```
