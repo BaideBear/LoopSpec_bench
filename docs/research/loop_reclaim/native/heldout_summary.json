@@ -1,0 +1,159 @@
+{
+  "baseline": "slack@2/path",
+  "cases": {
+    "traffic19": {
+      "sany+cap@3/path": {
+        "versus_baseline": {
+          "old": {
+            "first": {
+              "earlier": 0,
+              "delta_ms": 0.0804,
+              "largest_delay_ms": 0.0804
+            },
+            "second": {
+              "earlier": 0,
+              "delta_ms": 0.0612,
+              "largest_delay_ms": 0.0612
+            },
+            "mean_token": {
+              "earlier": 2,
+              "delta_ms": 17.3378,
+              "largest_delay_ms": 148.4443
+            },
+            "finish": {
+              "earlier": 4,
+              "delta_ms": -109.4582,
+              "largest_delay_ms": 179.6219
+            },
+            "worst": {
+              "earlier": 4,
+              "delta_ms": -25.022,
+              "largest_delay_ms": 32.3195
+            }
+          },
+          "incoming": {
+            "first": {
+              "earlier": 2,
+              "delta_ms": 9.9436,
+              "largest_delay_ms": 33.4468
+            },
+            "second": {
+              "earlier": 4,
+              "delta_ms": 9.7128,
+              "largest_delay_ms": 32.8222
+            },
+            "mean_token": {
+              "earlier": 11,
+              "delta_ms": -73.8167,
+              "largest_delay_ms": 310.8452
+            },
+            "finish": {
+              "earlier": 11,
+              "delta_ms": -168.9082,
+              "largest_delay_ms": 386.8216
+            },
+            "worst": {
+              "earlier": 13,
+              "delta_ms": -52.4879,
+              "largest_delay_ms": 27.9904
+            }
+          }
+        },
+        "grid": {
+          "tuned_win": 84,
+          "envelope_loss": 105,
+          "tuned_loss": 21
+        },
+        "alternative_count": {
+          "sany+once@3/path": 25,
+          "urgent@3/path": 20,
+          "slack@3/path": 18,
+          "sany+tail@3/path": 4,
+          "urgent@4/path": 2,
+          "sany@4/path": 36
+        },
+        "primary": {
+          "primary": 7.17026,
+          "best": "sany@4/path",
+          "rate": 7.39807
+        }
+      },
+      "sany@3/path": {
+        "versus_baseline": {
+          "old": {
+            "first": {
+              "earlier": 0,
+              "delta_ms": 0.0533,
+              "largest_delay_ms": 0.0533
+            },
+            "second": {
+              "earlier": 0,
+              "delta_ms": 0.0264,
+              "largest_delay_ms": 0.0264
+            },
+            "mean_token": {
+              "earlier": 0,
+              "delta_ms": 110.3154,
+              "largest_delay_ms": 180.0387
+            },
+            "finish": {
+              "earlier": 3,
+              "delta_ms": 213.9387,
+              "largest_delay_ms": 710.9024
+            },
+            "worst": {
+              "earlier": 3,
+              "delta_ms": 45.0262,
+              "largest_delay_ms": 162.8164
+            }
+          },
+          "incoming": {
+            "first": {
+              "earlier": 2,
+              "delta_ms": 11.1341,
+              "largest_delay_ms": 63.6933
+            },
+            "second": {
+              "earlier": 4,
+              "delta_ms": 10.9327,
+              "largest_delay_ms": 62.2323
+            },
+            "mean_token": {
+              "earlier": 10,
+              "delta_ms": -86.6572,
+              "largest_delay_ms": 621.4756
+            },
+            "finish": {
+              "earlier": 9,
+              "delta_ms": -200.9622,
+              "largest_delay_ms": 406.0628
+            },
+            "worst": {
+              "earlier": 8,
+              "delta_ms": -105.5133,
+              "largest_delay_ms": 94.7808
+            }
+          }
+        },
+        "grid": {
+          "tuned_win": 66,
+          "envelope_loss": 105,
+          "tuned_loss": 39
+        },
+        "alternative_count": {
+          "sany+once@3/path": 25,
+          "urgent@3/path": 20,
+          "slack@3/path": 18,
+          "sany+tail@3/path": 4,
+          "urgent@4/path": 2,
+          "sany@4/path": 36
+        },
+        "primary": {
+          "primary": 5.59627,
+          "best": "sany@4/path",
+          "rate": 7.39807
+        }
+      }
+    }
+  }
+}

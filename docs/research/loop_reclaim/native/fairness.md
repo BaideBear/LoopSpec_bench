@@ -58,3 +58,32 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 295 "$N/traffic_bench.py" traffic18.json --seed 116 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --stagger --committed 4 --arms urgent@4/path slack@4/path sany@4/path sany+cap@4/path slack@2/path sany@2/path sany+cap@2/path urgent@2/path sany@6/path sany+cap@6/path urgent@6/path slack@6/path sany+cap@3/path urgent@3/path slack@3/path sany@3/path urgent@5/path slack@5/path sany@5/path sany+cap@5/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic18.json > traffic18_audit.json
 ```
+
+## 新输入验证
+
+验证前已把方法、参数和选择规则推送到 [05c0e337](https://github.com/BaideBear/LoopSpec_bench/tree/05c0e337/docs/research/loop_reclaim/native)。[逐个请求与阈值复核](heldout_audit.py)在每条请求内先对两次时延取均值，再与预选基线比较。每组时限的速率用该组两次达标总数除以两次总耗时。[审计结果](heldout_summary.json)还列出每组时限内测得的其它所有方法中最高速率，包含同一方法的不同 q 和实验性消融。这种事后择优给出强参照，无法当作预先固定的线上策略。
+
+### 19 号，种子 117 突发到达
+
+[原始记录](traffic19.json) · [逐次审计](traffic19_audit.json)。20 次运行、9840 个计时内输出、1437 次交接。原有组仅指 6 条可抢占请求，新到组固定 16 条，时间为 ms，传输量为双向十进制 GB。末两列涵盖全部 24 条。
+
+| 方法 | 原有完成 | 新到第二项 | 新到完成 | 全体平均完成 | 传输 GB | 两次达标数 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| slack@2 | 2231 | 288 | 2411 | 2296 | 154.24 | 22、22 | 6.43 |
+| urgent@3 | 1861 | 385 | 2470 | 2243 | 149.94 | 24、24 | 7.11 |
+| slack@3 | 2208 | 290 | 2465 | 2327 | 161.02 | 22、22 | 6.62 |
+| sany@3 | 2445 | 299 | 2210 | 2215 | 118.03 | 19、19 | 5.60 |
+| sany+once@3 | 2322 | 300 | 2218 | 2189 | 115.46 | 19、19 | 5.69 |
+| sany+tail@3 | 2195 | 298 | 2217 | 2157 | 122.17 | 24、24 | 7.29 |
+| sany+cap@3 | 2121 | 298 | 2242 | 2156 | 124.48 | 24、24 | 7.17 |
+| sanyfull+cap@3 | 2079 | 314 | 2307 | 2189 | 145.21 | 5、8 | 1.95 |
+| urgent@4 | 1825 | 404 | 2346 | 2151 | 136.70 | 24、24 | 7.33 |
+| sany@4 | 2595 | 318 | 2299 | 2312 | 122.94 | 24、24 | 7.40 |
+
+相对预选 slack@2，sany+cap@3 达标速率高 11.50%，平均完成早 6.11%，传输少 19.30%。原有组 4/6 更早完成，均值提前 109 ms，最不利者晚 180 ms。新到组 11/16 更早完成，但第二项均值慢 10 ms。固定 q=3，仅限制借用次数没有多交付达标请求，限制尾部短驻留能从 19 提到 24，再加次数上限有利于原有组完成时间。普通 urgent@4 达标速率高于组合策略，且原有组完成更早，新到第二项则慢约 106 ms。105 组时限中组合策略高于预选基线 84 组，没有一组高于各自的事后最佳对照。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 260 "$N/traffic_bench.py" traffic19.json --seed 117 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --stagger --committed 4 --arms urgent@3/path slack@2/path sany@3/path sany+cap@3/path slack@3/path sany+once@3/path sany+tail@3/path sanyfull+cap@3/path urgent@4/path sany@4/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic19.json > traffic19_audit.json
+```
