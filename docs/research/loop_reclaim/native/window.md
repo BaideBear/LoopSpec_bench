@@ -59,3 +59,21 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 280 "$N/traffic_bench.py" traffic28.json --seed 120 --length 1024 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --stagger --committed 4 --physical --arms slack@2/path sany+win@3/path sany+all@3/path sany+gate@3/path sany+front@3/path slack@3/path sany+cap@3/path sany@3/path sanyfull+win@3/path urgent@3/path drain/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic28.json > traffic28_audit.json
 ```
+
+## 第 25 批，突发诊断
+
+[原始事件](traffic25.json) · [逐次审计](traffic25_audit.json) · [所有方法与配对指标](window_report.json)。22 次运行，10824 个计时内输出，1115 次交接。输入、检查点、到达、配置和 R32 参照与 23 号逐项一致。进程退出码 0，记录状态 ok，全部审计通过。外层监控最后一次 nvidia-smi 查询超时，复查设备已释放。以下为两轮均值，时间是从各自到达算起的 ms，首项、第二项和两列超时均只统计新到组。间隔超时指第一项与第二项相隔超过 750 ms。原有完成只包括六条可抢占会话，达标数覆盖全部 24 条。
+
+| 方法 | 首项 | 第二项 | 首项超时 | 间隔超时 | 原有完成 | 传输 GB | 两次达标 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| drain | 1417 | 1472 | 16 | 0 | 954 | 68.71 | 8、8 | 2.29 |
+| slack@2 | 571 | 637 | 8 | 0 | 2841 | 215.03 | 3、3 | 0.72 |
+| slack@3 | 564 | 628 | 8 | 0 | 2915 | 217.32 | 3、3 | 0.72 |
+| sany+cap@3 | 543 | 607 | 7.5 | 0 | 2866 | 195.70 | 4、4 | 0.99 |
+| sany+front@3 | 456 | 964 | 6 | 7 | 2097 | 201.16 | 4、4 | 0.91 |
+| sany+gate@3 | 543 | 753 | 7 | 2 | 2526 | 208.86 | 4、4 | 0.96 |
+| sany+all@3 | 428 | 919 | 5 | 7 | 2467 | 199.41 | 4、4 | 0.98 |
+| sany+win@3 | 520 | 644 | 7 | 1 | 2641 | 196.23 | 5、5 | 1.19 |
+| sanyfull+win@3 | 687 | 1027 | 9 | 3 | 2686 | 199.53 | 6、7 | 1.59 |
+
+win 每轮只在 5 个符合条件的首次抢占里允许 1 次分段借用。两次借用的会话重入时根都处于 R16，平均在第一项后等 966 ms 才被再次调入，随后再用 120 ms 交付第二项。两条均超时。all 的 14 次首次借用也全部错过第二项，重入时两次 R8、十二次 R16。win 比普通 slack@2 多两条达标，但这两条增益并非直接来自首次借用者的成功。完整传输的 win 对照和直接跑完在场请求的 drain 都更高。drain 保住了 8 条初始流，16 条新到会话无一达标。后续需保留 drain，分开报告初始与新到两组的达标数。
