@@ -102,8 +102,11 @@ def bench(args):
     e.split=False
     reqs=[Stream(i,args.warm+args.steps,[Node(t[0])]) for i,t in enumerate(b.suffixes)]
     stats=Counter()
+    # Optional pressure stress: before preemption, the per-request quota
+    # cycles through one to four rows. After preemption all queues are equal.
+    quotas=[1+i%4 if args.pressure else 4 for i in range(n)]
     for _ in range(args.warm):
-        step(e,reqs,[len(r.path) for r in reqs],stats)
+        step(e,reqs,[min(len(r.path),q) for r,q in zip(reqs,quotas)],stats)
     assert all(r.outputs and r.outputs==refs[i][:len(r.outputs)] for i,r in enumerate(reqs))
     w=max(len(r.outputs)+len(r.path) for r in reqs)
     assert w<=args.warm+1
@@ -112,7 +115,7 @@ def bench(args):
     data=dict(status="running",model=meta["model_manifest_sha256"],cohort=meta["cohort_sha256"],
               device=torch.cuda.get_device_name(),torch=torch.__version__,triton=triton.__version__,
               ids=b.ids,inputs=b.fingerprints(),origins=sources,n=n,cold=args.cold,
-              length=args.length,seed=args.seed,warm=args.warm,steps=args.steps,private_width=w,
+              length=args.length,seed=args.seed,warm=args.warm,quotas=quotas,steps=args.steps,private_width=w,
               repeats=args.repeats,policies=args.policies,bytes=snap.bytes,save_ms=round(save_ms,4),
               paths=[r.depths() for r in reqs],pending=[[c.token for c in r.path] for r in reqs],
               base=[r.outputs for r in reqs],reference=refs,
@@ -139,6 +142,7 @@ def bench(args):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("out",type=Path)
+    p.add_argument("--pressure",action="store_true")
     p.add_argument("--seed",type=int,default=71)
     p.add_argument("--length",type=int,default=1024)
     p.add_argument("--cold",type=int,default=4)

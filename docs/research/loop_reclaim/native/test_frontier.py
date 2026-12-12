@@ -35,6 +35,13 @@ class Tests(unittest.TestCase):
                     if k<len(path):
                         self.assertNotIn(path[k],ready)
 
+    def test_first_group(self):
+        paths=[[0],[2,1,0],[3,0],[1,0]]
+        self.assertEqual(order("first",paths)[:4],[(2,3),(2,0),(2,1),(2,2)])
+        self.assertEqual(order("back",paths)[:4],[(i,3) for i in range(4)])
+        self.assertEqual(order("couple",paths)[:3],[(2,3),(1,2),(1,3)])
+        self.assertEqual(order("pair",paths)[:2],[(1,2),(1,3)])
+
     def test_resume(self):
         for seed in range(15):
             rng=random.Random(seed)
@@ -49,7 +56,8 @@ class Tests(unittest.TestCase):
             e.bind({i:i for i in range(n)})
             rs=[Stream(i,40,[Node(t[0])]) for i,t in enumerate(inputs)]
             for _ in range(11):
-                step(e,rs,[len(r.path) for r in rs],Counter(),clock.read)
+                step(e,rs,[min(len(r.path),1+i%4) if seed%2 else len(r.path)
+                           for i,r in enumerate(rs)],Counter(),clock.read)
             for policy in POLICIES:
                 engine,reqs=deepcopy((e,rs))
                 positions=[r.depths() for r in reqs[:m]]

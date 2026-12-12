@@ -4,7 +4,8 @@ from time import perf_counter
 
 from document_cadence import Node, advance
 
-POLICIES=("bulk","page","layer","rotate","path","stripe","roots","turn")
+POLICIES=("bulk","page","layer","rotate","path","stripe","roots","turn",
+          "back","pair","trio","burst2","spare","first","couple")
 
 
 @dataclass
@@ -38,22 +39,35 @@ def order(policy,paths):
     assert policy in POLICIES and paths
     chunks=[need(p) for p in paths]
     n=len(chunks)
-    if policy=="turn":
-        # Serve each successive predicted commitment across requests.
-        # Shortest remaining transfer for this commitment first.
-        ranked=sorted((j,len(block),i,block) for i,groups in enumerate(chunks)
-                      for j,block in enumerate(groups))
-        seq=[(i,k) for _,_,i,block in ranked for k in block]
+    if policy in ("turn","pair","trio","burst2","spare","first","couple"):
+        # Group adjacent requests to put a limit on how long a later
+        # candidate can be held behind other requests' first candidates.
+        window={"pair":2,"trio":3,"first":1,"couple":2}.get(policy,n)
+        ids=list(range(n))
+        if policy in ("first","couple"):
+            ids.sort(key=lambda i:len(chunks[i][0]))
+        jobs=[]
+        for pos,i in enumerate(ids):
+            groups=chunks[i]
+            if policy=="burst2":
+                groups=[sum(groups[:2],[])]+groups[2:]
+            if policy=="spare":
+                groups=[sum(groups[:1],[]),sum(groups[1:],[])]
+            for j,block in enumerate(groups):
+                jobs.append((pos//window,j,len(block),pos,i,block))
+        seq=[(i,k) for _,_,_,_,i,block in sorted(jobs) for k in block]
     else:
         rows=[]
         for p,groups in zip(paths,chunks):
             row=list(range(4))
+            if policy=="back":
+                row.reverse()
             if policy=="rotate":
                 row=row[p[0]:]+row[:p[0]]
             if policy in ("path","roots"):
                 row=[k for block in groups for k in block]
             rows.append(row)
-        if policy in ("stripe","roots"):
+        if policy in ("stripe","roots","back"):
             seq=[(i,row[j]) for j in range(4) for i,row in enumerate(rows)]
         else:
             seq=[(i,k) for i,row in enumerate(rows) for k in row]
