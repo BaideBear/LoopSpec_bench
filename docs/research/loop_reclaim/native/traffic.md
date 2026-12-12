@@ -263,3 +263,31 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 230 "$N/traffic_bench.py" traffic09.json --seed 113 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --arms urgent/head2 urgent/path series/head2 fullkeep/head2 keep/head2
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic09.json > traffic09_audit.json
 ```
+
+## 同一组新会话，分别测突发与较稀疏的到达
+
+### 突发到达
+
+[原始记录](traffic10.json) · [审计](traffic10_audit.json) · [按固定请求集合统计](loan_report.json)。种子 114，24 个新输入，768 历史位置，初始请求有主机备份。8 个可用槽，9 种方法各运行两次，8928 个计时内输出，1031 次交接。时间单位 ms，流量为双向 GB。第一、二项均按从到达到相应交付的总时间计算，固定取计时中到达的 16 条，完成时间和达标请求数则涵盖全部 24 条。
+
+| 方法 | 新到首项 | 新到第二项 | 平均完成 | 最长间隔 | 传输 GB | 达标 / 24 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| drain/head2 | 1063 | 1104 | 1542 | 165 | 34.68 | 8.5 | 2.92 |
+| q8/head2 | 454 | 503 | 2174 | 1101 | 104.63 | 3 | 0.96 |
+| urgent/page | 298 | 337 | 2291 | 796 | 149.07 | 16 | 4.74 |
+| urgent/head2 | 268 | 318 | 2295 | 787 | 149.07 | 20 | 5.85 |
+| urgent/path | 266 | 313 | 2318 | 758 | 146.79 | 22 | 6.54 |
+| fullseries/head2 | 331 | 956 | 2054 | 869 | 141.79 | 15 | 4.43 |
+| series/head2 | 248 | 850 | 2031 | 711 | 114.23 | 24 | 7.35 |
+| fullkeep/head2 | 283 | 587 | 2162 | 739 | 141.03 | 23 | 6.76 |
+| keep/head2 | 313 | 674 | 2122 | 872 | 119.27 | 15 | 4.59 |
+
+在 500/750 ms 的主阈值下，series 两次均为 24 条达标，urgent/path 两次均为 22 条，配对达标速率提高 12.49%，平均完成缩短 12.36%，传输减少 22.18%。在同样短驻留后归还的 fullseries 对照下，每次多 9 个请求达标，传输减少 19.44%。与该批次其余方法中达标速率最高的 fullkeep（两次分别 24、22 个达标）相比，series 从 6.76 提高到 7.35 个达标请求每秒。排空最快且传输最少的仍是 drain，但两次只各有 8、9 个请求达标。
+
+**具体谁受益**　相对 urgent/path，原有 8 条请求平均完成从 2011 降到 1360 ms，新到 16 条从 2471 降到 2367 ms。先对同一条请求的两次重复求均值，16 条新到中 12 条首项更早，11 条更早完成，15 条最长相邻停顿更短，**没有一条第二项更早**。一部分本来放在中间的停顿被移到了第一次交付之后。只有当应用允许首项后等待，且重视长流最大停顿或总完成时间时，这种折中才可能有用。按原先 105 个阈值组合重新计数，在本批全部超过 urgent/path，在 06、07 分别超过 95、97 组，包含主阈值在内的其余 10、8 组仍落后。各阈值共用同一批事件，不能看作独立试验。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 265 "$N/traffic_bench.py" traffic10.json --seed 114 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms drain/head2 q8/head2 urgent/page urgent/head2 urgent/path fullseries/head2 series/head2 fullkeep/head2 keep/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic10.json > traffic10_audit.json
+```
