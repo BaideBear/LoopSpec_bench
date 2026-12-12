@@ -129,7 +129,8 @@ class Cohort:
         else:
             policy, maximum = name[:-1], int(name[-1])
         assert (
-            policy in ("bulk", "native", "stream", "slack", "coarse", "thin") and 1 <= maximum <= 4
+            policy in ("bulk", "native", "stream", "slack", "coarse", "thin", "ladder", "bytes")
+            and 1 <= maximum <= 4
         )
         x = self.copy
         e = self.bulk if policy in ("bulk", "coarse") else self.entry
@@ -152,13 +153,22 @@ class Cohort:
         depth = 1
         gates = []
         spare = None
-        if policy == "slack":
+        if policy in ("slack", "ladder"):
             self.front.synchronize()
             # The first 42 of 134 planes include every dependency of R8.
             # The projected transfer end uses no future arrivals.
             spare = self.clock.elapsed_time(x.ready[8]) * (134 / 42) - self.clock.elapsed_time(
                 self.front
             )
+        if policy in ("ladder", "bytes"):
+            low, high = self.args.cutoffs if policy == "ladder" else self.args.positions
+            score = spare if policy == "ladder" else self.cold
+            if score < low:
+                name, policy, maximum = "stream1", "stream", 1
+            elif score < high:
+                name, policy, maximum = "thin-4-128", "thin", 2
+            else:
+                name, policy, maximum = "stream2", "stream", 2
         for j in range(1, maximum):
             if policy == "thin":
                 # The extra shallow pass lives inside the packed verification graph.
@@ -198,6 +208,7 @@ class Cohort:
         ]
         return (
             dict(
+                action=name,
                 depth=depth,
                 ms=times,
                 counts=counts,
@@ -230,6 +241,7 @@ def run(cache, args):
                 for i in range(args.batch)
             ]
             groups.append(((name, args.offset + j * params.batch), seqs))
+    groups = [((ds, idx, f), seqs) for (ds, idx), seqs in groups for f in args.cold]
     w = Cohort(cache, args, groups)
     data = dict(
         config=vars(args),
@@ -243,8 +255,14 @@ def run(cache, args):
     )
     rng = random.Random(args.seed)
     keys = args.methods.split(",")
-    for (dataset, idx), seqs in groups:
+    for (dataset, idx, fraction), seqs in groups:
         prefix = w.prepare(seqs)
+        # Prefix positions occupy a contiguous physical range. Retain the suffix
+        # of that range on-device and actually zero and reload its leading part.
+        # These are positions in the concatenated batch, not a per-lane ratio.
+        w.cold = sum(w.lengths) * fraction // 100
+        assert 1 <= w.cold <= sum(w.lengths)
+        w.copy.buffers = [[(h[: w.cold], d[: w.cold]) for h, d in g] for g in w.copy.buffers]
         results = {key: [] for key in keys}
         out = {}
         order = []
@@ -269,6 +287,8 @@ def run(cache, args):
         data["cases"].append(
             dict(
                 lengths=w.lengths,
+                cold=w.cold,
+                fraction=fraction,
                 dataset=dataset,
                 index=idx,
                 prompt_sha=fingerprint(seqs),
@@ -283,6 +303,7 @@ def run(cache, args):
             dataset,
             idx,
             sum(w.lengths),
+            w.cold,
             [
                 (k, v[0]["depth"], sum(v[0]["counts"][0]), round(v[0]["ms"][0], 1))
                 for k, v in results.items()
@@ -299,6 +320,9 @@ def run(cache, args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
+    p.add_argument("--cold", type=int, nargs="+", default=[100])
+    p.add_argument("--cutoffs", type=float, nargs=2, default=[86, 115])
+    p.add_argument("--positions", type=int, nargs=2, default=[2600, 3450])
     p.add_argument("--batch", type=int, default=4, choices=[2, 4, 8])
     p.add_argument("--groups", type=int, default=3)
     p.add_argument("--prior", type=int, default=16)
@@ -316,4 +340,6 @@ if __name__ == "__main__":
         and 1 <= args.tokens <= 64
         and 1 <= args.prior <= 64
     )
+    if any(x in args.methods for x in ("ladder", "bytes")):
+        assert args.batch == 8 and "thin-4-128" in args.methods.split(",")
     launch(lambda cache: run(cache, args))
