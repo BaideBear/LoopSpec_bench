@@ -35,7 +35,8 @@ def make_inputs(rt,args):
         return tok.encode(text,add_special_tokens=False).ids
     a=[prompt(row) for row in gsm[args.offset:args.offset+args.active]]
     # B is a long prompt assembled from distinct, later GSM8K questions.
-    b=sum([prompt(row) for row in gsm[args.offset+args.active:]],[])[:args.tile*args.rounds]
+    pool=gsm[args.offset+args.active:]+gsm[:args.offset]
+    b=sum([prompt(row) for row in pool],[])[:args.tile*args.rounds]
     assert len(b)==args.tile*args.rounds and len(a)==args.active
     return [rt._tensor(x) for x in a],rt._tensor(b),fingerprint([a,b])
 
@@ -193,6 +194,12 @@ class Unified(Pipeline):
                     width-=extra
                 else:
                     width+=min(bump, max(0, extra-bump*j))
+            if name in {"physical_buffer","physical_burst"}:
+                # Move one 32-row tile from the last (deep-critical) step to
+                # the first shallow pass. The remaining shallow steps go to 512.
+                early=512-16*n
+                width=early+32 if j==0 else (self.p-ready if j==args.rounds-1 else early)
+                assert 0<width<self.rt.context
             if name.startswith("physical_oracle"):
                 width=self.oracle[name][j]
             self.start.fill_(ready)
@@ -273,6 +280,9 @@ def run(cache,args):
             plans["physical_frontload"]=(0,None)
             plans["physical_spread"]=(0,args.cap)
             del plans["physical_previous"]
+        if args.buffer:
+            plans={"physical":(0,None),"physical_spread":(0,args.cap),
+                   "physical_burst":(0,None),"physical_buffer":(0,args.cap)}
         # A preliminary run supplies future A counts to the two baselines only.
         from oracle import oracle_chunks
         _,cal,_=pipe.serve(args,"physical",0,None)
@@ -330,7 +340,10 @@ if __name__=="__main__":
     parser.add_argument("--knee",action="store_true")
     parser.add_argument("--oracle",action="store_true")
     parser.add_argument("--max-ready", action="store_true")
+    parser.add_argument("--buffer", action="store_true")
     args=parser.parse_args()
+    if args.buffer and not args.max_ready:
+        parser.error("--buffer requires --max-ready")
     if args.max_ready and not args.oracle:
         parser.error("--max-ready requires --oracle")
     if args.oracle and not args.knee:
