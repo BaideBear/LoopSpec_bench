@@ -15,6 +15,7 @@ class Stream:
     path: list
     outputs: list=field(default_factory=list)
     sent: list=field(default_factory=list)
+    tied: bool=False
 
     def depths(self):
         assert all(x.depth%2==0 for x in self.path)
@@ -23,7 +24,7 @@ class Stream:
 
 def need(depths):
     """List each band once at the earliest candidate that can use it."""
-    assert depths and depths==sorted(set(depths),reverse=True)
+    assert depths and depths==sorted(depths,reverse=True)
     assert 0<=depths[-1]<=depths[0]<4
     groups=[]
     top=4
@@ -108,7 +109,13 @@ def step(engine,requests,counts,stats,clock=perf_counter):
     off=0
     for r,n in zip(requests,counts,strict=True):
         if n:
-            advance(r,preds[off:off+n],now,2,"eight",stats)
+            # The multi-token update handles simultaneous maturity. No
+            # outside lookup is run. Clip only an unstarted fifth leaf.
+            advance(r,preds[off:off+n],now,2,"eight_copy" if r.tied else "eight",stats)
+            if len(r.path)>4:
+                assert len(r.path)==5 and r.path[-1].depth==0
+                r.path.pop()
+                stats["clipped"]+=1
             off+=n
     assert off==len(preds)
     return now

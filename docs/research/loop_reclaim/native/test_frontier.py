@@ -42,6 +42,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(order("couple",paths)[:3],[(2,3),(1,2),(1,3)])
         self.assertEqual(order("pair",paths)[:2],[(1,2),(1,3)])
 
+    def test_concurrent_restart(self):
+        for err in (0,1,3,9):
+            clock=Clock()
+            e=Machine(2,[[1],[2]],[14]*2,err,clock)
+            e.reset_stats()
+            e.bind({0:0,1:1})
+            rs=[Stream(i,14,[Node(i+1)]+[Node(t) for t in e.ref[i][:3]],tied=True)
+                for i in range(2)]
+            seq=order("path",[r.depths() for r in rs])
+            self.assertEqual(seq[:4],[(0,j) for j in range(4)])
+            resume(e,rs,2,"path",seq,Sim(clock,8),Counter(),clock.read)
+            for i,r in enumerate(rs):
+                self.assertEqual(r.outputs,e.ref[i])
+                if not err:
+                    self.assertEqual(len(set(r.sent[:4])),1)
+
     def test_resume(self):
         for seed in range(15):
             rng=random.Random(seed)

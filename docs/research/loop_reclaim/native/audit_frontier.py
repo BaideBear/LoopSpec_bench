@@ -21,7 +21,7 @@ def check(d,row):
         first=d["base"][i]
         assert first==d["reference"][i][:len(first)]
         assert row["tokens"][i]==d["reference"][i][:len(first)+k]
-        assert len(ts)==k and ts==sorted(set(ts)) and 0<ts[0]<=ts[-1]<=row["ms"]
+        assert len(ts)==k and ts==sorted(ts) and 0<ts[0]<=ts[-1]<=row["ms"]
         for t in ts:
             by_time[t].append(i)
     plan=row["order"]
@@ -47,7 +47,7 @@ def check(d,row):
         issued+=sum(counts)
         a=0
         for i,(p,num) in enumerate(zip(depths,counts)):
-            assert p==sorted(set(p),reverse=True) and set(p)<=set(range(4))
+            assert p==sorted(p,reverse=True) and set(p)<=set(range(4))
             assert 0<=num<=len(p)
             assert bool(p)==(delivered[i]<k)
             assert len(p)+delivered[i]<=k
@@ -62,14 +62,14 @@ def check(d,row):
                     assert not num
                 elif num<len(p):
                     assert p[num] not in ready
-            a+=int(0 in p[:num])
-            commit=bool(num and p[0]==3)
-            assert commit==(i in by_time[at])
-            if commit:
-                delivered[i]+=1
-                if i<m:
-                    before_all+=int(after<len(plan))
-                    before_own+=int(sum(u==i for u,j in plan[:after])<4)
+            a+=p[:num].count(0)
+            possible=p[:num].count(3)
+            commits=by_time[at].count(i)
+            assert int(bool(possible))<=commits<=possible
+            delivered[i]+=commits
+            if i<m:
+                before_all+=commits*int(after<len(plan))
+                before_own+=commits*int(sum(u==i for u,j in plan[:after])<4)
         pre+=a
         calls+=int(a>0)
     assert delivered==[k]*n
@@ -101,14 +101,16 @@ def audit(path):
     variants=d.get("snapshots",{})
     size=d["private_width"]*m*133*unit
     if variants:
-        assert set(variants)=={"restart","root","hint","chain"}
+        assert set(variants)>={"restart","root","hint","chain"}
         for name,info in variants.items():
             p=info["paths"]
             assert p[m:]==d["paths"][m:]
             for i,z in enumerate(p[:m]):
                 orig=d["paths"][i]
                 expected={"restart":[0],"root":orig[:1],"hint":orig[:1]+[0]*(len(orig)>1),
-                          "chain":orig}[name]
+                          "chain":orig,"ids":[0]*len(orig),
+                          "root_ids":orig[:1]+[0]*len(orig[1:]),
+                          "pair_ids":orig[:2]+[0]*len(orig[2:])}[name]
                 assert z==expected
             cells=sum(132*len(d["base"][i])+sum(3+32*k for k in z if k)
                       for i,z in enumerate(p[:m]))

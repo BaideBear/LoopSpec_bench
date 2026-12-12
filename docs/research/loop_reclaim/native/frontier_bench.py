@@ -87,10 +87,13 @@ def run(e,snap,requests,steps,policy,reference,rep):
     return row
 
 
-def variants(reqs,m):
+def variants(reqs,m,replay=False):
     """CPU metadata is retained only for the indicated in-flight positions."""
     out={}
-    for mode in ("restart","root","hint","chain"):
+    modes=("restart","root","hint","chain")
+    if replay:
+        modes+=("ids","root_ids","pair_ids")
+    for mode in modes:
         rs=deepcopy(reqs)
         for r in rs[:m]:
             assert r.path[0].token==r.outputs[-1]
@@ -100,6 +103,10 @@ def variants(reqs,m):
                 r.path=r.path[:1]
             elif mode=="hint":
                 r.path=r.path[:1]+[Node(x.token) for x in r.path[1:2]]
+            elif mode.endswith("ids"):
+                count={"ids":0,"root_ids":1,"pair_ids":2}[mode]
+                r.path=r.path[:count]+[Node(x.token) for x in r.path[count:]]
+                r.tied=True
         out[mode]=rs
     return out
 
@@ -144,7 +151,7 @@ def bench(args):
     assert w<=args.warm+1
     snap=Snapshot(e,args.cold,w)
     if args.ablate:
-        cases=variants(reqs,args.cold)
+        cases=variants(reqs,args.cold,args.replay)
         slabs,meta_cases=store_variants(e,snap,cases)
         save_ms=meta_cases["chain"]["save_ms"]
         snap.bytes["private"]=slabs["chain"].size()
@@ -190,6 +197,7 @@ def bench(args):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("out",type=Path)
+    p.add_argument("--replay",action="store_true",help="add token-only restarts, implies --ablate")
     p.add_argument("--ablate",action="store_true")
     p.add_argument("--pressure",action="store_true")
     p.add_argument("--seed",type=int,default=71)
@@ -200,6 +208,7 @@ if __name__=="__main__":
     p.add_argument("--repeats",type=int,default=2)
     p.add_argument("--policies",choices=POLICIES,nargs="+",default=list(POLICIES))
     args=p.parse_args()
+    args.ablate=args.replay or args.ablate
     if args.out.exists():
         raise FileExistsError(args.out)
     with torch.cuda.stream(torch.cuda.Stream()):
