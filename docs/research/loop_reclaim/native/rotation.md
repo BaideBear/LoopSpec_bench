@@ -50,3 +50,26 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation01.json > rotat
 bash "$N/run.sh" "$GPU" 170 "$N/rotation_bench.py" rotation02.json --seed 91 --length 512 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms ids/path chain/path chain/turn --readouts list pinned direct
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation02.json > rotation02_audit.json
 ```
+
+### 全批大小预热后复测
+
+[原始记录](rotation02b.json) · [核账](rotation02b_audit.json) · [对应代码](https://github.com/BaideBear/LoopSpec_bench/tree/37bd0b2c/docs/research/loop_reclaim/native)
+
+同样 6912 个输出位置、432 次交接均通过检查。三种调度使用直写时，首步均在 35.10–35.49 ms，首步两事件间均约 0.01 ms。回到原版读回后仍需 185 ms 左右。下面只比较统一用直写的组，单位 ms。B 是计时开始时已在主机等待的请求。
+
+| 恢复方式 | 排空 | 平均完成 | B 首项 | 每次换入首项 | 换入后第 2 项 | 相邻间隔 P95（轮换） | 常驻完成 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 全部 ID，按依赖 | 1841 | 1490 | 248 | 190 | 201 | 581 | 1280 |
+| 全链，按依赖 | 1661 | 1365 | 158 | 96 | 142 | 407 | 1317 |
+| 全链，跨请求先交首项 | 1828 | 1411 | 95 | 78 | 138 | 412 | 1309 |
+
+同种读出和调度下，保留整条链节省排空时间约 180 ms，常驻组平均完成晚约 38 ms。先回传每条请求最靠近交付的一段，能在还有区段未到达时平均交付 12.5 个 token，B 首项均值提早约 63 ms，但排空反而比按依赖逐条传完整链晚约 167 ms。不能仅优化恢复后的第一项。
+
+```bash
+bash "$N/run.sh" "$GPU" 170 "$N/rotation_bench.py" rotation02b.json --seed 91 --length 512 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms ids/path chain/path chain/turn --readouts list pinned direct
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation02b.json > rotation02b_audit.json
+```
+
+## 预先约定的下一批对照
+
+改用种子 92、历史 1024，固定直接读出。对照第一次确实换出长历史和长前缀原本已有主机副本这两种边界，后一种只换出新生成的动态状态。两组均计入每次换入。比较保留全链、前两个位置、根、仅 ID、仅提交 KV，并检查等齐和传输顺序的影响。对已有副本场景再比较每次交 4、8、16 个 token，保持计时内总输出和输入相同，报告每条请求最坏间隔及首项等待，防止用频繁抢占放大收益。
