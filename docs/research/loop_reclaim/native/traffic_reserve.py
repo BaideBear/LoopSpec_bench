@@ -4,7 +4,11 @@ No CUDA calls, no future arrivals and no answer lengths. Remaining work is
 the advertised generation cap. A correction may invalidate a release forecast.
 """
 
-PRIORITY=("pledge","immediate","wholecost")
+from admission_forecast import first_if_waiting
+
+NEED=("need","needfull","solo","needone")
+FULL=("wholecost","needfull")
+PRIORITY=("pledge","immediate","wholecost")+NEED
 MODES=("order","eager","reserve","fifo","blind","reservefifo")+PRIORITY
 
 
@@ -81,7 +85,6 @@ def dispatch(cfg,guard,rs,arrivals,owners,entry,masks,now,held,q):
               rs[j].depths()[0]==3 and now+copy*36/132+dt<=arrivals[j]+500]
     if not eligible:
         return []
-    b=min(eligible,key=lambda j:(arrivals[j],j))
     donors=[]
     for i,j in enumerate(owners):
         r=rs[j]
@@ -93,10 +96,24 @@ def dispatch(cfg,guard,rs,arrivals,owners,entry,masks,now,held,q):
         return []
     i=-max(donors)[2]
     pending=[j for j in queued if rs[j].sent]
+    if guard in NEED:
+        if guard=="needone" and pending:
+            return []
+        # Estimate which requests are lost if no additional visit is
+        # issued. Earlier commitments always have priority for reentry.
+        live_work=[(rs[j].limit-len(rs[j].outputs),rs[j].depths()[0]) for j in owners]
+        qinfo={j:(arrivals[j],rs[j].limit-len(rs[j].outputs),rs[j].depths()[0]) for j in queued}
+        debt={j:rs[j].sent[0]+750 for j in pending}
+        solo,ordered=first_if_waiting(now,dt,copy,live_work,qinfo,debt)
+        expected=solo if guard=="solo" else ordered
+        eligible=[j for j in eligible if expected[j]>arrivals[j]+500]
+        if not eligible:
+            return []
+    b=min(eligible,key=lambda j:(arrivals[j],j))
     if guard=="blind":
         if pending:
             return []
-    elif guard in ("reserve","reservefifo","fifo","pledge","wholecost"):
-        if not forecast(rs,owners,i,pending,now,dt,copy,guard=="wholecost"):
+    elif guard in ("reserve","reservefifo","fifo","pledge","wholecost")+NEED:
+        if not forecast(rs,owners,i,pending,now,dt,copy,guard in FULL):
             return []
     return [(i,b)]

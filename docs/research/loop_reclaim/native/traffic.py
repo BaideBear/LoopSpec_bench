@@ -110,7 +110,7 @@ def settings(name):
             raise ValueError(name)
     if plus and (not sep or s not in ("sany","sanyfull") or guard not in ("once","tail","cap")+FIRST+RESERVE):
         raise ValueError(name)
-    if guard=="wholecost" and s!="sanyfull":
+    if guard in ("wholecost","needfull") and s!="sanyfull":
         raise ValueError(name)
     q=int(value) if sep else (8 if s=="q8" else 4)
     return s,r,q,guard

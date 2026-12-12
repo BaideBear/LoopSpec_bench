@@ -88,6 +88,7 @@ def bench(args):
                        for f in HERE.glob(pattern)},
               events=["decision_ms","immediate","after_step","offered_bands","masks","slot_path_width","visible_ms"],
               transfers=["slot","out","in","band","offered","down","up","released_ms","ready_ms"],runs=[])
+    data["sources"]["admission_forecast.py"]=hashlib.sha256((HERE/"admission_forecast.py").read_bytes()).hexdigest()
     if args.horizon_ms is not None:
         data["sources"]["horizon.py"]=hashlib.sha256((HERE/"horizon.py").read_bytes()).hexdigest()
     print("start",cfg,arrivals,work)

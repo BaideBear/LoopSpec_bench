@@ -28,7 +28,8 @@ def paths_by_session(initial,cap,ticks):
     return by_request
 
 
-PRIORITY=("pledge","immediate","wholecost")
+NEED=("need","needfull","solo","needone")
+PRIORITY=("pledge","immediate","wholecost")+NEED
 RESERVE=("order","eager","reserve","fifo","blind","reservefifo")+PRIORITY
 
 
@@ -37,6 +38,40 @@ def check_reservation(d,r,now,own,emitted,depth,donor,b,guard):
     copy,tick=cfg["copy_ms"],cfg["tick_ms"]
     waiting=[j for j,done in enumerate(emitted) if j not in own and 0<done<d["work"][j]]
     assert all(emitted[j]==1 and r["times"][j][0]<=now for j in waiting)
+    if guard in NEED:
+        # Reconstruct with a sorted list rather than the runtime heap.
+        q={j for j,at in enumerate(d["arrivals"]) if at<=now and j not in own and
+           emitted[j]<d["work"][j]}
+        assert b in q and not (guard=="needone" and waiting)
+        frees=[now+(d["work"][j]-emitted[j]+3-depth[j][0][0])*tick for j in own]
+        if guard=="solo":
+            expected=min(frees)+copy*36/132+tick
+        else:
+            end=now
+            while q:
+                z=min(frees)
+                frees.remove(z)
+                priority=[]
+                for j in q:
+                    at=d["arrivals"][j]
+                    root=depth[j][0][0]
+                    if j in waiting:
+                        priority.append((-2,r["times"][j][0]+750,j))
+                    elif z-at>=1250:
+                        priority.append((-1,at,j))
+                    else:
+                        due=at+500-tick*(4-root)
+                        priority.append((1 if z+copy*(132-32*root)/132<=due else 2,due,j))
+                j=min(priority)[2]
+                q.remove(j)
+                root=depth[j][0][0]
+                s=max(z,end)
+                end=s+copy
+                expected=s+copy*(132-32*root)/132+tick*(4-root)
+                if j==b:
+                    break
+                frees.append(max(end,expected+(d["work"][j]-emitted[j]-1)*tick))
+        assert expected>d["arrivals"][b]+500
     if guard=="blind":
         assert not waiting
         return
@@ -44,11 +79,11 @@ def check_reservation(d,r,now,own,emitted,depth,donor,b,guard):
     for i,j in enumerate(own):
         assert j>=0 and emitted[j]<d["work"][j]
         steps=d["work"][j]-emitted[j]+3-depth[j][0][0]
-        slots.append(steps*tick+((2 if guard=="wholecost" else 1)*copy+2*tick if i==donor else 0))
+        slots.append(steps*tick+((2 if guard in ("wholecost","needfull") else 1)*copy+2*tick if i==donor else 0))
     deadlines=[(r["times"][j][0]+750-now,(4-depth[j][0][0])*tick) for j in waiting]
     deadlines.append((750,4*tick))
     assert len(slots)>=len(deadlines)
-    clock=2*copy if guard=="wholecost" else 2*copy*36/132
+    clock=2*copy if guard in ("wholecost","needfull") else 2*copy*36/132
     for free,(due,work) in zip(sorted(slots),sorted(deadlines)):
         clock=max(free,clock)+copy
         assert clock+work<=due

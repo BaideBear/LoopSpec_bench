@@ -28,17 +28,17 @@ def replay(d,r):
                 for slot,j in enumerate(own):
                     remaining=d["work"][j]-emitted[j]
                     steps=remaining+3-paths[j][0][0]
-                    releases.append(steps*dt+((2*dt+(2 if "+wholecost@" in r["arm"] else 1)*copy) if slot==i else 0))
+                    releases.append(steps*dt+((2*dt+(2 if r["arm"].split("@")[0].endswith(("+wholecost","+needfull")) else 1)*copy) if slot==i else 0))
                 releases.sort()
                 obligations=[(sent[j][0]+750-now,dt*(4-paths[j][0][0])) for j in prior]
                 obligations.append((750,4*dt))
-                cursor=2*copy if "+wholecost@" in r["arm"] else copy*72/132
+                cursor=2*copy if r["arm"].split("@")[0].endswith(("+wholecost","+needfull")) else copy*72/132
                 slack=[]
                 for free,(due,compute) in zip(releases,sorted(obligations)):
                     cursor=max(cursor,free)+copy
                     slack.append(due-cursor-compute)
                 ok=len(slack)==len(obligations) and min(slack)>=0
-                if r["arm"].split("@")[0].endswith(("+reserve","+reservefifo","+fifo","+pledge","+wholecost")):
+                if r["arm"].split("@")[0].endswith(("+reserve","+reservefifo","+fifo","+pledge","+wholecost","+need","+needfull","+solo","+needone")):
                     assert ok
                 visits[b]=dict(pending=len(prior),allowed=ok,
                     minimum_slack=round(min(slack),4),admit=now)

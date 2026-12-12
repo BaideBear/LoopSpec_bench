@@ -220,6 +220,7 @@ class Check(unittest.TestCase):
             names.extend(f"{s}+{g}@3/path" for s,g in product(("sany","sanyfull"),FIRST))
             names.extend(f"{s}+{g}@3/path" for s,g in product(("sany","sanyfull"),RESERVE))
             names.remove("sany+wholecost@3/path")
+            names.remove("sany+needfull@3/path")
             for name in names:
                 sched,style,q,guard=settings(name)
                 engine=deepcopy(e)
@@ -284,7 +285,7 @@ class Check(unittest.TestCase):
                         swaps.add((i,a,b))
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
-        self.assertEqual(triggered,set(product(("sany","sanyfull"),FIRST+RESERVE[1:]))-{("sany","wholecost")})
+        self.assertEqual(triggered,set(product(("sany","sanyfull"),FIRST+RESERVE[1:]))-{("sany","wholecost"),("sany","needfull")})
         self.assertEqual(rejects,{"two","fulltwo"})
         self.assertTrue(swaps)
         self.assertEqual(repeated-set(RENEW),{'series','fullseries','duoroot','duo','keep','fullkeep','pairone','two','fulltwo'})
