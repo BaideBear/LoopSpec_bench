@@ -35,3 +35,52 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 95 "$N/document_prompt_sweep.py" prompt06.json --workload private --offset 92 --arms barrier midpoint guarded prior prior_protected prior_repair --repeats 2
 CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_prompt.py" prompt06.json
 ```
+
+## prompt07 新输入，延长到 32 个输出
+
+[记录](prompt07.json) · [复核](prompt07_audit.json)。三个数据集各用索引 122–125，仍然只有末尾 4 个输入位置未缓存。每条请求生成 32 个位置。20 次队列共 7680 个输出通过同图 R32 贪心对照。每种方法正反序各一次，突发与泊松各一条轨迹。
+
+| 策略 | 首个输出，突发 / 泊松 | 第二个 | 第四个 | 完成 | 排空 |
+|---|---:|---:|---:|---:|---:|
+| barrier | 118.1 / 123.7 | 230.0 / 234.9 | 309.3 / 314.1 | 1310.4 / 1317.0 | 1800.2 / 1724.1 |
+| midpoint | 120.7 / 130.0 | 191.6 / 201.9 | 270.9 / 283.4 | 1273.7 / 1297.6 | 1781.2 / 1727.0 |
+| guarded | 115.9 / 124.9 | 190.9 / 201.7 | 270.3 / 281.4 | 1273.8 / 1286.4 | 1774.8 / 1726.2 |
+| prior | 116.7 / 140.6 | 144.5 / 167.8 | 277.3 / 312.8 | 1278.0 / 1328.6 | 1796.8 / 1764.4 |
+| prior_repair | 121.7 / 119.2 | 159.3 / 156.2 | 245.7 / 250.1 | 1247.9 / 1253.5 | 1778.6 / 1702.0 |
+
+历史首项仍猜对 9/12 个，复查与扩展合用时 7/12 个请求同时交付两个输出。相对 barrier，prior_repair 平均完成时间缩短 4.77% 和 4.83%，整批排空仅缩短 1.20% 和 1.28%。首个输出在突发时慢 3.02%，在泊松时快 3.65%。改变了题目和输出长度，不能把相对收益变化只归因于长度。
+
+```bash
+bash "$N/run.sh" "$GPU" 110 "$N/document_prompt_sweep.py" prompt07.json --workload private --offset 122 --steps 32 --arms barrier midpoint guarded prior prior_repair --repeats 2
+CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_prompt.py" prompt07.json
+```
+
+## prompt08 分开测试首项纠错与继续起草
+
+[原始记录](prompt08.json) · [复核](prompt08_audit.json) · [三组历史猜测对照的比较](first.json) · [复算](audit_first.py)。复用 prompt07 的 12 个请求和两种轨迹，没有增加独立题目。20 次队列共 7680 个输出全部匹配。所有使用历史猜测的方法都执行相同的容量保护规则，实际触发次数会随时间改变。
+
+- prior_protected 把首个猜测和输入一起算到 R32，在此之前不做额外预测。
+- prior_extend 保留首个猜测，在 R16 和 R24 允许沿它向后起草和复查更远的位置。首次猜测与中间读出的冲突只记录，不干预。若因容量回收了首项，本次预填充期间不再起草。
+- prior_rescue 允许纠正或补回首个猜测，但在第一个输出确认前不延伸到更远位置。
+- prior_repair 两种操作都允许。R32 一律按从左到右的顺序确认，错误路径无法交付。
+
+| 策略 | 首个输出，突发 / 泊松 | 第二个 | 第四个 | 完成 | 排空 |
+|---|---:|---:|---:|---:|---:|
+| barrier | 117.7 / 123.7 | 229.7 / 234.9 | 308.8 / 314.2 | 1309.6 / 1317.2 | 1799.3 / 1724.2 |
+| prior_protected | 116.6 / 122.4 | 144.4 / 159.4 | 277.2 / 284.3 | 1277.6 / 1289.3 | 1796.4 / 1721.0 |
+| prior_extend | 122.0 / 119.8 | 150.2 / 147.8 | 243.6 / 253.2 | 1246.7 / 1255.6 | 1802.5 / 1728.0 |
+| prior_rescue | 117.7 / 118.8 | 154.8 / 160.1 | 273.9 / 274.2 | 1275.2 / 1280.3 | 1776.8 / 1701.4 |
+| prior_repair | 121.6 / 119.2 | 159.2 / 156.2 | 245.7 / 250.1 | 1247.9 / 1253.6 | 1778.5 / 1702.2 |
+
+**平均完成时间的来源**　相对 prior_protected，只延伸使平均完成缩短 2.42% 和 2.61%，只纠正或补回首项缩短 0.19% 和 0.70%，两者合用缩短 2.33% 和 2.76%。合用时第四个 token 到达时间缩短 11.35% 和 12.05%，整批排空仅缩短 0.99% 和 1.10%。相对只延伸，加入纠错使排空再缩短 1.33% 和 1.49%，但平均完成时间变化仅为慢 0.09% 和快 0.16%，第二个输出慢 6.00% 和 5.68%。所有数字均是本执行器的内部对照。
+
+**复查也会破坏本来正确的猜测**　只看每条请求原始历史猜测与中间读出的第一次分歧。突发时 prior_repair 的 5 次分歧有 2 次由错到对、2 次由对到错、1 次仍错。泊松时 4 次分歧对应 1、2、1 次。此分类按本次串行 R32 输出离线回看，不给调度器任何未来信息。这里的对错仅指临时猜测。prompt06 和 prompt07 未跟踪此事件，在 first.json 中为 null。
+
+**判断**　高度模板化且未缓存输入短的场景下，启动阶段的开销可以减少。当前的主要增益可以由首项先验与继续起草解释，首项纠错本身缺少稳定收益。相对简单的同预算基线，平均完成和排空的提升有限。尚无依据把这个版本写成通用 Serving 方法。下一项更强的证伪是把同一猜测的后续扩展机会也给不使用中间循环读出的对照，并用没有稳定首项的输入、混合命中率和持续补入队列进行检验。
+
+```bash
+bash "$N/run.sh" "$GPU" 110 "$N/document_prompt_sweep.py" prompt08.json --workload private --offset 122 --steps 32 --arms barrier prior_protected prior_extend prior_rescue prior_repair --repeats 2
+export CUDA_VISIBLE_DEVICES=""
+"$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_prompt.py" prompt08.json
+"$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_first.py" prompt06.json prompt07.json prompt08.json
+```

@@ -110,6 +110,20 @@ class Tests(unittest.TestCase):
                         for i,t in enumerate(r["emitted_ms"]):
                             self.assertEqual(t[0]==t[1],not (mask & 1<<i))
 
+    def test_first_review_ablation(self):
+        for mask in range(16):
+            for hold,stop in [(True,False),(False,True),(False,False)]:
+                engine=Fake(2)
+                engine.allow_wrong=True
+                expected=serial_reference(engine,12)
+                guesses=[len(p)+int(bool(mask & 1<<i)) for i,p in enumerate(engine.batch.suffixes)]
+                trial=PromptBatch(engine,16,priors=guesses,hold_first=hold,stop_at_first=stop)
+                row=trial.bench([0]*4,12,lambda:None)
+                self.assertEqual(row["tokens"],expected)
+                self.assertTrue(all(d["applied"]!=hold for d in row["disagreements"]))
+                if hold:
+                    self.assertEqual(row["discarded_finals"],mask.bit_count())
+
     def test_head_work(self):
         a,b=[PromptBatch(Fake(0),8,freeze=f).bench([0]*4,10,lambda:None) for f in (False,True)]
         self.assertEqual(a["physical"]["head"] - b["physical"]["head"],26)

@@ -1,5 +1,7 @@
 # 在文档缓存命中后，预填充未完成时能否启动推测解码？
 
+**后续强对照**　[首个输出的历史众数](prior.md)可以在输入阶段直接一同起算。在已知任务类型时，这个简单对照已经能提前交付第二个输出。这里相对先完成预填充的数字只用于分析启动延迟。
+
 [执行逻辑](document_prompt.py) · [单元测试](test_prompt.py) · [入口](document_prompt_sweep.py) · [复核](audit_prompt.py) · [记录](prompt01.json) · [汇总](prompt01_audit.json)
 
 [按请求复核与曲线](paired.md)显示了首个输出的代价、第二个输出的收益和冷启动时的个体差异。

@@ -38,6 +38,14 @@ def audit(path):
             assert r["submitted_priors"]==n
             guesses=d["calibration"]["guesses"]
             assert len(guesses)==n
+            if "disagreements" in r:
+                assert r["hold_first"]==(name=="prior_extend")
+                assert r["stop_at_first"]==(name=="prior_rescue")
+                for event in r["disagreements"]:
+                    assert event["depth"] in (16,24) and event["old"]!=event["new"]
+                    assert event["applied"]!=r["hold_first"]
+                    if event["original"]:
+                        assert event["old"]==guesses[event["rid"]]
             if name in ("prior","prior_protected"):
                 assert sum(t[0]==t[1] for t in r["emitted_ms"])+dropped==r["prefill_traces"]["starts_with_child"]
                 if name=="prior":

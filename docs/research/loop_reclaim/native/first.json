@@ -1,0 +1,1058 @@
+{
+  "prompt06": {
+    "matched": 3456,
+    "hits": 9,
+    "table": {
+      "burst": {
+        "barrier": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -1.63,
+            "second": -60.43,
+            "fourth": -12.04,
+            "completion": -6.08,
+            "ms": -0.63
+          },
+          "prior_protected": {
+            "ttft": -1.58,
+            "second": -60.37,
+            "fourth": -12.02,
+            "completion": -6.09,
+            "ms": -0.64
+          },
+          "guarded": {
+            "ttft": 0.55,
+            "second": -21.85,
+            "fourth": -14.97,
+            "completion": -7.0,
+            "ms": -5.82
+          }
+        },
+        "guarded": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 2
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 2
+            }
+          ],
+          "prior": {
+            "ttft": -2.19,
+            "second": -31.67,
+            "fourth": 2.55,
+            "completion": 0.87,
+            "ms": 4.9
+          },
+          "prior_protected": {
+            "ttft": -2.15,
+            "second": -31.62,
+            "fourth": 2.57,
+            "completion": 0.86,
+            "ms": 4.89
+          }
+        },
+        "midpoint": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -6.89,
+            "second": -29.16,
+            "fourth": 3.98,
+            "completion": 1.73,
+            "ms": 4.19
+          },
+          "prior_protected": {
+            "ttft": -6.84,
+            "second": -29.11,
+            "fourth": 3.99,
+            "completion": 1.72,
+            "ms": 4.18
+          },
+          "guarded": {
+            "ttft": -4.59,
+            "second": 1.9,
+            "fourth": 1.46,
+            "completion": 0.87,
+            "ms": -0.75
+          }
+        },
+        "prior": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior_protected": {
+            "ttft": 0.05,
+            "second": 0.04,
+            "fourth": 0.02,
+            "completion": -0.01,
+            "ms": -0.01
+          },
+          "guarded": {
+            "ttft": 2.15,
+            "second": 24.05,
+            "fourth": -2.62,
+            "completion": -0.87,
+            "ms": -5.16
+          }
+        },
+        "prior_protected": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -0.05,
+            "second": -0.04,
+            "fourth": -0.02,
+            "completion": 0.01,
+            "ms": 0.01
+          },
+          "guarded": {
+            "ttft": 2.1,
+            "second": 24.02,
+            "fourth": -2.64,
+            "completion": -0.87,
+            "ms": -5.15
+          }
+        },
+        "prior_repair": {
+          "counts": [
+            {
+              "together": 8,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 8,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -7.17,
+            "second": -2.84,
+            "fourth": 13.34,
+            "completion": 6.45,
+            "ms": 4.64
+          },
+          "prior_protected": {
+            "ttft": -7.12,
+            "second": -2.8,
+            "fourth": 13.36,
+            "completion": 6.44,
+            "ms": 4.63
+          },
+          "guarded": {
+            "ttft": -4.87,
+            "second": 21.9,
+            "fourth": 11.07,
+            "completion": 5.63,
+            "ms": -0.27
+          }
+        }
+      },
+      "poisson": {
+        "barrier": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": 0.5,
+            "second": -55.64,
+            "fourth": -10.71,
+            "completion": -5.44,
+            "ms": -0.54
+          },
+          "prior_protected": {
+            "ttft": 0.52,
+            "second": -55.62,
+            "fourth": -10.71,
+            "completion": -5.45,
+            "ms": -0.54
+          },
+          "guarded": {
+            "ttft": -0.46,
+            "second": -23.27,
+            "fourth": -15.77,
+            "completion": -7.31,
+            "ms": -9.14
+          }
+        },
+        "guarded": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 1
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 1
+            }
+          ],
+          "prior": {
+            "ttft": 0.95,
+            "second": -26.25,
+            "fourth": 4.37,
+            "completion": 1.74,
+            "ms": 7.88
+          },
+          "prior_protected": {
+            "ttft": 0.97,
+            "second": -26.24,
+            "fourth": 4.37,
+            "completion": 1.73,
+            "ms": 7.87
+          }
+        },
+        "midpoint": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -5.76,
+            "second": -28.66,
+            "fourth": 1.33,
+            "completion": -0.68,
+            "ms": 4.79
+          },
+          "prior_protected": {
+            "ttft": -5.73,
+            "second": -28.64,
+            "fourth": 1.32,
+            "completion": -0.69,
+            "ms": 4.79
+          },
+          "guarded": {
+            "ttft": -6.77,
+            "second": -1.9,
+            "fourth": -3.19,
+            "completion": -2.47,
+            "ms": -3.35
+          }
+        },
+        "prior": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior_protected": {
+            "ttft": 0.02,
+            "second": 0.01,
+            "fourth": -0.01,
+            "completion": -0.01,
+            "ms": -0.0
+          },
+          "guarded": {
+            "ttft": -0.96,
+            "second": 20.79,
+            "fourth": -4.57,
+            "completion": -1.77,
+            "ms": -8.55
+          }
+        },
+        "prior_protected": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -0.02,
+            "second": -0.01,
+            "fourth": 0.01,
+            "completion": 0.01,
+            "ms": 0.0
+          },
+          "guarded": {
+            "ttft": -0.98,
+            "second": 20.78,
+            "fourth": -4.57,
+            "completion": -1.76,
+            "ms": -8.54
+          }
+        },
+        "prior_repair": {
+          "counts": [
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 6
+            },
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 6
+            }
+          ],
+          "prior": {
+            "ttft": 1.85,
+            "second": -0.4,
+            "fourth": 11.77,
+            "completion": 5.88,
+            "ms": 5.0
+          },
+          "prior_protected": {
+            "ttft": 1.88,
+            "second": -0.39,
+            "fourth": 11.77,
+            "completion": 5.87,
+            "ms": 5.0
+          },
+          "guarded": {
+            "ttft": 0.91,
+            "second": 20.48,
+            "fourth": 7.74,
+            "completion": 4.21,
+            "ms": -3.12
+          }
+        }
+      }
+    }
+  },
+  "prompt07": {
+    "matched": 7680,
+    "hits": 9,
+    "table": {
+      "burst": {
+        "barrier": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -1.21,
+            "second": -59.24,
+            "fourth": -11.55,
+            "completion": -2.54,
+            "ms": -0.19
+          },
+          "guarded": {
+            "ttft": -1.94,
+            "second": -20.49,
+            "fourth": -14.45,
+            "completion": -2.88,
+            "ms": -1.43
+          }
+        },
+        "guarded": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": 0.72,
+            "second": -32.16,
+            "fourth": 2.53,
+            "completion": 0.33,
+            "ms": 1.22
+          }
+        },
+        "midpoint": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -3.41,
+            "second": -32.61,
+            "fourth": 2.32,
+            "completion": 0.33,
+            "ms": 0.87
+          },
+          "guarded": {
+            "ttft": -4.15,
+            "second": -0.34,
+            "fourth": -0.21,
+            "completion": 0.01,
+            "ms": -0.36
+          }
+        },
+        "prior": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "guarded": {
+            "ttft": -0.72,
+            "second": 24.33,
+            "fourth": -2.6,
+            "completion": -0.33,
+            "ms": -1.24
+          }
+        },
+        "prior_repair": {
+          "counts": [
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": -4.27,
+            "second": -10.24,
+            "fourth": 11.39,
+            "completion": 2.35,
+            "ms": 1.01
+          },
+          "guarded": {
+            "ttft": -5.02,
+            "second": 16.58,
+            "fourth": 9.08,
+            "completion": 2.03,
+            "ms": -0.22
+          }
+        }
+      },
+      "poisson": {
+        "barrier": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": 11.98,
+            "second": -39.96,
+            "fourth": -0.42,
+            "completion": 0.87,
+            "ms": 2.29
+          },
+          "guarded": {
+            "ttft": 0.91,
+            "second": -16.47,
+            "fourth": -11.64,
+            "completion": -2.38,
+            "ms": 0.13
+          }
+        },
+        "guarded": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 4
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 4
+            }
+          ],
+          "prior": {
+            "ttft": 11.18,
+            "second": -20.17,
+            "fourth": 10.05,
+            "completion": 3.18,
+            "ms": 2.16
+          }
+        },
+        "midpoint": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior": {
+            "ttft": 7.53,
+            "second": -20.27,
+            "fourth": 9.39,
+            "completion": 2.33,
+            "ms": 2.12
+          },
+          "guarded": {
+            "ttft": -4.1,
+            "second": -0.08,
+            "fourth": -0.74,
+            "completion": -0.87,
+            "ms": -0.04
+          }
+        },
+        "prior": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "guarded": {
+            "ttft": -12.58,
+            "second": 16.79,
+            "fourth": -11.18,
+            "completion": -3.28,
+            "ms": -2.21
+          }
+        },
+        "prior_repair": {
+          "counts": [
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 8
+            },
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 8
+            }
+          ],
+          "prior": {
+            "ttft": 15.2,
+            "second": 6.91,
+            "fourth": 20.05,
+            "completion": 5.65,
+            "ms": 3.54
+          },
+          "guarded": {
+            "ttft": 4.53,
+            "second": 22.54,
+            "fourth": 11.12,
+            "completion": 2.56,
+            "ms": 1.4
+          }
+        }
+      }
+    }
+  },
+  "prompt08": {
+    "matched": 7680,
+    "hits": 9,
+    "table": {
+      "burst": {
+        "barrier": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior_protected": {
+            "ttft": -0.97,
+            "second": -59.11,
+            "fourth": -11.39,
+            "completion": -2.51,
+            "ms": -0.16
+          },
+          "prior_extend": {
+            "ttft": 3.49,
+            "second": -52.91,
+            "fourth": -26.76,
+            "completion": -5.05,
+            "ms": 0.18
+          }
+        },
+        "prior_extend": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 4
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 4
+            }
+          ],
+          "prior_protected": {
+            "ttft": -4.62,
+            "second": -4.05,
+            "fourth": 12.12,
+            "completion": 2.42,
+            "ms": -0.34
+          }
+        },
+        "prior_protected": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": {
+                "first_disagreements": 0,
+                "correct_to_wrong": 0,
+                "wrong_to_correct": 0,
+                "wrong_to_wrong": 0
+              },
+              "reclaims": 0
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": {
+                "first_disagreements": 0,
+                "correct_to_wrong": 0,
+                "wrong_to_correct": 0,
+                "wrong_to_wrong": 0
+              },
+              "reclaims": 0
+            }
+          ],
+          "prior_extend": {
+            "ttft": 4.42,
+            "second": 3.89,
+            "fourth": -13.8,
+            "completion": -2.48,
+            "ms": 0.34
+          }
+        },
+        "prior_repair": {
+          "counts": [
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 0
+            },
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 0
+            }
+          ],
+          "prior_protected": {
+            "ttft": -4.33,
+            "second": -10.3,
+            "fourth": 11.35,
+            "completion": 2.33,
+            "ms": 0.99
+          },
+          "prior_extend": {
+            "ttft": 0.28,
+            "second": -6.0,
+            "fourth": -0.88,
+            "completion": -0.09,
+            "ms": 1.33
+          }
+        },
+        "prior_rescue": {
+          "counts": [
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 0
+            },
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 0
+            }
+          ],
+          "prior_protected": {
+            "ttft": -0.9,
+            "second": -7.23,
+            "fourth": 1.18,
+            "completion": 0.19,
+            "ms": 1.09
+          },
+          "prior_extend": {
+            "ttft": 3.56,
+            "second": -3.05,
+            "fourth": -12.46,
+            "completion": -2.28,
+            "ms": 1.42
+          }
+        }
+      },
+      "poisson": {
+        "barrier": {
+          "counts": [
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            },
+            {
+              "together": 0,
+              "discarded": 0,
+              "first_review": null,
+              "reclaims": 0
+            }
+          ],
+          "prior_protected": {
+            "ttft": -1.07,
+            "second": -47.37,
+            "fourth": -10.48,
+            "completion": -2.17,
+            "ms": -0.18
+          },
+          "prior_extend": {
+            "ttft": -3.26,
+            "second": -58.89,
+            "fourth": -24.05,
+            "completion": -4.9,
+            "ms": 0.22
+          }
+        },
+        "prior_extend": {
+          "counts": [
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 7
+            },
+            {
+              "together": 9,
+              "discarded": 3,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 7
+            }
+          ],
+          "prior_protected": {
+            "ttft": 2.12,
+            "second": 7.25,
+            "fourth": 10.94,
+            "completion": 2.61,
+            "ms": -0.4
+          }
+        },
+        "prior_protected": {
+          "counts": [
+            {
+              "together": 8,
+              "discarded": 3,
+              "first_review": {
+                "first_disagreements": 0,
+                "correct_to_wrong": 0,
+                "wrong_to_correct": 0,
+                "wrong_to_wrong": 0
+              },
+              "reclaims": 3
+            },
+            {
+              "together": 8,
+              "discarded": 3,
+              "first_review": {
+                "first_disagreements": 0,
+                "correct_to_wrong": 0,
+                "wrong_to_correct": 0,
+                "wrong_to_wrong": 0
+              },
+              "reclaims": 3
+            }
+          ],
+          "prior_extend": {
+            "ttft": -2.16,
+            "second": -7.81,
+            "fourth": -12.28,
+            "completion": -2.68,
+            "ms": 0.4
+          }
+        },
+        "prior_repair": {
+          "counts": [
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": {
+                "first_disagreements": 4,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 1,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 8
+            },
+            {
+              "together": 7,
+              "discarded": 0,
+              "first_review": {
+                "first_disagreements": 4,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 1,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 8
+            }
+          ],
+          "prior_protected": {
+            "ttft": 2.59,
+            "second": 1.97,
+            "fourth": 12.05,
+            "completion": 2.76,
+            "ms": 1.1
+          },
+          "prior_extend": {
+            "ttft": 0.48,
+            "second": -5.68,
+            "fourth": 1.25,
+            "completion": 0.16,
+            "ms": 1.49
+          }
+        },
+        "prior_rescue": {
+          "counts": [
+            {
+              "together": 6,
+              "discarded": 0,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 2
+            },
+            {
+              "together": 6,
+              "discarded": 0,
+              "first_review": {
+                "first_disagreements": 5,
+                "correct_to_wrong": 2,
+                "wrong_to_correct": 2,
+                "wrong_to_wrong": 1
+              },
+              "reclaims": 2
+            }
+          ],
+          "prior_protected": {
+            "ttft": 2.9,
+            "second": -0.46,
+            "fourth": 3.55,
+            "completion": 0.7,
+            "ms": 1.14
+          },
+          "prior_extend": {
+            "ttft": 0.8,
+            "second": -8.31,
+            "fourth": -8.3,
+            "completion": -1.96,
+            "ms": 1.54
+          }
+        }
+      }
+    }
+  }
+}

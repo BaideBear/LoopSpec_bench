@@ -29,6 +29,8 @@ ARMS.update(
     prior=(32,False,False),
     prior_protected=(32,False,False,True,False),
     prior_repair=(16,False,False,True,False),
+    prior_extend=(16,False,False,True,False),
+    prior_rescue=(16,False,False,True,False),
 )
 
 
@@ -67,7 +69,8 @@ def main(args):
             window = opt[2] if len(opt)>2 else 0
             priors = data["calibration"]["guesses"] if key.startswith("prior") else None
             trial = PromptBatch(engine,depth,freeze=freeze,limit=limit,protect=protect,
-                                piggyback=piggyback,window=window,priors=priors)
+                                piggyback=piggyback,window=window,priors=priors,
+                                hold_first=key=="prior_extend",stop_at_first=key=="prior_rescue")
             row = trial.bench(arrivals(pattern,engine.n),args.steps,torch.cuda.synchronize)
             row.update(name=key,pattern=pattern,rep=rep)
             data["runs"].append(row)

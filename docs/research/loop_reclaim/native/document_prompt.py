@@ -9,7 +9,8 @@ from document_joint import Arm, joint_serve
 
 
 class PromptBatch:
-    def __init__(self, engine, start_depth, *, freeze=False, limit=False, protect=False, piggyback=False, window=0, priors=None):
+    def __init__(self, engine, start_depth, *, freeze=False, limit=False, protect=False, piggyback=False, window=0, priors=None,
+                 hold_first=False, stop_at_first=False):
         assert engine.defer and engine.joint and engine.width == 4
         assert start_depth in (8,16,24,32)
         assert not (limit and freeze)
@@ -18,6 +19,9 @@ class PromptBatch:
         assert 0 <= window <= engine.tail
         self.window = window
         self.priors = priors
+        self.hold_first, self.stop_at_first = hold_first, stop_at_first
+        assert not (hold_first or stop_at_first) or (priors is not None and start_depth==16)
+        self.disagreements = []
         if priors is not None:
             assert len(priors)==engine.n and not (limit or freeze or window or piggyback)
             assert start_depth in (16,32)
@@ -66,6 +70,14 @@ class PromptBatch:
         self.extra["reclaimed_age"] += sum(lost)
         return lost
 
+    def revise(self, r, tick, pred):
+        # This callback never sees the reference or future arrivals.
+        assert self.priors is not None and not r.tokens and len(r.path)>1
+        child=r.path[1]
+        self.disagreements.append(dict(rid=r.rid,depth=4*(tick-r.admitted),
+            old=child.token,new=pred,original=child.birth==r.admitted,applied=not self.hold_first))
+        return not self.hold_first
+
     def select(self, active, decisions, tick):
         self.clock = tick
         self.open_input = {r.rid for r in active if not r.tokens and tick-r.path[0].birth < 8}
@@ -78,6 +90,10 @@ class PromptBatch:
                 if age < self.gate:
                     assert (i == 0 and role == "extend") or self.priors is not None
                     continue
+                if age < 8 and role=="extend":
+                    # Respect a recalled first guess in the extension-only arm.
+                    if (self.hold_first and i==0) or (self.stop_at_first and i>0):
+                        continue
                 if role == "commit" and i == 0:
                     self.extra["starts_with_child"] += int(len(r.path)>1)
             out.append((r,i,role))
@@ -184,6 +200,9 @@ class PromptBatch:
         row.update(window=self.window, protect=self.protect, piggyback=self.piggyback, threshold=4*self.gate, freeze=self.freeze, limit=self.limit,
                    physical=physical, prefill_traces={k:v for k,v in self.extra.items()
                                                        if isinstance(k,str)})
+        if self.priors is not None:
+            row.update(disagreements=self.disagreements,hold_first=self.hold_first,
+                       stop_at_first=self.stop_at_first)
         return row
 
 

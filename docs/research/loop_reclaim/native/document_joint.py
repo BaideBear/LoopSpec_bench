@@ -160,6 +160,9 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
                     checked += 1
                     if r.path[j+1].token == pred:
                         continue
+                    if priors is not None and j==0 and not r.tokens:
+                        if not prefill.revise(r,tick,pred):
+                            continue
                     corrected += 1
                     wasted += sum(tick - c.birth for c in r.path[j+1:])
                     rejected += len(r.path)-j-1
