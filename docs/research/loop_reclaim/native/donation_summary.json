@@ -1,10 +1,10 @@
 {
   "total": {
-    "verified": 5376,
-    "changes": 336,
-    "runs": 14
+    "verified": 9984,
+    "changes": 624,
+    "runs": 26
   },
-  "unique_histories": 18,
+  "unique_histories": 36,
   "cases": {
     "rotation12": {
       "raw_sha256": "30b3d388759832d97904005b3267ca564d74af2edb78760e1a5f9d10a062abe8",
@@ -1931,6 +1931,1782 @@
               -0.3618
             ],
             "mean": -0.1715
+          }
+        }
+      },
+      "chain_path_reduction_pct": {}
+    },
+    "rotation13": {
+      "raw_sha256": "2b11ea4ef3010f39687267b6e36b3710f2483ee0096d7729a54f86337cdc7a70",
+      "backed": true,
+      "q": 8,
+      "rounds": 2,
+      "m": 6,
+      "n": 12,
+      "length": 1280,
+      "seed": 95,
+      "means": {
+        "chain/head2/paced": {
+          "ms": 2363.7547,
+          "tokens_s": 162.4534,
+          "ticks": 57,
+          "release": 232.4513,
+          "first_transfer": 440.8598,
+          "first_tick": 47.6492,
+          "mean1": 138.461,
+          "p95_1": 224.8185,
+          "partial": 0,
+          "mean_finish": 1952.09,
+          "down": 958531200,
+          "up": 86810359680,
+          "private": 1167914880,
+          "mean2": 216.331,
+          "n2": 24,
+          "mean4": 352.487,
+          "n4": 24,
+          "hot_first": 47.6492,
+          "hot_finish": 1804.0621,
+          "hot_mean": 977.3663,
+          "hot_gap95": 136.8887,
+          "hot_gapmax": 189.367,
+          "rot_first": 260.5896,
+          "rot_finish": 2026.1039,
+          "rot_mean": 1261.3514,
+          "rot_gap95": 683.0491,
+          "rot_gapmax": 874.4243,
+          "B_first": 321.3826,
+          "B_finish": 1812.8931,
+          "B_mean": 1080.2582,
+          "B_gap95": 475.3017,
+          "B_gapmax": 791.0115,
+          "slo_200_500": 6,
+          "slo_200_750": 8,
+          "slo_200_1000": 12,
+          "slo_300_500": 6,
+          "slo_300_750": 8,
+          "slo_300_1000": 13,
+          "slo_500_500": 8,
+          "slo_500_750": 12,
+          "slo_500_1000": 17,
+          "offers": 0,
+          "ahead": 0,
+          "done_early": 0,
+          "deferred": 0,
+          "gpu1": 47.6218,
+          "publish1": 0.0055,
+          "publish_sum": 0.5533,
+          "publish_max": 0.0162,
+          "A_first": 199.7965,
+          "worst_first": 911.8786,
+          "rot_meanmax": 681.3284,
+          "rot_pause": 709.3659,
+          "worst_pause": 911.8786,
+          "wire": 87768890880,
+          "turn2": 216.331,
+          "size2": 24,
+          "turn4": 352.487,
+          "size4": 24
+        },
+        "chain/head2/paced/terminal": {
+          "ms": 2339.8012,
+          "tokens_s": 164.1166,
+          "ticks": 56,
+          "release": 233.3589,
+          "first_transfer": 441.1703,
+          "first_tick": 48.1307,
+          "mean1": 142.3053,
+          "p95_1": 224.966,
+          "partial": 0,
+          "mean_finish": 1951.3088,
+          "down": 958531200,
+          "up": 86810359680,
+          "private": 1167914880,
+          "mean2": 219.3402,
+          "n2": 24,
+          "mean4": 348.6527,
+          "n4": 24,
+          "hot_first": 48.1307,
+          "hot_finish": 1807.843,
+          "hot_mean": 978.7865,
+          "hot_gap95": 136.8809,
+          "hot_gapmax": 189.8751,
+          "rot_first": 261.3437,
+          "rot_finish": 2023.0417,
+          "rot_mean": 1260.9082,
+          "rot_gap95": 682.93,
+          "rot_gapmax": 862.5225,
+          "B_first": 322.2885,
+          "B_finish": 1817.5039,
+          "B_mean": 1081.8295,
+          "B_gap95": 475.2247,
+          "B_gapmax": 791.0261,
+          "slo_200_500": 6,
+          "slo_200_750": 8,
+          "slo_200_1000": 12,
+          "slo_300_500": 6,
+          "slo_300_750": 8,
+          "slo_300_1000": 13,
+          "slo_500_500": 8,
+          "slo_500_750": 12,
+          "slo_500_1000": 17,
+          "offers": 6,
+          "ahead": 18,
+          "done_early": 6,
+          "deferred": 0,
+          "gpu1": 48.1109,
+          "publish1": 0.006,
+          "publish_sum": 0.5546,
+          "publish_max": 0.0184,
+          "A_first": 200.3989,
+          "worst_first": 912.8297,
+          "rot_meanmax": 685.2258,
+          "rot_pause": 707.2666,
+          "worst_pause": 912.8297,
+          "wire": 87768890880,
+          "turn2": 219.3402,
+          "size2": 24,
+          "turn4": 348.6527,
+          "size4": 24
+        },
+        "chain/head2/paced/free": {
+          "ms": 2339.8839,
+          "tokens_s": 164.1107,
+          "ticks": 56,
+          "release": 233.445,
+          "first_transfer": 442.0263,
+          "first_tick": 48.1099,
+          "mean1": 138.3271,
+          "p95_1": 224.9935,
+          "partial": 1,
+          "mean_finish": 1942.4631,
+          "down": 958531200,
+          "up": 86810359680,
+          "private": 1167914880,
+          "mean2": 212.3304,
+          "n2": 24,
+          "mean4": 344.0298,
+          "n4": 24,
+          "hot_first": 48.1099,
+          "hot_finish": 1812.8406,
+          "hot_mean": 982.0673,
+          "hot_gap95": 136.9497,
+          "hot_gapmax": 190.3485,
+          "rot_first": 258.0217,
+          "rot_finish": 2007.2743,
+          "rot_mean": 1250.8915,
+          "rot_gap95": 685.6744,
+          "rot_gapmax": 867.5942,
+          "B_first": 322.3719,
+          "B_finish": 1801.0432,
+          "B_mean": 1073.974,
+          "B_gap95": 476.2695,
+          "B_gapmax": 795.9422,
+          "slo_200_500": 6,
+          "slo_200_750": 10,
+          "slo_200_1000": 12,
+          "slo_300_500": 6,
+          "slo_300_750": 10,
+          "slo_300_1000": 13,
+          "slo_500_500": 8,
+          "slo_500_750": 14,
+          "slo_500_1000": 17,
+          "offers": 11,
+          "ahead": 23,
+          "done_early": 10,
+          "deferred": 0,
+          "gpu1": 48.0854,
+          "publish1": 0.0055,
+          "publish_sum": 0.5424,
+          "publish_max": 0.0166,
+          "A_first": 193.6714,
+          "worst_first": 872.5303,
+          "rot_meanmax": 668.9548,
+          "rot_pause": 690.8761,
+          "worst_pause": 872.5303,
+          "wire": 87768890880,
+          "turn2": 212.3304,
+          "size2": 24,
+          "turn4": 344.0298,
+          "size4": 24
+        },
+        "chain/head2/paced/three": {
+          "ms": 2340.3137,
+          "tokens_s": 164.0806,
+          "ticks": 56,
+          "release": 233.2645,
+          "first_transfer": 441.321,
+          "first_tick": 48.1362,
+          "mean1": 138.6845,
+          "p95_1": 224.8476,
+          "partial": 0,
+          "mean_finish": 1946.3382,
+          "down": 953356800,
+          "up": 86805185280,
+          "private": 1162740480,
+          "mean2": 208.781,
+          "n2": 24,
+          "mean4": 347.771,
+          "n4": 24,
+          "hot_first": 48.1362,
+          "hot_finish": 1811.0915,
+          "hot_mean": 980.9341,
+          "hot_gap95": 136.9592,
+          "hot_gapmax": 189.9982,
+          "rot_first": 261.5779,
+          "rot_finish": 2013.9616,
+          "rot_mean": 1252.6538,
+          "rot_gap95": 685.107,
+          "rot_gapmax": 866.8687,
+          "B_first": 322.2236,
+          "B_finish": 1801.2562,
+          "B_mean": 1073.456,
+          "B_gap95": 474.5634,
+          "B_gapmax": 792.904,
+          "slo_200_500": 6,
+          "slo_200_750": 10,
+          "slo_200_1000": 12,
+          "slo_300_500": 6,
+          "slo_300_750": 10,
+          "slo_300_1000": 13,
+          "slo_500_500": 8,
+          "slo_500_750": 14,
+          "slo_500_1000": 17,
+          "offers": 18,
+          "ahead": 30,
+          "done_early": 13,
+          "deferred": 7,
+          "gpu1": 48.1136,
+          "publish1": 0.0056,
+          "publish_sum": 0.534,
+          "publish_max": 0.0172,
+          "A_first": 200.9323,
+          "worst_first": 916.0176,
+          "rot_meanmax": 672.226,
+          "rot_pause": 694.4398,
+          "worst_pause": 916.0176,
+          "wire": 87758542080,
+          "turn2": 208.781,
+          "size2": 24,
+          "turn4": 347.771,
+          "size4": 24
+        },
+        "chain/path/paced": {
+          "ms": 2365.1982,
+          "tokens_s": 162.3543,
+          "ticks": 57,
+          "release": 234.553,
+          "first_transfer": 440.8025,
+          "first_tick": 48.1153,
+          "mean1": 138.3392,
+          "p95_1": 224.2691,
+          "partial": 0,
+          "mean_finish": 1951.611,
+          "down": 958531200,
+          "up": 86810359680,
+          "private": 1167914880,
+          "mean2": 215.2781,
+          "n2": 24,
+          "mean4": 351.9318,
+          "n4": 24,
+          "hot_first": 48.1153,
+          "hot_finish": 1805.9092,
+          "hot_mean": 979.1774,
+          "hot_gap95": 135.6523,
+          "hot_gapmax": 188.9025,
+          "rot_first": 257.9717,
+          "rot_finish": 2024.4619,
+          "rot_mean": 1258.6493,
+          "rot_gap95": 683.6243,
+          "rot_gapmax": 860.944,
+          "B_first": 315.2616,
+          "B_finish": 1808.1987,
+          "B_mean": 1074.8699,
+          "B_gap95": 503.6551,
+          "B_gapmax": 791.3206,
+          "slo_200_500": 6,
+          "slo_200_750": 8,
+          "slo_200_1000": 12,
+          "slo_300_500": 6,
+          "slo_300_750": 9,
+          "slo_300_1000": 14,
+          "slo_500_500": 7,
+          "slo_500_750": 12,
+          "slo_500_1000": 17,
+          "offers": 0,
+          "ahead": 0,
+          "done_early": 0,
+          "deferred": 0,
+          "gpu1": 48.0915,
+          "publish1": 0.0054,
+          "publish_sum": 0.5571,
+          "publish_max": 0.0165,
+          "A_first": 200.6819,
+          "worst_first": 914.5151,
+          "rot_meanmax": 681.6649,
+          "rot_pause": 710.0685,
+          "worst_pause": 914.5151,
+          "wire": 87768890880,
+          "turn2": 215.2781,
+          "size2": 24,
+          "turn4": 351.9318,
+          "size4": 24
+        },
+        "chain/head2/paced/mid": {
+          "ms": 2366.1342,
+          "tokens_s": 162.29,
+          "ticks": 57,
+          "release": 233.4271,
+          "first_transfer": 440.8691,
+          "first_tick": 48.1054,
+          "mean1": 135.8828,
+          "p95_1": 225.0337,
+          "partial": 1,
+          "mean_finish": 1948.7492,
+          "down": 953356800,
+          "up": 86805185280,
+          "private": 1162740480,
+          "mean2": 209.0191,
+          "n2": 24,
+          "mean4": 351.64,
+          "n4": 24,
+          "hot_first": 48.1054,
+          "hot_finish": 1808.578,
+          "hot_mean": 980.8191,
+          "hot_gap95": 136.9948,
+          "hot_gapmax": 189.9777,
+          "rot_first": 261.6714,
+          "rot_finish": 2018.8348,
+          "rot_mean": 1254.4984,
+          "rot_gap95": 685.2688,
+          "rot_gapmax": 867.3545,
+          "B_first": 322.3562,
+          "B_finish": 1798.1626,
+          "B_mean": 1073.1361,
+          "B_gap95": 474.5842,
+          "B_gapmax": 793.2781,
+          "slo_200_500": 6,
+          "slo_200_750": 10,
+          "slo_200_1000": 12,
+          "slo_300_500": 6,
+          "slo_300_750": 10,
+          "slo_300_1000": 13,
+          "slo_500_500": 8,
+          "slo_500_750": 14,
+          "slo_500_1000": 17,
+          "offers": 12,
+          "ahead": 12,
+          "done_early": 6,
+          "deferred": 7,
+          "gpu1": 48.0793,
+          "publish1": 0.0056,
+          "publish_sum": 0.5391,
+          "publish_max": 0.0163,
+          "A_first": 200.9866,
+          "worst_first": 916.4705,
+          "rot_meanmax": 668.896,
+          "rot_pause": 697.1545,
+          "worst_pause": 916.4705,
+          "wire": 87758542080,
+          "turn2": 209.0191,
+          "size2": 24,
+          "turn4": 351.64,
+          "size4": 24
+        }
+      },
+      "matched_reduction_pct": {
+        "chain/path/paced vs chain/head2/paced": {
+          "ms": {
+            "paired": [
+              -0.0323,
+              -0.0898
+            ],
+            "mean": -0.0611
+          },
+          "mean_finish": {
+            "paired": [
+              0.0486,
+              0.0005
+            ],
+            "mean": 0.0245
+          },
+          "mean1": {
+            "paired": [
+              0.1424,
+              0.0335
+            ],
+            "mean": 0.088
+          },
+          "turn2": {
+            "paired": [
+              0.5396,
+              0.4337
+            ],
+            "mean": 0.4867
+          },
+          "turn4": {
+            "paired": [
+              0.2222,
+              0.0927
+            ],
+            "mean": 0.1575
+          },
+          "hot_finish": {
+            "paired": [
+              -0.0798,
+              -0.125
+            ],
+            "mean": -0.1024
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.0271,
+              -0.1414
+            ],
+            "mean": -0.0842
+          },
+          "rot_meanmax": {
+            "paired": [
+              0.0252,
+              -0.1241
+            ],
+            "mean": -0.0495
+          },
+          "rot_pause": {
+            "paired": [
+              -0.0353,
+              -0.1629
+            ],
+            "mean": -0.0991
+          },
+          "worst_pause": {
+            "paired": [
+              -0.3144,
+              -0.2638
+            ],
+            "mean": -0.2891
+          },
+          "wire": {
+            "paired": [
+              0.0,
+              0.0
+            ],
+            "mean": 0.0
+          },
+          "worst_first": {
+            "paired": [
+              -0.3144,
+              -0.2638
+            ],
+            "mean": -0.2891
+          },
+          "B_first": {
+            "paired": [
+              1.6699,
+              2.1383
+            ],
+            "mean": 1.9041
+          }
+        },
+        "chain/head2/paced/terminal vs chain/head2/paced": {
+          "ms": {
+            "paired": [
+              0.9853,
+              1.0415
+            ],
+            "mean": 1.0134
+          },
+          "mean_finish": {
+            "paired": [
+              0.0159,
+              0.0641
+            ],
+            "mean": 0.04
+          },
+          "mean1": {
+            "paired": [
+              -2.0422,
+              -3.5114
+            ],
+            "mean": -2.7768
+          },
+          "turn2": {
+            "paired": [
+              -1.4027,
+              -1.3794
+            ],
+            "mean": -1.391
+          },
+          "turn4": {
+            "paired": [
+              1.1114,
+              1.0641
+            ],
+            "mean": 1.0878
+          },
+          "hot_finish": {
+            "paired": [
+              -0.2348,
+              -0.1843
+            ],
+            "mean": -0.2096
+          },
+          "rot_gap95": {
+            "paired": [
+              0.0043,
+              0.0305
+            ],
+            "mean": 0.0174
+          },
+          "rot_meanmax": {
+            "paired": [
+              -0.5015,
+              -0.6427
+            ],
+            "mean": -0.5721
+          },
+          "rot_pause": {
+            "paired": [
+              0.3552,
+              0.2366
+            ],
+            "mean": 0.2959
+          },
+          "worst_pause": {
+            "paired": [
+              -0.1651,
+              -0.0435
+            ],
+            "mean": -0.1043
+          },
+          "wire": {
+            "paired": [
+              0.0,
+              0.0
+            ],
+            "mean": 0.0
+          },
+          "worst_first": {
+            "paired": [
+              -0.1651,
+              -0.0435
+            ],
+            "mean": -0.1043
+          },
+          "B_first": {
+            "paired": [
+              -0.6167,
+              0.0515
+            ],
+            "mean": -0.2826
+          }
+        },
+        "chain/head2/paced/free vs chain/head2/paced": {
+          "ms": {
+            "paired": [
+              1.011,
+              1.0087
+            ],
+            "mean": 1.0099
+          },
+          "mean_finish": {
+            "paired": [
+              0.4926,
+              0.4937
+            ],
+            "mean": 0.4932
+          },
+          "mean1": {
+            "paired": [
+              0.1221,
+              0.0713
+            ],
+            "mean": 0.0967
+          },
+          "turn2": {
+            "paired": [
+              1.8643,
+              1.8343
+            ],
+            "mean": 1.8493
+          },
+          "turn4": {
+            "paired": [
+              2.4209,
+              2.3777
+            ],
+            "mean": 2.3993
+          },
+          "hot_finish": {
+            "paired": [
+              -0.4872,
+              -0.486
+            ],
+            "mean": -0.4866
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.3159,
+              -0.4529
+            ],
+            "mean": -0.3844
+          },
+          "rot_meanmax": {
+            "paired": [
+              1.8475,
+              1.7847
+            ],
+            "mean": 1.8161
+          },
+          "rot_pause": {
+            "paired": [
+              2.6384,
+              2.5746
+            ],
+            "mean": 2.6065
+          },
+          "worst_pause": {
+            "paired": [
+              4.3035,
+              4.3267
+            ],
+            "mean": 4.3151
+          },
+          "wire": {
+            "paired": [
+              0.0,
+              0.0
+            ],
+            "mean": 0.0
+          },
+          "worst_first": {
+            "paired": [
+              4.3035,
+              4.3267
+            ],
+            "mean": 4.3151
+          },
+          "B_first": {
+            "paired": [
+              -0.4817,
+              -0.1347
+            ],
+            "mean": -0.3082
+          }
+        },
+        "chain/head2/paced/three vs chain/head2/paced": {
+          "ms": {
+            "paired": [
+              1.0358,
+              0.9475
+            ],
+            "mean": 0.9917
+          },
+          "mean_finish": {
+            "paired": [
+              0.3338,
+              0.2555
+            ],
+            "mean": 0.2946
+          },
+          "mean1": {
+            "paired": [
+              -0.096,
+              -0.2268
+            ],
+            "mean": -0.1614
+          },
+          "turn2": {
+            "paired": [
+              3.5551,
+              3.425
+            ],
+            "mean": 3.49
+          },
+          "turn4": {
+            "paired": [
+              1.4111,
+              1.2647
+            ],
+            "mean": 1.3379
+          },
+          "hot_finish": {
+            "paired": [
+              -0.352,
+              -0.4273
+            ],
+            "mean": -0.3897
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.2233,
+              -0.3794
+            ],
+            "mean": -0.3013
+          },
+          "rot_meanmax": {
+            "paired": [
+              1.42,
+              1.2518
+            ],
+            "mean": 1.3359
+          },
+          "rot_pause": {
+            "paired": [
+              2.178,
+              2.0302
+            ],
+            "mean": 2.1041
+          },
+          "worst_pause": {
+            "paired": [
+              -0.463,
+              -0.4448
+            ],
+            "mean": -0.4539
+          },
+          "wire": {
+            "paired": [
+              0.0118,
+              0.0118
+            ],
+            "mean": 0.0118
+          },
+          "worst_first": {
+            "paired": [
+              -0.463,
+              -0.4448
+            ],
+            "mean": -0.4539
+          },
+          "B_first": {
+            "paired": [
+              -0.4542,
+              -0.07
+            ],
+            "mean": -0.2621
+          }
+        },
+        "chain/head2/paced/mid vs chain/head2/paced": {
+          "ms": {
+            "paired": [
+              -0.0567,
+              -0.1446
+            ],
+            "mean": -0.1007
+          },
+          "mean_finish": {
+            "paired": [
+              0.2102,
+              0.132
+            ],
+            "mean": 0.1711
+          },
+          "mean1": {
+            "paired": [
+              1.9167,
+              1.8074
+            ],
+            "mean": 1.8621
+          },
+          "turn2": {
+            "paired": [
+              3.4398,
+              3.3201
+            ],
+            "mean": 3.38
+          },
+          "turn4": {
+            "paired": [
+              0.3089,
+              0.1716
+            ],
+            "mean": 0.2402
+          },
+          "hot_finish": {
+            "paired": [
+              -0.2118,
+              -0.2889
+            ],
+            "mean": -0.2503
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.2729,
+              -0.3771
+            ],
+            "mean": -0.325
+          },
+          "rot_meanmax": {
+            "paired": [
+              1.9177,
+              1.7316
+            ],
+            "mean": 1.8247
+          },
+          "rot_pause": {
+            "paired": [
+              1.8053,
+              1.6375
+            ],
+            "mean": 1.7214
+          },
+          "worst_pause": {
+            "paired": [
+              -0.497,
+              -0.5101
+            ],
+            "mean": -0.5036
+          },
+          "wire": {
+            "paired": [
+              0.0118,
+              0.0118
+            ],
+            "mean": 0.0118
+          },
+          "worst_first": {
+            "paired": [
+              -0.497,
+              -0.5101
+            ],
+            "mean": -0.5036
+          },
+          "B_first": {
+            "paired": [
+              -0.5349,
+              -0.0721
+            ],
+            "mean": -0.3035
+          }
+        },
+        "chain/head2/paced/terminal vs chain/path/paced": {
+          "ms": {
+            "paired": [
+              1.0173,
+              1.1303
+            ],
+            "mean": 1.0738
+          },
+          "mean_finish": {
+            "paired": [
+              -0.0326,
+              0.0636
+            ],
+            "mean": 0.0155
+          },
+          "mean1": {
+            "paired": [
+              -2.1878,
+              -3.5461
+            ],
+            "mean": -2.8669
+          },
+          "turn2": {
+            "paired": [
+              -1.9529,
+              -1.821
+            ],
+            "mean": -1.8869
+          },
+          "turn4": {
+            "paired": [
+              0.8912,
+              0.9723
+            ],
+            "mean": 0.9317
+          },
+          "hot_finish": {
+            "paired": [
+              -0.1549,
+              -0.0592
+            ],
+            "mean": -0.1071
+          },
+          "rot_gap95": {
+            "paired": [
+              0.0314,
+              0.1717
+            ],
+            "mean": 0.1016
+          },
+          "rot_meanmax": {
+            "paired": [
+              -0.5268,
+              -0.518
+            ],
+            "mean": -0.5224
+          },
+          "rot_pause": {
+            "paired": [
+              0.3903,
+              0.3988
+            ],
+            "mean": 0.3946
+          },
+          "worst_pause": {
+            "paired": [
+              0.1488,
+              0.2197
+            ],
+            "mean": 0.1843
+          },
+          "wire": {
+            "paired": [
+              0.0,
+              0.0
+            ],
+            "mean": 0.0
+          },
+          "worst_first": {
+            "paired": [
+              0.1488,
+              0.2197
+            ],
+            "mean": 0.1843
+          },
+          "B_first": {
+            "paired": [
+              -2.3254,
+              -2.1324
+            ],
+            "mean": -2.2289
+          }
+        },
+        "chain/head2/paced/free vs chain/path/paced": {
+          "ms": {
+            "paired": [
+              1.043,
+              1.0976
+            ],
+            "mean": 1.0703
+          },
+          "mean_finish": {
+            "paired": [
+              0.4443,
+              0.4932
+            ],
+            "mean": 0.4687
+          },
+          "mean1": {
+            "paired": [
+              -0.0203,
+              0.0378
+            ],
+            "mean": 0.0087
+          },
+          "turn2": {
+            "paired": [
+              1.3318,
+              1.4067
+            ],
+            "mean": 1.3692
+          },
+          "turn4": {
+            "paired": [
+              2.2036,
+              2.2871
+            ],
+            "mean": 2.2453
+          },
+          "hot_finish": {
+            "paired": [
+              -0.4071,
+              -0.3605
+            ],
+            "mean": -0.3838
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.2887,
+              -0.3111
+            ],
+            "mean": -0.2999
+          },
+          "rot_meanmax": {
+            "paired": [
+              1.8227,
+              1.9064
+            ],
+            "mean": 1.8646
+          },
+          "rot_pause": {
+            "paired": [
+              2.6728,
+              2.733
+            ],
+            "mean": 2.7029
+          },
+          "worst_pause": {
+            "paired": [
+              4.6034,
+              4.5785
+            ],
+            "mean": 4.5909
+          },
+          "wire": {
+            "paired": [
+              0.0,
+              0.0
+            ],
+            "mean": 0.0
+          },
+          "worst_first": {
+            "paired": [
+              4.6034,
+              4.5785
+            ],
+            "mean": 4.5909
+          },
+          "B_first": {
+            "paired": [
+              -2.1881,
+              -2.3227
+            ],
+            "mean": -2.2554
+          }
+        },
+        "chain/head2/paced/three vs chain/path/paced": {
+          "ms": {
+            "paired": [
+              1.0678,
+              1.0364
+            ],
+            "mean": 1.0521
+          },
+          "mean_finish": {
+            "paired": [
+              0.2854,
+              0.255
+            ],
+            "mean": 0.2702
+          },
+          "mean1": {
+            "paired": [
+              -0.2388,
+              -0.2603
+            ],
+            "mean": -0.2496
+          },
+          "turn2": {
+            "paired": [
+              3.0318,
+              3.0043
+            ],
+            "mean": 3.018
+          },
+          "turn4": {
+            "paired": [
+              1.1915,
+              1.173
+            ],
+            "mean": 1.1823
+          },
+          "hot_finish": {
+            "paired": [
+              -0.272,
+              -0.3019
+            ],
+            "mean": -0.287
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.1961,
+              -0.2377
+            ],
+            "mean": -0.2169
+          },
+          "rot_meanmax": {
+            "paired": [
+              1.3951,
+              1.3742
+            ],
+            "mean": 1.3847
+          },
+          "rot_pause": {
+            "paired": [
+              2.2125,
+              2.1895
+            ],
+            "mean": 2.201
+          },
+          "worst_pause": {
+            "paired": [
+              -0.1481,
+              -0.1805
+            ],
+            "mean": -0.1643
+          },
+          "wire": {
+            "paired": [
+              0.0118,
+              0.0118
+            ],
+            "mean": 0.0118
+          },
+          "worst_first": {
+            "paired": [
+              -0.1481,
+              -0.1805
+            ],
+            "mean": -0.1643
+          },
+          "B_first": {
+            "paired": [
+              -2.1601,
+              -2.2565
+            ],
+            "mean": -2.2083
+          }
+        },
+        "chain/head2/paced/mid vs chain/path/paced": {
+          "ms": {
+            "paired": [
+              -0.0244,
+              -0.0548
+            ],
+            "mean": -0.0396
+          },
+          "mean_finish": {
+            "paired": [
+              0.1617,
+              0.1315
+            ],
+            "mean": 0.1466
+          },
+          "mean1": {
+            "paired": [
+              1.7768,
+              1.7745
+            ],
+            "mean": 1.7757
+          },
+          "turn2": {
+            "paired": [
+              2.9159,
+              2.8989
+            ],
+            "mean": 2.9074
+          },
+          "turn4": {
+            "paired": [
+              0.0869,
+              0.0789
+            ],
+            "mean": 0.0829
+          },
+          "hot_finish": {
+            "paired": [
+              -0.1319,
+              -0.1636
+            ],
+            "mean": -0.1478
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.2458,
+              -0.2354
+            ],
+            "mean": -0.2406
+          },
+          "rot_meanmax": {
+            "paired": [
+              1.893,
+              1.8534
+            ],
+            "mean": 1.8732
+          },
+          "rot_pause": {
+            "paired": [
+              1.8399,
+              1.7975
+            ],
+            "mean": 1.8187
+          },
+          "worst_pause": {
+            "paired": [
+              -0.182,
+              -0.2456
+            ],
+            "mean": -0.2138
+          },
+          "wire": {
+            "paired": [
+              0.0118,
+              0.0118
+            ],
+            "mean": 0.0118
+          },
+          "worst_first": {
+            "paired": [
+              -0.182,
+              -0.2456
+            ],
+            "mean": -0.2138
+          },
+          "B_first": {
+            "paired": [
+              -2.2422,
+              -2.2587
+            ],
+            "mean": -2.2504
+          }
+        },
+        "chain/head2/paced/free vs chain/head2/paced/terminal": {
+          "ms": {
+            "paired": [
+              0.026,
+              -0.0331
+            ],
+            "mean": -0.0036
+          },
+          "mean_finish": {
+            "paired": [
+              0.4768,
+              0.4298
+            ],
+            "mean": 0.4533
+          },
+          "mean1": {
+            "paired": [
+              2.121,
+              3.4611
+            ],
+            "mean": 2.7911
+          },
+          "turn2": {
+            "paired": [
+              3.2218,
+              3.1699
+            ],
+            "mean": 3.1959
+          },
+          "turn4": {
+            "paired": [
+              1.3242,
+              1.3277
+            ],
+            "mean": 1.326
+          },
+          "hot_finish": {
+            "paired": [
+              -0.2518,
+              -0.3011
+            ],
+            "mean": -0.2765
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.3203,
+              -0.4836
+            ],
+            "mean": -0.4019
+          },
+          "rot_meanmax": {
+            "paired": [
+              2.3372,
+              2.4119
+            ],
+            "mean": 2.3746
+          },
+          "rot_pause": {
+            "paired": [
+              2.2914,
+              2.3435
+            ],
+            "mean": 2.3175
+          },
+          "worst_pause": {
+            "paired": [
+              4.4612,
+              4.3683
+            ],
+            "mean": 4.4148
+          },
+          "wire": {
+            "paired": [
+              0.0,
+              0.0
+            ],
+            "mean": 0.0
+          },
+          "worst_first": {
+            "paired": [
+              4.4612,
+              4.3683
+            ],
+            "mean": 4.4148
+          },
+          "B_first": {
+            "paired": [
+              0.1341,
+              -0.1863
+            ],
+            "mean": -0.0261
+          }
+        },
+        "chain/head2/paced/three vs chain/head2/paced/terminal": {
+          "ms": {
+            "paired": [
+              0.051,
+              -0.0949
+            ],
+            "mean": -0.022
+          },
+          "mean_finish": {
+            "paired": [
+              0.3179,
+              0.1915
+            ],
+            "mean": 0.2547
+          },
+          "mean1": {
+            "paired": [
+              1.9072,
+              3.1732
+            ],
+            "mean": 2.5402
+          },
+          "turn2": {
+            "paired": [
+              4.8891,
+              4.739
+            ],
+            "mean": 4.8141
+          },
+          "turn4": {
+            "paired": [
+              0.303,
+              0.2027
+            ],
+            "mean": 0.2529
+          },
+          "hot_finish": {
+            "paired": [
+              -0.1169,
+              -0.2425
+            ],
+            "mean": -0.1797
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.2277,
+              -0.41
+            ],
+            "mean": -0.3188
+          },
+          "rot_meanmax": {
+            "paired": [
+              1.9119,
+              1.8824
+            ],
+            "mean": 1.8972
+          },
+          "rot_pause": {
+            "paired": [
+              1.8293,
+              1.7979
+            ],
+            "mean": 1.8136
+          },
+          "worst_pause": {
+            "paired": [
+              -0.2974,
+              -0.4011
+            ],
+            "mean": -0.3492
+          },
+          "wire": {
+            "paired": [
+              0.0118,
+              0.0118
+            ],
+            "mean": 0.0118
+          },
+          "worst_first": {
+            "paired": [
+              -0.2974,
+              -0.4011
+            ],
+            "mean": -0.3492
+          },
+          "B_first": {
+            "paired": [
+              0.1615,
+              -0.1215
+            ],
+            "mean": 0.02
+          }
+        },
+        "chain/head2/paced/mid vs chain/head2/paced/terminal": {
+          "ms": {
+            "paired": [
+              -1.0524,
+              -1.1986
+            ],
+            "mean": -1.1255
+          },
+          "mean_finish": {
+            "paired": [
+              0.1943,
+              0.068
+            ],
+            "mean": 0.1311
+          },
+          "mean1": {
+            "paired": [
+              3.8797,
+              5.1384
+            ],
+            "mean": 4.5091
+          },
+          "turn2": {
+            "paired": [
+              4.7755,
+              4.6355
+            ],
+            "mean": 4.7055
+          },
+          "turn4": {
+            "paired": [
+              -0.8115,
+              -0.9021
+            ],
+            "mean": -0.8568
+          },
+          "hot_finish": {
+            "paired": [
+              0.023,
+              -0.1043
+            ],
+            "mean": -0.0407
+          },
+          "rot_gap95": {
+            "paired": [
+              -0.2773,
+              -0.4077
+            ],
+            "mean": -0.3425
+          },
+          "rot_meanmax": {
+            "paired": [
+              2.4071,
+              2.3592
+            ],
+            "mean": 2.3831
+          },
+          "rot_pause": {
+            "paired": [
+              1.4552,
+              1.4043
+            ],
+            "mean": 1.4297
+          },
+          "worst_pause": {
+            "paired": [
+              -0.3314,
+              -0.4664
+            ],
+            "mean": -0.3989
+          },
+          "wire": {
+            "paired": [
+              0.0118,
+              0.0118
+            ],
+            "mean": 0.0118
+          },
+          "worst_first": {
+            "paired": [
+              -0.3314,
+              -0.4664
+            ],
+            "mean": -0.3989
+          },
+          "B_first": {
+            "paired": [
+              0.0813,
+              -0.1236
+            ],
+            "mean": -0.0212
+          }
+        },
+        "chain/head2/paced/terminal vs chain/head2/paced/free": {
+          "ms": {
+            "paired": [
+              -0.026,
+              0.0331
+            ],
+            "mean": 0.0035
+          },
+          "mean_finish": {
+            "paired": [
+              -0.4791,
+              -0.4317
+            ],
+            "mean": -0.4554
+          },
+          "mean1": {
+            "paired": [
+              -2.167,
+              -3.5852
+            ],
+            "mean": -2.8761
+          },
+          "turn2": {
+            "paired": [
+              -3.329,
+              -3.2737
+            ],
+            "mean": -3.3014
+          },
+          "turn4": {
+            "paired": [
+              -1.3419,
+              -1.3456
+            ],
+            "mean": -1.3438
+          },
+          "hot_finish": {
+            "paired": [
+              0.2512,
+              0.3002
+            ],
+            "mean": 0.2757
+          },
+          "rot_gap95": {
+            "paired": [
+              0.3193,
+              0.4812
+            ],
+            "mean": 0.4002
+          },
+          "rot_meanmax": {
+            "paired": [
+              -2.3932,
+              -2.4715
+            ],
+            "mean": -2.4323
+          },
+          "rot_pause": {
+            "paired": [
+              -2.3451,
+              -2.3998
+            ],
+            "mean": -2.3724
+          },
+          "worst_pause": {
+            "paired": [
+              -4.6695,
+              -4.5679
+            ],
+            "mean": -4.6187
+          },
+          "wire": {
+            "paired": [
+              0.0,
+              0.0
+            ],
+            "mean": 0.0
+          },
+          "worst_first": {
+            "paired": [
+              -4.6695,
+              -4.5679
+            ],
+            "mean": -4.6187
+          },
+          "B_first": {
+            "paired": [
+              -0.1343,
+              0.1859
+            ],
+            "mean": 0.0258
+          }
+        },
+        "chain/head2/paced/three vs chain/head2/paced/free": {
+          "ms": {
+            "paired": [
+              0.025,
+              -0.0618
+            ],
+            "mean": -0.0184
+          },
+          "mean_finish": {
+            "paired": [
+              -0.1596,
+              -0.2394
+            ],
+            "mean": -0.1995
+          },
+          "mean1": {
+            "paired": [
+              -0.2184,
+              -0.2982
+            ],
+            "mean": -0.2583
+          },
+          "turn2": {
+            "paired": [
+              1.7229,
+              1.6204
+            ],
+            "mean": 1.6716
+          },
+          "turn4": {
+            "paired": [
+              -1.0348,
+              -1.1402
+            ],
+            "mean": -1.0875
+          },
+          "hot_finish": {
+            "paired": [
+              0.1345,
+              0.0584
+            ],
+            "mean": 0.0965
+          },
+          "rot_gap95": {
+            "paired": [
+              0.0923,
+              0.0732
+            ],
+            "mean": 0.0828
+          },
+          "rot_meanmax": {
+            "paired": [
+              -0.4355,
+              -0.5425
+            ],
+            "mean": -0.489
+          },
+          "rot_pause": {
+            "paired": [
+              -0.4729,
+              -0.5588
+            ],
+            "mean": -0.5158
+          },
+          "worst_pause": {
+            "paired": [
+              -4.9808,
+              -4.9873
+            ],
+            "mean": -4.984
+          },
+          "wire": {
+            "paired": [
+              0.0118,
+              0.0118
+            ],
+            "mean": 0.0118
+          },
+          "worst_first": {
+            "paired": [
+              -4.9808,
+              -4.9873
+            ],
+            "mean": -4.984
+          },
+          "B_first": {
+            "paired": [
+              0.0274,
+              0.0646
+            ],
+            "mean": 0.046
+          }
+        },
+        "chain/head2/paced/mid vs chain/head2/paced/free": {
+          "ms": {
+            "paired": [
+              -1.0786,
+              -1.1651
+            ],
+            "mean": -1.1219
+          },
+          "mean_finish": {
+            "paired": [
+              -0.2838,
+              -0.3634
+            ],
+            "mean": -0.3236
+          },
+          "mean1": {
+            "paired": [
+              1.7968,
+              1.7374
+            ],
+            "mean": 1.7671
+          },
+          "turn2": {
+            "paired": [
+              1.6055,
+              1.5136
+            ],
+            "mean": 1.5595
+          },
+          "turn4": {
+            "paired": [
+              -2.1644,
+              -2.2599
+            ],
+            "mean": -2.2121
+          },
+          "hot_finish": {
+            "paired": [
+              0.274,
+              0.1962
+            ],
+            "mean": 0.2351
+          },
+          "rot_gap95": {
+            "paired": [
+              0.0429,
+              0.0755
+            ],
+            "mean": 0.0592
+          },
+          "rot_meanmax": {
+            "paired": [
+              0.0715,
+              -0.054
+            ],
+            "mean": 0.0088
+          },
+          "rot_pause": {
+            "paired": [
+              -0.8557,
+              -0.9618
+            ],
+            "mean": -0.9088
+          },
+          "worst_pause": {
+            "paired": [
+              -5.0164,
+              -5.0555
+            ],
+            "mean": -5.036
+          },
+          "wire": {
+            "paired": [
+              0.0118,
+              0.0118
+            ],
+            "mean": 0.0118
+          },
+          "worst_first": {
+            "paired": [
+              -5.0164,
+              -5.0555
+            ],
+            "mean": -5.036
+          },
+          "B_first": {
+            "paired": [
+              -0.0529,
+              0.0625
+            ],
+            "mean": 0.0048
           }
         }
       },
