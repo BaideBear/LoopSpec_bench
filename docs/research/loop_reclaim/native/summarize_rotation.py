@@ -86,6 +86,12 @@ def run(paths):
                 baseline=ctrl+suffix
                 if baseline in groups:
                     contrasts[target+" vs "+baseline]=compare(target,baseline)
+        for mode in ("chain","pair_ids"):
+            target=mode+"/path/paced"
+            for ctrl in ("descending","head2","rotate"):
+                baseline=mode+"/"+ctrl+"/paced"
+                if target in groups and baseline in groups:
+                    contrasts[target+" vs "+baseline]=compare(target,baseline)
         cases[path.stem]=dict(raw_sha256=sha256(path.read_bytes()).hexdigest(),
             backed=d["backed"],q=d["quantum"],rounds=d["rounds"],m=d["m"],n=d["n"],
             length=d["length"],seed=d["seed"],means=means,matched_reduction_pct=contrasts,chain_path_reduction_pct=delta)

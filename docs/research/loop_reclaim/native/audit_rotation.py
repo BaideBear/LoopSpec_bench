@@ -25,6 +25,27 @@ def payload(count,path):
     return 21120*(132*count+sum(3+32*d for d in path if d)) if path else 0
 
 
+def check_plan(policy,changes,plan):
+    # Independent priority definition: which leftmost position first
+    # needs this band? For ties, smaller loop indices run first.
+    baseline={"page":[0,1,2,3],"layer":[0,1,2,3],"descending":[3,2,1,0],
+              "head2":[3,2,0,1]}
+    if policy not in (*baseline,"path","rotate"):
+        return
+    expected=[]
+    for i,*_,path in changes:
+        if policy=="path":
+            def rank(band):
+                return next((k for k,d in enumerate(path) if d<=band),len(path))
+            order=sorted(range(4),key=rank)
+        elif policy=="rotate":
+            order=[(path[0]+d)%4 for d in range(4)]
+        else:
+            order=baseline[policy]
+        expected.extend([i,d] for d in order)
+    assert expected==plan
+
+
 def audit_run(d,row):
     n,m,q,c=d["n"],d["m"],d["quantum"],d["rounds"]
     mode=row["snapshot"]
@@ -127,6 +148,7 @@ def audit_run(d,row):
                 firsts.append(ts[0]-when)
                 windows.append([v-when for v in ts])
             assert sorted(plan)==sorted([i,b] for i in group for b in range(4))
+            check_plan(row["policy"],slots,plan)
             copies_check.extend((i,group[i],k) for i,k in plan)
             changes=next(switches,None)
         assert owners==turns[:m]

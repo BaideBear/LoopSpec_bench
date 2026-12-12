@@ -6,7 +6,7 @@ from time import perf_counter
 from frontier import Node,order,step
 
 MODES=("restart","ids","root_ids","pair_ids","chain")
-POLICIES=("layer","rotate","path","turn","page","back")
+POLICIES=("layer","rotate","path","turn","page","back","descending","head2")
 
 
 STARTS=("eager","one","paced","wave","finish")
@@ -28,6 +28,14 @@ def due(t,q,c,start,i,k):
         return 0 if k>=1+i else q-4
     # Release each slot after one real delivery for its current owner.
     return 1
+
+
+def plan(policy,depths):
+    # Shape-blind comparators. "back" stripes across slots in frontier.order.
+    if policy in ("descending","head2"):
+        fixed=(3,2,1,0) if policy=="descending" else (3,2,0,1)
+        return [(i,d) for i in range(len(depths)) for d in fixed]
+    return order(policy,depths)
 
 
 def truncate(r,mode):
@@ -110,7 +118,7 @@ def rotate(engine,transfer,rs,m,q,rounds,mode,policy,*,group=False,opening="eage
                                 len(cur.outputs),cur.depths()])
                 masks[i]=0
                 owed[i]=False
-            local=order(policy,[r.depths() for r in incoming])
+            local=plan(policy,[r.depths() for r in incoming])
             seq=[(work[i],band) for i,band in local]
             transfer.exchange(changes,outgoing,incoming,seq)
             switches.append([round(started,4),changes,seq])
