@@ -34,7 +34,7 @@
 
 第 33–38 批的推理及调度代码固定在 [8fd99e76](https://github.com/BaideBear/LoopSpec_bench/tree/8fd99e76/docs/research/loop_reclaim/native)。这些批次没有使用 need。新增实现先在 n33 的隔离目录通过调度与预测测试，并在第 29–36 批已记录的轨迹上核对逐请求统计。CPU 测试没有提供 need 的实际服务性能。
 
-以下预先列出下一轮的开发对照。39–42 复用 29–32 的短时过载，43–44 复用 33–34 的每秒 8 条，45–46 复用 37–38 的每秒 10 条。全部通过输入、开始状态、生成配额、预定到达、模型清单哈希和 R32 参照逐项匹配。按相同方法次序与相反次序各运行一次。先看过载数据，与 order 没有可靠差异时，应分析限制，无须把所有已列命令都跑完。每秒 6.25 条的两组输入已无 R24 首项救回空间，暂不列入开发运行。所有这些数据都是已知负载，若确认有增益仍须在独立新输入上复查。
+这轮预先列出的开发对照如下。39–42 复用 29–32 的短时过载，43–44 复用 33–34 的每秒 8 条，45–46 复用 37–38 的每秒 10 条。全部通过输入、开始状态、生成配额、预定到达、模型清单哈希和 R32 参照逐项匹配。按相同方法次序与相反次序各运行一次。先看过载数据，与 order 没有可靠差异时，应分析限制，无须把所有已列命令都跑完。每秒 6.25 条的两组输入已无 R24 首项救回空间，暂不列入开发运行。所有这些数据都是已知负载，若确认有增益仍须在独立新输入上复查。
 
 ## 复现命令
 
@@ -94,20 +94,22 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic46.json > traffic
 CUDA_VISIBLE_DEVICES="" python -B "$N/need_report.py" . "$k" > need_report.json
 ```
 
-## 复算已完成的第 39、40 批
+## 复算已完成的第 39 批及之后的结果
 
-两批均在 n33 单卡上按上列参数实测。41–46 尚未执行。由包含原始记录的目录运行下列 CPU 命令。仓库中的原始数据位于 docs/research/loop_reclaim/native，在该目录中执行时 D 设为当前目录。复算先检查两批各自的轨迹一致性、按步重建触发条件，再校对所有汇总。
+[按场景的复算表](need_tables.md)列出了已完成的批次。原始记录在 n33 单卡上按上述参数测得。由包含原始记录的目录运行下列 CPU 命令。仓库中的原始数据位于 docs/research/loop_reclaim/native，在该目录中执行时 D 设为当前目录。下列命令按实际归档的最后一个批次逐一复核触发条件，再校对所有汇总。
 
 ```bash
 set -euo pipefail
 export CUDA_VISIBLE_DEVICES=""
 D=.
-for f in traffic39 traffic40
+k=41
+for f in $(seq -f "traffic%02g" 39 "$k")
 do
     python -B "$D/audit_traffic.py" "$f.json" | cmp - "${f}_audit.json"
 done
-python -B "$D/need_report.py" . 40 | cmp - need_report.json
-python -B "$D/need_grid.py" . 40 | cmp - need_grid.json
+python -B "$D/need_report.py" . "$k" | cmp - need_report.json
+python -B "$D/need_grid.py" . "$k" | cmp - need_grid.json
+python -B "$D/need_tables.py" . "$k" | cmp - need_tables.md
 ```
 
 ## 第 39 批，1536 位置突发
@@ -180,3 +182,9 @@ need 相对 order 每秒达标高 25.42%。12 次借用都达标，其中 10 次
 ### 结论与下一步
 
 当前较有力的证据支持在过载恢复时，允许 R24 根使用其他流末段空间，并按后继剩余循环量安排再次入场。预测不借用是否会迟到的额外贡献仍待确认。先用每秒 8 条的轨迹检查是否减少无效借用，再用每秒 10 条检验是否漏掉可以挽回的请求。若仍与 pledge 相近，优先保留更简单的方法。论文还需要未用于开发的历史和到达顺序、自然停止、预填充共存和更长的持续负载。
+
+## 第 41–42 批，1024 个历史位置的短队列
+
+[完整指标](need_tables.md) · [汇总程序](need_tables.py)。两批均有 8 个物理槽、24 条请求、错开的保存位置及 4 个只保留已确认状态的新请求。代码沿用第 39 批的版本。每次新批次都重建同一份输入、预热和 R32 贪心参照，由 need_report 逐字段检查匹配关系。
+
+[第 41 批突发输入](traffic41.json)与第 31 批配对。[审计](traffic41_audit.json)核对 14 次运行、6552 个计时内输出和 340 次交接。need 两次分别达标 15/24，order 分别为 13/24 和 12/24，相比 order 每秒达标高 12.07%，但可抢占的原有请求平均完成慢 11.83%。两种完整搬运也都达到 15/24。在这组负载中，完整搬运 needfull 的达标速率最高。need 相对它少传 25.52%，每秒达标低 1.99%。相比 pledge，达标集合完全相同。该批进程正常退出时监控查询超时，重新检查通过，设备已释放。
