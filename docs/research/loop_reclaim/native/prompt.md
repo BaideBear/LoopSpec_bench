@@ -60,3 +60,23 @@ export CUDA_VISIBLE_DEVICES=""
 bash "$N/run.sh" "$GPU" 95 "$N/document_prompt_sweep.py" prompt02.json --arms barrier protected_barrier midpoint protected piggyback guarded last
 CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_prompt.py" prompt02.json
 ```
+
+## prompt03 私有提示的高命中率场景
+
+[记录](prompt03.json) · [审计](prompt03_audit.json)。按序交织 GSM8K、MATH-500 和 HumanEval 各四个请求，索引 92–95。各自独立缓存了除最后四个输入 token 以外的历史，无跨请求 KV 共享。这里人为设置了很长的命中部分，不能理解为普通冷请求。20 次队列的 2880 个生成位置全部通过逐输入串行 R32。
+
+| 轨迹 | 策略 | 首个输出 ms | 第二个输出 ms | 第四个输出 ms | 完成 ms | 排空 ms |
+|---|---|---:|---:|---:|---:|---:|
+| 突发 | 预填充后 | 118.6 | 232.0 | 314.0 | 592.1 | 925.5 |
+| 突发 | 固定 R16 | 124.6 | 186.7 | 269.1 | 548.4 | 881.0 |
+| 突发 | 限制首次读出并回收行 | 119.6 | 190.8 | 274.0 | 555.0 | 876.3 |
+| 泊松 | 预填充后 | 124.2 | 237.5 | 319.7 | 598.8 | 874.9 |
+| 泊松 | 固定 R16 | 131.8 | 196.2 | 284.8 | 571.7 | 828.4 |
+| 泊松 | 限制首次读出并回收行 | 124.2 | 193.7 | 277.5 | 560.2 | 803.9 |
+
+相对先预填充的对照，组合策略的第二个输出从请求到达起提前 17.75% 和 18.44%，平均完成时间缩短 6.26% 和 6.44%，平均首 token 慢 0.92% 和 0.02%。在突发轨迹上固定 R16 反而更早交付第二个和最后一个 token，但其平均首 token 更慢。泊松下组合策略的首 token P95 由 142.4 增至 146.1 ms。回收依然仅发生在刚提出还未计算的位置。
+
+```bash
+bash "$N/run.sh" "$GPU" 100 "$N/document_prompt_sweep.py" prompt03.json --workload private --offset 92 --arms barrier protected_barrier midpoint guarded last
+CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_prompt.py" prompt03.json
+```
