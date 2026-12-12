@@ -455,6 +455,154 @@
           "rate": 7.55561
         }
       }
+    },
+    "traffic22": {
+      "sany+cap@3/path": {
+        "versus_baseline": {
+          "old": {
+            "first": {
+              "earlier": 0,
+              "delta_ms": 0.0342,
+              "largest_delay_ms": 0.0382
+            },
+            "second": {
+              "earlier": 0,
+              "delta_ms": 0.0303,
+              "largest_delay_ms": 0.0398
+            },
+            "mean_token": {
+              "earlier": 1,
+              "delta_ms": 142.4918,
+              "largest_delay_ms": 353.8958
+            },
+            "finish": {
+              "earlier": 4,
+              "delta_ms": 154.6378,
+              "largest_delay_ms": 617.901
+            },
+            "worst": {
+              "earlier": 5,
+              "delta_ms": -17.8104,
+              "largest_delay_ms": 9.287
+            }
+          },
+          "incoming": {
+            "first": {
+              "earlier": 5,
+              "delta_ms": -0.9244,
+              "largest_delay_ms": 29.883
+            },
+            "second": {
+              "earlier": 6,
+              "delta_ms": -2.3692,
+              "largest_delay_ms": 29.6561
+            },
+            "mean_token": {
+              "earlier": 7,
+              "delta_ms": -68.5551,
+              "largest_delay_ms": 317.6798
+            },
+            "finish": {
+              "earlier": 8,
+              "delta_ms": -86.8337,
+              "largest_delay_ms": 404.0062
+            },
+            "worst": {
+              "earlier": 12,
+              "delta_ms": -93.4593,
+              "largest_delay_ms": 27.0487
+            }
+          }
+        },
+        "grid": {
+          "tuned_win": 93,
+          "envelope_loss": 105,
+          "tuned_loss": 12
+        },
+        "alternative_count": {
+          "sany+tail@3/path": 69,
+          "sany@4/path": 24,
+          "slack@2/path": 12
+        },
+        "primary": {
+          "primary": 7.29732,
+          "best": "sany+tail@3/path",
+          "rate": 7.31728
+        }
+      },
+      "sany@3/path": {
+        "versus_baseline": {
+          "old": {
+            "first": {
+              "earlier": 0,
+              "delta_ms": 0.0348,
+              "largest_delay_ms": 0.0953
+            },
+            "second": {
+              "earlier": 0,
+              "delta_ms": 0.0708,
+              "largest_delay_ms": 0.0918
+            },
+            "mean_token": {
+              "earlier": 1,
+              "delta_ms": 189.2364,
+              "largest_delay_ms": 366.5883
+            },
+            "finish": {
+              "earlier": 1,
+              "delta_ms": 227.414,
+              "largest_delay_ms": 830.2187
+            },
+            "worst": {
+              "earlier": 1,
+              "delta_ms": 50.7085,
+              "largest_delay_ms": 74.8256
+            }
+          },
+          "incoming": {
+            "first": {
+              "earlier": 2,
+              "delta_ms": 16.4988,
+              "largest_delay_ms": 114.6742
+            },
+            "second": {
+              "earlier": 2,
+              "delta_ms": 16.3947,
+              "largest_delay_ms": 114.2738
+            },
+            "mean_token": {
+              "earlier": 8,
+              "delta_ms": -13.6616,
+              "largest_delay_ms": 445.7966
+            },
+            "finish": {
+              "earlier": 11,
+              "delta_ms": -49.4278,
+              "largest_delay_ms": 540.1412
+            },
+            "worst": {
+              "earlier": 6,
+              "delta_ms": -32.5478,
+              "largest_delay_ms": 139.5136
+            }
+          }
+        },
+        "grid": {
+          "tuned_win": 44,
+          "envelope_loss": 105,
+          "tuned_loss": 61
+        },
+        "alternative_count": {
+          "sany+tail@3/path": 69,
+          "sany@4/path": 24,
+          "slack@2/path": 12
+        },
+        "primary": {
+          "primary": 4.56819,
+          "best": "sany+tail@3/path",
+          "rate": 7.31728
+        }
+      }
     }
   }
 }

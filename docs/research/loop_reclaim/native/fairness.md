@@ -144,3 +144,50 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 270 "$N/traffic_bench.py" traffic21.json --seed 117 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --stagger --committed 4 --physical --arms urgent@3/path slack@2/path sany@3/path sany+cap@3/path slack@3/path sany+once@3/path sany+tail@3/path sanyfull+cap@3/path urgent@4/path sany@4/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic21.json > traffic21_audit.json
 ```
+
+### 22 号，8 槽快速到达
+
+[原始记录](traffic22.json) · [逐次审计](traffic22_audit.json)。20 次运行、10000 个计时内输出、1460 次交接。起始状态与 20 号完全相同，601 个 R32 位置无差异，分配峰值从 44.403 变为 35.165 GB。
+
+| 方法 | 原有完成 | 新到第二项 | 新到完成 | 全体平均完成 | 传输 GB | 两次达标数 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| slack@2 | 2373 | 363 | 2449 | 2354 | 162.89 | 24、24 | 7.19 |
+| urgent@3 | 2212 | 437 | 2446 | 2313 | 157.38 | 22、22 | 6.55 |
+| slack@3 | 2313 | 363 | 2462 | 2348 | 161.74 | 24、24 | 7.17 |
+| sany@3 | 2601 | 380 | 2400 | 2384 | 137.23 | 24、7 | 4.57 |
+| sany+cap@3 | 2528 | 361 | 2362 | 2334 | 143.61 | 24、24 | 7.30 |
+| sany+tail@3 | 2527 | 361 | 2307 | 2297 | 136.62 | 24、24 | 7.32 |
+| sanyfull+cap@3 | 2544 | 394 | 2484 | 2420 | 167.33 | 4、4 | 1.20 |
+| urgent@4 | 2128 | 427 | 2435 | 2284 | 154.06 | 19、19 | 5.74 |
+
+相对 slack@2，sany+cap@3 的传输少 11.84%，平均完成仅早 0.87%，达标速率高 1.46%。新到组 8/16 更早完成，原有组 4/6 更早完成，但原有组最不利的请求晚 618 ms，平均完成晚 155 ms，平均 token 交付晚 12.60%。组合策略在 105 组时限中高于预选基线 93 组，没有一组高于事后最强对照。无限制的 sany@3 两轮达标数从 24 掉到 7，仍计入汇总。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 270 "$N/traffic_bench.py" traffic22.json --seed 118 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --stagger --committed 4 --physical --arms urgent@3/path slack@2/path sany@3/path sany+cap@3/path slack@3/path sany+once@3/path sany+tail@3/path sanyfull+cap@3/path urgent@4/path sany@4/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic22.json > traffic22_audit.json
+```
+
+## 两种物理配置分别汇总
+
+[全量复核程序](audit_study.py) · [合并指标与输入重叠](study_summary.json)。在每种形状内部累计两批、每批正逆序两次。96 次请求来自相同 48 条完整输入各测两次。只在两批上复测，无法对独立生产轨迹的总体效果估计置信区间。
+
+| 分配槽数 | 方法 | 达标 | 每秒达标 | 平均完成 ms | 原有完成 ms | 每轮传输 GB |
+|---|---|---:|---:|---:|---:|---:|
+| 12 | slack@2 | 92/96 | 6.81 | 2359 | 2385 | 160.23 |
+| 12 | sany+cap@3 | 94/96 | 7.10 | 2213 | 2276 | 128.19 |
+| 8 | slack@2 | 96/96 | 7.23 | 2272 | 2168 | 154.14 |
+| 8 | sany+cap@3 | 96/96 | 7.37 | 2199 | 2244 | 130.10 |
+
+用 8 个真实槽位时，分段恢复减少 15.60% 传输和 3.22% 平均完成时间，达标速率高 1.93%，全部来自更快排空。可抢占原有组平均完成反而晚 3.51%，组内 token 平均交付晚 9.16%。这限定了当前主张。分段借用能让调度器少传数据，是否改善每个用户的流式体验仍未解决。仅做一次交付却搬回全部历史的 sanyfull+cap@3 达标 37/96，验证分段对这个动作本身的价值。它不能替代已调优的整请求基线。
+
+在 n33 上从存有原始记录及汇总的目录复核，D 指向分支中的 native 源码目录，使用项目 Python 环境。审计时关闭 CUDA 可见性。
+
+```bash
+export CUDA_VISIBLE_DEVICES=""
+python -B "$D/test_traffic.py"
+python -B "$D/fairness_report.py" . 20 | cmp - fairness_report.json
+python -B "$D/capacity_report.py" . 22 | cmp - capacity_report.json
+python -B "$D/heldout_audit.py" . 22 | cmp - heldout_summary.json
+python -B "$D/audit_study.py" . | cmp - study_summary.json
+```
