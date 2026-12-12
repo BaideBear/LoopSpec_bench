@@ -111,3 +111,31 @@ bash "$N/run.sh" "$GPU" 150 "$N/document_cadence_bench.py" recycle06.json --coun
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" recycle05.json > recycle05_audit.json
 CUDA_VISIBLE_DEVICES="" python -B "$N/compare_recycle.py" recycle05.json > recycle05_paired.json
 ```
+
+## 新输入与结论
+
+[新输入原始记录](recycle06.json) · [核账](recycle06_audit.json) · [配对](recycle06_paired.json) · [跨实验核账](readout_audit.json) · [复算脚本](audit_readout.py)
+
+以每项指标上最快的只复制前文方法为基准。正值代表同一场景中耗时降低。每种方法固定同一模型、缓存划分、调度容量、到达时间、输入和输出长度。额外试验代码对应 [d69146ae](https://github.com/BaideBear/LoopSpec_bench/tree/d69146ae/docs/research/loop_reclaim/native)。
+
+| 请求流 | 方法 | 排空改善 | 平均完成改善 | 输出间隔 P95 改善 |
+|---|---|---:|---:|---:|
+| 24 条短后缀 | 切换间距，单请求复制优先 | 0.140% | −0.484% | 0.370% |
+| 24 条短后缀 | 切换间距，跨请求复制优先 | 0.035% | 0.212% | 0.028% |
+| 24 条短后缀 | 切换间距，至多 6 路时追加 | −0.039% | 0.017% | −0.093% |
+| 12 条变长后缀 | 切换间距，单请求复制优先 | 0.785% | 0.108% | −0.172% |
+| 12 条变长后缀 | 切换间距，跨请求复制优先 | 0.792% | 0.107% | −0.173% |
+| 12 条变长后缀 | 切换间距，至多 6 路时追加 | 0.778% | 0.092% | −0.029% |
+
+短后缀和变长后缀的最佳复制对照排空分别用 2511.94 ms 和 1795.84 ms，均为按并发切换。平均完成的最佳复制对照分别是固定 8 轮的 1681.72 ms 和按并发切换的 1330.22 ms。变长后缀下切换间距再追加，撤销预测仅命中两次，另少一次复制命中。计时仅重复两次，这个量级的差异不能支持稳定收益。
+
+[间距试验](cadence.md)和本页共八组，110 次运行，共计 76032 个输出位置匹配同形状单位置 R32 贪心。去重后是 108 个输入，各 32 个位置，共 3456 个独立位置编号。包含多个策略和相反顺序的重测，不能视为 76032 个独立样本。这里验证的是原生 Huginn 定长贪心，未验证其他模型、采样和在线自适应长度，也没有跨后端逐位一致的主张。
+
+**研究决定**　保留上下文复制和并发门槛作为强对照。当前不把全局读出切换或撤销候选回收作为独立的性能贡献。放宽图内候选数量在低并发下有效，跨请求分配顺序的边际价值很小。在相同后端上继续打磨这两个门槛的优先级低。
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" recycle06.json > recycle06_audit.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_recycle.py" recycle06.json > recycle06_paired.json
+# 在含两组 cadence 和六组 recycle 原始 JSON 的目录执行，N 用仓库中 native 目录的绝对路径。
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_readout.py" . > readout_audit.json
+```
