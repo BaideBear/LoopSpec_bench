@@ -46,7 +46,9 @@ def check_steps(name, r, target, post_after=13):
         assert m == "drain"
     else:
         k, rule = name.split("-")
-        if k in ("post", "late", "wait"):
+        if k == "barrier":
+            assert warm == 0 and r["phases"]["received"][-1] <= r["phases"]["front"]
+        elif k in ("post", "late", "wait"):
             assert warm == 1
             p = r["phases"]
             i = 31 if k == "late" else post_after
@@ -143,6 +145,25 @@ def describe(r):
     return items
 
 
+def paired(data, name, control):
+    """Pair reverse-order repetitions within each input group, in milliseconds."""
+    rows = [
+        (describe(a), describe(b))
+        for case in data["cases"]
+        for a, b in zip(case["results"][name], case["results"][control], strict=True)
+    ]
+    out = {}
+    for key in ("cold1", "hot1", "cold32", "hot32", "last", "hot_gap"):
+        delta = [a[key] - b[key] for a, b in rows]
+        out[key] = (
+            round(mean(delta), 2),
+            round(min(delta), 2),
+            round(max(delta), 2),
+            sum(d < 0 for d in delta),
+        )
+    return out
+
+
 def report(data):
     audit(data)
     for key in data["config"]["methods"].split(","):
@@ -151,6 +172,29 @@ def report(data):
         print(key, avg)
     for c in data["cases"]:
         print(c["index"], "positions", [sum(c[k]) for k in ("old", "new", "hot")])
+    available = data["cases"][0]["results"]
+    for name, baseline in [
+        ("0-one", "drain"),
+        ("1-one", "0-one"),
+        ("1-thin", "1-one"),
+        ("1-two", "1-one"),
+        ("0-one", "barrier-one"),
+        ("post-one", "1-one"),
+        ("post-one", "0-one"),
+        ("post-one", "late-one"),
+        ("post-one", "wait-one"),
+        ("post-two", "post-one"),
+        ("post-thin", "post-one"),
+    ]:
+        if name in available and baseline in available:
+            print("delta mean min max earlier", name, baseline, paired(data, name, baseline))
+    if "1-one" in available:
+        gaps = [
+            r["ms"][0] - r["phases"]["sent"][-1]
+            for c in data["cases"]
+            for r in c["results"]["1-one"]
+        ]
+        print("1-one hot first minus last sent (approx ms)", [round(t, 3) for t in gaps])
 
 
 if __name__ == "__main__":

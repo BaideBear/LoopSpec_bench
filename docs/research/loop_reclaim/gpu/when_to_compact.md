@@ -19,7 +19,7 @@ defer 不读 R8 词表，避免把多一次投影的开销算成晚压缩的代�
 
 ## 第一组约定
 
-- 计划使用项目原始 GSM8K 第 112–159 条（零起点），与 budget03 第 28–59 条分离。先在集群 CPU 核验题量、输入去重与容量。该选择只保证编号与 budget03 不同，之前的其他探索可能接触过这些问题。
+- 最初计划用 GSM8K 第 112–159 条。n33 CPU 预检发现项目 cohort 只有 128 条，改用零起点第 64–111 条。48 条输入的 token 序列互异，最长 140，与 budget03 的第 28–59 条完全无重叠。其他方向的探索可能接触过这些题。
 - 同时排队 48 条，32 个物理槽，按 FIFO 补位，每次最多 4 条做 prefill。每条 96 个输出，含首 token，忽略 EOS。满 32 路才应用表中策略，进入尾段后都用相同的按并发选深度逻辑。原版在 16 路以上按实际活跃数捕获解码图。
 - 在两遍反序执行中计入排队、prefill、解码、发包及排空。优先比较整批耗时和平均请求完成时间，同时报告逐请求最大包间隔、TTFT、满批解码时间与提交量。目标重评分在计时外执行，检查每种输出的全部 4608 个位置。该队列共用原生图，单独调度 prefill，没有使用 HTTP 或原版融合式调度。
 - 若只胜 switch，保留简单均分。若 draft 稳定胜均分，再用编程题与异质队列反验。若只在满批局部改善而总时间无收益，报告覆盖率和预填充占比，不主张通用服务加速。任何单个面板的两遍都不足以推断 P99。
@@ -29,7 +29,7 @@ defer 不读 R8 词表，避免把多一次投影的开销算成晚压缩的代�
 
 ```bash
 RECLAIM_DETERMINISTIC=1 bash run.sh "$GPU" 210 refill.py \
-  --batch 32 --requests 48 --offset 112 --tokens 96 --template cohort \
+  --batch 32 --requests 48 --offset 64 --tokens 96 --template cohort \
   --datasets gsm8k --switch 4 --pairs 2 \
   --methods switch,flat-256-256,draft-256-256,defer-512-256 \
   --output refill03.json

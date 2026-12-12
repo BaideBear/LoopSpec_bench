@@ -316,9 +316,12 @@ class Exchange(Cohort):
             actual = "drain"
         else:
             count, mode = name.split("-")
-            for _ in range(int(count)):
-                hot()
-                warm += 1
+            if count == "barrier":
+                torch.cuda.current_stream().wait_event(x.ready[31])
+            else:
+                for _ in range(int(count)):
+                    hot()
+                    warm += 1
             counts, actual, gate, out = self.join(ledger, mode)
             stamp(counts)
             if actual == "thin":
