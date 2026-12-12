@@ -9,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1] / "docs/research/loop_reclaim"
 sys.path.insert(0, str(ROOT / "gpu"))
 from audit_budget import audit
+from packet_progress import compare
 
 
 class BudgetTest(unittest.TestCase):
@@ -18,6 +19,14 @@ class BudgetTest(unittest.TestCase):
         for path in paths:
             with self.subTest(file=path.name):
                 audit(json.loads(path.read_text()))
+
+    def test_packet_progress(self):
+        data = json.loads((ROOT / "evidence/budget01.json").read_text())
+        report = compare(data)
+        self.assertEqual(report["native"]["tokens_at_end"], 1298)
+        self.assertEqual(report["late-320-256"]["lag_area"], 0)
+        self.assertEqual(report["draft-256-256"]["lag_area"], 4)
+        self.assertEqual(report["draft-256-256"]["final_lag"], 0)
 
     def test_reject_bad_row_assignment(self):
         src = json.loads((ROOT / "evidence/budget01.json").read_text())
