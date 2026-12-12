@@ -39,7 +39,7 @@ def decisions(lanes, arm, tick, steps, width):
     return rows
 
 
-def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None):
+def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None):
     assert 1 < steps <= engine.tail - max(engine.lengths)
     assert engine.joint and engine.width == 4
     assert 2 <= arm.gap <= 4 and all(arm.gap < d < 8 and d % arm.gap == 0 for d in arm.checks)
@@ -48,7 +48,10 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None):
     engine.split = False
     engine.narrow = arm.narrow
     assert not arm.narrow or not arm.joint
-    lanes = [Lane(i,l+1,seed,i*spacing_ms) for i,(l,seed)
+    if arrivals is None:
+        arrivals = [i * spacing_ms for i in range(engine.n)]
+    assert len(arrivals) == engine.n and list(arrivals) == sorted(arrivals) and arrivals[0] == 0
+    lanes = [Lane(i,l+1,seed,arrivals[i]) for i,(l,seed)
              in enumerate(zip(engine.lengths, engine.seeds, strict=True))]
     tick = completed = proposed = hits = wasted = rejected = 0
     checked = corrected = miss_events = ignored = 0
@@ -156,6 +159,7 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None):
                 ignored=ignored, root_misses=miss_events, rejected=rejected, waste=wasted,
                 proposed=proposed, hits=hits, groups=group_sizes, packs=engine.packs,
                 calls=engine.calls, rows=engine.counts,
+                arrivals_ms=list(arrivals), admitted_ms=[round(r.admitted_ms,4) for r in lanes],
                 tokens=[r.tokens for r in lanes], admitted=[r.admitted for r in lanes],
                 emitted_ms=[[round(v,4) for v in r.times] for r in lanes],
                 first=measures(lanes,lambda r:r.times[0]),
