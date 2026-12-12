@@ -173,6 +173,15 @@ def audit_run(d,row):
     for ff,g in product((200,300,500),(500,750,1000)):
         r[f"slo_{ff}_{g}"]=sum(ts[0]<=ff and max(b-a for a,b in zip(ts,ts[1:]))<=g
                                  for ts in times)
+    if "read_events" in row:
+        read=row["read_events"]
+        assert len(read)==r["ticks"]
+        assert all(0<=a<=b<=row["ms"]+1 for a,b in read)
+        assert all(b<=u for (a,b),(u,v) in zip(read,read[1:]))
+        r["gpu1"]=read[0][0]
+        r["publish1"]=read[0][1]-read[0][0]
+        r["publish_sum"]=sum(b-a for a,b in read)
+        r["publish_max"]=max(b-a for a,b in read)
     return r
 
 
@@ -180,11 +189,12 @@ def audit(path):
     d=json.loads(path.read_text())
     assert d["status"]=="ok"
     assert d["n"]+d["m"]==len(set(d["inputs"]))==len(set(d["ids"]))
-    keys=set(product(range(d["repeats"]),d["arms"]))
+    keys=set(product(range(d["repeats"]),d["arms"],d.get("readouts",[""])))
     measures=defaultdict(list)
     for row in d["runs"]:
-        keys.remove((row["rep"],row["arm"]))
-        measures[row["arm"]].append(audit_run(d,row))
+        style=row.get("readout","")
+        keys.remove((row["rep"],row["arm"],style))
+        measures[row["arm"]+(":"+style if style else "")].append(audit_run(d,row))
     assert not keys
     return dict(verified=sum(sum(map(len,row["times"])) for row in d["runs"]),
                 changes=len(d["runs"])*2*d["m"]*d["rounds"],

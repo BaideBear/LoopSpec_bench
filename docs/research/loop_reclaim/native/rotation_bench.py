@@ -117,7 +117,9 @@ def bench(args):
     refs=arefs+brefs
     assert all(not torch.equal(ap[0][132*i],bp[0][132*i]) for i in range(m))
     tx=Exchange(e,m,c,[ap,bp],args.backed)
-    data=dict(status="running",model=meta["model_manifest_sha256"],cohort=meta["cohort_sha256"],
+    from rotation_readout import Readout
+    read=Readout(e)
+    data=dict(status="running",readouts=args.readouts,model=meta["model_manifest_sha256"],cohort=meta["cohort_sha256"],
               device=torch.cuda.get_device_name(),torch=torch.__version__,triton=triton.__version__,
               ids=b.ids,inputs=b.fingerprints(),origins=origins,n=n,m=m,capacity=n*4,
               length=e.s,seed=args.seed,warm=w,quantum=q,rounds=c,backed=args.backed,
@@ -132,13 +134,15 @@ def bench(args):
     print("start",data["initial"])
     def save():
         args.output.write_text(json.dumps(data,separators=(",",":"))+"\n")
+    jobs=[(name,style) for name in args.arms for style in args.readouts]
     for rep in range(args.repeats):
-        for name in args.arms if rep%2==0 else args.arms[::-1]:
+        for name,style in jobs if rep%2==0 else jobs[::-1]:
             mode,policy,group=arm(name)
             rs=setup(original,n,m,q,c,mode)
             init(e,tx,at,bt,rs)
+            read.attach(style,tx.start)
             row=rotate(e,tx,rs,m,q,c,mode,policy,group=group)
-            row.update(rep=rep,arm=name)
+            row.update(rep=rep,arm=name,readout=style,read_events=read.report())
             data["runs"].append(row)
             row["match"]=all(r.outputs==ref[:r.limit] for r,ref in zip(rs,refs,strict=True))
             if not row["match"]:
@@ -150,7 +154,7 @@ def bench(args):
                 tx.verify()
                 row["checked"]=True
             save()
-            print(rep,name,row["ms"],len(row["trace"]),[round(t[0]) for t in row["times"][n:]])
+            print(rep,name,style,row["ms"],len(row["trace"]),[round(t[0]) for t in row["times"][n:]])
     data.update(status="ok",peak=torch.cuda.max_memory_allocated())
     save()
 
@@ -166,6 +170,7 @@ if __name__=="__main__":
     p.add_argument("--rounds",type=int,default=2)
     p.add_argument("--repeats",type=int,default=2)
     p.add_argument("--backed",action="store_true")
+    p.add_argument("--readouts",nargs="+",choices=("list","direct","pinned"),default=["direct"])
     p.add_argument("--arms",nargs="+",default=[mode+"/path" for mode in MODES])
     a=p.parse_args()
     if a.output.exists():
