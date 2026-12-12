@@ -7,7 +7,9 @@ import time
 from frontier import step
 from rotation import eligible,plan
 
-VISITS=("whole","lend")
+GROUPS=("series","fullseries")
+THIN=("lend","series")
+VISITS=("whole","lend")+GROUPS
 SCHED=("drain","q8","urgent","boundary","overlap")+VISITS
 RESTORE=("page","head2","path")
 
@@ -119,6 +121,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
     owners=list(range(initial))+[-1]*(cap-initial)
     entry=[0]*cap
     held={}
+    visits={}
     for i in range(initial):
         assert rs[i].idx==i
     for r in rs[initial:]:
@@ -144,9 +147,13 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         if action=="visit":
             assert i not in held and not new.sent and new.depths()[0]==3
             held[i]=a
+            visits[i]=1
+        if action=="next":
+            assert i in held and not new.sent and new.depths()[0]==3 and len(old.sent)==1
+            visits[i]+=1
         if action=="return":
             assert held.pop(i)==b and len(old.sent)==1
-        tx.switch(i,a,b,old,new,order,action if mode=="lend" else None)
+        tx.switch(i,a,b,old,new,order,action if mode in THIN else None)
         if old is not None:
             old.idx=-1
         owners[i]=b
@@ -157,17 +164,31 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         immediate=[]
         # A loan reserves no extra physical slot. A's lower bands stay
         # untouched until B's deep input completes and A takes it back.
-        unlocked=8 if mode=="lend" else 15
+        unlocked=8 if mode in THIN else 15
         for i,a in list(held.items()):
             if rs[owners[i]].sent and masks[i]==unlocked:
-                immediate.append((i,a,"return"))
-                switch(i,a,"return")
+                # A can retain bands 0/1/2 while the deepest band serves
+                # a second or third new user. Never wait for future arrivals.
+                candidate=None
+                if mode in GROUPS and visits[i]<3:
+                    reserve=4*cfg["tick_ms"]+2*cfg["copy_ms"]
+                    if deadline(a,arrivals,rs)-now>=reserve:
+                        wait=[j for j,t in enumerate(arrivals) if t<=now and rs[j].path
+                              and j not in owners and j not in held.values()]
+                        if wait:
+                            j=min(wait,key=lambda k:(deadline(k,arrivals,rs),arrivals[k],k))
+                            if not rs[j].sent and rs[j].depths()[0]==3:
+                                candidate=j
+                action="return" if candidate is None else "next"
+                target=a if candidate is None else candidate
+                immediate.append((i,target,action))
+                switch(i,target,action)
         if immediate:
             masks=tx.masks()
         choices,pending=choose(cfg,mode,rs,arrivals,owners,entry,masks,now,held)
         for i,b in choices:
             a=owners[i]
-            if (mode in VISITS and a>=0 and rs[a].path and tx.can_offer(a)
+            if (mode in VISITS and a>=0 and rs[a].path
                     and not rs[b].sent and rs[b].depths()[0]==3):
                 immediate.append((i,b,"visit"))
                 switch(i,b,"visit")

@@ -42,7 +42,7 @@ class FakePool:
         self.done=max(self.done,self.e.clock.read())+.003*len(bands)
 
     def switch(self,i,a,b,old,new,order,action=None):
-        assert self.masks()[i]==(8 if action=="return" else 15) and a==self.prefix[i]
+        assert self.masks()[i]==(8 if action in ("return","next") else 15) and a==self.prefix[i]
         if a>=0 and old.path:
             self.banks[a]=deepcopy({p:v for (s,p),v in self.e.cache.items() if s==i})
         self.unbacked.discard(a)
@@ -86,6 +86,7 @@ class Check(unittest.TestCase):
         init=4
         swaps=set()
         exercised=set()
+        repeated=set()
         for seed,pattern in enumerate(("burst","spaced","fast","fast","fast","fast")):
             cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2 or seed==4),tick_ms=40 if seed>=4 else 4,copy_ms=50 if seed>=4 else 12)
             prompt=[[i+77] for i in range(2*n)]
@@ -115,6 +116,8 @@ class Check(unittest.TestCase):
                 assert row["final"]==tx.prefix
                 if any(len(rec)==3 for ev in row["events"] for rec in ev[1]):
                     exercised.add(sched)
+                if any(len(rec)==3 and rec[2]=="next" for ev in row["events"] for rec in ev[1]):
+                    repeated.add(sched)
                 for i,r in enumerate(rs):
                     self.assertEqual(r.outputs,e.ref[i][:r.limit])
                     self.assertEqual(len(r.sent),work[i])
@@ -125,6 +128,7 @@ class Check(unittest.TestCase):
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
         self.assertTrue(swaps)
+        self.assertEqual(repeated,{'series','fullseries'})
         self.assertEqual(exercised,set(VISITS))
 
 

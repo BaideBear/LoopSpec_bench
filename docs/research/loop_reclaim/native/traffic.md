@@ -135,3 +135,33 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic04.json > traffic
 ```bash
 CUDA_VISIBLE_DEVICES="" python -B "$N/traffic_grid.py" traffic01.json traffic02.json traffic03.json > traffic_grid.json
 ```
+
+### 突发到达下换一组输入
+
+[原始记录](traffic05.json) · [核账](traffic05_audit.json)。种子 112，8 槽，分组到达，768 个历史位置。每次 480 个输出，14 次运行共 6720 个计时内输出、712 次交接。所有长前缀已有主机副本。
+
+| 方法 | 短驻留 | 新到首项 | 最长间隔 | 平均完成 | 排空 | 传输 GB | 达标 / 24 | 每秒达标 | 达标 tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| drain/head2 | 0 | 977 | 139 | 1439 | 2959 | 34.7 | 9 | 3.04 | 70.3 |
+| q8/head2 | 0 | 452 | 1164 | 2045 | 2964 | 100.0 | 2 | 0.67 | 25.6 |
+| urgent/page | 0 | 336 | 806 | 2050 | 3068 | 124.2 | 17.5 | 5.70 | 115.9 |
+| urgent/head2 | 0 | 300 | 774 | 2114 | 3122 | 131.0 | 21 | 6.73 | 133.3 |
+| urgent/path | 0 | 300 | 758 | 2106 | 3077 | 129.8 | 23 | 7.47 | 148.2 |
+| whole/head2 | 10.5 | 465 | 1019 | 1941 | 3211 | 134.1 | 11 | 3.43 | 77.8 |
+| lend/head2 | 10 | 362 | 815 | 1785 | 3226 | 103.8 | 19 | 5.89 | 117.8 |
+
+短驻留同样交付一次的前提下，只借最后一段比调入全量历史更有效。允许自由恢复的 urgent/path 仍有 23 条达标，高于 lend 的 19 条。后者的平均完成时间少约 320 ms，每条请求最大停顿（含第一次等待）的均值从 623 降到 461 ms，传输量少约 26 GB，最长相邻间隔却多约 56 ms。500/500 ms 这一更严格的目标下 lend 有 13 条达标，urgent/path 只有 3 条。单次借用节省数据，但每个新请求均需完整归还一次，易造成后来请求等待。单组门槛结果不足以证明通用优势。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 235 "$N/traffic_bench.py" traffic05.json --seed 112 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms drain/head2 q8/head2 urgent/page urgent/head2 urgent/path whole/head2 lend/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic05.json > traffic05_audit.json
+```
+
+## 同一段连续借给多个请求
+
+增加两种交接规则。原请求仍保留在同一个槽。如果下一位在排队、首项尚未交付、根已经到 R24，且它在可调度等待请求中下一项的期限最早，可以把刚用过的最后一段直接交给它。原请求 A 的下一项还需至少留 4 个计算步和 2 次传输的时间余量。以本轮参数计为 260 ms。最多连续接待 3 条请求，条件不满足时立即归还，不等未来请求。丢失或推迟的后续生成均算进总成本。
+
+- `series/head2` 允许连续只借同一个循环段。`fullseries/head2` 遵循同一个规则，但每次都传全量，各次交接与轨迹可受实测时序影响。
+- 无主机副本时，部分借出只在主机保存将被覆盖的区段，归还后另外三段仍在原位。后续若需完整抢占，仍要重新写出全部前缀。未把尚未备份的段当成可恢复状态。
+- 更新的 n33 CPU 测试共 114 种组合，含连续借用分支覆盖。01–05 重新核账，已归档数据逐字节一致。先在原突发输入上测，再用不同种子且没有初始副本的快到达输入复核。

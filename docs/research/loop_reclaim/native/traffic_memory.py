@@ -42,6 +42,7 @@ class Pool:
     def init(self,rs,cfg):
         self.cap=cfg["cap"]
         self.unbacked=set() if cfg["backed"] else set(range(self.initial))
+        self.partial=set()
         self.spilled=set()
         self.dirty=set()
         clear(self.e)
@@ -71,7 +72,7 @@ class Pool:
         return a not in self.unbacked
 
     def history(self,b):
-        if b in self.spilled:
+        if b in self.spilled or b in self.partial:
             return self.saved_prefix,b
         return self.banks[b//self.e.n],b%self.e.n
 
@@ -110,11 +111,14 @@ class Pool:
             self.move(i,a,b,k,None,None,False,True)
 
     def switch(self,i,a,b,old,new,order,action=None):
-        expected=8 if action=="return" else 15
-        assert self.masks()[i]==expected and b not in self.unbacked
+        expected=8 if action in ("return","next") else 15
+        assert self.masks()[i]==expected
+        assert b not in self.unbacked or (action=="return" and b in self.partial)
         if action=="visit":
-            assert i not in self.lender and self.can_offer(a)
+            assert i not in self.lender
             self.lender[i]=a
+        if action=="next":
+            assert i in self.lender
         if action=="return":
             assert self.lender.pop(i)==b
         if action:
@@ -130,9 +134,16 @@ class Pool:
             if k not in moved:
                 event=self.move(i,a,b,k,old,new,spill,False)
                 self.issued[i].append((k,event))
-        if spill:
-            self.spilled.add(a)
-        self.unbacked.discard(a)
+        if spill and action=="visit":
+            # Only the overwritten layers of A have a host copy. If A
+            # is evicted in full later, write the entire history then.
+            self.partial.add(a)
+        else:
+            if spill:
+                self.spilled.add(a)
+            self.unbacked.discard(a)
+        if action=="return":
+            self.partial.discard(b)
 
     def wait(self):
         for *_,ev in self.log:
@@ -141,7 +152,7 @@ class Pool:
                 return
 
     def finish(self):
-        assert not self.offered and not self.lender
+        assert not self.offered and not self.lender and not self.partial
         self.save.synchronize()
         self.load.synchronize()
 
