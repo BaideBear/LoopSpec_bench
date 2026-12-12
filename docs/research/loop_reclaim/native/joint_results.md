@@ -1,6 +1,8 @@
 # 跨请求合并多代候选的输出计算
 
-建议工作题目为 *Coordinating Speculative Readouts Across Requests in Looped Transformers*。
+> [后续查证](overlap.md)表明 LoopCache 已合并读出。下文保留为消融记录，原工作题目和新意判断已撤回。
+
+原建议工作题目为 *Coordinating Speculative Readouts Across Requests in Looped Transformers*。
 
 ## 论文问题
 
