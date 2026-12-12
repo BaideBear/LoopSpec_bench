@@ -28,6 +28,8 @@ done
 "$V/bin/python" -B "$D/band_report.py" . 48 | cmp - band_report.json
 "$V/bin/python" -B "$D/band_tables.py" . 48 | cmp - band_tables.md
 "$V/bin/python" -B "$D/band_publication.py" . 48 | cmp - band_publication.json
+"$V/bin/python" -B "$D/staged_deadline.py" . | cmp - staged_deadline.json
+"$V/bin/python" -B "$D/audit_all_rotation.py" | cmp - rotation_manifest.json
 "$V/bin/python" -B - <<'PY'
 from collections import Counter
 import json

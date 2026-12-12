@@ -1,98 +1,69 @@
-"""Necessary timing conditions for reusing a single executable final band.
+"""Audit opportunities for proactive donation of immutable history bands.
 
-Diagnostic on recorded spare schedules. No new transfer, execution or dispatch
-is claimed. Do not use observed second-token times in the online scheduler.
+Keep each measured baseline trace fixed. No service-time extrapolation.
 """
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 import json
 import sys
-
-from band import PRIMARY,BASE
-from band_publication import run as check_publication
-from continuation_report import metric
+from audit_rotation import audit
 
 
-def inspect(d,r):
-    stages=[]
-    ticks=[]
-    entry={}
-    for now,changes,_,_,masks,rows,end in r["events"]:
-        for _,j,op in changes:
-            if op!="select":
-                entry[j]=now
-            if op=="promote" and r["times"][j][0]<=now:
-                stages.append((j,r["times"][j][0],now))
-        if rows:
-            ticks.append((now,end,32-sum(k for _,_,k in rows)))
-    assert len(stages)==r["stats"].get("early",0)
-    assert len(entry)==len(r["times"])-8
-    loan=next(x for x in d["runs"] if x["arm"]==BASE[1] and x["rep"]==r["rep"])
-    counts=Counter()
-    records=[]
-    copy=d["cfg"]["copy_ms"]*34/132
-    for j,at in enumerate(d["arrivals"]):
-        if j<8:
-            continue
-        times=r["times"][j]
-        assert at<=entry[j]
-        score=metric(times,at)
-        before=metric(loan["times"][j],at)
-        if score["passed"]:
-            continue
-        counts["miss"]+=1
-        assert score["late_first"] and not score["late12"] and not score["late_rest"]
-        left=max(at,times[1]-750)
-        right=at+500
-        deep=d["initial"][j][0]==3
-        # All later deliveries remain fixed. This interval is both necessary
-        # and sufficient for the timing constraint on the first delivery alone.
-        feasible=left<=right
-        counts["missed_but_loan_pass"]+=before["passed"]
-        counts["initial_r24"]+=deep
-        counts["possible_time_only"]+=feasible
-        counts["r24_time_only"]+=deep and feasible
-        choices=[]
-        if deep:
-            for owner,first,until in stages:
-                # Optimistically assume free disposal of the previous tail.
-                # New transfer begins on a decision after both prerequisites.
-                start=next((a for a,_,_ in ticks if a>=max(first,at)),None)
-                if start is None:
-                    continue
-                for a,b,free in ticks:
-                    if free and start+copy<=a and b<=min(right,until,entry[j]):
-                        choices.append(dict(previous=owner,copy_start=start,compute_start=a,
-                                            visible=b,second_gap=times[1]-b,both=b>=left))
-        both=any(v["both"] for v in choices)
-        counts["in_buffer_first"]+=bool(choices)
-        counts["in_buffer_both"]+=both
-        counts["loan_only_r24"]+=deep and before["passed"]
-        counts["loan_only_both"]+=both and before["passed"]
-        counts["loan_only_needs_second"]+=before["passed"] and not feasible
-        records.append(dict(j=j,depth=8*d["initial"][j][0],loan_passed=before["passed"],
-                            first=score["first"],second=score["second"],
-                            required_second_gain=max(0,score["second"]-1250),
-                            first_window=[left-at,right-at] if feasible else None,choices=choices))
-    return dict(rep=r["rep"],counts=counts,misses=records)
+def opportunities(d,row):
+    n,m,q,c=d["n"],d["m"],d["quantum"],d["rounds"]
+    assert row["opening"]=="paced" and row["snapshot"]=="chain" and c>=2
+    # Reconstruct pre-step decisions from only observable quota and depth.
+    stats=defaultdict(Counter)
+    observed=set()
+    last=0
+    for at,turns,masks,paths,widths in row["trace"]:
+        for i,t in enumerate(turns):
+            if not 0<t<2*c or not widths[i]:
+                continue
+            p=paths[i]
+            idx=i+(t%2)*n
+            sent=sum(x<=last for x in row["times"][idx])
+            goal=q*((t+1)//2)
+            if not (sent+1==goal and p[0]==3 and masks[i]==15):
+                continue
+            # A full-depth head at the left edge always yields one item.
+            assert sum(x<=at for x in row["times"][idx])>=goal
+            assert len(p)==widths[i] and (i,t+1) not in observed
+            observed.add((i,t+1))
+            group="last" if t+1==2*c else "mid"
+            s=stats[group]
+            s["eligible"]+=1
+            for k in (4,3,2,1):
+                bands=set(range(4))-set(p[:k])
+                s[f"free{k}"]+=len(bands)
+                s[f"nonzero{k}"]+=int(bool(bands))
+                s[f"deferred{k}"]+=max(0,len(p)-k)
+        last=at
+    actual={(i,t) for _,changes,_ in row["switches"] for i,t,*_ in changes if t>1}
+    assert observed<=actual
+    for i,t in actual:
+        group="last" if t==2*c else "mid"
+        stats[group]["all"]+=1
+    return stats
 
 
-def analyze(root):
-    pub=check_publication(root,48)
-    assert pub==json.loads((root/"band_publication.json").read_text())
-    trials={}
-    total=Counter()
-    for n in [47,48]:
-        key=f"traffic{n}"
-        d=json.loads((root/(key+".json")).read_text())
-        rows=[inspect(d,r) for r in d["runs"] if r["arm"]==PRIMARY]
-        assert len(rows)==2
-        trials[key]=rows
-        for row in rows:
-            total.update(row["counts"])
-    assert total["miss"]+pub["total"]["actual"]==96
-    return dict(total=total,cases=trials)
+def summarize(paths):
+    totals={}; reports={}
+    for path in paths:
+        d=json.loads(path.read_text())
+        assert audit(path)==json.loads(path.with_name(path.stem+"_audit.json").read_text())
+        data={}
+        for row in d["runs"]:
+            arm=row["arm"]
+            if arm not in ("chain/path/paced","chain/page/paced"):
+                continue
+            for label,cnt in opportunities(d,row).items():
+                data.setdefault(arm,{}).setdefault(label,Counter()).update(cnt)
+                totals.setdefault(arm,{}).setdefault(label,Counter()).update(cnt)
+        assert len(data)==2
+        reports[path.stem]=data
+    return dict(totals=totals,cases=reports)
 
 
 if __name__=="__main__":
-    print(json.dumps(analyze(Path(sys.argv[1])),indent=2))
+    print(json.dumps(summarize([Path(p) for p in sys.argv[1:]]),indent=2))

@@ -1,6 +1,6 @@
 # 单独把第一项提前最多能解决多少超时
 
-[第 47–48 批实验](band.md) · [固定轨迹诊断](band_opportunity.py) · [逐条记录](band_opportunity.json)
+[第 47–48 批实验](band.md) · [固定轨迹诊断](staged_deadline.py) · [逐条记录](staged_deadline.json)
 
 ## 只改变第一项交付时刻的上限
 
@@ -37,5 +37,5 @@ $$
 在 n33 结果目录，从已激活的项目环境运行，D 指向脚本所在目录。
 
 ```bash
-CUDA_VISIBLE_DEVICES="" python -B "$D/band_opportunity.py" . | cmp - band_opportunity.json
+CUDA_VISIBLE_DEVICES="" python -B "$D/staged_deadline.py" . | cmp - staged_deadline.json
 ```

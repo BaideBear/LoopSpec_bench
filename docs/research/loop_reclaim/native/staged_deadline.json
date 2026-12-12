@@ -1,0 +1,1736 @@
+{
+  "total": {
+    "miss": 50,
+    "missed_but_loan_pass": 10,
+    "initial_r24": 26,
+    "possible_time_only": 6,
+    "r24_time_only": 6,
+    "in_buffer_first": 26,
+    "in_buffer_both": 6,
+    "loan_only_r24": 10,
+    "loan_only_both": 2,
+    "loan_only_needs_second": 8
+  },
+  "cases": {
+    "traffic47": [
+      {
+        "rep": 0,
+        "counts": {
+          "miss": 11,
+          "missed_but_loan_pass": 2,
+          "initial_r24": 4,
+          "possible_time_only": 0,
+          "r24_time_only": 0,
+          "in_buffer_first": 4,
+          "in_buffer_both": 0,
+          "loan_only_r24": 2,
+          "loan_only_both": 0,
+          "loan_only_needs_second": 2
+        },
+        "misses": [
+          {
+            "j": 8,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 1357.477607075125,
+            "second": 1398.5242302156985,
+            "required_second_gain": 148.52423021569848,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 354.29327515885234,
+                "visible": 397.5521200336516,
+                "second_gap": 1110.972110182047,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 397.55842043086886,
+                "visible": 440.89272804558277,
+                "second_gap": 1067.6315021701157,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 440.9016282297671,
+                "visible": 483.55511808767915,
+                "second_gap": 1024.9691121280193,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 483.560997992754,
+                "visible": 524.9952860176563,
+                "second_gap": 983.5289441980422,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 525.001467205584,
+                "visible": 564.102987293154,
+                "second_gap": 944.4212429225445,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 9,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1391.5242302156985,
+            "second": 1433.0790430232882,
+            "required_second_gain": 183.07904302328825,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 11,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 1673.3548413552344,
+            "second": 1715.489739138633,
+            "required_second_gain": 465.489739138633,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 354.29327515885234,
+                "visible": 397.5521200336516,
+                "second_gap": 1448.9376191049814,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 397.55842043086886,
+                "visible": 440.89272804558277,
+                "second_gap": 1405.5970110930502,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 440.9016282297671,
+                "visible": 483.55511808767915,
+                "second_gap": 1362.9346210509539,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 483.560997992754,
+                "visible": 524.9952860176563,
+                "second_gap": 1321.4944531209767,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 525.001467205584,
+                "visible": 564.102987293154,
+                "second_gap": 1282.386751845479,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 12,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1953.5826810523868,
+            "second": 1989.9530674219131,
+            "required_second_gain": 739.9530674219131,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 354.29327515885234,
+                "visible": 397.5521200336516,
+                "second_gap": 1730.4009473882616,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 397.55842043086886,
+                "visible": 440.89272804558277,
+                "second_gap": 1687.0603393763304,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 440.9016282297671,
+                "visible": 483.55511808767915,
+                "second_gap": 1644.397949334234,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 483.560997992754,
+                "visible": 524.9952860176563,
+                "second_gap": 1602.9577814042568,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.89373832568526,
+                "compute_start": 525.001467205584,
+                "visible": 564.102987293154,
+                "second_gap": 1563.8500801287591,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 13,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1941.7800614237785,
+            "second": 1981.1886343732476,
+            "required_second_gain": 731.1886343732476,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 15,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1889.6128501966596,
+            "second": 1967.1886343732476,
+            "required_second_gain": 717.1886343732476,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 10,
+                "copy_start": 354.29327515885234,
+                "compute_start": 397.55842043086886,
+                "visible": 440.89272804558277,
+                "second_gap": 1875.2959063276649,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 354.29327515885234,
+                "compute_start": 440.9016282297671,
+                "visible": 483.55511808767915,
+                "second_gap": 1832.6335162855685,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 354.29327515885234,
+                "compute_start": 483.560997992754,
+                "visible": 524.9952860176563,
+                "second_gap": 1791.1933483555913,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 354.29327515885234,
+                "compute_start": 525.001467205584,
+                "visible": 564.102987293154,
+                "second_gap": 1752.0856470800936,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 16,
+            "depth": 16,
+            "loan_passed": 0,
+            "first": 1999.6573702953756,
+            "second": 2075.5710752271116,
+            "required_second_gain": 825.5710752271116,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 19,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1942.2686251737177,
+            "second": 1983.6776222027838,
+            "required_second_gain": 733.6776222027838,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 20,
+            "depth": 8,
+            "loan_passed": 0,
+            "first": 1976.6776222027838,
+            "second": 2105.282988421619,
+            "required_second_gain": 855.2829884216189,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 21,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 2098.282988421619,
+            "second": 2139.8357811905444,
+            "required_second_gain": 889.8357811905444,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 22,
+            "depth": 16,
+            "loan_passed": 0,
+            "first": 2091.282988421619,
+            "second": 2173.098050046712,
+            "required_second_gain": 923.0980500467122,
+            "first_window": null,
+            "choices": []
+          }
+        ]
+      },
+      {
+        "rep": 1,
+        "counts": {
+          "miss": 11,
+          "missed_but_loan_pass": 2,
+          "initial_r24": 4,
+          "possible_time_only": 0,
+          "r24_time_only": 0,
+          "in_buffer_first": 4,
+          "in_buffer_both": 0,
+          "loan_only_r24": 2,
+          "loan_only_both": 0,
+          "loan_only_needs_second": 2
+        },
+        "misses": [
+          {
+            "j": 8,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 1356.243915259838,
+            "second": 1397.2481241077185,
+            "required_second_gain": 147.24812410771847,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 353.9636703208089,
+                "visible": 397.1884031780064,
+                "second_gap": 1110.059720929712,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 397.1958742477,
+                "visible": 440.50902035087347,
+                "second_gap": 1066.739103756845,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 440.51777105778456,
+                "visible": 483.1080581061542,
+                "second_gap": 1024.1400660015643,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 483.1150583922863,
+                "visible": 524.5101354084909,
+                "second_gap": 982.7379886992276,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 524.5169652625918,
+                "visible": 563.5810443200171,
+                "second_gap": 943.6670797877014,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 9,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1390.2481241077185,
+            "second": 1431.7498161382973,
+            "required_second_gain": 181.74981613829732,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 11,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 1671.397137042135,
+            "second": 1713.57016736269,
+            "required_second_gain": 463.57016736269,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 353.9636703208089,
+                "visible": 397.1884031780064,
+                "second_gap": 1447.3817641846836,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 397.1958742477,
+                "visible": 440.50902035087347,
+                "second_gap": 1404.0611470118165,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 440.51777105778456,
+                "visible": 483.1080581061542,
+                "second_gap": 1361.4621092565358,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 483.1150583922863,
+                "visible": 524.5101354084909,
+                "second_gap": 1320.060031954199,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 524.5169652625918,
+                "visible": 563.5810443200171,
+                "second_gap": 1280.9891230426729,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 12,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1951.416079223156,
+            "second": 1987.6984411738813,
+            "required_second_gain": 737.6984411738813,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 353.9636703208089,
+                "visible": 397.1884031780064,
+                "second_gap": 1728.5100379958749,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 397.1958742477,
+                "visible": 440.50902035087347,
+                "second_gap": 1685.1894208230078,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 440.51777105778456,
+                "visible": 483.1080581061542,
+                "second_gap": 1642.590383067727,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 483.1150583922863,
+                "visible": 524.5101354084909,
+                "second_gap": 1601.1883057653904,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 220.59083404019475,
+                "compute_start": 524.5169652625918,
+                "visible": 563.5810443200171,
+                "second_gap": 1562.1173968538642,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 13,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1939.4590630754828,
+            "second": 1978.8633552007377,
+            "required_second_gain": 728.8633552007377,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 15,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1887.2738703377545,
+            "second": 1964.8633552007377,
+            "required_second_gain": 714.8633552007377,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 10,
+                "copy_start": 353.9636703208089,
+                "compute_start": 397.1958742477,
+                "visible": 440.50902035087347,
+                "second_gap": 1873.3543348498642,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 353.9636703208089,
+                "compute_start": 440.51777105778456,
+                "visible": 483.1080581061542,
+                "second_gap": 1830.7552970945835,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 353.9636703208089,
+                "compute_start": 483.1150583922863,
+                "visible": 524.5101354084909,
+                "second_gap": 1789.3532197922468,
+                "both": false
+              },
+              {
+                "previous": 10,
+                "copy_start": 353.9636703208089,
+                "compute_start": 524.5169652625918,
+                "visible": 563.5810443200171,
+                "second_gap": 1750.2823108807206,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 16,
+            "depth": 16,
+            "loan_passed": 0,
+            "first": 1997.2352871261537,
+            "second": 2073.1052501648664,
+            "required_second_gain": 823.1052501648664,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 19,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1939.6953152418137,
+            "second": 1981.0830720625818,
+            "required_second_gain": 731.0830720625818,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 20,
+            "depth": 8,
+            "loan_passed": 0,
+            "first": 1974.0830720625818,
+            "second": 2102.680127158761,
+            "required_second_gain": 852.680127158761,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 21,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 2095.680127158761,
+            "second": 2137.195249326527,
+            "required_second_gain": 887.1952493265271,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 22,
+            "depth": 16,
+            "loan_passed": 0,
+            "first": 2088.680127158761,
+            "second": 2170.403256069869,
+            "required_second_gain": 920.4032560698688,
+            "first_window": null,
+            "choices": []
+          }
+        ]
+      }
+    ],
+    "traffic48": [
+      {
+        "rep": 0,
+        "counts": {
+          "miss": 14,
+          "missed_but_loan_pass": 3,
+          "initial_r24": 9,
+          "possible_time_only": 3,
+          "r24_time_only": 3,
+          "in_buffer_first": 9,
+          "in_buffer_both": 3,
+          "loan_only_r24": 3,
+          "loan_only_both": 1,
+          "loan_only_needs_second": 2
+        },
+        "misses": [
+          {
+            "j": 9,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 1385.8119057752192,
+            "second": 1429.1166327223182,
+            "required_second_gain": 179.11663272231817,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 310.32091891393065,
+                "visible": 353.65403769537807,
+                "second_gap": 1103.46259502694,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 353.6627176217735,
+                "visible": 396.9653039239347,
+                "second_gap": 1060.1513287983835,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 396.9717547297478,
+                "visible": 440.2503306046128,
+                "second_gap": 1016.8663021177053,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 440.2559408918023,
+                "visible": 482.3861080221832,
+                "second_gap": 974.730524700135,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 482.3953388258815,
+                "visible": 524.4514630176127,
+                "second_gap": 932.6651697047055,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 10,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1586.3375977501273,
+            "second": 1626.4692607223988,
+            "required_second_gain": 376.46926072239876,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 310.32091891393065,
+                "visible": 353.65403769537807,
+                "second_gap": 1310.8152230270207,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 353.6627176217735,
+                "visible": 396.9653039239347,
+                "second_gap": 1267.503956798464,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 396.9717547297478,
+                "visible": 440.2503306046128,
+                "second_gap": 1224.218930117786,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 440.2559408918023,
+                "visible": 482.3861080221832,
+                "second_gap": 1182.0831527002156,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 482.3953388258815,
+                "visible": 524.4514630176127,
+                "second_gap": 1140.017797704786,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 11,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1781.679354723543,
+            "second": 1823.4314756691456,
+            "required_second_gain": 573.4314756691456,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 12,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 1553.0487656220794,
+            "second": 1595.679354723543,
+            "required_second_gain": 345.67935472354293,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 310.32091891393065,
+                "visible": 353.65403769537807,
+                "second_gap": 1477.0253170281649,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 353.6627176217735,
+                "visible": 396.9653039239347,
+                "second_gap": 1433.7140507996082,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 396.9717547297478,
+                "visible": 440.2503306046128,
+                "second_gap": 1390.42902411893,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 440.2559408918023,
+                "visible": 482.3861080221832,
+                "second_gap": 1348.2932467013597,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 482.3953388258815,
+                "visible": 524.4514630176127,
+                "second_gap": 1306.2278917059302,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 524.4572428055108,
+                "visible": 566.5455190464854,
+                "second_gap": 1264.1338356770575,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 566.5525197982788,
+                "visible": 608.6793169379234,
+                "second_gap": 1222.0000377856195,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 608.6854469031096,
+                "visible": 648.9123348146677,
+                "second_gap": 1181.7670199088752,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 648.9186249673367,
+                "visible": 688.682452775538,
+                "second_gap": 1141.996901948005,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 267.08908565342426,
+                "compute_start": 688.7022037990391,
+                "visible": 726.6516359522939,
+                "second_gap": 1104.027718771249,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 13,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1738.4150678180158,
+            "second": 1900.7462279759347,
+            "required_second_gain": 650.7462279759347,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 14,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 564.2566947154701,
+            "second": 603.7591617442667,
+            "required_second_gain": 0,
+            "first_window": [
+              0,
+              500
+            ],
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 396.9717547297478,
+                "visible": 440.2503306046128,
+                "second_gap": 476.5088311396539,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 440.2559408918023,
+                "visible": 482.3861080221832,
+                "second_gap": 434.37305372208357,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 482.3953388258815,
+                "visible": 524.4514630176127,
+                "second_gap": 392.30769872665405,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 524.4572428055108,
+                "visible": 566.5455190464854,
+                "second_gap": 350.2136426977813,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 566.5525197982788,
+                "visible": 608.6793169379234,
+                "second_gap": 308.0798448063433,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 608.6854469031096,
+                "visible": 648.9123348146677,
+                "second_gap": 267.84682692959905,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 648.9186249673367,
+                "visible": 688.682452775538,
+                "second_gap": 228.07670896872878,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 688.7022037990391,
+                "visible": 726.6516359522939,
+                "second_gap": 190.10752579197288,
+                "both": true
+              }
+            ]
+          },
+          {
+            "j": 15,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1835.7462279759347,
+            "second": 1877.7740818709135,
+            "required_second_gain": 627.7740818709135,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 396.9717547297478,
+                "visible": 440.2503306046128,
+                "second_gap": 1765.5237512663007,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 440.2559408918023,
+                "visible": 482.3861080221832,
+                "second_gap": 1723.3879738487303,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 482.3953388258815,
+                "visible": 524.4514630176127,
+                "second_gap": 1681.3226188533008,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 524.4572428055108,
+                "visible": 566.5455190464854,
+                "second_gap": 1639.228562824428,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 566.5525197982788,
+                "visible": 608.6793169379234,
+                "second_gap": 1597.09476493299,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 608.6854469031096,
+                "visible": 648.9123348146677,
+                "second_gap": 1556.8617470562458,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 648.9186249673367,
+                "visible": 688.682452775538,
+                "second_gap": 1517.0916290953755,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 353.6627176217735,
+                "compute_start": 688.7022037990391,
+                "visible": 726.6516359522939,
+                "second_gap": 1479.1224459186196,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 16,
+            "depth": 8,
+            "loan_passed": 0,
+            "first": 1960.315410953015,
+            "second": 2043.6575170345604,
+            "required_second_gain": 793.6575170345604,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 17,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 581.6984817869961,
+            "second": 625.2106766700745,
+            "required_second_gain": 0,
+            "first_window": [
+              0,
+              500
+            ],
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 396.9717547297478,
+                "compute_start": 440.2559408918023,
+                "visible": 482.3861080221832,
+                "second_gap": 519.8245686478913,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.9717547297478,
+                "compute_start": 482.3953388258815,
+                "visible": 524.4514630176127,
+                "second_gap": 477.75921365246177,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.9717547297478,
+                "compute_start": 524.4572428055108,
+                "visible": 566.5455190464854,
+                "second_gap": 435.66515762358904,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.9717547297478,
+                "compute_start": 566.5525197982788,
+                "visible": 608.6793169379234,
+                "second_gap": 393.53135973215103,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.9717547297478,
+                "compute_start": 608.6854469031096,
+                "visible": 648.9123348146677,
+                "second_gap": 353.29834185540676,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.9717547297478,
+                "compute_start": 648.9186249673367,
+                "visible": 688.682452775538,
+                "second_gap": 313.5282238945365,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.9717547297478,
+                "compute_start": 688.7022037990391,
+                "visible": 726.6516359522939,
+                "second_gap": 275.5590407177806,
+                "both": true
+              }
+            ]
+          },
+          {
+            "j": 18,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1872.315410953015,
+            "second": 1914.0952629595995,
+            "required_second_gain": 664.0952629595995,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 482.3953388258815,
+                "compute_start": 524.4572428055108,
+                "visible": 566.5455190464854,
+                "second_gap": 1807.549743913114,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 482.3953388258815,
+                "compute_start": 566.5525197982788,
+                "visible": 608.6793169379234,
+                "second_gap": 1765.415946021676,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 482.3953388258815,
+                "compute_start": 608.6854469031096,
+                "visible": 648.9123348146677,
+                "second_gap": 1725.1829281449318,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 482.3953388258815,
+                "compute_start": 648.9186249673367,
+                "visible": 688.682452775538,
+                "second_gap": 1685.4128101840615,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 482.3953388258815,
+                "compute_start": 688.7022037990391,
+                "visible": 726.6516359522939,
+                "second_gap": 1647.4436270073056,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 19,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 2086.840852804482,
+            "second": 2126.5166580565274,
+            "required_second_gain": 876.5166580565274,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 20,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 2258.8524716310203,
+            "second": 2298.5569578930736,
+            "required_second_gain": 1048.5569578930736,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 22,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 506.14428482204676,
+            "second": 584.8439266830683,
+            "required_second_gain": 0,
+            "first_window": [
+              0,
+              500
+            ],
+            "choices": [
+              {
+                "previous": 21,
+                "copy_start": 1043.2567889802158,
+                "compute_start": 1083.5360889323056,
+                "visible": 1123.7837979570031,
+                "second_gap": 203.06012872606516,
+                "both": true
+              }
+            ]
+          },
+          {
+            "j": 23,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 2076.887303825468,
+            "second": 2117.8524716310203,
+            "required_second_gain": 867.8524716310203,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 21,
+                "copy_start": 1043.2567889802158,
+                "compute_start": 1083.5360889323056,
+                "visible": 1123.7837979570031,
+                "second_gap": 1746.0686736740172,
+                "both": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "rep": 1,
+        "counts": {
+          "miss": 14,
+          "missed_but_loan_pass": 3,
+          "initial_r24": 9,
+          "possible_time_only": 3,
+          "r24_time_only": 3,
+          "in_buffer_first": 9,
+          "in_buffer_both": 3,
+          "loan_only_r24": 3,
+          "loan_only_both": 1,
+          "loan_only_needs_second": 2
+        },
+        "misses": [
+          {
+            "j": 9,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 1383.97129804641,
+            "second": 1427.32580697909,
+            "required_second_gain": 177.32580697908998,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 309.74010517820716,
+                "visible": 352.9571280814707,
+                "second_gap": 1102.3686788976192,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 352.9646690003574,
+                "visible": 396.27310493960977,
+                "second_gap": 1059.0527020394802,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 396.2787948548794,
+                "visible": 439.51804004609585,
+                "second_gap": 1015.8077669329941,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 439.52360982075334,
+                "visible": 481.6059158183634,
+                "second_gap": 973.7198911607265,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 481.6261068917811,
+                "visible": 523.6849309876561,
+                "second_gap": 931.6408759914339,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 10,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1584.343914117664,
+            "second": 1624.4370962381363,
+            "required_second_gain": 374.4370962381363,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 309.74010517820716,
+                "visible": 352.9571280814707,
+                "second_gap": 1309.4799681566656,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 352.9646690003574,
+                "visible": 396.27310493960977,
+                "second_gap": 1266.1639912985265,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 396.2787948548794,
+                "visible": 439.51804004609585,
+                "second_gap": 1222.9190561920404,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 439.52360982075334,
+                "visible": 481.6059158183634,
+                "second_gap": 1180.8311804197729,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 481.6261068917811,
+                "visible": 523.6849309876561,
+                "second_gap": 1138.7521652504802,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 11,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1779.550455160439,
+            "second": 1821.344819035381,
+            "required_second_gain": 571.3448190353811,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 12,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 1550.8847049064934,
+            "second": 1593.550455160439,
+            "required_second_gain": 343.550455160439,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 309.74010517820716,
+                "visible": 352.9571280814707,
+                "second_gap": 1475.5933270789683,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 352.9646690003574,
+                "visible": 396.27310493960977,
+                "second_gap": 1432.2773502208292,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 396.2787948548794,
+                "visible": 439.51804004609585,
+                "second_gap": 1389.0324151143432,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 439.52360982075334,
+                "visible": 481.6059158183634,
+                "second_gap": 1346.9445393420756,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 481.6261068917811,
+                "visible": 523.6849309876561,
+                "second_gap": 1304.865524172783,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 523.6910008825362,
+                "visible": 565.7130437903106,
+                "second_gap": 1262.8374113701284,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 565.7190452329814,
+                "visible": 607.7826688997447,
+                "second_gap": 1220.7677862606943,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 607.7907187864184,
+                "visible": 647.9546050541103,
+                "second_gap": 1180.5958501063287,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 647.9604551568627,
+                "visible": 687.5743558630347,
+                "second_gap": 1140.9760992974043,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 266.5105517953634,
+                "compute_start": 687.5813268125057,
+                "visible": 725.5276390351355,
+                "second_gap": 1103.0228161253035,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 13,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 1736.134052079171,
+            "second": 1898.336317192763,
+            "required_second_gain": 648.3363171927631,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 14,
+            "depth": 24,
+            "loan_passed": 1,
+            "first": 563.0627051815391,
+            "second": 602.5291300266981,
+            "required_second_gain": 0,
+            "first_window": [
+              0,
+              500
+            ],
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 396.2787948548794,
+                "visible": 439.51804004609585,
+                "second_gap": 476.01108998060226,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 439.52360982075334,
+                "visible": 481.6059158183634,
+                "second_gap": 433.9232142083347,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 481.6261068917811,
+                "visible": 523.6849309876561,
+                "second_gap": 391.844199039042,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 523.6910008825362,
+                "visible": 565.7130437903106,
+                "second_gap": 349.8160862363875,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 565.7190452329814,
+                "visible": 607.7826688997447,
+                "second_gap": 307.74646112695336,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 607.7907187864184,
+                "visible": 647.9546050541103,
+                "second_gap": 267.5745249725878,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 647.9604551568627,
+                "visible": 687.5743558630347,
+                "second_gap": 227.9547741636634,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 687.5813268125057,
+                "visible": 725.5276390351355,
+                "second_gap": 190.0014909915626,
+                "both": true
+              }
+            ]
+          },
+          {
+            "j": 15,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1833.336317192763,
+            "second": 1875.2906571403146,
+            "required_second_gain": 625.2906571403146,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 396.2787948548794,
+                "visible": 439.51804004609585,
+                "second_gap": 1763.7726170942187,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 439.52360982075334,
+                "visible": 481.6059158183634,
+                "second_gap": 1721.6847413219512,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 481.6261068917811,
+                "visible": 523.6849309876561,
+                "second_gap": 1679.6057261526585,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 523.6910008825362,
+                "visible": 565.7130437903106,
+                "second_gap": 1637.577613350004,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 565.7190452329814,
+                "visible": 607.7826688997447,
+                "second_gap": 1595.5079882405698,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 607.7907187864184,
+                "visible": 647.9546050541103,
+                "second_gap": 1555.3360520862043,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 647.9604551568627,
+                "visible": 687.5743558630347,
+                "second_gap": 1515.7163012772799,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 352.9646690003574,
+                "compute_start": 687.5813268125057,
+                "visible": 725.5276390351355,
+                "second_gap": 1477.763018105179,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 16,
+            "depth": 8,
+            "loan_passed": 0,
+            "first": 1957.7708840109408,
+            "second": 2040.744325120002,
+            "required_second_gain": 790.744325120002,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 17,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 580.4580900371075,
+            "second": 623.9108921512961,
+            "required_second_gain": 0,
+            "first_window": [
+              0,
+              500
+            ],
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 396.2787948548794,
+                "compute_start": 439.52360982075334,
+                "visible": 481.6059158183634,
+                "second_gap": 519.3049763329327,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.2787948548794,
+                "compute_start": 481.6261068917811,
+                "visible": 523.6849309876561,
+                "second_gap": 477.22596116364,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.2787948548794,
+                "compute_start": 523.6910008825362,
+                "visible": 565.7130437903106,
+                "second_gap": 435.1978483609855,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.2787948548794,
+                "compute_start": 565.7190452329814,
+                "visible": 607.7826688997447,
+                "second_gap": 393.1282232515514,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.2787948548794,
+                "compute_start": 607.7907187864184,
+                "visible": 647.9546050541103,
+                "second_gap": 352.95628709718585,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.2787948548794,
+                "compute_start": 647.9604551568627,
+                "visible": 687.5743558630347,
+                "second_gap": 313.3365362882614,
+                "both": true
+              },
+              {
+                "previous": 8,
+                "copy_start": 396.2787948548794,
+                "compute_start": 687.5813268125057,
+                "visible": 725.5276390351355,
+                "second_gap": 275.38325311616063,
+                "both": true
+              }
+            ]
+          },
+          {
+            "j": 18,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 1869.7708840109408,
+            "second": 1911.2447229772806,
+            "required_second_gain": 661.2447229772806,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 8,
+                "copy_start": 481.6261068917811,
+                "compute_start": 523.6910008825362,
+                "visible": 565.7130437903106,
+                "second_gap": 1805.53167918697,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 481.6261068917811,
+                "compute_start": 565.7190452329814,
+                "visible": 607.7826688997447,
+                "second_gap": 1763.4620540775359,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 481.6261068917811,
+                "compute_start": 607.7907187864184,
+                "visible": 647.9546050541103,
+                "second_gap": 1723.2901179231703,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 481.6261068917811,
+                "compute_start": 647.9604551568627,
+                "visible": 687.5743558630347,
+                "second_gap": 1683.670367114246,
+                "both": false
+              },
+              {
+                "previous": 8,
+                "copy_start": 481.6261068917811,
+                "compute_start": 687.5813268125057,
+                "visible": 725.5276390351355,
+                "second_gap": 1645.717083942145,
+                "both": false
+              }
+            ]
+          },
+          {
+            "j": 19,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 2083.701471041888,
+            "second": 2123.367345135659,
+            "required_second_gain": 873.367345135659,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 20,
+            "depth": 0,
+            "loan_passed": 0,
+            "first": 2255.4563400670886,
+            "second": 2295.1162639409304,
+            "required_second_gain": 1045.1162639409304,
+            "first_window": null,
+            "choices": []
+          },
+          {
+            "j": 22,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 504.54632806777954,
+            "second": 583.1770869828761,
+            "required_second_gain": 0,
+            "first_window": [
+              0,
+              500
+            ],
+            "choices": [
+              {
+                "previous": 21,
+                "copy_start": 1041.9269828125834,
+                "compute_start": 1082.185862120241,
+                "visible": 1122.3946791142225,
+                "second_gap": 202.78240786865354,
+                "both": true
+              }
+            ]
+          },
+          {
+            "j": 23,
+            "depth": 24,
+            "loan_passed": 0,
+            "first": 2073.565443839878,
+            "second": 2114.4563400670886,
+            "required_second_gain": 864.4563400670886,
+            "first_window": null,
+            "choices": [
+              {
+                "previous": 21,
+                "copy_start": 1041.9269828125834,
+                "compute_start": 1082.185862120241,
+                "visible": 1122.3946791142225,
+                "second_gap": 1744.061660952866,
+                "both": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
