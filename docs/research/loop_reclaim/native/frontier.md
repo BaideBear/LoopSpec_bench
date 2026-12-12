@@ -68,3 +68,12 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier02.json > front
 - back 对所有请求按固定顺序先取最后一段，再取倒数第二段，以此类推。无需知道实际进度。turn 按当前各自的未完成位置排序，先凑齐每个首项需要的段，再安排次项。相同位置序号需要段数少者先传。
 - pair、trio 分别只在相邻的 2 或 3 个请求内用 turn。burst2 每条请求先一次性传足前两项，剩余按位置排序。spare 先依次满足各首项，然后逐条传齐余下的历史。
 - first 按各首项还差几段排序，逐条用 path 传输。couple 也按首项差几段排序，随后每两条一组。所有排序均在计时内。
+
+### 满额起草下的直接对照
+
+[记录](frontier03.json) · [核账](frontier03_audit.json)　冷请求全部保留了 R24、R16、R8、R0 四个位置。此时 turn 与 back 的传输顺序完全相同，T1 都约 115 ms，T4 都约 458 ms。没有证据表明读出复杂的进度能改善这个场景。两个请求一组时 T1 为 189 ms，T4 为 389 ms。三个一组时分别为 167 和 406 ms。作为对照，逐条回绕约为 211 和 370 ms。小组限制使代价和收益同时减小。burst2 在第 2 项只需 197 ms，但 T4 也接近 458 ms。两遍执行的 4608 个新输出匹配。
+
+```bash
+bash "$N/run.sh" "$GPU" 170 "$N/frontier_bench.py" frontier03.json --seed 73 --length 1024 --warm 12 --cold 6 --steps 16 --repeats 2 --policies page layer rotate path back turn pair trio burst2 spare first couple
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier03.json > frontier03_audit.json
+```
