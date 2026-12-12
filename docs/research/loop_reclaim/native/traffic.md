@@ -56,3 +56,25 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic01.json > traffic
 ```
 
 接下来保持所有输入、生成上限和时间表不变，分别限制为 8 槽、12 槽。检查高压时抢占量能否维持以及宽松时是否应该减少换位。
+
+### 8 个槽位
+
+[原始记录](traffic02.json) · [逐次复核](traffic02_audit.json)。相同时间表，14 次运行、588 次交接、6160 个输出。初始没有空槽。
+
+| 方法 | 抢占 | 新到首项 | 最长间隔 | 平均完成 | 排空 | 传输 GB | 达标 / 24 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| drain/page | 0 | 991 | 176 | 1377 | 2741 | 34.7 | 8 | 2.92 |
+| drain/head2 | 0 | 920 | 139 | 1342 | 2707 | 34.7 | 8 | 2.96 |
+| q8/head2 | 27 | 470 | 1142 | 1923 | 2900 | 95.4 | 2 | 0.69 |
+| urgent/page | 43 | 300 | 793 | 2005 | 3065 | 130.9 | 9 | 2.94 |
+| urgent/head2 | 42 | 269 | 794 | 1968 | 3036 | 128.6 | 14 | 4.61 |
+| boundary/head2 | 33 | 378 | 926 | 1902 | 2836 | 108.8 | 5 | 1.76 |
+| overlap/head2 | 37 | 343 | 905 | 1957 | 2844 | 117.8 | 7 | 2.46 |
+
+urgent/head2 的首轮 10 条未达标请求都已在 500 ms 内拿到首项，其中 9 条最长相邻间隔为 757–762 ms 左右，另 1 条为 794 ms 左右。urgent/page 有 2 条首次等待超时、13 条相邻间隔超时。尽管 750 ms 固定门槛下的计数明显不同，两者最坏间隔相近，且首项 500 ms、间隔 500 ms 时只有 2 条达标。需要对时限作更细的敏感性分析。额外推迟一次交接来让旧请求交付，可能妨碍等待队列中多条请求及时恢复。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 245 "$N/traffic_bench.py" traffic02.json --seed 111 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic02.json > traffic02_audit.json
+```
