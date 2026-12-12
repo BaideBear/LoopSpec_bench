@@ -111,3 +111,27 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic14.json > traffic
 - 用独立随机流为 24 条会话各自选取 4 至 12 个真实模型调度步作为保存点。对已经停止的请求跳过后续暖机步骤。暖机和生成参照仍在计时之外。
 - 从 16 条稍后到达的请求中，按 ID 随机抽取 4 条丢弃在途候选，仅保留已确认输出对应的前缀和最后一个已确认 token。恢复时由这个已知输入从 R0 开始，未调整到达时间、输出配额或参照。其余请求使用自身实际的投机链。不同方法使用相同的初始状态。
 - JSON 记录每条请求的停止步数、裁剪前后真实深度、仅保留已确认输出的 ID。独立审计检查这些字段、输出和事件流。在 n33 上检查了 7 × 36 种调度及顺序组合、排序、保存点生成，并复算 01–14。
+
+### 15 号，种子 115 突发到达
+
+[原始事件](traffic15.json) · [逐次审计](traffic15_audit.json) · [配对与阈值结果](continuation_report.json)。14 次运行、6496 个输出、839 次交接。新到请求中，初始有 9 条 R24 根，7 条同时有 R16 后继。4 条只保存确认历史的请求 ID 是 12、18、22、23。时间为 ms。前四列分别统计新到 16 条和原有 8 条的固定请求集合。最长间隔、达标数、速率、总传输均为全体。
+
+| 方法 | 新到首项 | 新到第二项 | 新到完成 | 原有完成 | 最长间隔 | 传输 GB | 两次达标数 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| q8/head2 | 489 | 538 | 2146 | 1873 | 1087 | 101.40 | 3、3 | 0.98 |
+| urgent/path | 341 | 389 | 2196 | 1732 | 791 | 124.25 | 18、18 | 5.82 |
+| slack/path | 308 | 350 | 2223 | 1830 | 830 | 130.99 | 11、11 | 3.52 |
+| series/head2 | 352 | 766 | 2192 | 1259 | 821 | 104.07 | 12、12 | 4.00 |
+| anyrenew/path | 351 | 396 | 1948 | 1922 | 781 | 97.61 | 18、18 | 5.85 |
+| sanyfull/path | 305 | 350 | 2158 | 2184 | 872 | 144.39 | 7、7 | 2.19 |
+| sany/path | 295 | 339 | 2240 | 2066 | 745 | 117.82 | 24、24 | 7.55 |
+
+对比 urgent/path，sany 的配对达标速率提高 29.83%，传输减少 5.16%。16 条新到请求中，13 条第二项更早，15 条最长停顿缩短。总耗时增加 2.70%，全体平均完成增加 6.91%，其中原有请求平均慢了约 334 ms。与同样允许短驻留的 sanyfull 相比，传输减少 18.40%。去掉按剩余计算量排序的 anyrenew 能更快完成，但仅 18 条达标。
+
+按 400–600 ms 首项、500–1000 ms 间隔的 105 组原有阈值比较，每组先算正反序平均达标速率。sany 高于 urgent 的有 91 组，高于 anyrenew 的有 69 组，高于 series 的有 50 组。阈值并非独立样本。sany 的最长间隔离 750 ms 只剩约 5 ms，不能把全部达标外推为稳定保证。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 250 "$N/traffic_bench.py" traffic15.json --seed 115 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --stagger --committed 4 --arms q8/head2 urgent/path slack/path series/head2 anyrenew/path sanyfull/path sany/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic15.json > traffic15_audit.json
+```

@@ -111,7 +111,33 @@ def metrics(d,verified):
     pressure=[waiting(d,r) for r in d["runs"] if r["arm"]=="urgent/path"]
     followup={name:[renewals(d,r) for r in d["runs"] if r["arm"]==name]
               for name in d["arms"] if name.endswith("/path")}
-    return dict(arms=summaries,new_differences=deltas,urgent_waiting=pressure,followup=followup)
+    contrasts={}
+    candidate="sany/path"
+    if candidate in summaries:
+        by_arm={name:sorted([r for r in d["runs"] if r["arm"]==name],key=lambda x:x["rep"])
+                for name in d["arms"]}
+        def rate(arm,f,g):
+            rates=[]
+            for r in by_arm[arm]:
+                ok=sum(t[0]-a<=f and all(b-x<=g for x,b in zip(t,t[1:]))
+                       for a,t in zip(d["arrivals"],r["times"],strict=True))
+                rates.append(ok*1000/r["ms"])
+            return mean(rates)
+        for control in ("urgent/path","slack/path","anyrenew/path","sanyfull/path","series/head2"):
+            if control not in summaries:
+                continue
+            delta={}
+            per_run=verified["per_run"]
+            for key in ("good_500_750","ms","mean_finish","hot","wire_GB","worst_gap"):
+                paired=zip(per_run[candidate],per_run[control],strict=True)
+                xs=[100*(u[key]/v[key]-1) if v[key] else None for u,v in paired]
+                delta[key]=round(mean(xs),4) if None not in xs else None
+            grid=[rate(candidate,f,g)-rate(control,f,g)
+                  for f in range(400,601,50) for g in range(500,1001,25)]
+            contrasts[control]=dict(change_pct=delta,rate_wins=sum(x>0 for x in grid),
+                                    rate_ties=grid.count(0),rate_losses=sum(x<0 for x in grid))
+    return dict(arms=summaries,new_differences=deltas,urgent_waiting=pressure,
+                followup=followup,sany_vs=contrasts)
 
 
 def report(paths):
