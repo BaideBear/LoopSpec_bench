@@ -38,3 +38,28 @@ CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/t
 bash "$N/run.sh" "$GPU" 125 "$N/document_stream_bench.py" stream01.json --repeats 1 --patterns 60 --policies all trim chunk16 chunk32 wave two one evict
 CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_stream.py" stream01.json
 ```
+
+## stream02 混合冷启动与缓存命中
+
+[选择输入位置的下界与检验](balance.md) · [原始记录](stream02.json) · [复核和全部门槛](stream02_audit.json)。种子 1312，三类任务各八条，每四条中第一条没有任何缓存，其余部分命中。总计 773 个未缓存输入、416 个输出。与 stream01 有重复题目。24 条请求最后一条在 2470.54 ms 到达。私有槽扩大到 256，以完整容纳原始冷输入。五种方法正反序各一次，4160 个输出逐一相同。
+
+- pinned 按当前解码剩余空间确定每个分块大小。一个分块一旦启动，就保证每步都算，后续解码需求变高时可加图。
+- compact 同样动态选取分块大小，允许按解码余量暂停，但同一请求必须等待现有块完成才能开新块。
+- wave 每步解码后按先到先服务使用剩余位置。可在同一请求已有分块尚未完成时加入新行，优先推进最靠左的位置。
+- balance 和 wave 仅在请求内部位置的选择上不同。优先推进剩余工作最多的位置，同深度再从左向右选。
+- balance2 在 balance 上允许让出解码链的第三和第四行给输入，保留中间进度，保证前两行优先执行。
+
+| 策略 | 平均首个输出 ms | 首个输出 P95 ms | 逐请求最长间隔 P95 ms | 平均完成 ms | 排空 ms | 达标请求/s，500 和 150 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| pinned | 673.5 | 1171.6 | 186.5 | 1434.7 | 3941.2 | 1.27 |
+| compact | 486.6 | 783.6 | 117.3 | 1152.0 | 3689.6 | 3.52 |
+| wave | 476.0 | 821.1 | 117.7 | 1144.3 | 3594.5 | 3.89 |
+| balance | 442.4 | 791.4 | 117.9 | 1109.9 | 3539.2 | 3.96 |
+| balance2 | 399.0 | 725.9 | 116.5 | 1273.8 | 3532.4 | 4.53 |
+
+**结果**　以 wave 为直接内部对照，balance 平均首个输出提前 7.07%，平均完成时间缩短 3.01%，排空缩短 1.54%。balance2 的平均首个输出提前 16.19%，代价是平均完成慢 11.31%。与 compact 比，balance 的平均首个输出提前 9.10%，但该指标的 P95 慢 0.99%。100 ms 最大间隔依旧无人达标。直接用输入压缩所有请求的投机宽度代价太大，下一轮检验是否只在能将输入提早至少一步完成时才值得让出推测行。
+
+```bash
+bash "$N/run.sh" "$GPU" 150 "$N/document_stream_bench.py" stream02.json --count 24 --mode mixed --patterns 160 --policies pinned compact wave balance balance2 --repeats 2
+CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_stream.py" stream02.json
+```

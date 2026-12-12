@@ -40,7 +40,18 @@ class Request:
         return len(self.prompt)-self.done
 
 
-POLICIES=("all","trim","chunk16","chunk32","wave","two","one","evict","reserve8","reserve16")
+POLICIES=("all","trim","chunk16","chunk32","wave","two","one","evict","reserve8","reserve16",
+          "pinned","compact","balance","balance2","balance1")
+
+
+def positions(ages,done,n,balance):
+    """Equal-depth ties always go to the left. Return in causal order."""
+    if not balance or n==len(ages)-done or not n:
+        return range(done,done+n)
+    # Rows with the fewest completed groups are farthest from the output.
+    # Any predecessor outside this selection has already written the KV
+    # required for this group. A selected predecessor is in the same batch.
+    return sorted(sorted(range(done,len(ages)),key=ages.__getitem__)[:n])
 
 
 def allocate(live, cap, policy, stats):
@@ -62,6 +73,16 @@ def allocate(live, cap, policy, stats):
                 spare-=size
             counts[r.idx]=size
         return counts
+    if policy=="pinned":
+        # Fill with variable-sized whole chunks, never stall an admitted chunk.
+        # If current decode demand has grown, the batch can use a second graph.
+        free=max(0,cap-demand-sum(r.frontier-r.done for r in prompts))
+        for r in prompts:
+            busy=r.frontier-r.done
+            counts[r.idx]=busy or min(r.pending,free)
+            if not busy:
+                free-=counts[r.idx]
+        return counts
     if policy=="all":
         counts.update({r.idx:r.pending for r in prompts})
         return counts
@@ -70,10 +91,10 @@ def allocate(live, cap, policy, stats):
         # only when they would add a graph beyond mandatory input + roots.
         minimum=remaining+len(streams)
         budget=((minimum+cap-1)//cap)*cap-remaining
-    elif policy=="wave":
+    elif policy in ("wave","balance","compact"):
         budget=demand
-    elif policy in ("one","two","evict"):
-        protect=1 if policy=="one" else 2
+    elif policy in ("one","two","evict","balance1","balance2"):
+        protect=1 if policy in ("one","balance1") else 2
         minimum=sum(min(protect,len(r.path)) for r in streams)
         budget=max(minimum,cap-remaining)
     else:
@@ -103,7 +124,8 @@ def allocate(live, cap, policy, stats):
             del r.path[counts[r.idx]:]
     free=remaining if policy=="trim" else cap-sum(counts.values())
     for r in prompts:
-        size=min(r.pending,free)
+        eligible=(r.frontier-r.done or r.pending) if policy=="compact" else r.pending
+        size=min(eligible,free)
         counts[r.idx]=size
         free-=size
     return counts
@@ -199,6 +221,7 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
         assert live and len(live)+len(free)==slots
         counts=allocate(live,cap,policy,stats)
         pre,core,head=[],[],[]
+        selected={}
         n_prompt=n_decode=stalled=0
         for r in live:
             n=counts[r.idx]
@@ -206,7 +229,11 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                 assert 0<=n<=r.pending
                 n_prompt+=n
                 before=r.frontier
-                for j in range(r.done,r.done+n):
+                indices=positions(r.ages,r.done,n,policy.startswith("balance"))
+                selected[r.idx]=indices
+                if n and indices[-1]>=r.done+n:
+                    stats["rebalance"]+=1
+                for j in indices:
                     age=r.ages[j]
                     if not age:
                         assert j==r.frontier
@@ -217,7 +244,7 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                         head.append((r.slot,j+1,r.prompt[j],130))
                 if before>r.done and r.frontier>before:
                     stats["overlap_chunks"]+=1
-                stats["prompt_pauses"]+=max(0,before-r.done-n)
+                stats["prompt_pauses"]+=before-r.done-(n-(r.frontier-before))
                 continue
             assert 0<n<=len(r.path)
             n_decode+=n
@@ -234,7 +261,7 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                 core.append((r.slot,pos,c.token,2+c.depth*32))
                 head.append((r.slot,pos,c.token,130))
         assert n_prompt+n_decode==len(core)>0
-        if policy not in ("all","trim","chunk16","chunk32"):
+        if policy not in ("all","trim","chunk16","chunk32","pinned"):
             assert len(core)<=cap
         submit(engine,"pre",pre)
         submit(engine,"core",core)
@@ -249,8 +276,7 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
             n=counts[r.idx]
             before=len(r.outputs)
             if r.pending:
-                old=r.done
-                for j in range(old,old+n):
+                for j in selected[r.idx]:
                     r.ages[j]+=1
                     if r.ages[j]==4:
                         assert j==r.done

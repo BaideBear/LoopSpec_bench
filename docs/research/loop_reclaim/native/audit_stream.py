@@ -64,7 +64,7 @@ def check(d,r):
     assert r["calls"]==dict(pre=sum(ceil(t[5]/cap) for t in ticks),
                              core=2*sum(ceil((t[3]+t[4])/cap) for t in ticks),
                              head=sum(ceil(t[6]/cap) for t in ticks))
-    if r["policy"] not in ("all","trim","chunk16","chunk32"):
+    if r["policy"] not in ("all","trim","chunk16","chunk32","pinned"):
         assert r["calls"]["core"]==2*len(ticks)
     s=r["ms"]/1000
     slo={f"{f}/{g}":sum(x<=f and y<=g for x,y in zip(ttft,worst))/s
