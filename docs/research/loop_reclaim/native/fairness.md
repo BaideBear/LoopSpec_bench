@@ -87,3 +87,28 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 260 "$N/traffic_bench.py" traffic19.json --seed 117 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --stagger --committed 4 --arms urgent@3/path slack@2/path sany@3/path sany+cap@3/path slack@3/path sany+once@3/path sany+tail@3/path sanyfull+cap@3/path urgent@4/path sany@4/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic19.json > traffic19_audit.json
 ```
+
+### 20 号，种子 118 快速到达
+
+[原始记录](traffic20.json) · [逐次审计](traffic20_audit.json)。20 次运行、10000 个计时内输出、1454 次交接。原有会话首次换出要保存历史。
+
+| 方法 | 原有完成 | 新到第二项 | 新到完成 | 全体平均完成 | 传输 GB | 两次达标数 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| slack@2 | 2539 | 367 | 2486 | 2422 | 166.22 | 24、24 | 7.21 |
+| urgent@3 | 2231 | 425 | 2524 | 2370 | 159.55 | 22、20 | 6.35 |
+| slack@3 | 2444 | 367 | 2451 | 2376 | 162.82 | 24、24 | 7.26 |
+| sany@3 | 2441 | 364 | 2567 | 2451 | 141.02 | 23、23 | 6.71 |
+| sany+once@3 | 2419 | 364 | 2510 | 2408 | 141.92 | 23、23 | 6.93 |
+| sany+tail@3 | 2510 | 364 | 2269 | 2270 | 132.72 | 24、23 | 7.10 |
+| sany+cap@3 | 2430 | 364 | 2299 | 2270 | 131.90 | 23、23 | 7.02 |
+| sanyfull+cap@3 | 2468 | 388 | 2334 | 2303 | 160.48 | 5、5 | 1.49 |
+| urgent@4 | 2266 | 438 | 2469 | 2343 | 157.48 | 21、14 | 5.21 |
+| sany@4 | 2422 | 365 | 2493 | 2397 | 139.49 | 23、23 | 6.99 |
+
+相对 slack@2，sany+cap@3 传输少 20.65%，平均完成早 6.31%，原有组的 4/6、新到组的 13/16 更早完成，最慢的相对变化分别为多等 73、358 ms。原有组虽然平均提前 110 ms 完成，组内平均 token 交付时间却晚了 7.78%。每轮有一条原有会话未达标，最差相邻间隔均值 756 ms，预选整请求策略每轮都达标，组合策略达标速率低 2.63%。105 组时限内分别有 90 组超过预选基线、30 组超过事后最佳对照。时限扫描共享交付记录，不代表 105 次独立实验。两批留出输入均支持减传输与降低平均完成时间，固定时限下的收益有正有负。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 260 "$N/traffic_bench.py" traffic20.json --seed 118 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --stagger --committed 4 --arms urgent@3/path slack@2/path sany@3/path sany+cap@3/path slack@3/path sany+once@3/path sany+tail@3/path sanyfull+cap@3/path urgent@4/path sany@4/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic20.json > traffic20_audit.json
+```

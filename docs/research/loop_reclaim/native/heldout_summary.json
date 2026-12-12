@@ -154,6 +154,158 @@
           "rate": 7.39807
         }
       }
+    },
+    "traffic20": {
+      "sany+cap@3/path": {
+        "versus_baseline": {
+          "old": {
+            "first": {
+              "earlier": 6,
+              "delta_ms": -0.0454,
+              "largest_delay_ms": -0.0141
+            },
+            "second": {
+              "earlier": 6,
+              "delta_ms": -0.1976,
+              "largest_delay_ms": -0.1945
+            },
+            "mean_token": {
+              "earlier": 0,
+              "delta_ms": 93.5681,
+              "largest_delay_ms": 167.0285
+            },
+            "finish": {
+              "earlier": 4,
+              "delta_ms": -109.6447,
+              "largest_delay_ms": 72.6109
+            },
+            "worst": {
+              "earlier": 4,
+              "delta_ms": -27.4335,
+              "largest_delay_ms": 44.0925
+            }
+          },
+          "incoming": {
+            "first": {
+              "earlier": 9,
+              "delta_ms": 1.3526,
+              "largest_delay_ms": 32.5764
+            },
+            "second": {
+              "earlier": 11,
+              "delta_ms": -3.1266,
+              "largest_delay_ms": 32.5302
+            },
+            "mean_token": {
+              "earlier": 8,
+              "delta_ms": -117.6576,
+              "largest_delay_ms": 244.605
+            },
+            "finish": {
+              "earlier": 13,
+              "delta_ms": -186.9409,
+              "largest_delay_ms": 358.3243
+            },
+            "worst": {
+              "earlier": 15,
+              "delta_ms": -47.3507,
+              "largest_delay_ms": 26.9397
+            }
+          }
+        },
+        "grid": {
+          "tuned_win": 90,
+          "envelope_loss": 75,
+          "tuned_loss": 15,
+          "envelope_win": 30
+        },
+        "alternative_count": {
+          "sany+tail@3/path": 40,
+          "sany@4/path": 35,
+          "slack@3/path": 25,
+          "sanyfull+cap@3/path": 5
+        },
+        "primary": {
+          "primary": 7.01759,
+          "best": "slack@3/path",
+          "rate": 7.25528
+        }
+      },
+      "sany@3/path": {
+        "versus_baseline": {
+          "old": {
+            "first": {
+              "earlier": 6,
+              "delta_ms": -0.0191,
+              "largest_delay_ms": -0.015
+            },
+            "second": {
+              "earlier": 6,
+              "delta_ms": -0.2052,
+              "largest_delay_ms": -0.007
+            },
+            "mean_token": {
+              "earlier": 1,
+              "delta_ms": 66.8638,
+              "largest_delay_ms": 155.4022
+            },
+            "finish": {
+              "earlier": 5,
+              "delta_ms": -98.4174,
+              "largest_delay_ms": 144.4395
+            },
+            "worst": {
+              "earlier": 4,
+              "delta_ms": -24.7956,
+              "largest_delay_ms": 43.9788
+            }
+          },
+          "incoming": {
+            "first": {
+              "earlier": 7,
+              "delta_ms": 1.4697,
+              "largest_delay_ms": 32.7106
+            },
+            "second": {
+              "earlier": 9,
+              "delta_ms": -3.029,
+              "largest_delay_ms": 32.5973
+            },
+            "mean_token": {
+              "earlier": 7,
+              "delta_ms": -55.0984,
+              "largest_delay_ms": 325.1793
+            },
+            "finish": {
+              "earlier": 4,
+              "delta_ms": 80.9896,
+              "largest_delay_ms": 496.6826
+            },
+            "worst": {
+              "earlier": 15,
+              "delta_ms": -52.0433,
+              "largest_delay_ms": 26.9472
+            }
+          }
+        },
+        "grid": {
+          "tuned_win": 50,
+          "envelope_loss": 105,
+          "tuned_loss": 55
+        },
+        "alternative_count": {
+          "sany+tail@3/path": 40,
+          "sany@4/path": 5,
+          "slack@3/path": 25,
+          "sany+cap@3/path": 30,
+          "sanyfull+cap@3/path": 5
+        },
+        "primary": {
+          "primary": 6.70857,
+          "best": "slack@3/path",
+          "rate": 7.25528
+        }
+      }
     }
   }
 }
