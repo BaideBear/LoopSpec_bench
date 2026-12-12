@@ -29,3 +29,5 @@ and throughput measured together. Ouro uses FP16 / 4 recurrences; Huginn uses
 BF16 / 32 recurrences and a shared position-indexed initialization bank.
 Huginn sequence differences are retained and excluded from strict rankings.
 HumanEval is a fixed-token performance panel, without pass@1 evaluation.
+
+- [循环投机解码的在线计算分配研究](docs/research/loop_reclaim/README.md)
