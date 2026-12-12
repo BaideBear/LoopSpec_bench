@@ -118,3 +118,29 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic20.json > traffic
 [执行器](document_engine.py) · [入口](traffic_bench.py) · [形状和参照核对](capacity_report.py)。19、20 号旧版数据可用 [7fdc685a](https://github.com/BaideBear/LoopSpec_bench/tree/7fdc685a/docs/research/loop_reclaim/native) 的执行器重跑。旧版的 12 个前缀槽只允许调度 8 个，循环图仍处理 48 行。加入 `--physical` 后只分配 8 个前缀槽，按三批而非两批准备用于恢复的 24 份主机快照。图缩至 32 行，短尾另有一个用于填充的虚槽。每个真实槽包含 132 层位置、每层 768 个前缀 token，每个位置的键和值各占 55 × 96 个 BF16 数。审计脚本从这些维度计算应有的字节数，与池中实际分配的张量核对。另记 PyTorch 已分配峰值，包含准备与参照阶段。
 
 两次验证沿用 19、20 号输入和方法清单，固定相同 q、触发预算和生成配额。形状可能改变 BF16 舍入，逐请求比较保存点、初始投机进度及实际用到的 R32 参照位置。每个形状内的所有策略必须与各自的参照逐项一致。改变图大小与缓存数量同时发生，两个形状之间的时间差不能归因于分段借用。此处没有人为占满显存，池大小由配置决定，主机仍保留快照。
+
+### 留出集的重叠
+
+输入来自 GSM8K、MATH-500 和 HumanEval。将同类问题拼接后从末尾截取定长历史，末尾是本次要续写的问题。19、20 号共 48 条完整输入的哈希互不相同，且没有出现在 01–18 号中。末尾题目有重复，两批各 24 道，其中 3 道重合，且分别有 5 道与 1 道在调优集作过末尾问题。这里验证了新上下文和新到达轨迹，不能据此主张能泛化到未见任务或独立用户。21、22 号有意重复这两批输入。
+
+### 21 号，8 槽突发到达
+
+[原始记录](traffic21.json) · [逐次审计](traffic21_audit.json) · [与 19 号的交叉比对](capacity_report.json)。20 次运行、9840 个计时内输出、1378 次交接。所有请求起点一致，包括已确认前缀在内的 578 个 R32 位置无差异。长历史池实际占用 17.128 GB，短尾含填充占 1.606 GB。实测分配峰值从 44.370 变为 35.151 GB，所有方法共享同一池。
+
+| 方法 | 原有完成 | 新到第二项 | 新到完成 | 全体平均完成 | 传输 GB | 两次达标数 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| slack@2 | 1963 | 328 | 2356 | 2191 | 145.38 | 24、24 | 7.27 |
+| urgent@3 | 1736 | 392 | 2420 | 2176 | 143.28 | 24、24 | 7.53 |
+| slack@3 | 2112 | 328 | 2382 | 2245 | 149.93 | 24、24 | 7.08 |
+| sany@3 | 2282 | 311 | 2203 | 2167 | 117.97 | 24、24 | 7.38 |
+| sany+cap@3 | 1960 | 332 | 2169 | 2065 | 116.59 | 24、24 | 7.44 |
+| sanyfull+cap@3 | 2001 | 347 | 2222 | 2111 | 141.93 | 14、15 | 4.42 |
+| urgent@4 | 1819 | 395 | 2326 | 2135 | 138.99 | 24、24 | 7.56 |
+
+sany+cap@3 与 slack@2 在两次中均达标 24 条。组合策略平均完成早 5.74%，传输少 19.81%，排空早 2.34%，每秒达标多 2.40%。新到组中 14/16 更早完成，原有组仅 3/6 更早完成，原有组均值几乎相同，其中一条平均晚 429 ms，原有组平均 token 交付晚 5.06%。组合策略在 105 组时限下都超过预选基线，仅 5 组超过事后最佳对照。普通 urgent@4 在主时限下依旧更快排空，但比组合策略平均更晚完成，第二项交付也更晚。必须分开报告排空时间、请求平均与单流代价。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 270 "$N/traffic_bench.py" traffic21.json --seed 117 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --stagger --committed 4 --physical --arms urgent@3/path slack@2/path sany@3/path sany+cap@3/path slack@3/path sany+once@3/path sany+tail@3/path sanyfull+cap@3/path urgent@4/path sany@4/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic21.json > traffic21_audit.json
+```

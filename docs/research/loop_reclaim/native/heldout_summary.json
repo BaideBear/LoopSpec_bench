@@ -306,6 +306,155 @@
           "rate": 7.25528
         }
       }
+    },
+    "traffic21": {
+      "sany+cap@3/path": {
+        "versus_baseline": {
+          "old": {
+            "first": {
+              "earlier": 0,
+              "delta_ms": 0.0394,
+              "largest_delay_ms": 0.0394
+            },
+            "second": {
+              "earlier": 0,
+              "delta_ms": 0.0394,
+              "largest_delay_ms": 0.0394
+            },
+            "mean_token": {
+              "earlier": 2,
+              "delta_ms": 47.9473,
+              "largest_delay_ms": 246.6636
+            },
+            "finish": {
+              "earlier": 3,
+              "delta_ms": -2.633,
+              "largest_delay_ms": 428.8544
+            },
+            "worst": {
+              "earlier": 4,
+              "delta_ms": -13.9503,
+              "largest_delay_ms": 32.235
+            }
+          },
+          "incoming": {
+            "first": {
+              "earlier": 4,
+              "delta_ms": 5.6145,
+              "largest_delay_ms": 32.5133
+            },
+            "second": {
+              "earlier": 6,
+              "delta_ms": 4.2952,
+              "largest_delay_ms": 32.127
+            },
+            "mean_token": {
+              "earlier": 12,
+              "delta_ms": -101.568,
+              "largest_delay_ms": 172.2186
+            },
+            "finish": {
+              "earlier": 14,
+              "delta_ms": -186.803,
+              "largest_delay_ms": 77.4951
+            },
+            "worst": {
+              "earlier": 12,
+              "delta_ms": -60.0974,
+              "largest_delay_ms": 13.459
+            }
+          }
+        },
+        "grid": {
+          "tuned_win": 105,
+          "envelope_loss": 100,
+          "envelope_win": 5
+        },
+        "alternative_count": {
+          "sany+once@3/path": 35,
+          "urgent@3/path": 34,
+          "urgent@4/path": 36
+        },
+        "primary": {
+          "primary": 7.44424,
+          "best": "urgent@4/path",
+          "rate": 7.55561
+        }
+      },
+      "sany@3/path": {
+        "versus_baseline": {
+          "old": {
+            "first": {
+              "earlier": 0,
+              "delta_ms": 0.0593,
+              "largest_delay_ms": 0.0593
+            },
+            "second": {
+              "earlier": 0,
+              "delta_ms": 0.022,
+              "largest_delay_ms": 0.022
+            },
+            "mean_token": {
+              "earlier": 0,
+              "delta_ms": 190.8265,
+              "largest_delay_ms": 311.5296
+            },
+            "finish": {
+              "earlier": 2,
+              "delta_ms": 319.0245,
+              "largest_delay_ms": 640.139
+            },
+            "worst": {
+              "earlier": 4,
+              "delta_ms": 31.1084,
+              "largest_delay_ms": 285.102
+            }
+          },
+          "incoming": {
+            "first": {
+              "earlier": 12,
+              "delta_ms": -17.934,
+              "largest_delay_ms": 16.64
+            },
+            "second": {
+              "earlier": 13,
+              "delta_ms": -17.1459,
+              "largest_delay_ms": 15.6793
+            },
+            "mean_token": {
+              "earlier": 11,
+              "delta_ms": -109.3227,
+              "largest_delay_ms": 214.1126
+            },
+            "finish": {
+              "earlier": 10,
+              "delta_ms": -153.0071,
+              "largest_delay_ms": 299.4348
+            },
+            "worst": {
+              "earlier": 13,
+              "delta_ms": -61.4092,
+              "largest_delay_ms": 39.1111
+            }
+          }
+        },
+        "grid": {
+          "tuned_win": 88,
+          "envelope_loss": 105,
+          "tuned_loss": 17
+        },
+        "alternative_count": {
+          "sany+once@3/path": 35,
+          "urgent@3/path": 29,
+          "sany+cap@3/path": 5,
+          "urgent@4/path": 36
+        },
+        "primary": {
+          "primary": 7.38026,
+          "best": "urgent@4/path",
+          "rate": 7.55561
+        }
+      }
     }
   }
 }
