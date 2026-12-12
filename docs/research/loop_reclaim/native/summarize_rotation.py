@@ -66,18 +66,29 @@ def run(paths):
         for arm,rows in groups.items():
             means[arm]={k:round(mean(r[k] for r in rows.values()),4) for k in rows[0]}
         delta={}
-        target="chain/path"
-        for arm,rows in groups.items():
-            if arm==target:
+        def compare(target,arm):
+            out={}
+            for k in ("ms","mean_finish","mean1","turn2","turn4","hot_finish","rot_gap95",
+                      "rot_meanmax","rot_pause","worst_pause","wire","worst_first","B_first"):
+                raw=[100*(1-groups[target][j][k]/v[k]) for j,v in sorted(groups[arm].items())]
+                out[k]=dict(paired=[round(x,4) for x in raw],mean=round(mean(raw),4))
+            return out
+        if "chain/path" in groups:
+            delta={arm:compare("chain/path",arm) for arm in groups if arm!="chain/path"}
+        # Match opening, snapshot, and schedule, varying only order or
+        # readiness. Also measure the cost of the last saved positions.
+        contrasts={}
+        for suffix in ("","/one","/paced"):
+            target="chain/path"+suffix
+            if target not in groups:
                 continue
-            delta[arm]={}
-            for k in ("ms","mean_finish","mean1","turn2","hot_finish","rot_gap95",
-                      "rot_meanmax","rot_pause","worst_pause","wire"):
-                raw=[100*(1-groups[target][j][k]/v[k]) for j,v in sorted(rows.items())]
-                delta[arm][k]=dict(paired=[round(x,4) for x in raw],mean=round(mean(raw),4))
+            for ctrl in ("chain/page","chain/layer","pair_ids/path"):
+                baseline=ctrl+suffix
+                if baseline in groups:
+                    contrasts[target+" vs "+baseline]=compare(target,baseline)
         cases[path.stem]=dict(raw_sha256=sha256(path.read_bytes()).hexdigest(),
             backed=d["backed"],q=d["quantum"],rounds=d["rounds"],m=d["m"],n=d["n"],
-            length=d["length"],seed=d["seed"],means=means,chain_path_reduction_pct=delta)
+            length=d["length"],seed=d["seed"],means=means,matched_reduction_pct=contrasts,chain_path_reduction_pct=delta)
     return dict(total=total,unique_histories=len(fingerprints),cases=cases)
 
 

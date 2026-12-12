@@ -188,3 +188,29 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation05.json > rotat
 bash "$N/run.sh" "$GPU" 225 "$N/rotation_bench.py" rotation07.json --seed 92 --length 1024 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms ids/path/paced root_ids/path/paced pair_ids/path/paced chain/path/paced chain/layer/paced chain/path/one chain/path/wave chain/path --readouts direct --backed
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation07.json > rotation07_audit.json
 ```
+
+## 完整快照之间的等条件对比
+
+[原始记录](rotation08.json) · [核账](rotation08_audit.json) · [逐次对比](rotation_summary.json) · [框架版本](https://github.com/BaideBear/LoopSpec_bench/tree/068d5e7c/docs/research/loop_reclaim/native)
+
+同样的 18 条输入、1024 历史、初始长前缀有主机副本、每次配额为 8。16 次运行、6144 个输出、384 次交接。三种首次交接策略分别做配对。两组都保存全链，显存位置、双向传输总字节、复制流和读出同步方式相同。`page` 每条请求独立等待自己的所有区段到齐，其余请求照常执行。`path` 按候选需要的顺序传，前面的候选能读到对应区段就先运行。`layer` 同样允许提前开算，固定按物理层号升序传。下表第 1、2、4 项都从发起本次交接开始计时，最长停顿包含开头等待。末列计数采用 500/750 ms。
+
+| 交接 | 回传 | 第 1 项 | 第 2 项 | 第 4 项 | 排空 | 平均完成 | 最长停顿 | 达标 / 18 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 立即 | 到齐 | 164 | 211 | 304 | 2127 | 1715 | 917 | 10 |
+| 立即 | 按依赖 | 126 | 184 | 303 | 2101 | 1708 | 876 | 12 |
+| 先一步 | 到齐 | 169 | 212 | 303 | 2126 | 1714 | 913 | 13 |
+| 先一步 | 按依赖 | 131 | 187 | 303 | 2101 | 1708 | 875 | 16 |
+| 错开 | 到齐 | 167 | 210 | 310 | 2127 | 1699 | 799 | 15 |
+| 错开 | 从浅到深 | 163 | 206 | 307 | 2101 | 1695 | 799 | 15 |
+| 错开 | 按依赖 | 128 | 181 | 310 | 2076 | 1694 | 759 | 17 |
+| 错开 | 按依赖，仅前两项和 ID | 122 | 175 | 295 | 2086 | 1686 | 748 | 18 |
+
+三组配对的首项提前 22.51%–23.44%，第二项提前 11.79%–14.14%，排空仅提前 1.18%–2.40%，平均完成提前 0.29%–0.40%，常驻完成慢 0.20%–0.27%。错开时仅有 1 项在本请求最后一段到达前已交付。大多收益来自少等一个调度步就开始计算。与等齐对照相比，当前证据支持恢复初期更快。与能提前运行的简单策略相比，仍需检查固定从深到浅的回传是否已经足够。
+
+```bash
+bash "$N/run.sh" "$GPU" 225 "$N/rotation_bench.py" rotation08.json --seed 92 --length 1024 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms chain/page chain/path chain/page/one chain/path/one chain/page/paced chain/path/paced chain/layer/paced pair_ids/path/paced --readouts direct --backed
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation08.json > rotation08_audit.json
+```
+
+下一批固定上述两种交接时机和三种全链执行方式中的主要对照。新种子 93、1280 位置、6 个交接槽、已有主机副本。种子 94、1024 位置、4 个交接槽、需首次保存，两个场景的初始步数均改为 16。分别报告每个场景，不把同一题单的反向重复当成额外样本。
