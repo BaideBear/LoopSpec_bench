@@ -65,3 +65,25 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 280 "$N/traffic_bench.py" traffic32.json --seed 120 --length 1024 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --stagger --committed 4 --physical --arms drain/path sany+reserve@3/path sany+order@3/path sany+eager@3/path sany+blind@3/path sanyfull+reserve@3/path sany+fifo@3/path sany+reservefifo@3/path sanyfull+eager@3/path sany+win@3/path sany+all@3/path slack@2/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic32.json > traffic32_audit.json
 ```
+
+## 第 29 批，1536 位置突发
+
+[原始记录](traffic29.json) · [审计](traffic29_audit.json) · [全体请求结果](reserve_report.json) · [重建预算](inspect_reservation.py) · [每次借用后的交付](reservation_audit.json)。24 次运行、11808 个计时内输出、753 次交接。原始输入与参照等同于 25 号。退出时监控查询超时，实验进程已成功退出，重新检查通过且设备已释放。
+
+时间按每条会话从请求继续生成的时刻算起，单位为 ms。原有完成仅统计可抢占的 6 条。原有达标包括 2 条保护流，和 16 条新到分别按两次取均值。传输是双向 GB。达标列给出独立两轮的全组达标数。
+
+| 方法 | 原有达标 | 新到达标 | 原有完成 | 新到首项 | 新到第二项 | 全组完成 | 传输 | 达标 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| drain | 8 | 0 | 936 | 1387 | 1448 | 1888 | 68.71 | 8、8 | 2.32 |
+| order | 8 | 3 | 935 | 1409 | 1471 | 1901 | 68.71 | 11、11 | 3.10 |
+| reserve | 8 | 5 | 1043 | 1232 | 1535 | 1974 | 83.50 | 13、13 | 3.66 |
+| eager | 8 | 4 | 1081 | 1166 | 1583 | 2040 | 85.96 | 12、12 | 3.33 |
+| blind | 8 | 4 | 973 | 1363 | 1555 | 1982 | 78.47 | 12、12 | 3.39 |
+| sanyfull+reserve | 8 | 4.5 | 1059 | 1323 | 1549 | 1993 | 112.15 | 12、13 | 3.49 |
+| fifo | 8 | 0 | 995 | 1082 | 1508 | 1953 | 76.06 | 8、8 | 2.30 |
+| reservefifo | 8 | 2 | 998 | 1316 | 1491 | 1934 | 76.06 | 10、10 | 2.87 |
+| win | 4 | 1 | 2416 | 524 | 712 | 2622 | 184.05 | 5、5 | 1.27 |
+
+两轮共 12 次借用，10 次成功全程交付，另 2 次第二项间隔超时。eager 中按当时队列复算，14 次借用中 6 次会通过预测，全部达标。其余 8 次仅 2 次达标。该复算只标出原轨迹上的相关性，不能推断拒绝后会做同样的排队选择。
+
+相对 drain 多达标的 5 条中，仅改变排队顺序的 order 就能多达标 3 条。reserve 在 order 上再多两条，却增加传输，并让原有可抢占组平均晚 108 ms 完成。新到组中 9/16 更早完成，最不利的一条平均多等 1535 ms。全体 P95 完成从 2942 增至 2971 ms。完整搬运的 reserve 只少达标半条，但平均每轮多传约 29 GB。105 组时限中 reserve 有 79 组高于 order，只有 41 组高于完整搬运对照。证据支持保留分段机制作为候选，不能证明它在所有时限下更好。
