@@ -1,4 +1,5 @@
 """Run one bounded foreground experiment on an idle GPU. No wait list or holder."""
+
 import csv
 import fcntl
 import os
@@ -61,8 +62,10 @@ def main():
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=uid)
     print("ADMITTED", index, seconds, flush=True)
     job = subprocess.Popen([sys.executable, "-Bu", *sys.argv[3:]], env=env, start_new_session=True)
+
     def interrupt(*_):
         raise KeyboardInterrupt
+
     for s in [signal.SIGTERM, signal.SIGINT, signal.SIGHUP]:
         signal.signal(s, interrupt)
     until = time.monotonic() + seconds

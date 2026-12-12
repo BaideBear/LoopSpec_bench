@@ -1,4 +1,5 @@
 """Standalone LoopMax 4b63e10 + SGLang 0.5.23 scheduler, single device, no HTTP service."""
+
 import hashlib
 import os
 from pathlib import Path
@@ -10,23 +11,47 @@ MODEL = ROOT / "runtime/models/Huginn-3.5B"
 
 def worker():
     from sglang.srt.plugins import load_plugins
+
     load_plugins()
     from sglang.srt.server_args import prepare_server_args, PortArgs
     from sglang.srt.runtime_context import publish, SpawnRanks
     from sglang.srt.entrypoints.engine import _set_envs_and_config
     from sglang.srt.managers.scheduler import Scheduler
     from loopmax.sglang.runtime import rounds
+
     sha = hashlib.sha256(Path(rounds.__file__).read_bytes()).hexdigest()
     assert sha == "c2d5fbc6ae83d832858a79dcab71561efbd6a57ce46b5c4016600b4a80126fe5"
     assert torch.cuda.device_count() == 1 and os.environ.get("LOOPMAX_BLOCKS") == "1"
-    args = prepare_server_args([
-        "--model-path", str(MODEL), "--attention-backend", "fa3",
-        "--dtype", "bfloat16", "--page-size", "1", "--max-running-requests", "64",
-        "--context-length", "4096", "--disable-radix-cache", "--mem-fraction-static", "0.60",
-        "--speculative-algorithm", "LOOPMAX", "--speculative-draft-model-path",
-        str(ROOT / "models/LoopMax-Huginn"), "--random-seed", "42",
-        *(["--enable-deterministic-inference"] if os.getenv("RECLAIM_DETERMINISTIC")=="1" else []),
-    ])
+    args = prepare_server_args(
+        [
+            "--model-path",
+            str(MODEL),
+            "--attention-backend",
+            "fa3",
+            "--dtype",
+            "bfloat16",
+            "--page-size",
+            "1",
+            "--max-running-requests",
+            "64",
+            "--context-length",
+            "4096",
+            "--disable-radix-cache",
+            "--mem-fraction-static",
+            "0.60",
+            "--speculative-algorithm",
+            "LOOPMAX",
+            "--speculative-draft-model-path",
+            str(ROOT / "models/LoopMax-Huginn"),
+            "--random-seed",
+            "42",
+            *(
+                ["--enable-deterministic-inference"]
+                if os.getenv("RECLAIM_DETERMINISTIC") == "1"
+                else []
+            ),
+        ]
+    )
     args.resolve_once()
     _set_envs_and_config(args)
     args.check_server_args()
@@ -34,6 +59,7 @@ def worker():
     ports = PortArgs.init_new(args)
     # Capture only the shapes we measure. Never enter the scheduler event loop.
     from unittest.mock import patch
+
     with patch.object(rounds.RoundCache, "prewarm", lambda self: None):
         scheduler = Scheduler(args, ports)
     return scheduler
@@ -58,12 +84,13 @@ def allocate(rt, widths):
     assert slots is not None and rows and min(rows) > 0
     for i, row in enumerate(rows):
         start = sum(widths[:i])
-        pool.write((row, slice(0, widths[i])), slots[start:start + widths[i]].int())
+        pool.write((row, slice(0, widths[i])), slots[start : start + widths[i]].int())
     return rows
 
 
 def prefill(rt, rows, tokens):
     from loopmax.sglang.runtime.packed import Stage
+
     widths = [t.numel() for t in tokens]
     s = Stage(rt, widths)
     s.rows.copy_(rt._tensor(rows))

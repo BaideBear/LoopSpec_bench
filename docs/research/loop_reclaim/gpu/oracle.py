@@ -11,9 +11,11 @@ def oracle_chunks(verify, prompt, front_room, deep_room, relax):
     if relax == "deep" and front_room * len(verify) < prompt:
         return None
     low, high = 1, prompt + max(verify)
+
     def room(t):
         f, d = (t, deep_room) if relax == "front" else (front_room, t)
         return [min(f, d - v) for v in verify]
+
     if min(room(high)) < 1:
         return None
     while low < high:

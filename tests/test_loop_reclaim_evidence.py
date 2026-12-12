@@ -1,4 +1,5 @@
 """Regression tests against archived GPU measurements. No model or GPU required."""
+
 import contextlib
 import copy
 import io
@@ -47,20 +48,20 @@ class ReclaimEvidenceTest(unittest.TestCase):
                 got = [r["prefill"] for r in results[name]["diagnostics"]["decisions"]]
                 self.assertEqual(x, got)
                 f = max(x) if side == "front" else room
-                d = max(a+b for a,b in zip(x,verify)) if side == "deep" else cap
-                self.assertGreaterEqual(sum(min(f, d-v) for v in verify), p)
+                d = max(a + b for a, b in zip(x, verify)) if side == "deep" else cap
+                self.assertGreaterEqual(sum(min(f, d - v) for v in verify), p)
                 f -= int(side == "front")
                 d -= int(side == "deep")
-                self.assertLess(sum(min(f, d-v) for v in verify), p)
+                self.assertLess(sum(min(f, d - v) for v in verify), p)
             if cfg.get("max_ready"):
-                deep = [cap-v for v in verify]
-                possible = capacity.capacity([room]*len(deep), deep)[2] >= p
+                deep = [cap - v for v in verify]
+                possible = capacity.capacity([room] * len(deep), deep)[2] >= p
                 steps = results["physical_spread"]["diagnostics"]["decisions"]
                 self.assertEqual(all(s["cap"] <= cap for s in steps), possible)
             if cfg.get("buffer"):
                 steps = results["physical_buffer"]["diagnostics"]["decisions"]
                 early = [room + 32] + [room] * (len(verify) - 1)
-                possible = capacity.capacity(early, [cap-v for v in verify])[2] >= p
+                possible = capacity.capacity(early, [cap - v for v in verify])[2] >= p
                 self.assertEqual(all(s["cap"] <= cap for s in steps), possible)
                 self.assertEqual(steps[0]["ready"], room + 32)
                 self.assertEqual(steps[-1]["done"], p)
@@ -82,7 +83,9 @@ class ReclaimEvidenceTest(unittest.TestCase):
                 data = copy.deepcopy(source)
                 data["results"]["cap_only"]["diagnostics"]["decisions"][1][column] = 0
                 bad.write_text(json.dumps(data))
-                with self.subTest(column=column), self.assertRaises(AssertionError), contextlib.redirect_stdout(io.StringIO()):
+                with self.subTest(column=column), self.assertRaises(
+                    AssertionError
+                ), contextlib.redirect_stdout(io.StringIO()):
                     AUDIT.audit(bad)
 
     def test_matched_progress_and_negative_control(self):
