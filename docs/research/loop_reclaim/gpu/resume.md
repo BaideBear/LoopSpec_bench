@@ -43,6 +43,7 @@ RECLAIM_DETERMINISTIC=1 bash run.sh 4 170 resume.py --lengths 512 2048 3072 --sa
 CUDA_VISIBLE_DEVICES="" python3 -B audit_resume.py restore01.json
 ```
 
+
 ## 多条原始输入一起恢复
 
 [执行器](resume_batch.py) · [复核脚本](audit_reload.py) · [多请求记录](../evidence/reload01.json)
@@ -66,6 +67,7 @@ CUDA_VISIBLE_DEVICES="" python3 -B audit_resume.py restore01.json
 RECLAIM_DETERMINISTIC=1 bash run.sh 4 195 resume_batch.py --output reload01.json
 CUDA_VISIBLE_DEVICES="" python3 -B audit_reload.py reload01.json
 ```
+
 
 ## 8 路代码和数学混合恢复
 
@@ -92,3 +94,19 @@ CUDA_VISIBLE_DEVICES="" python3 -B audit_reload.py reload01.json
 RECLAIM_DETERMINISTIC=1 bash run.sh 4 205 resume_batch.py --batch 8 --offset 28 --groups 3 --datasets math500+humaneval,gsm8k+humaneval --methods stream1,native2,stream2,slack4,thin-4-128 --costs 132 200 260 --output reload02.json
 CUDA_VISIBLE_DEVICES="" python3 -B audit_reload.py reload02.json
 ```
+
+
+## 固定题目改变驱逐比例
+
+[验证方法、结果和随机策略比较](partial_restore.md) 显示回传量相同时，在线计时没有给出不同于字节门槛的决策。
+
+## 需要排除的已有解释
+
+- [SpecStream](https://arxiv.org/abs/2609.33184) 已明确使用 KV 传输期间的 GPU 空闲算力并行投机，并以多查询方式消费目标 KV。仅表述“在搬运时投机”会与它重叠。这里的差异要落在同一个循环目标下，先恢复非连续的少数依赖面，随后用本轮产生的浅层 KV 延伸本请求，再由逐循环到达的深层面处理一次或多条路径。对照必须能预取和分层恢复。
+- [Stint](https://arxiv.org/abs/2611.20106) 已研究抢占后的有效生成进度，使用 CPU 连续快照、恢复后执行保护与按等待时间重入。能多发几个 token 的主张需要在等价重入保护下，逐次统计从第一次驱逐到新的实际进度。当前实现未测驱逐成本、抢占频率和任务抢占后的等待。
+- [CacheFlow](https://arxiv.org/abs/2604.25080) 以请求、位置、层与设备为维度做恢复计划。重排 KV 与恢复计算本身已有先例。本文应考察相同恢复图上，给哪条请求增加何种候选路径，能以多小的首包代价换到多少**全深度已核验的新进度**。
+- 还没有复现上述系统。以分层传输和不同块数作机理消融不能代替完整基线。SGLang 单进程实验的物理布局提前给定，未包含主机碎片、网络、实际迁移或与并发在线请求争算力。
+
+## 下一步判据
+
+真实服务中应先看相同 HBM 总预算下是否真有不可避免的驱逐。将全驻留、只换出或恢复、恢复后保护固定生成窗口、按层流入后原生门控、按字节选择以及根据中途观测调节放到相同到达轨迹上。记录驱逐、排队、恢复、每个新 token 的主机到达、每次驻留期间有效输出量、恢复后至再次中断的进度，以及原有热请求的延迟。需加入先处理热请求与恢复期间完全不打扰热请求的强对照。若只看字节即可复现，就删去在线预测主张。若只有整块等待对照变快，保留为系统工程结果。若驱逐端打包与变形抵消收益，停止把恢复当作主线。
