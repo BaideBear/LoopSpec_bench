@@ -4,7 +4,8 @@ No CUDA calls, no future arrivals and no answer lengths. Remaining work is
 the advertised generation cap. A correction may invalidate a release forecast.
 """
 
-MODES=("order","eager","reserve","fifo","blind","reservefifo")
+PRIORITY=("pledge","immediate","wholecost")
+MODES=("order","eager","reserve","fifo","blind","reservefifo")+PRIORITY
 
 
 def priority(j,rs,arrivals,now,dt,copy,guard):
@@ -20,6 +21,10 @@ def priority(j,rs,arrivals,now,dt,copy,guard):
         return arrivals[j],j
     if guard=="fifo":
         return due,arrivals[j],j
+    # Give pending second deliveries the same order as in the
+    # forecast. Stop making new commitments if anyone is over age.
+    if guard in PRIORITY and r.sent:
+        return -2,due,j
     # If an expired stream waits too long, restore its original priority.
     # Priority among ordinary jobs applies to the non-loan control too.
     if now-arrivals[j]>=1250:
@@ -30,14 +35,14 @@ def priority(j,rs,arrivals,now,dt,copy,guard):
     return (1 if can_start else 2),due-remaining,j
 
 
-def forecast(rs,owners,donor,pending,now,dt,copy):
+def forecast(rs,owners,donor,pending,now,dt,copy,whole=False):
     # Protect all earlier pending second deliveries. A full copy serializes
     # with previous copies, while computation can proceed independently.
     frees=[]
     for i,j in enumerate(owners):
         r=rs[j]
         left=r.limit-len(r.outputs)
-        frees.append((left+3-r.depths()[0])*dt+(2*dt+copy if donor==i else 0))
+        frees.append((left+3-r.depths()[0])*dt+(2*dt+(2 if whole else 1)*copy if donor==i else 0))
     frees.sort()
     demands=[]
     for j in pending:
@@ -48,7 +53,7 @@ def forecast(rs,owners,donor,pending,now,dt,copy):
     if len(demands)>len(frees):
         return False
     # A partial load and return consume the last band twice.
-    cursor=2*copy*36/132
+    cursor=2*copy if whole else 2*copy*36/132
     for free,(due,compute) in zip(frees,sorted(demands)):
         cursor=max(cursor,free)+copy
         if cursor+compute>due:
@@ -70,6 +75,8 @@ def dispatch(cfg,guard,rs,arrivals,owners,entry,masks,now,held,q):
     # Always return to the original owner. Never evict a running stream in full.
     if guard=="order" or held or any(m!=15 for m in masks):
         return []
+    if guard in PRIORITY and any(now-arrivals[j]>=1250 for j in queued):
+        return []
     eligible=[j for j in queued if not rs[j].sent and j>=cfg["initial"] and
               rs[j].depths()[0]==3 and now+copy*36/132+dt<=arrivals[j]+500]
     if not eligible:
@@ -89,7 +96,7 @@ def dispatch(cfg,guard,rs,arrivals,owners,entry,masks,now,held,q):
     if guard=="blind":
         if pending:
             return []
-    elif guard in ("reserve","reservefifo","fifo"):
-        if not forecast(rs,owners,i,pending,now,dt,copy):
+    elif guard in ("reserve","reservefifo","fifo","pledge","wholecost"):
+        if not forecast(rs,owners,i,pending,now,dt,copy,guard=="wholecost"):
             return []
     return [(i,b)]

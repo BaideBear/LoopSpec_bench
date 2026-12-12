@@ -21,6 +21,12 @@ def bench(args):
     assert not args.output.exists()
     meta=json.loads((HERE/"sheet02/status.json").read_text())
     n=meta["datasets"]["gsm8k"]
+    if args.horizon_ms is not None:
+        assert args.horizon_ms>0 and args.physical and args.pattern=="fast"
+        assert args.population==48 and args.initial==args.cap==8
+        n=args.population//2
+    else:
+        assert args.population is None
     assert 0<=args.hot<args.initial<=args.cap<=n and 4<=args.warm<=24
     assert args.repeats>=1 and len(set(args.arms))==len(args.arms)
     for name in args.arms:
@@ -29,6 +35,10 @@ def bench(args):
     cfg=dict(cap=args.cap,initial=args.initial,hot=args.hot,seed=args.seed,pattern=args.pattern,
              length=args.length,backed=args.backed,tick_ms=args.tick_ms,copy_ms=args.copy_ms,
              n=n,warm=args.warm)
+    if args.horizon_ms is not None:
+        from horizon import arrivals as timed_arrivals
+        cfg["horizon_ms"]=args.horizon_ms
+        arrivals=timed_arrivals(args.seed,2*n,args.initial,args.horizon_ms)
     cfg.update(stagger=args.stagger,committed=args.committed)
     stops,drop=checkpoints(cfg)
     b,origins=history(2*n,args.length,args.seed)
@@ -78,6 +88,8 @@ def bench(args):
                        for f in HERE.glob(pattern)},
               events=["decision_ms","immediate","after_step","offered_bands","masks","slot_path_width","visible_ms"],
               transfers=["slot","out","in","band","offered","down","up","released_ms","ready_ms"],runs=[])
+    if args.horizon_ms is not None:
+        data["sources"]["horizon.py"]=hashlib.sha256((HERE/"horizon.py").read_bytes()).hexdigest()
     print("start",cfg,arrivals,work)
     def save():
         args.output.write_text(json.dumps(data,separators=(",",":"))+"\n")
@@ -107,6 +119,8 @@ def bench(args):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("output",type=Path)
+    p.add_argument("--population",type=int)
+    p.add_argument("--horizon-ms",type=int)
     p.add_argument("--seed",type=int,default=111)
     p.add_argument("--length",type=int,default=768)
     p.add_argument("--initial",type=int,default=8)

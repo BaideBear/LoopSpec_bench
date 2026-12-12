@@ -110,6 +110,15 @@ class Check(unittest.TestCase):
         order=lambda j:priority(j,rs,[0,0,50,0],450,40,100,"reserve")
         self.assertLess(order(2),order(3))
 
+    def test_aged_priority(self):
+        rs=[Stream(j,12,[Node(2,depth=6)]) for j in range(2)]
+        rs[1].sent=[1160]
+        key=lambda j,guard:priority(j,rs,[0,880],1320,40,100,guard)
+        self.assertLess(key(0,"reserve"),key(1,"reserve"))
+        self.assertLess(key(1,"pledge"),key(0,"pledge"))
+        with self.assertRaises(ValueError):
+            settings("sany+wholecost@3/path")
+
     def test_windows(self):
         a=(8,0,3)
         b=(9,0,3)
@@ -210,6 +219,7 @@ class Check(unittest.TestCase):
                 ("urgent","slack","sany","sany+cap","sany+once","sany+tail","sanyfull+cap"),range(2,7)))
             names.extend(f"{s}+{g}@3/path" for s,g in product(("sany","sanyfull"),FIRST))
             names.extend(f"{s}+{g}@3/path" for s,g in product(("sany","sanyfull"),RESERVE))
+            names.remove("sany+wholecost@3/path")
             for name in names:
                 sched,style,q,guard=settings(name)
                 engine=deepcopy(e)
@@ -274,7 +284,7 @@ class Check(unittest.TestCase):
                         swaps.add((i,a,b))
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
-        self.assertEqual(triggered,set(product(("sany","sanyfull"),FIRST+RESERVE[1:])))
+        self.assertEqual(triggered,set(product(("sany","sanyfull"),FIRST+RESERVE[1:]))-{("sany","wholecost")})
         self.assertEqual(rejects,{"two","fulltwo"})
         self.assertTrue(swaps)
         self.assertEqual(repeated-set(RENEW),{'series','fullseries','duoroot','duo','keep','fullkeep','pairone','two','fulltwo'})

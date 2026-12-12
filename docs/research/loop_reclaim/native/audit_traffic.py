@@ -28,7 +28,8 @@ def paths_by_session(initial,cap,ticks):
     return by_request
 
 
-RESERVE=("order","eager","reserve","fifo","blind","reservefifo")
+PRIORITY=("pledge","immediate","wholecost")
+RESERVE=("order","eager","reserve","fifo","blind","reservefifo")+PRIORITY
 
 
 def check_reservation(d,r,now,own,emitted,depth,donor,b,guard):
@@ -43,11 +44,11 @@ def check_reservation(d,r,now,own,emitted,depth,donor,b,guard):
     for i,j in enumerate(own):
         assert j>=0 and emitted[j]<d["work"][j]
         steps=d["work"][j]-emitted[j]+3-depth[j][0][0]
-        slots.append(steps*tick+(copy+2*tick if i==donor else 0))
+        slots.append(steps*tick+((2 if guard=="wholecost" else 1)*copy+2*tick if i==donor else 0))
     deadlines=[(r["times"][j][0]+750-now,(4-depth[j][0][0])*tick) for j in waiting]
     deadlines.append((750,4*tick))
     assert len(slots)>=len(deadlines)
-    clock=2*copy*36/132
+    clock=2*copy if guard=="wholecost" else 2*copy*36/132
     for free,(due,work) in zip(sorted(slots),sorted(deadlines)):
         clock=max(free,clock)+copy
         assert clock+work<=due
@@ -150,6 +151,15 @@ def audit_run(d,r):
         assert b not in own and a[b]<=now and emitted[b]<w[b] and b>=hot
         assert max(ready[i])<=now+1 and (b not in unbacked or (action=="return" and thin))
         victim=x>=0 and emitted[x]<w[x]
+        if guard in PRIORITY:
+            waiting=[j for j in range(size) if a[j]<=now and emitted[j]<w[j] and
+                     j not in own and all(j!=z[0] for z in held.values())]
+            if action=="visit":
+                assert all(now-a[j]<1250 for j in waiting)
+            elif not action:
+                debt=[(t[j][0],j) for j in waiting if emitted[j]]
+                if debt:
+                    assert min(debt)[1]==b
         if guard in RESERVE and victim and action!="return":
             assert guard!="order" and action=="visit" and not held
             assert b>=n and emitted[b]==0 and depth[b][0][0]==3
@@ -158,7 +168,7 @@ def audit_run(d,r):
             stats["first_loans"]+=1
             # Independent recomputation over the actual queue, including
             # post-rejection roots and the same advertised token caps.
-            if guard not in ("eager",):
+            if guard not in ("eager","immediate"):
                 check_reservation(d,r,now,own,emitted,depth,i,b,guard)
         if (guard in ("win","gate","front","all") and victim and b>=n and
                 not emitted[b] and depth[b][0][0]==3):
@@ -398,7 +408,12 @@ def audit(path):
     c=d["cfg"]
     n=2*c["n"]
     assert d["status"]=="ok" and len(set(d["inputs"]))==len(set(d["ids"]))==n
-    assert profile(c["seed"],n,c["initial"],c["hot"],c["pattern"])==(d["arrivals"],d["work"])
+    arrivals,work=profile(c["seed"],n,c["initial"],c["hot"],c["pattern"])
+    if "horizon_ms" in c:
+        from horizon import arrivals as timed_arrivals
+        assert n==48 and c["initial"]==c["cap"]==8 and c["pattern"]=="fast"
+        arrivals=timed_arrivals(c["seed"],n,c["initial"],c["horizon_ms"])
+    assert arrivals==d["arrivals"] and work==d["work"]
     if "stagger" in c:
         stops,drop=checkpoints(c)
         assert d["stops"]==stops and d["committed_only"]==drop
