@@ -291,3 +291,47 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 265 "$N/traffic_bench.py" traffic10.json --seed 114 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms drain/head2 q8/head2 urgent/page urgent/head2 urgent/path fullseries/head2 series/head2 fullkeep/head2 keep/head2
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic10.json > traffic10_audit.json
 ```
+
+### 较稀疏的到达
+
+[原始记录](traffic11.json) · [审计](traffic11_audit.json)。独立核对 10、11 的输入指纹、ID、初始深度、输出配额、初始生成、R32 参照、方法、重复次数和执行代码指纹完全一致。这里使用指数到达，间隔参数为 125 ms。第一条新到在 517 ms，最后一条在 1734 ms。18 次运行，8928 个输出，427 次交接。
+
+| 方法 | 新到首项 | 新到第二项 | 平均完成 | 最长间隔 | 传输 GB | 达标 / 24 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| drain/head2 | 277 | 320 | 1013 | 149 | 34.68 | 23 | 7.84 |
+| q8/head2 | 153 | 200 | 1249 | 587 | 88.90 | 24 | 7.81 |
+| urgent/page | 229 | 268 | 1077 | 617 | 48.31 | 24 | 7.92 |
+| urgent/head2 | 198 | 243 | 1077 | 617 | 48.31 | 24 | 7.92 |
+| urgent/path | 197 | 239 | 1075 | 583 | 48.31 | 24 | 7.91 |
+| fullseries/head2 | 192 | 380 | 1071 | 561 | 52.43 | 24 | 7.41 |
+| series/head2 | 184 | 335 | 1032 | 544 | 39.66 | 24 | 7.78 |
+| fullkeep/head2 | 186 | 349 | 1055 | 682 | 48.05 | 24 | 7.24 |
+| keep/head2 | 185 | 347 | 1050 | 648 | 41.82 | 24 | 7.31 |
+
+相对 urgent/path，series 平均完成缩短 3.97%，传输减少 17.92%，排空却慢 1.77%，两者都全达标，达标速率因而下降 1.74%。105 个阈值组合中仅 20 组速率更高。q8 的新到第一、第二项更早，但平均完成时间最晚。固定选择借用无法跨负载获得最高达标速率。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 265 "$N/traffic_bench.py" traffic11.json --seed 114 --length 768 --initial 8 --hot 2 --cap 8 --pattern spaced --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms drain/head2 q8/head2 urgent/page urgent/head2 urgent/path fullseries/head2 series/head2 fullkeep/head2 keep/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic11.json > traffic11_audit.json
+```
+
+## 复核与下一步
+
+[跨批汇总](traffic_summary.json) · [复算程序](summarize_traffic.py) · [固定请求集合分组](loan_report.json) · [分组程序](loan_report.py)。11 份记录覆盖 96 条不同输入历史、146 次运行、6982 次切换、68576 个计时内输出位置。每个位置与同后端的逐位置 R32 贪心参照一致，所有计数包括重复执行。按同一输入、条件和运行序号配对求百分比，再对重复求均值。分组程序仅依赖到达时已知的请求 ID 和循环深度，逐个请求先对两次重复取均值，再统计更早交付的请求数。只在 n33 的工作副本中执行，使用与实测一致的 Python 环境。把原始 JSON、对应审计和汇总文件放在当前目录。
+
+```bash
+set -eo pipefail
+export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1
+D=docs/research/loop_reclaim/native
+export PYTHONPATH="$PWD/$D:$PWD"
+python -B "$D/test_traffic.py"
+for f in traffic{01..11}; do
+    python -B "$D/audit_traffic.py" "$f.json" | cmp - "${f}_audit.json"
+done
+python -B "$D/traffic_grid.py" traffic{01..03}.json | cmp - traffic_grid.json
+python -B "$D/summarize_traffic.py" traffic{01..11}.json | cmp - traffic_summary.json
+python -B "$D/loan_report.py" traffic{04..11}.json | cmp - loan_report.json
+```
+
+**下一项证伪实验**　只有新到达的根已在 R24 且最近几步的待处理请求够多时才允许借用。另设单独的后续服务预算，估计这些借用请求再次排到 GPU 的时刻。比较时给普通整请求抢占相同的队列观测、到达压力判断和阈值调节权。报告完整到第二项的延迟、每条请求最长停顿与同一稳定到达率下的按时完成量。当前新请求根大都在 R24（06、07、10 各为 16、15、15 条，共各 16 条），实验对本方法有利。需要包含错开保存时机、没有在途验证的请求和真实容量受限的持续到达。单次首项很快、之后停顿较久不一定是用户接受的交互体验。
