@@ -36,3 +36,25 @@ bash "$N/run.sh" "$GPU" 160 "$N/document_cadence_bench.py" recycle01.json --coun
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" recycle01.json > recycle01_audit.json
 CUDA_VISIBLE_DEVICES="" python -B "$N/compare_recycle.py" recycle01.json > recycle01_paired.json
 ```
+
+## 十二个活跃槽位
+
+[原始记录](recycle02.json) · [核账](recycle02_audit.json) · [逐请求配对](recycle02_paired.json)　新 24 条请求，正反序各一次。10752 个生成位置与逐位置 R32 贪心一致。仍是 48 行，增加可复用的槽位数。每行均值来自两次运行，平均完成包含排队。
+
+| 周期 | 新位置来源 | 排空 ms | 平均完成 ms | 额外计算比例 | 前文复制命中 / 尝试 | 撤销读出命中 / 尝试 |
+|---|---|---:|---:|---:|---:|---:|
+| 8 | 直接重启 | 2720 | 1837 | 7.8% | — | — |
+| 8 | 前文复制 | 2553 | 1684 | 21.7% | 124 / 523 | — |
+| 8 | 复制优先，撤销读出补充 | 2528 | 1689 | 24.0% | 100 / 351 | 21 / 235 |
+| 4 | 直接重启 | 2676 | 1817 | 11.8% | — | — |
+| 4 | 前文复制 | 2652 | 1797 | 14.7% | 42 / 186 | — |
+| 4 | 复制优先，撤销读出补充 | 2627 | 1807 | 16.5% | 39 / 160 | 8 / 134 |
+| 按并发 | 直接重启 | 2684 | 1833 | 7.8% | — | — |
+
+追加读出后，8 轮和 4 轮的队列分别提前 0.96% 和 0.94% 排空，平均完成时间分别延长 0.28% 和 0.54%。8 轮下可确认 21 个新增猜测，同时少了 24 个前文复制命中。原因之一是“复制优先”只在单条请求内实施。不同请求按追加的位置序号、距上次输出的等待时长分配空行，在其他请求上回收的预测也可能挤占复制候选。第一组和第二组输入不同，不能直接把变化归因于并发。
+
+```bash
+bash "$N/run.sh" "$GPU" 150 "$N/document_cadence_bench.py" recycle02.json --count 24 --skip 52 --steps 32 --mode short --slots 12 --patterns saturated --repeats 2 --policies eight eight_copy eight_fallback four four_copy four_fallback switch
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" recycle02.json > recycle02_audit.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_recycle.py" recycle02.json > recycle02_paired.json
+```
