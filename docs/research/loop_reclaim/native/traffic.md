@@ -186,3 +186,26 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 230 "$N/traffic_bench.py" traffic06.json --seed 112 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms urgent/head2 urgent/path whole/head2 lend/head2 fullseries/head2 series/head2
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic06.json > traffic06_audit.json
 ```
+
+### 首次抢占需要保存长历史
+
+[原始记录](traffic07.json) · [核账](traffic07_audit.json) · [跨批复核与短驻留的第二项间隔](traffic_summary.json)。种子 113，8 槽、快到达、768 历史位置。主机上原有的初始会话前缀只用作事后核对，实际抢占发生时再保存相应区段。12 次运行、5760 个输出、755 次交接。
+
+| 方法 | 短驻留 | 新到首项 | 最长间隔 | 平均完成 | 排空 | 传输 GB | 每秒达标 | 500/750 | 300/750 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| urgent/head2 | 0 | 330 | 846 | 2231 | 3149 | 151.6 | 5.07 | 16 | 9 |
+| urgent/path | 0 | 329 | 831 | 2248 | 3193 | 155.0 | 6.26 | 20 | 11 |
+| whole/head2 | 12 | 498 | 1087 | 2102 | 3341 | 146.8 | 1.80 | 6 | 5 |
+| lend/head2 | 12 | 349 | 888 | 2018 | 3115 | 119.6 | 4.17 | 13 | 9 |
+| fullseries/head2 | 13 | 388 | 916 | 2097 | 3261 | 145.5 | 3.68 | 12 | 9 |
+| series/head2 | 14 | 289 | 817 | 1993 | 3108 | 113.8 | 6.11 | 19 | 11 |
+
+series 与 fullseries 相比，换入和换出总量分别减少 22.14% 和 18.02%，500/750 ms 达标数多 7 条。与 urgent/path 相比，平均请求完成时间缩短 11.31%，双向传输减少 26.56%，达标速率却低 2.39%。06 在同一对照下，平均完成时间缩短 13.44%，传输量减少 28.00%，达标速率低 9.34%。这两组实测支持节省移动数据和降低平均时延的机制，尚未证明主指标稳定改善。
+
+**二次恢复的代价**　06 和 07 的 series 各有 28 次借用（各 14 条请求，双向顺序重复），从短驻留首项到下一项的间隔平均 658 和 713 ms，其中 6、10 次超过 750 ms。所以下一步将增加一个对照，在借出第 3 段时也借出第 2 段，让原本处于 R16 的后继能在本步同时推进到 R24。需比较相同数据量只运行根、相同数据量同时推进两个位置、现有单段、普通按依赖完整换入，防止把首项延后计成间隔改善。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 230 "$N/traffic_bench.py" traffic07.json --seed 113 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --arms urgent/head2 urgent/path whole/head2 lend/head2 fullseries/head2 series/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic07.json > traffic07_audit.json
+```
