@@ -328,6 +328,17 @@ def audit(path):
             assert p and p==sorted(p,reverse=True) and 0<=p[-1]<=p[0]<=3
             assert 1<=len(d["base"][i])<=stops[i]-3
             assert d["initial"][i]==([0] if i in drop else p)
+    if "allocation" in d:
+        mem=d["allocation"]
+        slots=mem["slots"]
+        assert c["cap"]<=slots and slots*mem["banks"]==n
+        assert mem["rows"]==slots*4
+        assert mem["prefix"]==slots*132*c["length"]*21120
+        assert mem["private"]==(slots+1)*64*132*21120
+        assert mem["host_prefix"]==n*132*c["length"]*21120
+        assert mem["host_spill"]==c["initial"]*132*c["length"]*21120
+        assert mem["prefix"]+mem["private"]<=mem["live"]<=d["peak"]
+        assert mem["reserved"]>=mem["live"]
     expected=set(product(range(d["repeats"]),d["arms"]))
     groups=defaultdict(list)
     for row in d["runs"]:

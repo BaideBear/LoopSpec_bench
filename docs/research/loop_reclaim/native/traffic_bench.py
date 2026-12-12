@@ -32,15 +32,22 @@ def bench(args):
     cfg.update(stagger=args.stagger,committed=args.committed)
     stops,drop=checkpoints(cfg)
     b,origins=history(2*n,args.length,args.seed)
-    blocks=[select(b,list(range(offset,offset+n))) for offset in (0,n)]
-    e=Engine(meta,tail=64,width=4,defer=True,joint=True,stream_batch=blocks[1])
+    slots=args.cap if args.physical else n
+    assert 2*n%slots==0
+    blocks=[select(b,list(range(j,j+slots))) for j in range(0,2*n,slots)]
+    e=Engine(meta,tail=64,width=4,defer=True,joint=True,stream_batch=blocks[-1],
+             request_slots=slots)
     e.capture()
-    print("warming second bank")
-    bp,bt,br,brefs=warm(e,n,args.warm,n,max(work[n:]),stops[n:])
-    replace(e,blocks[0],n)
-    print("warming first bank")
-    ap,at,ar,arefs=warm(e,n,args.warm,n,max(work[:n]),stops[:n])
-    original=ar+br
+    count=len(blocks)
+    banks,states,starts,references=([None]*count for _ in range(4))
+    for i in reversed(range(count)):
+        if i!=count-1:
+            replace(e,blocks[i],slots)
+        print("warming bank",i)
+        interval=slice(i*slots,(i+1)*slots)
+        banks[i],states[i],starts[i],references[i]=warm(
+            e,slots,args.warm,slots,max(work[interval]),stops[interval])
+    original=[r for group in starts for r in group]
     before=[r.depths() for r in original]
     for j in drop:
         # Snapshot packing is driven by the retained prefix of each path.
@@ -48,11 +55,19 @@ def bench(args):
         r=original[j]
         assert r.path[0].token==r.outputs[-1]
         r.path=[Node(r.outputs[-1])]
-    refs=arefs+brefs
-    tx=Pool(e,args.initial,[ap,bp],[at,bt],original)
-    del at,bt
+    refs=[r for group in references for r in group]
+    tx=Pool(e,args.initial,banks,states,original)
+    del states
+    def byte_size(xs):
+        return sum(v.numel()*v.element_size() for v in xs)
+    allocation=dict(slots=e.n,banks=count,rows=len(e.graphs["core"][1]),
+                    prefix=byte_size(e.att.prefix),private=byte_size(e.att.private),
+                    host_prefix=sum(map(byte_size,banks)),host_spill=byte_size(tx.saved_prefix),
+                    live=torch.cuda.memory_allocated(),reserved=torch.cuda.memory_reserved())
+    assert e.att.documents==e.n and e.n==slots
+    print("allocation",allocation)
     read=Readout(e)
-    data=dict(status="running",cfg=cfg,model=meta["model_manifest_sha256"],cohort=meta["cohort_sha256"],
+    data=dict(status="running",cfg=cfg,allocation=allocation,model=meta["model_manifest_sha256"],cohort=meta["cohort_sha256"],
               device=torch.cuda.get_device_name(),torch=torch.__version__,triton=triton.__version__,
               ids=b.ids,inputs=b.fingerprints(),origins=origins,arrivals=arrivals,work=work,
               repeats=args.repeats,arms=args.arms,base=[r.outputs for r in original],
@@ -102,6 +117,7 @@ if __name__=="__main__":
     p.add_argument("--repeats",type=int,default=2)
     p.add_argument("--tick-ms",type=float,default=40)
     p.add_argument("--copy-ms",type=float,default=50)
+    p.add_argument("--physical",action="store_true",help="Make the physical KV pool and graph match --cap")
     p.add_argument("--stagger",action="store_true")
     p.add_argument("--committed",type=int,default=0)
     p.add_argument("--backed",action="store_true")

@@ -112,3 +112,9 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 260 "$N/traffic_bench.py" traffic20.json --seed 118 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --stagger --committed 4 --arms urgent@3/path slack@2/path sany@3/path sany+cap@3/path slack@3/path sany+once@3/path sany+tail@3/path sanyfull+cap@3/path urgent@4/path sany@4/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic20.json > traffic20_audit.json
 ```
+
+## 把调度上限落实到物理缓存
+
+[执行器](document_engine.py) · [入口](traffic_bench.py) · [形状和参照核对](capacity_report.py)。19、20 号旧版数据可用 [7fdc685a](https://github.com/BaideBear/LoopSpec_bench/tree/7fdc685a/docs/research/loop_reclaim/native) 的执行器重跑。旧版的 12 个前缀槽只允许调度 8 个，循环图仍处理 48 行。加入 `--physical` 后只分配 8 个前缀槽，按三批而非两批准备用于恢复的 24 份主机快照。图缩至 32 行，短尾另有一个用于填充的虚槽。每个真实槽包含 132 层位置、每层 768 个前缀 token，每个位置的键和值各占 55 × 96 个 BF16 数。审计脚本从这些维度计算应有的字节数，与池中实际分配的张量核对。另记 PyTorch 已分配峰值，包含准备与参照阶段。
+
+两次验证沿用 19、20 号输入和方法清单，固定相同 q、触发预算和生成配额。形状可能改变 BF16 舍入，逐请求比较保存点、初始投机进度及实际用到的 R32 参照位置。每个形状内的所有策略必须与各自的参照逐项一致。改变图大小与缓存数量同时发生，两个形状之间的时间差不能归因于分段借用。此处没有人为占满显存，池大小由配置决定，主机仍保留快照。

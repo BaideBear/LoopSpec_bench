@@ -42,7 +42,7 @@ def load_model(path):
 
 class Engine:
     def __init__(self, meta, tail=32, width=2, offset=0, joint=False, workload="sheet", defer=False,
-                 stream_batch=None):
+                 stream_batch=None, request_slots=None):
         # Use exactly the same split prefill as the independent sheet02 control.
         base = Path(os.environ["LOOP_ROOT"]) / "runtime"
         model_dir = base / "models/Huginn-3.5B"
@@ -50,7 +50,9 @@ class Engine:
         manifest = read_json(model_dir / "benchmark_manifest.json")
         assert manifest["weights_verified"] and manifest["manifest_sha256"] == meta["model_manifest_sha256"]
         assert hashlib.sha256(cohort.read_bytes()).hexdigest() == meta["cohort_sha256"]
-        self.n = n = meta["datasets"]["gsm8k"]
+        if request_slots is not None:
+            assert stream_batch is not None and request_slots==len(stream_batch.ids)
+        self.n = n = meta["datasets"]["gsm8k"] if request_slots is None else request_slots
         assert 0 < n <= 16 and width * n <= tail
         self.width = width
         self.joint = joint
