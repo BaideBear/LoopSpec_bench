@@ -57,7 +57,7 @@ class Budget(Work):
         self.native.rows.copy_(rt._tensor(self.rows))
         self.native.limit.fill_(16)
 
-    def capture(self, key):
+    def capture(self, key, *, live_rows=None):
         from loopmax.sglang.runtime.packed import Stage, verify_packed
         from loopmax.sglang.runtime.rounds import capture
 
@@ -98,6 +98,9 @@ class Budget(Work):
             return i + starts[lane] - s.cu[lane]
 
         def body():
+            if live_rows is not None:
+                front.rows.copy_(live_rows)
+                deep.rows.copy_(live_rows)
             pages = rt.table.index_select(0, front.rows)
             # Extra positions past a request's output limit are cheap to ignore
             # only if no other request still wants them. Keep the same graph
@@ -149,8 +152,9 @@ class Budget(Work):
             ids.copy_(packed.index_select(0, src))
             with deep.active():
                 _, pred = rt.forward_stage(deep.batch, state.index_select(0, src), True)
+                limits = dw if live_rows is None else torch.minimum(dw, self.remaining)
                 out = verify_packed(
-                    ids, pred, deep.cu[:n], dw, None, self.anchors, self.visible, 16
+                    ids, pred, deep.cu[:n], limits, None, self.anchors, self.visible, 16
                 )
             return (*out, w, dw)
 

@@ -128,6 +128,7 @@ class Chains(Work):
         )
         self.pool = torch.cuda.graph_pool_handle()
         self.branches = {}
+        self.compact = {}
         self.args = args
         first = self.double._entry(n, 0, 8)
         first.rows.copy_(rt._tensor(rows))
@@ -136,6 +137,28 @@ class Chains(Work):
         first.room.fill_(2)
         first.front.replay()
         for method in args.methods.split(","):
+            if method.startswith("draft-"):
+                # Use the same draft-confidence implementation as the two-budget
+                # experiment. Bind its inputs to the live, compacted request list.
+                from types import SimpleNamespace
+                from decode_budget import Budget
+
+                single = self.single._entry(n, 0, 8)
+                desc = SimpleNamespace(
+                    rt=rt,
+                    n=n,
+                    rows=rows,
+                    initial=self.initial,
+                    anchor=self.anchor,
+                    pool=self.pool,
+                    graphs=self.compact,
+                    sustain=True,
+                    visible=single.visible,
+                    anchors=single.anchors,
+                    remaining=single.limit,
+                )
+                single.rows.copy_(first.rows)
+                Budget.capture(desc, method, live_rows=single.rows)
             if method.startswith(("splice", "surplus")):
                 _, k, b = method.split("-")
                 self.branches[method] = spliced(self.double, first, int(k), int(b), self.pool)
@@ -178,7 +201,9 @@ class Chains(Work):
                     [1 + int(r >= 32 and use_two) for r in remaining] + [1] * pad, torch.int32
                 )
             )
-            entry.front.replay()
+            use_compact = method in self.compact and size == self.n
+            if not use_compact:
+                entry.front.replay()
             gated = int(entry.gated[0]) if use_two and max(remaining) >= 32 else 0
             kind = "one"
             detail = None
@@ -191,7 +216,12 @@ class Chains(Work):
                 early = sum(m >= 14 and r >= 32 for m, r in zip(preview, remaining))
                 base = pad + sum(min(16, m + 3, r) for m, r in zip(preview, remaining))
                 take = take and early * 3 >= k * 2 and base + 6 * k <= b
-            if take:
+            if use_compact:
+                kind = "draft"
+                graph, out, _ = self.compact[method]
+                graph.replay()
+                detail = [out[4].clone(), out[5].clone()]
+            elif take:
                 kind = "splice"
                 graph, out, _ = self.branches[method]
                 graph.replay()
@@ -215,7 +245,9 @@ class Chains(Work):
                 emissions[-1]["preview"] = preview
             alias.append(detail)
         for event, detail in zip(emissions, alias):
-            if detail is not None:
+            if event["kind"] == "draft":
+                event.update(front=detail[0].tolist(), widths=detail[1].tolist())
+            elif detail is not None:
                 widths, lanes, cut, m2 = [x.tolist() for x in detail]
                 event.update(widths=widths, selected=lanes, cut=cut, second_match=m2)
         assert all(len(x) == self.limit for x in ledger)
@@ -239,7 +271,7 @@ def run(cache, args):
             sig[:12],
             len(seen[sig]),
             len(events),
-            [sum(x["kind"] == v for x in events) for v in ("one", "two", "splice")],
+            [sum(x["kind"] == v for x in events) for v in ("one", "two", "splice", "draft")],
             flush=True,
         )
         results[key] = dict(**diag, ms=[])

@@ -3,7 +3,7 @@
 from pathlib import Path
 from statistics import median
 import json
-import sys
+import argparse
 from audit_chain import audit
 
 
@@ -26,7 +26,13 @@ def compare(data, ref="one"):
                 sum(sum(e["commits"]) for e, t in zip(v["emissions"], trace) if t <= lim)
                 for trace in v["ms"]
             )
+        domains = data["config"]["datasets"].split(",")
+        finish_ms = list(map(median, zip(*finish(v))))
         out[key] = dict(
+            domain_ms={
+                d: round(sum(finish_ms[i :: len(domains)]) / len(finish_ms[i :: len(domains)]), 2)
+                for i, d in enumerate(domains)
+            },
             earlier=sum(x < 0 for x in med),
             later=sum(x > 0 for x in med),
             min_ms=round(min(med), 2),
@@ -38,7 +44,11 @@ def compare(data, ref="one"):
 
 
 if __name__ == "__main__":
-    for file in sys.argv[1:]:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ref", default="one")
+    parser.add_argument("paths", nargs="+")
+    args = parser.parse_args()
+    for file in args.paths:
         print(file)
-        for name, stats in compare(json.loads(Path(file).read_text())).items():
+        for name, stats in compare(json.loads(Path(file).read_text()), args.ref).items():
             print(name, stats)

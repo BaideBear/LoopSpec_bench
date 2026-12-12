@@ -63,3 +63,23 @@ CUDA_VISIBLE_DEVICES="" python3 -B chain_progress.py chain03.json
 ## 下一步的否决条件
 
 增量必须和只用单块的置信度分配比较，尤其是 192、224 和 256 行。对相同输入预先固定策略，比较同样 KV 上限下的持续流量。增加有截止时间的请求，分开记录已知高优先级与普通请求，不能在完成后才定义优先级。若扩展始终只让高接受率请求领先，且普通请求停顿更长，应把扩展限制在不推迟下一次其他请求验证的执行路径，或否决当前方法。
+
+## 同输入的强单块对照
+
+[chain04 原始文件](../evidence/chain04.json)。保持 chain03 的输入、模板、终点、时钟和 KV 配额。新增两条使用 [decode_budget.py](decode_budget.py) 的置信度控制路径。在 16 lane 阶段分别采用 192 或 224 行的 R8 与 R32 图，均按 drafter 负对数概率前缀和分配。其余阶段与共享第二块一样走 switch。原版 one 是 256 行单块。共 3072 个 token，输出哈希相同，完整目标重评分通过。每种方法随机交错两次。
+
+| 方法 | 平均完成 ms | 最晚完成 ms | 平均交付 ms | 最大包间隔 ms | 比 draft 192 早 / 晚 |
+|---|---:|---:|---:|---:|---:|
+| one | 2864.68 | 4141.24 | 1575.15 | 133.59 | 0 / 16 |
+| draft 192 | 2769.76 | 4010.80 | 1518.65 | 127.38 | — |
+| draft 224 | 2859.84 | 4101.22 | 1572.60 | 133.35 | 0 / 16 |
+| splice 6 | 2731.14 | 4152.51 | 1536.56 | 161.24 | 7 / 9 |
+| surplus 6 | 2775.40 | 4149.83 | 1546.08 | 160.53 | 8 / 8 |
+
+以 draft 192 为参照，splice 6 在代码题的平均完成时间由 2405.2 降至 2268.8 ms，数学题则由 3134.3 增至 3193.4 ms。跨请求平均值的改善伴随尾部回退。此处只能说按 m 较大的请求分配有偏好，尚不能推广为场景规律。后续要在同一前缀上同时记录单块与强制两块的实际提交量，分开检查分支可达性和剩余可用行。
+
+```bash
+RECLAIM_DETERMINISTIC=1 bash run.sh 4 172 chain_budget.py --datasets humaneval,gsm8k --offset 80 --tokens 192 --methods one,draft-192-192,draft-224-224,splice-6-256,surplus-6-256 --output chain04.json
+CUDA_VISIBLE_DEVICES="" python3 -B audit_chain.py chain04.json
+CUDA_VISIBLE_DEVICES="" python3 -B chain_progress.py --ref draft-192-192 chain04.json
+```

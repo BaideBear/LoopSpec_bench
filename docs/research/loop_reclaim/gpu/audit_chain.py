@@ -47,7 +47,9 @@ def audit(data):
                 strong = sum(a >= 14 and r >= 32 for a, r in zip(m, rem))
                 occupied = size - live + sum(min(16, a + 3, r) for a, r in zip(m, rem))
                 take = take and strong * 3 >= k * 2 and occupied + 6 * k <= cap
-            if take:
+            if name.startswith("draft-") and size == n:
+                kind = "draft"
+            elif take:
                 kind = "splice"
             elif use_two and not eligible and count * 2 >= live:
                 kind = "two"
@@ -57,6 +59,12 @@ def audit(data):
             combo[kind] += 1
             row = e["commits"]
             assert len(row) == n
+            if kind == "draft":
+                _, f, d = name.split("-")
+                front, w = e["front"], e["widths"]
+                assert front == w and len(w) == n and sum(w) == int(f) == int(d)
+                assert all(1 <= b <= 16 for b in w)
+                assert all(row[i] <= w[lane] for lane, i in enumerate(active))
             if kind == "splice":
                 w, selected, cut = e["widths"], e["selected"], e["cut"]
                 assert len(w) == len(cut) == size and sum(w) == cap
@@ -79,7 +87,7 @@ def audit(data):
                 if total[i] == target:
                     assert c == 0
                 else:
-                    assert 1 <= c <= min(target - total[i], 16 if kind == "one" else 32)
+                    assert 1 <= c <= min(target - total[i], 16 if kind in ("one", "draft") else 32)
                     if target - total[i] < 32:
                         assert c <= 16
                     total[i] += c
