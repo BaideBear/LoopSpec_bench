@@ -1,5 +1,7 @@
 # 交替换入同一个 KV 槽位时，哪些投机进度值得保存
 
+**直接重叠与实验边界**　[vLLM-RLT 的 token pipeline 文档](https://github.com/InferMatrixLab/vllm-rlt/blob/cf624971b866116c0e0ef1307452d45309824cbd/docs/async-speculative.md#L998-L1002)（版本 `cf624971`）明确支持在一个已完成的计算步后保存 KV、候选、各位置循环深度和隐藏状态，可以卸载到 CPU 后精确恢复。因此完整在途快照是必须使用的基线。需要单独验证的问题是，历史只回来一部分时，哪些未确认位置可以安全前进，怎样安排换出方最后几步和换入方所需区段，才能减少两边的长停顿。下文的 `chain/page` 为本执行器实现的整请求到齐对照。没有直接运行该外部引擎，也不据此假设它的具体传输顺序。
+
 ## 计时前约定
 
 [上一轮](frontier.md)测试了已经处于暂停状态的请求。此次把换出、同一物理位置的覆盖、先前请求再次回到 GPU 以及常驻请求的生成全部纳入计时。
@@ -163,4 +165,26 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation06.json > rotat
 ```bash
 bash "$N/run.sh" "$GPU" 225 "$N/rotation_bench.py" rotation05.json --seed 92 --length 1024 --slots 6 --warm 12 --quantum 16 --rounds 1 --repeats 2 --arms ids/path root_ids/path pair_ids/path chain/path chain/path/finish ids/path/finish chain/path/one chain/path/paced --readouts direct --backed
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation05.json > rotation05_audit.json
+```
+
+### 相同的 8 个输出配额，改变第一次交接
+
+[原始记录](rotation07.json) · [核账](rotation07_audit.json)。16 次运行、6144 个输出、384 次交接，均用相同种子和已有副本。除最后一行外均按依赖回传。时延单位 ms。两个计数列分别固定 500 ms 首项和 500 或 750 ms 后续最大间隔。
+
+| 保存 | A 先得到的机会 | 排空 | 平均完成 | 最晚首项 | 最长停顿 | 常驻完成 | 500/500 | 500/750 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 全链 | 立即交接 | 2102 | 1709 | 877 | 877 | 1598 | 6 | 12 |
+| 全链 | 先跑一步 | 2103 | 1709 | 364 | 876 | 1598 | 8 | 16 |
+| 全链 | 交付首项 | 2102 | 1709 | 364 | 876 | 1597 | 8 | 16 |
+| ID | 错开 | 2196 | 1746 | 487 | 882 | 1546 | 7 | 10 |
+| 根与 ID | 错开 | 2128 | 1699 | 375 | 734 | 1570 | 9 | 18 |
+| 前两个位置与 ID | 错开 | 2087 | 1686 | 381 | 748 | 1589 | 10 | 18 |
+| 全链 | 错开 | 2077 | 1695 | 387 | 760 | 1605 | 10 | 17 |
+| 全链，从浅到深 | 错开 | 2102 | 1695 | 430 | 799 | 1602 | 8 | 15 |
+
+在这一批输入上，错开并保留两个位置让 18/18 达标，但距离 750 ms 门槛只有约 2 ms。根与 ID 也达到 18/18。不能将一次卡在阈值附近的计数视为稳定效果。相比 A 先完成、B 带 ID 恢复，保留两个位置并错开交接需要约 228 ms 额外排空时间。需要相同交接策略的完整快照对照，防止把简单地让 A 先运行一步算成循环机制的收益。
+
+```bash
+bash "$N/run.sh" "$GPU" 225 "$N/rotation_bench.py" rotation07.json --seed 92 --length 1024 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms ids/path/paced root_ids/path/paced pair_ids/path/paced chain/path/paced chain/layer/paced chain/path/one chain/path/wave chain/path --readouts direct --backed
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation07.json > rotation07_audit.json
 ```
