@@ -150,7 +150,9 @@ class Chains(Work):
         first.room.fill_(2)
         first.front.replay()
         for method in args.methods.split(","):
-            if method.startswith("draft-"):
+            if method.startswith("draft-") or (
+                queue is not None and method.startswith(("flat-", "defer-"))
+            ):
                 # Use the same draft-confidence implementation as the two-budget
                 # experiment. Bind its inputs to the live, compacted request list.
                 from types import SimpleNamespace

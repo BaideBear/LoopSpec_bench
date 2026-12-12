@@ -9,7 +9,7 @@ import sys
 
 def check_step(e, name, cfg, remaining):
     n = len(remaining)
-    size = next(x for x in (1, 2, 4, 8, 12, 16) if x >= n)
+    size = next((x for x in (1, 2, 4, 8, 12, 16) if x >= n), n)
     assert e["shape"] == size
     branch = name.startswith(("splice-", "conf-")) and size == cfg["batch"]
     double = name == "two" or branch or (name != "one" and n <= cfg["switch"])
@@ -24,8 +24,8 @@ def check_step(e, name, cfg, remaining):
         if threshold is None:
             threshold = k if policy == "splice" else (k + 1) // 2
         take = len(eligible) >= k and gate >= threshold
-    if name.startswith("draft-") and size == cfg["batch"]:
-        kind = "draft"
+    if name.startswith(("draft-", "flat-", "defer-")) and size == cfg["batch"]:
+        kind = name.split("-")[0]
     elif take:
         kind = "splice"
     elif double and not branch and gate * 2 >= n:
@@ -34,11 +34,20 @@ def check_step(e, name, cfg, remaining):
         kind = "one"
     assert e["kind"] == kind
     widths = [32 if kind == "two" and j in eligible else 16 for j in range(n)]
-    if kind == "draft":
+    if kind in ("draft", "flat", "defer"):
         _, f, d = name.split("-")
+        f, d = int(f), int(d)
         widths = e["widths"]
-        assert len(widths) == size and sum(widths) == int(d) == int(f)
-        assert all(1 <= x <= 16 for x in widths)
+        front = e.get("front", widths)
+        assert len(widths) == len(front) == size and sum(widths) == d and sum(front) == f
+        assert all(1 <= x <= a <= 16 for x, a in zip(widths, front))
+        if kind == "defer":
+            assert f == 16 * size > d
+        else:
+            assert front == widths
+        if kind == "flat":
+            q, r = divmod(d, size)
+            assert widths == [q + (j < r) for j in range(size)]
     elif kind == "splice":
         widths, select, cut = e["widths"], e["selected"], e["cut"]
         assert len(widths) == len(cut) == size and sum(widths) == budget
@@ -93,6 +102,8 @@ def replay(data, name):
             assert slots == sorted(owners) and req == [owners[s] for s in slots]
             if len(slots) == cap:
                 full.add(t)
+            if data.get("schema", 1) >= 2 and e["kind"] in ("draft", "flat", "defer"):
+                assert "front" in e
             check_step(e, name, cfg, [limit - delivered[i] for i in req])
         for s, i, c in zip(slots, req, e["commits"], strict=True):
             delivered[i] += c
@@ -129,6 +140,7 @@ def replay(data, name):
         },
         prefill=estimate(lambda ts: sumtime(ts, prefill)),
         decode=estimate(lambda ts: ts[-1] - sumtime(ts, prefill)),
+        full_ms=estimate(lambda ts: sumtime(ts, full)),
         full_ticks=len(full),
         full_tokens=prefix,
         full_decode_tps=estimate(lambda ts: 1000 * prefix / sumtime(ts, full)) if full else None,
@@ -150,14 +162,33 @@ def audit(data):
             assert order == data["order"][j - 1][::-1]
     hashes = {r["sha"] for r in results.values()}
     assert len(hashes) == 1 and data["target_disagreements"] == {next(iter(hashes)): []}
-    return {name: replay(data, name) for name in results}
+    reports = {name: replay(data, name) for name in results}
+    for name, run in results.items():
+        if not name.startswith("defer-"):
+            continue
+        d = name.split("-")[2]
+        early = results.get(f"draft-{d}-{d}")
+        if early is not None:
+            # Require matched FIFO schedules and the same deep candidates.
+            # With causality and a deterministic drafter this allows attributing
+            # the delta solely to the point where the width is reduced.
+            assert len(early["events"]) == len(run["events"])
+            for a, b in zip(early["events"], run["events"], strict=True):
+                if b["kind"] != "defer":
+                    assert a == b
+                else:
+                    assert a["kind"] == "draft" and a["widths"] == b["widths"]
+                    assert {**b, "kind": "draft", "front": b["widths"]} == a
+    return reports
 
 
 if __name__ == "__main__":
     for path in sys.argv[1:]:
         print(path)
         summary = audit(json.loads(Path(path).read_text()))
-        orig = summary.get("draft-192-192", next(iter(summary.values())))["finish_ms"]
+        orig = summary.get("switch", summary.get("draft-192-192", next(iter(summary.values()))))[
+            "finish_ms"
+        ]
         for name, r in summary.items():
             r["earlier_vs_control"] = sum(a < b for a, b in zip(r.pop("finish_ms"), orig))
             print(name, r)

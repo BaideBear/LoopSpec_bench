@@ -68,9 +68,9 @@ class Budget(Work):
         f, d = int(f), int(d)
         n, rt = self.n, self.rt
         assert n < d <= f <= n * 16
-        assert method in ("flat", "draft", "late", "dual", "match")
+        assert method in ("flat", "draft", "late", "dual", "match", "defer")
         assert method not in ("flat", "draft") or d == f
-        assert method not in ("late", "match") or f == n * 16
+        assert method not in ("late", "match", "defer") or f == n * 16
 
         def even(b):
             q, r = divmod(b, n)
@@ -107,7 +107,7 @@ class Budget(Work):
             # addresses as requests finish, with one private anchor per lane.
             if self.sustain:
                 idle = (offsets + 1 >= self.remaining[:, None]).float() * 10000.0
-            if method in ("draft", "dual"):
+            if method in ("draft", "dual", "defer"):
                 dr = rt.drafter
                 x = torch.zeros((n, 16), device=rt.device, dtype=torch.long)
                 x[:, 0].copy_(self.anchors)
@@ -120,7 +120,11 @@ class Budget(Work):
                 peak = logits.gather(1, draft.reshape(-1, 1)).flatten().float()
                 costs = (torch.logsumexp(logits.float(), 1) - peak).view(n, 15)
                 risk = (costs + 0.05).cumsum(1)
-                w = widths(risk + idle if self.sustain else risk, valid, f)
+                # The deferred control makes exactly the same choice as draft.
+                # Only its physical removal point moves from R0 to R8.
+                choose = d if method == "defer" else f
+                chosen = widths(risk + idle if self.sustain else risk, valid, choose)
+                w = fixed if method == "defer" else chosen
             else:
                 draft = rt.drafter.propose_blocks(self.anchors, pages, self.visible, self.visible)
                 w = fixed
@@ -130,7 +134,9 @@ class Budget(Work):
             packed.copy_(flat.index_select(0, source(front, fi, ranks[:, 0] * 16)))
             with front.active():
                 state, _ = rt.forward_stage(front.batch, None, False)
-                if d < f:
+                if method == "defer":
+                    dw = chosen
+                elif d < f:
                     guesses = rt.project_rows(front.batch, packed, state)
                     where = front.cu[:n, None] + offsets
                     agrees = guesses[where.clamp(max=f - 1)] == draft

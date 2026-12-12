@@ -60,8 +60,15 @@ class Refill(Chains):
         for s in sorted(set(self.slabs.values())):
             assert cache._prefill_entry(s) is not None
         for n in sorted({cache._size(i) for i in range(1, self.n + 1)}):
-            for source in (self.single, self.double):
-                assert source._entry(n, 0, 8) is not None
+            assert self.single._entry(n, 0, 8) is not None
+            # LoopMax captures one size per lane count above 16. Large double
+            # graphs are unnecessary when the tail is the only two-block path.
+            if (
+                "two" in args.methods.split(",")
+                or n <= cache._size(args.switch)
+                or (self.branches and n == self.n)
+            ):
+                assert self.double._entry(n, 0, 8) is not None
         assert all((i, 1) in self.slabs for i in range(args.requests))
         print("CAPTURED", sorted(cache.prefills), flush=True)
 
@@ -112,10 +119,10 @@ class Refill(Chains):
         detail = None
         gated = 0
         if method in self.compact and size == self.n:
-            kind = "draft"
+            kind = method.split("-")[0]
             graph, out, _ = self.compact[method]
             graph.replay()
-            detail = [out[5].clone()]
+            detail = [out[5].clone(), out[4].clone()]
         else:
             entry.front.replay()
             if double and 2 in room:
@@ -183,7 +190,11 @@ class Refill(Chains):
             details.append(detail)
         for event, detail in zip(events, details, strict=True):
             if detail:
-                names = ["widths", "selected", "cut", "second_match", "scores"]
+                names = (
+                    ["widths", "selected", "cut", "second_match", "scores"]
+                    if event["kind"] == "splice"
+                    else ["widths", "front"]
+                )
                 event.update({k: x.tolist() for k, x in zip(names, detail)})
         assert all(len(x) == self.limit for x in ledger)
         return dict(events=events, sha=fingerprint(ledger)), ledger, stamps
@@ -192,6 +203,7 @@ class Refill(Chains):
 def run(cache, args):
     work = Refill(cache, args)
     data = dict(
+        schema=2,
         config=vars(args),
         gpu=torch.cuda.get_device_name(),
         torch=torch.__version__,
@@ -235,11 +247,11 @@ def run(cache, args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--batch", type=int, default=16, choices=[12, 16])
+    p.add_argument("--batch", type=int, default=16, choices=[12, 16, 32])
     p.add_argument("--requests", type=int, default=32)
     p.add_argument("--offset", type=int, default=96)
     p.add_argument("--tokens", type=int, default=128)
-    p.add_argument("--template", default="loopmax")
+    p.add_argument("--template", default="loopmax", choices=["loopmax", "cohort"])
     p.add_argument("--datasets", default="humaneval,gsm8k")
     p.add_argument("--prefill", type=int, default=4, choices=[1, 2, 4, 6])
     p.add_argument("--min-gated", type=int, help="Common minimum number passing m >= 8")
@@ -251,4 +263,12 @@ if __name__ == "__main__":
     args = p.parse_args()
     args.groups = 1
     assert os.environ.get("RECLAIM_DETERMINISTIC") == "1" and args.tokens >= 32 and args.pairs > 0
+    assert 0 <= args.switch < args.batch
+    assert len(set(args.methods.split(","))) == len(args.methods.split(","))
+    for m in args.methods.split(","):
+        if m not in ("one", "two", "switch"):
+            k, a, b = m.split("-")
+            assert k in ("draft", "flat", "defer", "conf", "splice")
+            if k == "defer":
+                assert int(a) == args.batch * 16 and args.batch < int(b) < int(a)
     launch(lambda cache: run(cache, args))

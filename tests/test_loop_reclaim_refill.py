@@ -31,6 +31,30 @@ class RefillTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             audit_probe.audit(data)
 
+    def test_same_deep_width_before_or_after_eight_recurrences(self):
+        cfg = {"batch": 32, "switch": 4}
+        e = dict(
+            shape=32, kind="defer", gated=0, commits=[2] * 32, front=[16] * 32, widths=[7, 9] * 16
+        )
+        audit_refill.check_step(e, "defer-512-256", cfg, [40] * 32)
+        with self.assertRaises(AssertionError):
+            audit_refill.check_step(e, "defer-512-256", cfg, [1] * 32)
+        e["front"] = e["widths"]
+        with self.assertRaises(AssertionError):
+            audit_refill.check_step(e, "defer-512-256", cfg, [40] * 32)
+        e["kind"] = "draft"
+        audit_refill.check_step(e, "draft-256-256", cfg, [40] * 32)
+        e["kind"] = "flat"
+        with self.assertRaises(AssertionError):
+            audit_refill.check_step(e, "flat-256-256", cfg, [40] * 32)
+        e["front"] = e["widths"] = [8] * 32
+        audit_refill.check_step(e, "flat-256-256", cfg, [40] * 32)
+        tail = dict(shape=27, kind="one", gated=0, commits=[2] * 27)
+        audit_refill.check_step(tail, "draft-256-256", cfg, [40] * 27)
+        tail["shape"] = 32
+        with self.assertRaises(AssertionError):
+            audit_refill.check_step(tail, "draft-256-256", cfg, [40] * 27)
+
     def test_fifo(self):
         original = load("refill01.json")
         for field in ("slots", "requests", "commits"):

@@ -28,6 +28,10 @@
 | [CacheFlow](https://arxiv.org/abs/2604.25080)、[LayerKV](https://arxiv.org/abs/2410.00428) | 分层恢复、按资源情况安排位置与层的工作 | 让每轮 attention 只等其自身历史就绪。在相同流水条件下测增加投机的净收益。 |
 | [D-Cut](https://arxiv.org/abs/2607.14647)、[TETRIS](https://arxiv.org/abs/2502.15197)、[FASER](https://arxiv.org/abs/2604.20503) | 联合预算、按置信度选择 token、途中筛掉低价值计算 | [单阶段按草稿置信度分行](gpu/decode_budget.md) 是值得保留的路线。把决策推迟到 R8 可以改变候选路径，也会增加等待和算量，需用同一体量的输出结算。 |
 
+## 全部历史已驻留时的另一条路线
+
+[32 路同一份名单，改变压缩时机](gpu/when_to_compact.md) 把通用系统的联合预算落在 LoopMax 的第一轮循环之前。用原稿按并发选深度的方法作为对照，分别测总行数、分给谁、在哪一轮减少物理行数。只有在计入补位和 prefill 后仍能改善相同输出的交付时间，才把它升级为主线。这条路线可以单独成立，不依赖 KV 交换。
+
 ## 需要独立证明的系统贡献
 
 以当前 Huginn 32 次循环配置为例。LoopMax 的 [drafter](https://github.com/haiquanlu/LoopMax/blob/4b63e10/loopmax/sglang/runtime/huginn_drafter.py) 对已提交前缀先读 prelude、最后一次循环和最终 coda，共 8 组 KV。第一块在 R8 做判断时，依赖合计 42 组。走到完整目标验证需要全部 134 组。已提交的历史用最终 KV，当前候选的新后缀可暂用浅层 KV。这个顺序与简单按层号从小到大恢复不同。换成其他循环架构必须按实际读集合重建，不能照搬 8、42、134。

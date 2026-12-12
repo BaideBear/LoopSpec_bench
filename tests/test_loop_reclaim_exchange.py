@@ -13,11 +13,12 @@ from audit_exchange import audit
 
 class ExchangeTests(unittest.TestCase):
     def archives(self):
-        return sorted((ROOT / "evidence").glob("exchange*.json"))
+        files = sorted((ROOT / "evidence").glob("exchange*.json"))
+        if not files:
+            self.skipTest("No complete handoff JSON archived yet")
+        return files
 
     def test_evidence(self):
-        if not self.archives():
-            self.skipTest("No complete handoff JSON archived yet")
         for path in self.archives():
             with self.subTest(path=path.name):
                 audit(json.loads(path.read_text()))
