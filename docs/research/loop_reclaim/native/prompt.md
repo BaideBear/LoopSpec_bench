@@ -80,3 +80,14 @@ CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/a
 bash "$N/run.sh" "$GPU" 100 "$N/document_prompt_sweep.py" prompt03.json --workload private --offset 92 --arms barrier protected_barrier midpoint guarded last
 CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_prompt.py" prompt03.json
 ```
+
+## prompt04 全输入冷启动压力测试
+
+[原始证据](prompt04.json) · [复核](prompt04_audit.json)。从每个数据集索引 96 起，依序选前 4 条不超过 112 个输入 token 的提示，不做截断。12 条输入长 32 到 105，共 905 个 token。在计时前没有准备任何输入 KV。空文档的物理哨兵填入 NaN，注意力完全掩掉文档侧。12 个输出，固定泊松到达，四种策略正反序一次，1152 个生成位置全部通过逐 token 串行 R32。这里使用 48 行的统一循环图处理输入，不是优化过的长提示 prefill 内核，不以绝对 TTFT 和外部系统比较。
+
+无条件 R16 提前起草使平均首个输出从 1520.8 ms 推迟到 1624.3 ms，第二个输出从 1872.5 ms 推迟到 1928.3 ms。虽然首个间隔缩短，但两个输出从请求到达起都更晚。输出层调用从 39 增至 79。组合保护策略没能容纳任何一条请求的首次读出，完全回退到先预填充，排空时间 2433.1 ms 对 2433.0 ms。原始 head_denied 按 4 轮检查计数，含同一请求在非 8 轮边界上的重复检查，不是被拒绝的请求数。大输入需要解决的是整段临时 coda 的开销。
+
+```bash
+bash "$N/run.sh" "$GPU" 130 "$N/document_prompt_sweep.py" prompt04.json --workload cold --offset 96 --patterns poisson --arms barrier protected_barrier midpoint guarded --repeats 2
+CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_prompt.py" prompt04.json
+```

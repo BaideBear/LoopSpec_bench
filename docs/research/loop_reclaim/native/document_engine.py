@@ -64,7 +64,7 @@ class Engine:
             assert self.document == meta["shared_prefix_sha256"]
         self.lengths = list(map(len, batch.suffixes))
         self.tail = tail
-        self.s = max(map(len,batch.docs))
+        self.s = max(1, max(map(len,batch.docs)))
         self.m = m = load_model(model_dir)
         self.tr = tr = m.transformer
         assert len(tr.core_block) == 4 and len(tr.coda) == len(tr.prelude) == 2
@@ -89,11 +89,17 @@ class Engine:
             for doc, tokens in enumerate(batch.docs):
                 common = DenseTargetCache()
                 size = len(tokens)
-                prefill(tokens, 0, common)
-                check_cache(common, size, set(slots))
-                for target, src in zip(att.prefix, (common.key_cache, common.value_cache)):
-                    for i, key in enumerate(slots):
-                        target[132 * doc + i, :, :size].copy_(src[key][0])
+                if not size:
+                    assert self.defer
+                    # All document lanes are masked. NaNs expose any illicit read.
+                    for buf in att.prefix:
+                        buf[doc * 132:(doc + 1)*132].fill_(float("nan"))
+                else:
+                    prefill(tokens, 0, common)
+                    check_cache(common, size, set(slots))
+                    for target, src in zip(att.prefix, (common.key_cache, common.value_cache)):
+                        for i, key in enumerate(slots):
+                            target[132 * doc + i, :, :size].copy_(src[key][0])
                 for rid, suffix in enumerate(batch.suffixes):
                     if batch.owners[rid] != doc:
                         continue

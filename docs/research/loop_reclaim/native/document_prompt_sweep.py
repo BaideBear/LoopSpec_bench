@@ -33,8 +33,9 @@ def clear(engine):
 @torch.inference_mode()
 def main(args):
     meta = json.loads((HERE/"sheet02/status.json").read_text())
-    engine = Engine(meta,tail=64,width=4,offset=args.offset,joint=True,
+    engine = Engine(meta,tail=128 if args.workload=="cold" else 64,width=4,offset=args.offset,joint=True,
                     workload=args.workload,defer=True)
+    assert max(map(len,engine.batch.suffixes)) + args.steps-1 <= engine.tail
     engine.capture()
     clear(engine)
     ref = serial_reference(engine,args.steps)
@@ -69,7 +70,7 @@ if __name__ == "__main__":
     p=argparse.ArgumentParser()
     p.add_argument("output",type=Path)
     p.add_argument("--offset",type=int,default=84)
-    p.add_argument("--workload",choices=["mixed","sheet","private"],default="mixed")
+    p.add_argument("--workload",choices=["mixed","sheet","private","cold"],default="mixed")
     p.add_argument("--steps",type=int,default=12)
     p.add_argument("--patterns",nargs="+",default=["burst","poisson"])
     p.add_argument("--arms",nargs="+",choices=list(ARMS),default=DEFAULT_ARMS)

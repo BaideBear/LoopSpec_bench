@@ -15,7 +15,7 @@ class Batch:
         assert len(self.owners) == len(self.suffixes) == len(self.ids)
         assert len(set(self.ids)) == len(self.ids)
         assert set(self.owners) == set(range(len(self.docs)))
-        assert all(0 < len(ids) < 2048 - tail for ids in self.docs)
+        assert all(0 <= len(ids) < 2048 - tail for ids in self.docs)
         assert all(0 < len(ids) < tail for ids in self.suffixes)
 
     def fingerprints(self):
@@ -45,6 +45,17 @@ def make_batch(cohort, model_dir, offset, n, workload):
             suffix.append(xs[d][1][j])
             owners.append(d)
         return Batch(ids,[x[0] for x in xs],owners,suffix)
+    if workload == "cold":
+        # No cached tokens. Fixed length restriction leaves space for 12
+        # new positions in the 128-position private tail without truncation.
+        sets = [[x for x in data if x["dataset"] == d and x["index"] >= offset
+                 and len(x["input_ids_by_model"]["huginn-3.5b"]) <= 112]
+                for d in ("gsm8k","math500","humaneval")]
+        selected = [sets[i%3][i//3] for i in range(n)]
+        ids = [r["input_ids_by_model"]["huginn-3.5b"] for r in selected]
+        assert all(digest(x)==r["input_sha256_by_model"]["huginn-3.5b"]
+                   for r,x in zip(selected,ids,strict=True))
+        return Batch([r["id"] for r in selected], [[]], [0]*n, ids)
     if workload == "private":
         # Use the frozen prompt as-is. Store its last four tokens in the
         # mutable tail so the prefill split is identical for every arm.

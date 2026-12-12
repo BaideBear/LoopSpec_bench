@@ -1,0 +1,112 @@
+{
+  "runs": 8,
+  "matched": 1152,
+  "table": {
+    "poisson": {
+      "barrier": {
+        "ms": 2433.044,
+        "ttft": 1520.807,
+        "p95_ttft": 1737.824,
+        "second": 1872.463,
+        "gap": 351.656,
+        "p95_gap": 1101.701,
+        "fourth": 1942.282,
+        "completion": 2189.059,
+        "ticks": 52,
+        "wasted": 52,
+        "calls_core": 194,
+        "head_rows": 1421,
+        "calls_head": 39,
+        "pressure": 0,
+        "reclaim": 0,
+        "denied": 0,
+        "skipped": 0
+      },
+      "guarded": {
+        "ms": 2433.071,
+        "ttft": 1520.806,
+        "p95_ttft": 1737.85,
+        "second": 1872.51,
+        "gap": 351.704,
+        "p95_gap": 1101.756,
+        "fourth": 1942.335,
+        "completion": 2189.096,
+        "ticks": 52,
+        "wasted": 52,
+        "calls_core": 194,
+        "head_rows": 1421,
+        "calls_head": 39,
+        "pressure": 0,
+        "reclaim": 0,
+        "denied": 48,
+        "skipped": 0
+      },
+      "midpoint": {
+        "ms": 2532.614,
+        "ttft": 1624.319,
+        "p95_ttft": 1863.669,
+        "second": 1928.318,
+        "gap": 303.999,
+        "p95_gap": 875.021,
+        "fourth": 2019.136,
+        "completion": 2266.06,
+        "ticks": 50,
+        "wasted": 54,
+        "calls_core": 196,
+        "head_rows": 3232,
+        "calls_head": 79,
+        "pressure": 4,
+        "reclaim": 0,
+        "denied": 0,
+        "skipped": 0
+      },
+      "protected_barrier": {
+        "ms": 2433.566,
+        "ttft": 1521.28,
+        "p95_ttft": 1738.369,
+        "second": 1873.025,
+        "gap": 351.744,
+        "p95_gap": 1101.988,
+        "fourth": 1942.843,
+        "completion": 2189.59,
+        "ticks": 52,
+        "wasted": 52,
+        "calls_core": 194,
+        "head_rows": 1421,
+        "calls_head": 39,
+        "pressure": 0,
+        "reclaim": 0,
+        "denied": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "reduction_percent": {
+    "poisson": {
+      "guarded": {
+        "ms": -0.0,
+        "ttft": 0.0,
+        "gap": -0.01,
+        "second": -0.0,
+        "fourth": -0.0,
+        "completion": -0.0
+      },
+      "midpoint": {
+        "ms": -4.09,
+        "ttft": -6.81,
+        "gap": 13.55,
+        "second": -2.98,
+        "fourth": -3.96,
+        "completion": -3.52
+      },
+      "protected_barrier": {
+        "ms": -0.02,
+        "ttft": -0.03,
+        "gap": -0.03,
+        "second": -0.03,
+        "fourth": -0.03,
+        "completion": -0.02
+      }
+    }
+  }
+}
