@@ -22,7 +22,7 @@ class Pool:
         self.banks=banks
         self.saved_prefix=[pinned(v[:132*initial]) for v in banks[0]]
         self.tx,self.rx=Scratch(e),Scratch(e)
-        e.swap_positions=torch.arange(e.n*e.tail,device="cuda").reshape(e.n,e.tail)
+        e.swap_positions=torch.arange(e.att.nreq*e.tail,device="cuda").reshape(e.att.nreq,e.tail)
         e.swap_indices=e.swap_positions[:,:,None]+torch.arange(132,device="cuda")*e.att.slots
         self.seeds=[Tail(self.tx) for r in original]
         self.dynamic=[Tail(self.tx) for r in original]

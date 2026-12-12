@@ -42,7 +42,7 @@ def load_model(path):
 
 class Engine:
     def __init__(self, meta, tail=32, width=2, offset=0, joint=False, workload="sheet", defer=False,
-                 stream_batch=None, request_slots=None):
+                 stream_batch=None, request_slots=None, final_band=False):
         # Use exactly the same split prefill as the independent sheet02 control.
         base = Path(os.environ["LOOP_ROOT"]) / "runtime"
         model_dir = base / "models/Huginn-3.5B"
@@ -79,7 +79,10 @@ class Engine:
         self.rotate = sys.modules[m.__class__.__module__].apply_rotary_emb_complex_like
         self.bank = state_bank(2048, 5280, m.config.init_values["std"], m.emb_scale,
                                meta["seed"], "cuda", m.dtype)
-        self.att = att = Attention(n, tail, self.s, width, len(batch.docs))
+        if final_band:
+            assert self.streaming and request_slots and len(batch.docs)==n and joint and defer
+        self.final_band=final_band
+        self.att = att = Attention(n, tail, self.s, width, len(batch.docs), final_band=final_band)
         self.route(batch.owners[:n])
         self.states = torch.zeros((att.slots, 5280), dtype=m.dtype, device="cuda")
         self.embeds = torch.zeros_like(self.states)
@@ -136,8 +139,10 @@ class Engine:
         assert all(0 <= o < len(self.batch.docs) and self.batch.docs[o] == self.batch.docs[orig]
                    for o, orig in zip(owners, self.batch.owners[:self.n], strict=True))
         self.owners = tuple(owners)
-        pairs = [[o,len(self.batch.docs[o])] for o in owners] + [[0,1]]
-        self.att.routes.copy_(torch.tensor(pairs))
+        pairs = [[o,len(self.batch.docs[o])] for o in owners]
+        if self.final_band:
+            pairs.append([self.n,self.s])
+        self.att.routes.copy_(torch.tensor(pairs+[[0,1]]))
 
     def bind(self, assignments):
         """Rebind completed slots to cached documents before the next prelude.
@@ -145,7 +150,7 @@ class Engine:
         Each new private position must be initialized by a prelude. Only its
         current request's causal prefix is addressable, even on a dirty slot.
         """
-        assert self.streaming and assignments
+        assert self.streaming and assignments and not self.final_band
         owners=list(self.owners)
         for slot,request in assignments.items():
             assert 0 <= slot < self.n and 0 <= request < len(self.batch.ids)
@@ -208,7 +213,7 @@ class Engine:
         for key in (("pre", "core", "head", "head_small") if self.joint else ("pre", "core", "head")):
             name = "head" if key == "head_small" else key
             capacity = self.n * (self.width if name == "core" or (key == "head" and self.joint) or (self.streaming and name=="pre") else 1)
-            data = [[self.n * self.tail + i, 0, 0, 0, 0, 0] for i in range(capacity)]
+            data = [[self.att.nreq * self.tail + i, 0, 0, 0, 0, 0] for i in range(capacity)]
             buf = torch.tensor(data, device="cuda")
             for _ in range(2):
                 self.stage(name, buf)
@@ -221,9 +226,15 @@ class Engine:
 
     def run(self, name, rows):
         graph, buf, output = self.graphs["head_small" if name == "head" and self.narrow else name]
-        order = sorted(range(len(rows)), key=lambda i: (rows[i][3],self.owners[rows[i][0]]))
+        owners=self.owners
+        if self.final_band:
+            allowed={"pre":(), "core":(98,114), "head":(130,)}[name]
+            assert all(0<=rid<self.n or (rid==self.n and layer in allowed)
+                       for rid,_,_,layer in rows)
+            owners=(*owners,self.n)
+        order = sorted(range(len(rows)), key=lambda i: (rows[i][3],owners[rows[i][0]]))
         rows = [rows[i] for i in order]
-        data, count = plan(rows, len(buf), self.n, self.tail, self.split, self.owners)
+        data, count = plan(rows, len(buf), self.att.nreq, self.tail, self.split, owners)
         if name == "head":
             for row, (rid, length, _, _) in zip(data,rows):
                 skip = self.head_skip.get((rid,length),self.head_skip.get(rid,0))

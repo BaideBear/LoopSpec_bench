@@ -29,8 +29,16 @@ def bench(args):
         assert args.population is None
     assert 0<=args.hot<args.initial<=args.cap<=n and 4<=args.warm<=24
     assert args.repeats>=1 and len(set(args.arms))==len(args.arms)
-    for name in args.arms:
-        arm(name)
+    pool_class=Pool
+    if args.final_band:
+        from band import ARMS,MODES,serve as band_serve
+        from band_memory import BandPool
+        pool_class=BandPool
+        assert args.physical and args.initial==args.cap and args.hot<args.cap
+        assert all(name in ARMS for name in args.arms)
+    else:
+        for name in args.arms:
+            arm(name)
     arrivals,work=profile(args.seed,2*n,args.initial,args.hot,args.pattern)
     cfg=dict(cap=args.cap,initial=args.initial,hot=args.hot,seed=args.seed,pattern=args.pattern,
              length=args.length,backed=args.backed,tick_ms=args.tick_ms,copy_ms=args.copy_ms,
@@ -46,7 +54,7 @@ def bench(args):
     assert 2*n%slots==0
     blocks=[select(b,list(range(j,j+slots))) for j in range(0,2*n,slots)]
     e=Engine(meta,tail=64,width=4,defer=True,joint=True,stream_batch=blocks[-1],
-             request_slots=slots)
+             request_slots=slots,final_band=args.final_band)
     e.capture()
     count=len(blocks)
     banks,states,starts,references=([None]*count for _ in range(4))
@@ -66,7 +74,7 @@ def bench(args):
         assert r.path[0].token==r.outputs[-1]
         r.path=[Node(r.outputs[-1])]
     refs=[r for group in references for r in group]
-    tx=Pool(e,args.initial,banks,states,original)
+    tx=pool_class(e,args.initial,banks,states,original)
     del states
     def byte_size(xs):
         return sum(v.numel()*v.element_size() for v in xs)
@@ -75,6 +83,11 @@ def bench(args):
                     host_prefix=sum(map(byte_size,banks)),host_spill=byte_size(tx.saved_prefix),
                     live=torch.cuda.memory_allocated(),reserved=torch.cuda.memory_reserved())
     assert e.att.documents==e.n and e.n==slots
+    if args.final_band:
+        allocation.update(final_band=34*args.length*21120,
+                          extra_tail=133*e.tail*21120,logical=e.att.nreq,
+                          extra_routes=e.att.routes.element_size()*2,
+                          extra_indices=133*e.tail*e.swap_indices.element_size())
     print("allocation",allocation)
     read=Readout(e)
     data=dict(status="running",cfg=cfg,allocation=allocation,model=meta["model_manifest_sha256"],cohort=meta["cohort_sha256"],
@@ -91,6 +104,9 @@ def bench(args):
     data["sources"]["admission_forecast.py"]=hashlib.sha256((HERE/"admission_forecast.py").read_bytes()).hexdigest()
     if args.horizon_ms is not None:
         data["sources"]["horizon.py"]=hashlib.sha256((HERE/"horizon.py").read_bytes()).hexdigest()
+    if args.final_band:
+        for name in ("band.py","band_memory.py"):
+            data["sources"][name]=hashlib.sha256((HERE/name).read_bytes()).hexdigest()
     print("start",cfg,arrivals,work)
     def save():
         args.output.write_text(json.dumps(data,separators=(",",":"))+"\n")
@@ -99,7 +115,8 @@ def bench(args):
             rs=setup(original,work)
             tx.init(rs,cfg)
             read.attach("direct",tx.start)
-            row=serve(e,tx,rs,cfg,name,arrivals)
+            runner=band_serve if args.final_band and name in MODES else serve
+            row=runner(e,tx,rs,cfg,name,arrivals)
             row.update(rep=rep,read_events=read.report())
             data["runs"].append(row)
             bad=[i for i,r in enumerate(rs) if r.outputs!=refs[i][:r.limit]]
@@ -120,6 +137,7 @@ def bench(args):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("output",type=Path)
+    p.add_argument("--final-band",action="store_true")
     p.add_argument("--population",type=int)
     p.add_argument("--horizon-ms",type=int)
     p.add_argument("--seed",type=int,default=111)

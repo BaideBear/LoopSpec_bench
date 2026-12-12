@@ -11,7 +11,7 @@ import triton.language as tl
 @triton.jit
 def _document(Q, K, V, Plan, Part, Norm, Routes, T: tl.constexpr,
               HEADS: tl.constexpr, D: tl.constexpr, S: tl.constexpr,
-              CHUNKS: tl.constexpr, N: tl.constexpr, B: tl.constexpr):
+              CHUNKS: tl.constexpr, N: tl.constexpr, B: tl.constexpr, LAST: tl.constexpr):
     pack, h, chunk = tl.program_id(0), tl.program_id(1), tl.program_id(2)
     count = tl.load(Plan + pack * 6 + 5)
     if count != 0:
@@ -20,6 +20,10 @@ def _document(Q, K, V, Plan, Part, Norm, Routes, T: tl.constexpr,
         doc = tl.load(Routes + 2 * owner).to(tl.int64)
         length = tl.load(Routes + 2 * owner + 1)
         layer = 132 * doc + tl.load(Plan + first * 6 + 3)
+        # One optional compact document holds only physical layers 98..131.
+        # The executor rejects any other stage on the extra row.
+        if LAST >= 0:
+            layer = tl.where(doc == LAST, layer - 98, layer)
         i = tl.arange(0, B)
         d = tl.arange(0, 128)
         n = chunk * N + tl.arange(0, N)
@@ -108,17 +112,20 @@ def plan(rows, capacity, nreq, tail, split=False, owners=None):
 
 
 class Attention:
-    def __init__(self, nreq, tail, prefix, width=2, documents=1):
+    def __init__(self, nreq, tail, prefix, width=2, documents=1, final_band=False):
+        self.last = documents if final_band else -1
+        capacity = width * nreq
+        nreq += int(final_band)
         self.slots, self.t, self.s = (nreq + 1) * tail, tail, prefix
         self.nreq = nreq
         self.documents = documents
         self.routes = torch.tensor([[0, prefix]] * nreq + [[0, 1]], device="cuda")
         self.chunks = triton.cdiv(prefix, 128)
         opts = dict(device="cuda", dtype=torch.bfloat16)
-        self.prefix = [torch.empty((132 * documents, 55, prefix, 96), **opts) for _ in range(2)]
+        self.prefix = [torch.empty((132 * documents + 34 * int(final_band), 55, prefix, 96), **opts) for _ in range(2)]
         self.private = [torch.empty((132 * self.slots, 55, 96), **opts) for _ in range(2)]
-        self.part = torch.empty((width * nreq, 55, self.chunks, 96), device="cuda")
-        self.norm = torch.empty((width * nreq, 55, self.chunks, 2), device="cuda")
+        self.part = torch.empty((capacity, 55, self.chunks, 96), device="cuda")
+        self.norm = torch.empty((capacity, 55, self.chunks, 2), device="cuda")
 
     def __call__(self, table, q, k, v):
         r = len(q)
@@ -129,7 +136,7 @@ class Attention:
         q = q.contiguous()
         _document[(r, 55, self.chunks)](
             q, *self.prefix, table, self.part, self.norm, self.routes, self.t, 55, 96, self.s,
-            self.chunks, 128, 16, num_warps=4, num_stages=1)
+            self.chunks, 128, 16, self.last, num_warps=4, num_stages=1)
         _tail[(r, 55)](
             q, *self.private, table, self.part, self.norm, out, 55, 96,
             self.slots, self.t, self.chunks, triton.next_power_of_2(self.chunks),
