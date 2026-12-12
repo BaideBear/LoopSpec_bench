@@ -33,29 +33,29 @@
 
 ## 复现
 
-下列为预设命令，实测进度以结果部分为准。在 n33 项目的实验目录设置环境、LOOP_ROOT 和一张空闲 GPU 的编号。每次运行完成即释放，串行执行。所有测试与复算均在 n33 上运行。
+第 49–52 批原版运行代码固定在 [4ad16ce0](https://github.com/BaideBear/LoopSpec_bench/tree/4ad16ce0/docs/research/loop_reclaim/native)。新代码额外支持[同一步确认与重入](joint.md)，下面显式指定原来的九组。在 n33 项目的实验目录设置环境、LOOP_ROOT 和一张空闲 GPU 的编号。每次运行完成即释放，串行执行。所有测试与复算均在 n33 上运行。
 
 ```bash
 N=docs/research/loop_reclaim/native
-bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic49.json --seed 117 --length 1536 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --backed --stagger --committed 4
+bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic49.json --seed 117 --length 1536 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --backed --stagger --committed 4 --arms sany+order@3/path sany+need@3/path prefetch spare one_normal rotate protect relay relay_all
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic49.json > traffic49_audit.json
 ```
 
 ```bash
 N=docs/research/loop_reclaim/native
-bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic50.json --seed 118 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4
+bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic50.json --seed 118 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4 --arms sany+order@3/path sany+need@3/path prefetch spare one_normal rotate protect relay relay_all
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic50.json > traffic50_audit.json
 ```
 
 ```bash
 N=docs/research/loop_reclaim/native
-bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic51.json --seed 123 --length 1536 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --backed --stagger --committed 4
+bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic51.json --seed 123 --length 1536 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --backed --stagger --committed 4 --arms sany+order@3/path sany+need@3/path prefetch spare one_normal rotate protect relay relay_all
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic51.json > traffic51_audit.json
 ```
 
 ```bash
 N=docs/research/loop_reclaim/native
-bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic52.json --seed 124 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4
+bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic52.json --seed 124 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4 --arms sany+order@3/path sany+need@3/path prefetch spare one_normal rotate protect relay relay_all
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic52.json > traffic52_audit.json
 ```
 

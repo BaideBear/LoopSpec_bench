@@ -11,8 +11,12 @@ from traffic_reserve import priority
 # one_normal, spare, rotate, protect isolate independent effects of reusing
 # the buffer and priority at full admission. Only the last two modes forecast
 # joint second-token feasibility. relay_all omits the no-action forecast.
-MODES=("one_normal","rotate","protect","relay","relay_all")
-ARMS=BASE+("prefetch","spare")+MODES
+ORIGINAL=("one_normal","rotate","protect","relay","relay_all")
+JOINT=("joint","joint_fifo","joint_checked")
+MODES=ORIGINAL+JOINT
+STUDY=BASE+("prefetch","spare")+ORIGINAL
+ARMS=STUDY+JOINT
+TEST=BASE+("spare","protect","relay")+JOINT
 PRIMARY="relay"
 
 
@@ -59,7 +63,7 @@ def select(cfg,rs,arrivals,now,owners,queued,mode):
     debts={j:(rs[j].sent[0]+750,rs[j].depths()[0]) for j in queued if rs[j].sent}
     if mode=="one_normal" and debts:
         return None
-    if mode.startswith("relay") and not fits(now,dt,copy,work,debts):
+    if (mode.startswith("relay") or mode=="joint_checked") and not fits(now,dt,copy,work,debts):
         return None
     if mode!="relay_all":
         q={j:(arrivals[j],rs[j].limit-len(rs[j].outputs),rs[j].depths()[0]) for j in queued}
@@ -82,6 +86,8 @@ def rank(j,rs,arrivals,now,cfg,mode):
             return -1,arrivals[j],j
         by=due-(4-d)*dt
         return (1 if now+copy*(132-32*d)/132<=by else 2),by,j
+    if mode=="joint_fifo":
+        return -2,due,j
     return -2,due-latency(d,dt,copy),j
 
 
@@ -111,11 +117,13 @@ def serve(e,tx,rs,cfg,mode,arrivals,clock=time.perf_counter,sleep=time.sleep):
         queued=[j for j,a in enumerate(arrivals) if a<=now and rs[j].path and j not in owners]
         if free:
             queued.sort(key=lambda j:rank(j,rs,arrivals,now,cfg,mode))
-            # A prefetched but unserved request may miss the idle-row
-            # window. Give it the next vacancy, as in the one-buffer policy.
+            # A prefetched but unserved root still has an executable band.
+            # With joint admission, first restore earlier promises in the
+            # normal slots. Leave this root eligible on the same graph tick.
             if waiting is not None and not rs[waiting].sent:
                 queued.remove(waiting)
-                queued.insert(0,waiting)
+                ahead=sum(bool(rs[j].sent) for j in queued) if mode in JOINT else 0
+                queued.insert(ahead,waiting)
             for i,j in zip(free,queued):
                 a=owners[i]
                 assert not rs[a].path
@@ -162,6 +170,8 @@ def serve(e,tx,rs,cfg,mode,arrivals,clock=time.perf_counter,sleep=time.sleep):
                 assert future
                 sleep(max(0,(min(future)-elapsed())/1000))
             continue
+        if current[-1][0]==cap and any(action=="resume" for _,_,action in changes):
+            stats["joint"]+=1
         before=[len(r.sent) for _,r in current]
         stamp=step(e,[r for _,r in current],[k for _,_,k in rows],stats,elapsed)
         end=elapsed()

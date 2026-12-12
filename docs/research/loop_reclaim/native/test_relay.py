@@ -3,7 +3,7 @@ from collections import Counter
 from copy import deepcopy
 import unittest
 
-from relay import MODES,serve,fits,latency
+from relay import JOINT,MODES,serve,fits,latency
 from test_band import FakeBand
 from audit_band import check_staged
 from audit_rotation import payload
@@ -92,9 +92,12 @@ class Checks(unittest.TestCase):
                     traces.append([x for x in out["events"] if x[0]<arrivals[16]])
                     stats[mode]+=out["stats"].get("early",0)
                     stats[mode+"_rotate"]+=len(tx.displaced)
+                    stats[mode+"_joint"]+=out["stats"].get("joint",0)
                 self.assertEqual(*traces)
         for mode in MODES:
             self.assertGreater(stats[mode],0,(mode,stats))
+            if mode in JOINT:
+                self.assertGreater(stats[mode+"_joint"],0,(mode,stats))
             if mode=="one_normal":
                 self.assertEqual(stats[mode+"_rotate"],0)
             else:

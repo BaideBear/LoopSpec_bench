@@ -9,7 +9,7 @@ from audit_band import audit
 from band_report import summarize,compare
 from continuation_report import metric
 from fairness_report import IDENTITY
-from relay import BASE,ARMS,PRIMARY
+from relay import BASE,STUDY as ARMS,PRIMARY
 
 CASES={49:(117,"burst",47),50:(118,"fast",48),51:(123,"burst",None),52:(124,"fast",None)}
 PAIRS=[(PRIMARY,k) for k in ARMS if k!=PRIMARY]+[

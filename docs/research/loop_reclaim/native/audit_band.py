@@ -8,7 +8,7 @@ import sys
 from audit_rotation import payload
 from audit_traffic import audit_run,p95
 from band import BASE,MODES
-from relay import MODES as RELAY
+from relay import MODES as RELAY,JOINT
 from continuation_report import metric
 from traffic import profile,checkpoints
 
@@ -37,7 +37,7 @@ def chain_cost(d,dt,copy):
 def arrival_order(c,at,paths,done,full,now,r,candidate):
     def key(j):
         if j==candidate and done[j]==0:
-            return -3,0,j
+            return (-1.5 if r['arm'] in JOINT else -3),0,j
         d=paths[j][0][0]
         dt,copy=c["tick_ms"],c["copy_ms"]
         deadline=at[j]+500
@@ -45,6 +45,8 @@ def arrival_order(c,at,paths,done,full,now,r,candidate):
             assert done[j]==1
             deadline=r["times"][j][0]+750
             if r["arm"] not in ("rotate","one_normal"):
+                if r["arm"]=="joint_fifo":
+                    return -2,deadline,j
                 return -2,deadline-chain_cost(d,dt,copy),j
         if now-at[j]>=1250:
             return -1,at[j],j
@@ -60,7 +62,7 @@ def expected_selection(c,at,w,done,paths,owners,full,now,mode,r):
     wait={j for j,a in enumerate(at) if j not in full and a<=now}
     owed={j:r["times"][j][0]+750 for j in wait if done[j]}
     assert not owed or mode in RELAY and mode!="one_normal"
-    if mode.startswith("relay"):
+    if mode.startswith("relay") or mode=="joint_checked":
         slots=sorted(now+(w[j]-done[j]+3-paths[j][0][0])*dt for j in owners)
         by=[due-chain_cost(paths[j][0][0],dt,copy) for j,due in owed.items()]
         by.append(now+750-chain_cost(0,dt,copy))
@@ -114,7 +116,7 @@ def check_staged(d,r):
     full=set(owners)
     selected=set()
     early=set()
-    postponed=0
+    postponed=joint=0
     candidate=None
     due=None
     done=[0]*len(w)
@@ -206,6 +208,8 @@ def check_staged(d,r):
         has_early=any(i==8 for i,_,_ in rows)
         if rows:
             assert width and {i for i,_,_ in rows if i<8}=={i for i,j in enumerate(owners) if done[j]<w[j]}
+        if has_early and any(op=="resume" for _,_,op in changes):
+            joint+=1
         cut=0
         for i,p,k in rows:
             if i==8:
@@ -234,6 +238,8 @@ def check_staged(d,r):
                 assert p==paths[b][0]
         assert cut<=1
         postponed+=cut
+    if mode in JOINT:
+        assert joint==r["stats"].get("joint",0)
     assert not displaced and not events and not pre and not handoff and candidate is None
     assert not any(paths.values()) and done==w and owners==r["final"]
     assert full==set(range(len(w)))
