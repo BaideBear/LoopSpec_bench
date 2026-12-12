@@ -30,6 +30,21 @@ def widths(cost, available, budget):
     return use.view(lanes, 15).sum(1, dtype=torch.int32) + 1
 
 
+def score_draft(dr, pages, anchors, visible):
+    """Full 16-position bidirectional draft and causal prefix risk at R0."""
+    n = anchors.numel()
+    x = torch.zeros((n, 16), device=anchors.device, dtype=torch.long)
+    x[:, 0].copy_(anchors)
+    h = dr._hidden(x, pages, visible, visible)
+    rows = h.view(n, 16, -1)[:, 1:].reshape(15 * n, -1)
+    logits = F.linear(rows, dr.model.post_executor.lm_head.weight[: dr.model.config.vocab_size])
+    draft = logits.argmax(-1).view(n, 15)
+    peak = logits.gather(1, draft.reshape(-1, 1)).flatten().float()
+    costs = (torch.logsumexp(logits.float(), 1) - peak).view(n, 15)
+    risk = (costs + 0.05).cumsum(1)
+    return draft, risk
+
+
 class Budget(Work):
     def __init__(self, cache, args):
         self.rt = rt = cache.runtime
@@ -108,18 +123,7 @@ class Budget(Work):
             if self.sustain:
                 idle = (offsets + 1 >= self.remaining[:, None]).float() * 10000.0
             if method in ("draft", "dual", "defer"):
-                dr = rt.drafter
-                x = torch.zeros((n, 16), device=rt.device, dtype=torch.long)
-                x[:, 0].copy_(self.anchors)
-                h = dr._hidden(x, pages, self.visible, self.visible)
-                rows = h.view(n, 16, -1)[:, 1:].reshape(15 * n, -1)
-                logits = F.linear(
-                    rows, dr.model.post_executor.lm_head.weight[: dr.model.config.vocab_size]
-                )
-                draft = logits.argmax(-1).view(n, 15)
-                peak = logits.gather(1, draft.reshape(-1, 1)).flatten().float()
-                costs = (torch.logsumexp(logits.float(), 1) - peak).view(n, 15)
-                risk = (costs + 0.05).cumsum(1)
+                draft, risk = score_draft(rt.drafter, pages, self.anchors, self.visible)
                 # The deferred control makes exactly the same choice as draft.
                 # Only its physical removal point moves from R0 to R8.
                 choose = d if method == "defer" else f

@@ -242,6 +242,11 @@ def run(cache, args):
             )
             Path(args.output + ".part").write_text(json.dumps(data, separators=(",", ":")) + "\n")
     data["peak_reserved_bytes"] = torch.cuda.max_memory_reserved()
+    if args.prefix_table:
+        from prefix_table import capture
+
+        assert data["target_disagreements"] == {sig: []}
+        data["prefix_table"] = capture(work, ledger)
     Path(args.output).write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 
@@ -259,11 +264,15 @@ if __name__ == "__main__":
     p.add_argument("--pairs", type=int, default=2)
     p.add_argument("--seed", type=int, default=971)
     p.add_argument("--methods", default="one,two,draft-192-192,splice-6-256,conf-6-256")
+    p.add_argument(
+        "--prefix-table", action="store_true", help="Collect all single-block states after timing"
+    )
     p.add_argument("--output", required=True)
     args = p.parse_args()
     args.groups = 1
     assert os.environ.get("RECLAIM_DETERMINISTIC") == "1" and args.tokens >= 32 and args.pairs > 0
     assert 0 <= args.switch < args.batch
+    assert not args.prefix_table or args.batch == 32
     assert len(set(args.methods.split(","))) == len(args.methods.split(","))
     for m in args.methods.split(","):
         if m not in ("one", "two", "switch"):

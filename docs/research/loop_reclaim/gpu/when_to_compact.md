@@ -32,8 +32,15 @@ defer 不读 R8 词表，避免把多一次投影的开销算成晚压缩的代�
 ```bash
 RECLAIM_DETERMINISTIC=1 bash run.sh "$GPU" 210 refill.py \
   --batch 32 --requests 48 --offset 64 --tokens 96 --template cohort \
-  --datasets gsm8k --switch 4 --pairs 2 \
+  --datasets gsm8k --switch 4 --pairs 2 --prefix-table \
   --methods switch,flat-256-256,draft-256-256,defer-512-256 \
   --output refill03.json
 CUDA_VISIBLE_DEVICES="" python3 -B audit_refill.py refill03.json
+CUDA_VISIBLE_DEVICES="" python3 -B audit_table.py refill03.json
 ```
+
+## 让每个策略沿自己的前缀前进
+
+[记录代码](prefix_table.py)在全部计时结束后，从已通过 R32 校验的生成结果逐条重建 KV。假设一条请求已发出 j 个 token，其中最后一个是 anchor。把可见长度限制在 prompt 长度加 j−1，直接复用被测执行器的 16 位置双向 drafter。将未来位置的页分别映射到零和首个有效槽，要求两遍候选 ID 与风险逐位一致。以已知目标后缀核对 15 个候选，得到第一个不匹配或长度上限对应的提交量 m。只记录每个位置的 m 和每个候选的累计风险。每条请求含 95 个可能的出发点。
+
+单块保留 w 行时，本步发出 min(w,m) 个 token，下一步从增加后的 j 继续。每条路径可据此独立推进。[审计](audit_table.py)要求所有真机单块步骤逐条提交一致，并检查两种风险策略的选中行是否确实处于最小风险集合，边界相等时允许不同打破平局的方法。双块决策要有第二条分支，单块表不推断这些行为。未经验真的回放不能替代真机端到端时间。

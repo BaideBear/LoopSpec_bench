@@ -179,6 +179,10 @@ def audit(data):
                 else:
                     assert a["kind"] == "draft" and a["widths"] == b["widths"]
                     assert {**b, "kind": "draft", "front": b["widths"]} == a
+    if cfg.get("prefix_table"):
+        from audit_table import check_table
+
+        check_table(data)
     return reports
 
 
