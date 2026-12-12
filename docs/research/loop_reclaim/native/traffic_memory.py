@@ -111,7 +111,7 @@ class Pool:
             self.move(i,a,b,k,None,None,False,True)
 
     def switch(self,i,a,b,old,new,order,action=None):
-        expected=8 if action in ("return","next") else 15
+        expected=sum(1<<k for k in self.loan) if action in ("return","next") else 15
         assert self.masks()[i]==expected
         assert b not in self.unbacked or (action=="return" and b in self.partial)
         if action=="visit":
@@ -122,14 +122,14 @@ class Pool:
         if action=="return":
             assert self.lender.pop(i)==b
         if action:
-            order=[3]
+            order=self.loan
         u,v,moved=self.offered.pop(i,(a,b,[]))
         assert (u,v)==(a,b)
         spill=a in self.unbacked and bool(old.path)
         gate=self.move(i,a,b,-1,old,new,spill,False)
         self.issued[i]=[(k,gate) for k in moved]
         if action=="return":
-            self.issued[i].extend((k,gate) for k in (0,1,2))
+            self.issued[i].extend((k,gate) for k in range(4) if k not in self.loan)
         for k in order:
             if k not in moved:
                 event=self.move(i,a,b,k,old,new,spill,False)

@@ -209,3 +209,9 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 230 "$N/traffic_bench.py" traffic07.json --seed 113 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --arms urgent/head2 urgent/path whole/head2 lend/head2 fullseries/head2 series/head2
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic07.json > traffic07_audit.json
 ```
+
+## 额外借用一段能否保护下一次输出
+
+新增两种对照，与 series 使用相同的截止时间、至多三次连续借用和普通恢复顺序。原请求 A 保留第 0、1 段的长历史。每次短驻留都换入第 3、2 段，两段全就绪后才允许执行。duoroot 只执行根。duo 遇到前两个位置分别位于 R24 和 R16 的请求，会同时把根算至 R32、后继算至 R24。两者都只交付一个 token，若根的验证结果否定了后继，则按原语义撤回。两种策略每次借用的长前缀传输量相同，实际总量会受到调度改变、短尾大小和抢占次数影响。
+
+独立审计核对每段实际字节、可见掩码、允许执行的位置数，并记录实际推进的后继数和离开时已有 R24 根的次数。n33 CPU 用六组构造场景检查 21 种策略与顺序组合，共 126 项，覆盖连续借用、错误猜测和归还。01–07 的审计结果重新计算后与原文件逐字节一致。

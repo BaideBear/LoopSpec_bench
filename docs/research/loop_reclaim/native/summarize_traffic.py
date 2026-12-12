@@ -33,7 +33,9 @@ def evaluate(paths):
             ("lend/head2","whole/head2"),("lend/head2","urgent/head2"),
             ("lend/head2","urgent/path"),("series/head2","fullseries/head2"),
             ("series/head2","lend/head2"),("series/head2","urgent/path"),
-            ("series/head2","urgent/head2")]:
+            ("series/head2","urgent/head2"),("duo/head2","duoroot/head2"),
+            ("duo/head2","series/head2"),("duoroot/head2","series/head2"),
+            ("duo/head2","urgent/path"),("duo/head2","urgent/head2")]:
             if method not in rows or control not in rows:
                 continue
             assert all([r["rep"] for r in d["runs"] if r["arm"]==name]==list(range(d["repeats"]))

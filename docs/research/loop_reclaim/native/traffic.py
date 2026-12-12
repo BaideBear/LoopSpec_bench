@@ -7,8 +7,9 @@ import time
 from frontier import step
 from rotation import eligible,plan
 
-GROUPS=("series","fullseries")
-THIN=("lend","series")
+PAIR=("duoroot","duo")
+GROUPS=("series","fullseries")+PAIR
+THIN=("lend","series")+PAIR
 VISITS=("whole","lend")+GROUPS
 SCHED=("drain","q8","urgent","boundary","overlap")+VISITS
 RESTORE=("page","head2","path")
@@ -130,6 +131,8 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
     events=[]
     ticks=[]
     e.reset_stats()
+    tx.loan=[3,2] if mode in PAIR else [3]
+    unlocked=sum(1<<k for k in tx.loan) if mode in THIN else 15
     tx.reset()
     origin=clock()
     def ms():
@@ -164,10 +167,9 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         immediate=[]
         # A loan reserves no extra physical slot. A's lower bands stay
         # untouched until B's deep input completes and A takes it back.
-        unlocked=8 if mode in THIN else 15
         for i,a in list(held.items()):
             if rs[owners[i]].sent and masks[i]==unlocked:
-                # A can retain bands 0/1/2 while the deepest band serves
+                # A can retain lower bands while the loan serves
                 # a second or third new user. Never wait for future arrivals.
                 candidate=None
                 if mode in GROUPS and visits[i]<3:
@@ -209,9 +211,15 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         current=[(i,rs[a]) for i,a in enumerate(owners) if a>=0 and rs[a].path]
         rows=[(i,r.depths(),eligible(r.depths(),masks[i],style)) for i,r in current]
         if held:
-            # The full-transfer control also permits only one root.
-            rows=[(i,p,(0 if rs[owners[i]].sent else min(k,1)) if i in held else k)
-                  for i,p,k in rows]
+            # Both pair arms wait for the same two bands. Only duo may
+            # advance a second input from R16 to R24, never emit it here.
+            def visit_width(i,p,k):
+                if i not in held:
+                    return k
+                if rs[owners[i]].sent or (mode in PAIR and masks[i]!=unlocked):
+                    return 0
+                return min(k,2 if mode=="duo" and p[:2]==[3,2] else 1)
+            rows=[(i,p,visit_width(i,p,k)) for i,p,k in rows]
         if not any(k for _,_,k in rows):
             assert pending is None
             if immediate:

@@ -42,7 +42,7 @@ class FakePool:
         self.done=max(self.done,self.e.clock.read())+.003*len(bands)
 
     def switch(self,i,a,b,old,new,order,action=None):
-        assert self.masks()[i]==(8 if action in ("return","next") else 15) and a==self.prefix[i]
+        assert self.masks()[i]==(sum(1<<k for k in self.loan) if action in ("return","next") else 15) and a==self.prefix[i]
         if a>=0 and old.path:
             self.banks[a]=deepcopy({p:v for (s,p),v in self.e.cache.items() if s==i})
         self.unbacked.discard(a)
@@ -62,8 +62,8 @@ class FakePool:
         self.done=max(self.done,self.e.clock.read())+.001
         self.events[i]=[(k,self.done) for k in moved]
         if action=="return":
-            self.events[i].extend((k,self.done) for k in (0,1,2))
-        for k in ([3] if action else order):
+            self.events[i].extend((k,self.done) for k in range(4) if k not in self.loan)
+        for k in (self.loan if action else order):
             if k not in moved:
                 self.done+=.003
                 self.events[i].append((k,self.done))
@@ -87,6 +87,7 @@ class Check(unittest.TestCase):
         swaps=set()
         exercised=set()
         repeated=set()
+        pairs=set()
         for seed,pattern in enumerate(("burst","spaced","fast","fast","fast","fast")):
             cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2 or seed==4),tick_ms=40 if seed>=4 else 4,copy_ms=50 if seed>=4 else 12)
             prompt=[[i+77] for i in range(2*n)]
@@ -118,6 +119,21 @@ class Check(unittest.TestCase):
                     exercised.add(sched)
                 if any(len(rec)==3 and rec[2]=="next" for ev in row["events"] for rec in ev[1]):
                     repeated.add(sched)
+                loans=set()
+                for _,changes,_,_,masks,rows,_ in row["events"]:
+                    for i,_,*tag in changes:
+                        if tag in (["visit"],["next"]):
+                            loans.add(i)
+                        if tag==["return"]:
+                            loans.remove(i)
+                    for i,p,k in rows:
+                        if i in loans and k:
+                            if sched in ("duo","duoroot"):
+                                self.assertEqual(masks[i],12)
+                            if k>1:
+                                self.assertEqual((k,p[:2]),(2,[3,2]))
+                                pairs.add(sched)
+                self.assertFalse(loans)
                 for i,r in enumerate(rs):
                     self.assertEqual(r.outputs,e.ref[i][:r.limit])
                     self.assertEqual(len(r.sent),work[i])
@@ -128,7 +144,8 @@ class Check(unittest.TestCase):
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
         self.assertTrue(swaps)
-        self.assertEqual(repeated,{'series','fullseries'})
+        self.assertEqual(repeated,{'series','fullseries','duoroot','duo'})
+        self.assertEqual(pairs,{'duo'})
         self.assertEqual(exercised,set(VISITS))
 
 
