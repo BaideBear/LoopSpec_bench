@@ -41,7 +41,7 @@ def load_model(path):
 
 
 class Engine:
-    def __init__(self, meta, tail=32, width=2, offset=0, joint=False, workload="sheet"):
+    def __init__(self, meta, tail=32, width=2, offset=0, joint=False, workload="sheet", defer=False):
         # Use exactly the same split prefill as the independent sheet02 control.
         base = Path(os.environ["LOOP_ROOT"]) / "runtime"
         model_dir = base / "models/Huginn-3.5B"
@@ -53,6 +53,7 @@ class Engine:
         assert 0 < n <= 16 and width * n <= tail
         self.width = width
         self.joint = joint
+        self.defer = defer
         self.narrow = False
         self.batch = batch = make_batch(cohort, model_dir, offset, n, workload)
         batch.validate(tail)
@@ -95,6 +96,10 @@ class Engine:
                         target[132 * doc + i, :, :size].copy_(src[key][0])
                 for rid, suffix in enumerate(batch.suffixes):
                     if batch.owners[rid] != doc:
+                        continue
+                    if defer:
+                        self.seeds[rid] = suffix[-1]
+                        self.lengths[rid] -= 1
                         continue
                     private = fork_cache(common)
                     logits = prefill(suffix, size, private).logits[0, -1]

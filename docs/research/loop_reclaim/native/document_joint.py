@@ -39,7 +39,7 @@ def decisions(lanes, arm, tick, steps, width):
     return rows
 
 
-def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None):
+def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None, prefill=None):
     assert 1 < steps <= engine.tail - max(engine.lengths)
     assert engine.joint and engine.width == 4
     assert 2 <= arm.gap <= 4 and all(arm.gap < d < 8 and d % arm.gap == 0 for d in arm.checks)
@@ -92,6 +92,8 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None)
         engine.run("core",rows)
         tick += 1
         decisions_due = decisions(active,arm,tick,steps,engine.width)
+        if prefill is not None:
+            decisions_due = prefill.select(active, decisions_due, tick)
         if not decisions_due:
             sync()
             continue

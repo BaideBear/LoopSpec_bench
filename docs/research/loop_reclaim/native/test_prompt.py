@@ -1,0 +1,73 @@
+"""Reference checks for novel work crossing a prefill boundary. Cluster CPU only."""
+from types import SimpleNamespace
+from collections import Counter
+import unittest
+from document_prompt import PromptBatch, serial_reference
+
+
+class Fake:
+    width, n, joint, defer, tail = 4, 4, True, True, 64
+
+    def __init__(self, mispredict):
+        self.batch = SimpleNamespace(suffixes=[list(range(size)) for size in (2,3,5,7)])
+        self.lengths = [len(p)-1 for p in self.batch.suffixes]
+        self.seeds = self.lengths[:]
+        self.mispredict = mispredict
+
+    def reset_stats(self):
+        self.packs, self.calls, self.counts = Counter(),Counter(),Counter()
+        self.state, self.coda = {},{}
+
+    def run(self,stage,rows):
+        assert len(rows) <= (self.n if stage=="pre" else self.n*self.width)
+        self.counts[stage] += len(rows)
+        self.calls[stage] += 1
+        result = []
+        for rid,length,token,layer in rows:
+            key = (rid,length)
+            if stage=="pre":
+                self.state[key] = token,0
+                self.coda.pop(key,None)
+            elif stage=="core":
+                age = (layer-2)//16
+                assert self.state[key] == (token,age)
+                if length>1:
+                    assert self.state[rid,length-1][1] > age
+                self.state[key] = token,age+1
+            else:
+                final = self.state[key][1] == 8
+                if length>1:
+                    assert (rid,length-1) in self.coda
+                    assert not final or self.coda[rid,length-1]
+                if final:
+                    assert token==length-1
+                self.coda[key] = final
+                bad = not final and self.mispredict and (rid+length)%self.mispredict==0
+                result.append(length+int(bad))
+        return result
+
+
+class Tests(unittest.TestCase):
+    def test_every_token(self):
+        for error in [0,1,2,3,7]:
+            engine=Fake(error)
+            ref=serial_reference(engine,12)
+            for gate,freeze,limit in [(32,False,False),(8,False,False),(16,False,False),
+                                      (8,True,False),(8,False,True)]:
+                probe=PromptBatch(engine,gate,freeze=freeze,limit=limit)
+                row=probe.bench([0]*4,12,lambda:None)
+                self.assertEqual(row["tokens"],ref)
+                self.assertEqual(row["prefill_traces"]["final_prompt"],17)
+                if gate==32:
+                    self.assertEqual(row["prefill_traces"]["starts_with_child"],0)
+                if gate==8 and not limit:
+                    self.assertEqual(row["prefill_traces"]["starts_with_child"],4)
+
+    def test_head_work(self):
+        a,b=[PromptBatch(Fake(0),8,freeze=f).bench([0]*4,10,lambda:None) for f in (False,True)]
+        self.assertEqual(a["physical"]["head"] - b["physical"]["head"],26)
+        self.assertEqual(a["physical"]["core"],b["physical"]["core"])
+
+
+if __name__ == "__main__":
+    unittest.main()

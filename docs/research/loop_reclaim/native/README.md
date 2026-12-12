@@ -107,3 +107,5 @@ bash "$N/run.sh" "$GPU" 80 "$N/check_engine.py" graph01.json
 [混合长度核对](mcheck01.json)在 n33 H800 上用 771、126、349 token 的三份前缀测试，未分配部分填入 NaN。24 行合读与逐行读逐位相同，最大 FP32 参考误差 0.001980 以内。包含长度短于一个 128 token 分块的文档。空闲卡检查后执行 `bash "$N/run.sh" "$GPU" 50 "$N/check_multidoc.py" mcheck01.json`。历史单文档数据对应其记录中绑定的代码版本。
 
 [多文档实测](layout.md)同时加载三份独立文档，按墙钟交错到达。所有对照都合并读出。
+
+[后缀预填充与解码重叠](prompt.md)计入整个查询的输入计算和首 token 时间。R16 起草让第二个 token 提前，同时延迟了第一个。
