@@ -1,0 +1,79 @@
+"""Audit finite arrival traces by fixed request IDs, including the third delivery."""
+from hashlib import sha256
+from pathlib import Path
+from statistics import mean
+import json
+import sys
+
+from audit_traffic import audit
+
+
+def metric(t,arrival):
+    gaps=[b-a for a,b in zip(t,t[1:])]
+    assert len(t)>=4 and min(gaps)>=0
+    a,b,c,d=[v-arrival for v in t[:4]]
+    return dict(first=a,second=b,third=c,fourth=d,finish=t[-1]-arrival,
+                mean_token=mean(t)-arrival,gap12=gaps[0],gap23=gaps[1],
+                worst=max(gaps),max_wait=max(a,*gaps),
+                late_first=int(a>500),late12=int(gaps[0]>750),
+                late23=int(gaps[1]>750),late_rest=int(max(gaps[2:])>750),
+                passed=int(a<=500 and max(gaps)<=750))
+
+
+def metrics(d,verified):
+    n=d["cfg"]["initial"]
+    size=len(d["arrivals"])
+    groups=dict(initial=range(n),new=range(n,size),all=range(size))
+    summaries={}
+    per_id={}
+    for arm in d["arms"]:
+        rows=sorted([row for row in d["runs"] if row["arm"]==arm],key=lambda r:r["rep"])
+        assert [r["rep"] for r in rows]==list(range(d["repeats"]))
+        samples=[[metric(t,a) for t,a in zip(row["times"],d["arrivals"],strict=True)]
+                 for row in rows]
+        for r,v in zip(samples,verified["per_run"][arm],strict=True):
+            assert sum(x["passed"] for x in r)==v["count_500_750"]
+        ids=[{k:mean(x[k] for x in repeat) for k in repeat[0]}
+             for repeat in zip(*samples,strict=True)]
+        per_id[arm]=ids
+        summary={}
+        for group,indices in groups.items():
+            summary[group]={k:round((sum if k.startswith("late") or k=="passed" else mean)
+                                   (ids[i][k] for i in indices),4) for k in ids[0]}
+        summaries[arm]=summary
+    deltas={}
+    for arm in d["arms"]:
+        for control in ("urgent/path","series/head2","fulltwo/head2","pairone/head2"):
+            if control==arm or control not in per_id:
+                continue
+            stats={}
+            for key in ("first","second","third","fourth","finish","mean_token","worst"):
+                xs=[per_id[arm][i][key]-per_id[control][i][key] for i in groups["new"]]
+                stats[key]=dict(ms=round(mean(xs),4),earlier=sum(x<0 for x in xs))
+            deltas[arm+" vs "+control]=stats
+    return dict(arms=summaries,new_differences=deltas)
+
+
+def report(paths):
+    inputs=set()
+    same={}
+    cases={}
+    for path in paths:
+        d=json.loads(path.read_text())
+        verified=audit(path)
+        assert verified==json.loads(path.with_name(path.stem+"_audit.json").read_text())
+        c=d["cfg"]
+        key=(c["seed"],c["length"],c["warm"],c["initial"],c["hot"],c.get("stagger",False))
+        row=[d[k] for k in ("model","cohort","inputs","ids","work","base","reference","initial")]
+        assert same.setdefault(key,row)==row
+        inputs.update(d["inputs"])
+        n=c["initial"]
+        cases[path.stem]=dict(sha256=sha256(path.read_bytes()).hexdigest(),
+            eligible=sum(p[:2]==[3,2] for p in d["initial"][n:]),
+            runs=verified["runs"],outputs=verified["outputs"],swaps=verified["swaps"],
+            **metrics(d,verified))
+    return dict(unique_histories=len(inputs),cases=cases)
+
+
+if __name__=="__main__":
+    print(json.dumps(report([Path(p) for p in sys.argv[1:]]),indent=2))

@@ -17,3 +17,26 @@
 三种方法都把借用中的槽位计入暂不可用数量。比较 two 与 pairone 估计多算一步的影响，比较 two 与 fulltwo 判断部分传输本身的价值。决策会随真实计时变化，各方法最终借用的次数和请求集合可能不同。固定按所有 16 条新到请求比较，不仅看发生了借用的子集。每臂正反序各一次，重复只验证同一批内部波动。
 
 [调度实现](traffic.py) · [所有权与交付审计](audit_traffic.py) · [集群测试](test_traffic.py)。n33 CPU 检查覆盖 6 组、每组 26 种调度和恢复顺序组合，并重新审计 01–11，结果逐字节一致。
+
+## 12 号实测
+
+[原始事件](traffic12.json) · [逐次审计](traffic12_audit.json) · [分组结果](continuation_report.json) · [复算代码](continuation_report.py)。复用 10 号的突发负载。16 个新到请求中 14 个的前两位置为 R24、R16。6 种方法、12 次运行、5952 个输出位置、768 次交接。首项至第三项均为新到请求从到达开始的平均毫秒数。后四列统计全部 24 个请求。
+
+| 方法 | 首项 | 第二项 | 第三项 | 平均完成 ms | 传输 GB | 达标数 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| urgent/head2 | 267 | 316 | 367 | 2342 | 151.35 | 21 | 6.26 |
+| urgent/path | 268 | 314 | 362 | 2324 | 149.06 | 22 | 6.53 |
+| series/head2 | 248 | 850 | 904 | 2029 | 114.22 | 24 | 7.36 |
+| pairone/head2 | 293 | 768 | 849 | 2087 | 126.57 | 24 | 7.06 |
+| fulltwo/head2 | 371 | 415 | 1105 | 2003 | 124.07 | 11 | 3.45 |
+| two/head2 | 320 | 357 | 1026 | 2022 | 115.50 | 13 | 3.75 |
+
+每次 two 实际借用 13 次，全都连续交付两项。pairone 有 11 次借用，fulltwo 有 12 次。与 pairone 配对，two 有 14 条新到请求第二项更早，只有 1 条第三项更早。两次都各有 11 条请求在第二、三项间超过 750 ms，另 13 条全程达标。fulltwo 同一间隔也有 11 条超时。不能靠多交付一项解决后续的服务停顿。这批没有触发草稿拒绝后的立即归还，需要单独构造拒绝分支的检查。
+
+用衡量所有交付的补充指标检查分配。对每个请求将各输出时间减去到达时刻、求平均，再在组内等权平均，记为 mean_token。新到组 urgent/path 为 1514 ms，series 为 1642 ms，two 为 1630 ms。相对 urgent/path，series 有 12 条新到请求更早完成，只有 1 条的 mean_token 更低。服务前半段和最终完成可以得出不同结论。后续将限制短驻留的使用对象，检查能否在维持相邻间隔的同时改善整个过程。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 235 "$N/traffic_bench.py" traffic12.json --seed 114 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms urgent/head2 urgent/path series/head2 pairone/head2 fulltwo/head2 two/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic12.json > traffic12_audit.json
+```
