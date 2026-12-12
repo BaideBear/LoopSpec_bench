@@ -1178,5 +1178,1045 @@
         }
       ]
     }
+  },
+  "traffic30": {
+    "sany+reserve@3/path": {
+      "all": {
+        "n": 10,
+        "passed": 8,
+        "first_miss": 0,
+        "second_miss": 2,
+        "off": 577.067,
+        "after": 174.764
+      },
+      "allowed": {
+        "n": 10,
+        "passed": 8,
+        "first_miss": 0,
+        "second_miss": 2,
+        "off": 577.067,
+        "after": 174.764
+      },
+      "rejected": {
+        "n": 0,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": null,
+        "after": null
+      },
+      "traces": [
+        {
+          "8": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 177.2605678997934,
+            "root": 1,
+            "off": 447.874850127846,
+            "after": 144.68916086480021,
+            "first": 252.27103765308857,
+            "gap": 592.5640109926462,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 30.0,
+            "admit": 307.3104126378894,
+            "root": 2,
+            "off": 277.5490637868643,
+            "after": 182.4821662157774,
+            "first": 406.5968239940703,
+            "gap": 460.0312300026417,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 90.0,
+            "admit": 475.9712899103761,
+            "root": 2,
+            "off": 150.94707254320383,
+            "after": 270.26113914325833,
+            "first": 362.90956508368254,
+            "gap": 421.20821168646216,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "14": {
+            "pending": 3,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 637.9157640039921,
+            "root": 2,
+            "off": 350.1167790964246,
+            "after": 165.8144472166896,
+            "first": 435.8339366391301,
+            "gap": 515.9312263131142,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 50.0,
+            "admit": 978.5239840857685,
+            "root": 2,
+            "off": 1659.609766677022,
+            "after": 110.82992004230618,
+            "first": 420.91610499471426,
+            "gap": 1770.4396867193282,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          }
+        },
+        {
+          "8": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 177.18152375891805,
+            "root": 1,
+            "off": 447.5852567702532,
+            "after": 144.73238307982683,
+            "first": 251.64850206300616,
+            "gap": 592.31763985008,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 30.0,
+            "admit": 306.66513601318,
+            "root": 2,
+            "off": 277.40235812962055,
+            "after": 182.39010218530893,
+            "first": 405.8314007036388,
+            "gap": 459.7924603149295,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 90.0,
+            "admit": 475.10970290750265,
+            "root": 2,
+            "off": 150.85815032944083,
+            "after": 270.1002210378647,
+            "first": 362.0610287040472,
+            "gap": 420.9583713673055,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "14": {
+            "pending": 3,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 637.1150799095631,
+            "root": 2,
+            "off": 349.95970223098993,
+            "after": 165.64959893003106,
+            "first": 434.8962177410722,
+            "gap": 515.609301161021,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 50.0,
+            "admit": 977.5068997405469,
+            "root": 2,
+            "off": 1658.7675022892654,
+            "after": 110.68826401606202,
+            "first": 419.8214177303016,
+            "gap": 1769.4557663053274,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          }
+        }
+      ]
+    },
+    "sany+order@3/path": {
+      "all": {
+        "n": 0,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": null,
+        "after": null
+      },
+      "allowed": {
+        "n": 0,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": null,
+        "after": null
+      },
+      "rejected": {
+        "n": 0,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": null,
+        "after": null
+      },
+      "traces": [
+        {},
+        {}
+      ]
+    },
+    "sany+eager@3/path": {
+      "all": {
+        "n": 10,
+        "passed": 8,
+        "first_miss": 2,
+        "second_miss": 0,
+        "off": 369.465,
+        "after": 213.051
+      },
+      "allowed": {
+        "n": 4,
+        "passed": 2,
+        "first_miss": 2,
+        "second_miss": 0,
+        "off": 322.136,
+        "after": 238.217
+      },
+      "rejected": {
+        "n": 6,
+        "passed": 6,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 401.018,
+        "after": 196.273
+      },
+      "traces": [
+        {
+          "8": {
+            "pending": 0,
+            "allowed": false,
+            "minimum_slack": -30.0,
+            "admit": 132.43591506034136,
+            "root": 1,
+            "off": 489.5758400671184,
+            "after": 190.54605532437563,
+            "first": 207.46069598197937,
+            "gap": 680.121895391494,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": false,
+            "minimum_slack": -10.0,
+            "admit": 262.4025479890406,
+            "root": 2,
+            "off": 318.90313886106014,
+            "after": 232.60592902079225,
+            "first": 362.13339718803763,
+            "gap": 551.5090678818524,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "10": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 50.0,
+            "admit": 432.6758421957493,
+            "root": 2,
+            "off": 190.26522291824222,
+            "after": 279.3894512578845,
+            "first": 517.1271690055728,
+            "gap": 469.6546741761267,
+            "late_first": 1,
+            "late12": 0,
+            "passed": 0
+          },
+          "12": {
+            "pending": 3,
+            "allowed": false,
+            "minimum_slack": -30.0,
+            "admit": 596.4119420386851,
+            "root": 2,
+            "off": 394.3687258288264,
+            "after": 165.52489530295134,
+            "first": 474.02054524049163,
+            "gap": 559.8936211317778,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 170.0,
+            "admit": 983.7226211093366,
+            "root": 2,
+            "off": 453.8025101646781,
+            "after": 196.956193074584,
+            "first": 425.3540889620781,
+            "gap": 650.7587032392621,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          }
+        },
+        {
+          "8": {
+            "pending": 0,
+            "allowed": false,
+            "minimum_slack": -30.0,
+            "admit": 132.40812486037612,
+            "root": 1,
+            "off": 489.7229359485209,
+            "after": 190.59192622080445,
+            "first": 207.23282789066434,
+            "gap": 680.3148621693254,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": false,
+            "minimum_slack": -10.0,
+            "admit": 262.2362319380045,
+            "root": 2,
+            "off": 319.0147648565471,
+            "after": 232.7395142056048,
+            "first": 361.9409989826381,
+            "gap": 551.7542790621519,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "10": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 50.0,
+            "admit": 432.3993311263621,
+            "root": 2,
+            "off": 190.38315676152706,
+            "after": 279.5103872194886,
+            "first": 516.9377822317183,
+            "gap": 469.8935439810157,
+            "late_first": 1,
+            "late12": 0,
+            "passed": 0
+          },
+          "12": {
+            "pending": 3,
+            "allowed": false,
+            "minimum_slack": -30.0,
+            "admit": 596.2396352551877,
+            "root": 2,
+            "off": 394.519941881299,
+            "after": 165.6320090405643,
+            "first": 473.92513217404485,
+            "gap": 560.1519509218633,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 170.0,
+            "admit": 983.7274109013379,
+            "root": 2,
+            "off": 454.0912411175668,
+            "after": 197.0136952586472,
+            "first": 425.4102728590369,
+            "gap": 651.104936376214,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          }
+        }
+      ]
+    },
+    "sany+blind@3/path": {
+      "all": {
+        "n": 4,
+        "passed": 4,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 272.408,
+        "after": 136.999
+      },
+      "allowed": {
+        "n": 2,
+        "passed": 2,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 38.892,
+        "after": 125.447
+      },
+      "rejected": {
+        "n": 2,
+        "passed": 2,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 505.924,
+        "after": 148.551
+      },
+      "traces": [
+        {
+          "8": {
+            "pending": 0,
+            "allowed": false,
+            "minimum_slack": -30.0,
+            "admit": 132.49514810740948,
+            "root": 1,
+            "off": 505.8876140974462,
+            "after": 148.49737007170916,
+            "first": 207.52222008258104,
+            "gap": 654.3849841691554,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 370.0,
+            "admit": 995.5824092030525,
+            "root": 2,
+            "off": 38.87192113325,
+            "after": 125.45879278331995,
+            "first": 394.0084151253104,
+            "gap": 164.33071391656995,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          }
+        },
+        {
+          "8": {
+            "pending": 0,
+            "allowed": false,
+            "minimum_slack": -30.0,
+            "admit": 132.72115867584944,
+            "root": 1,
+            "off": 505.95972687005997,
+            "after": 148.60536437481642,
+            "first": 207.77802086621523,
+            "gap": 654.5650912448764,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 370.0,
+            "admit": 996.0437878035009,
+            "root": 2,
+            "off": 38.91149302944541,
+            "after": 125.43560191988945,
+            "first": 394.4570038728416,
+            "gap": 164.34709494933486,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          }
+        }
+      ]
+    },
+    "sanyfull+reserve@3/path": {
+      "all": {
+        "n": 8,
+        "passed": 8,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 183.742,
+        "after": 222.063
+      },
+      "allowed": {
+        "n": 8,
+        "passed": 8,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 183.742,
+        "after": 222.063
+      },
+      "rejected": {
+        "n": 0,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": null,
+        "after": null
+      },
+      "traces": [
+        {
+          "8": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 177.2028342820704,
+            "root": 1,
+            "off": 458.31489795818925,
+            "after": 186.27287540584803,
+            "first": 254.52299193665385,
+            "gap": 644.5877733640373,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 110.0,
+            "admit": 397.7327672764659,
+            "root": 2,
+            "off": 200.94389002770185,
+            "after": 227.13412018492818,
+            "first": 495.89399986714125,
+            "gap": 428.07801021263003,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 69.7544,
+            "admit": 606.7685470916331,
+            "root": 2,
+            "off": 75.66119404509664,
+            "after": 270.7976121455431,
+            "first": 451.43763894215226,
+            "gap": 346.45880619063973,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 410.0,
+            "admit": 1032.938445918262,
+            "root": 2,
+            "off": 0.03896094858646393,
+            "after": 204.01020906865597,
+            "first": 434.272335216403,
+            "gap": 204.04917001724243,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          }
+        },
+        {
+          "8": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 176.73919489607215,
+            "root": 1,
+            "off": 458.45284406095743,
+            "after": 186.29762576892972,
+            "first": 254.02589106187224,
+            "gap": 644.7504698298872,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 110.0,
+            "admit": 397.35489105805755,
+            "root": 2,
+            "off": 200.87413722649217,
+            "after": 227.14765975251794,
+            "first": 495.6045978963375,
+            "gap": 428.0217969790101,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 69.6222,
+            "admit": 606.4036511816084,
+            "root": 2,
+            "off": 75.61547169461846,
+            "after": 270.83350205793977,
+            "first": 451.0835552215576,
+            "gap": 346.44897375255823,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 410.0,
+            "admit": 1032.5726307928562,
+            "root": 2,
+            "off": 0.03855209797620773,
+            "after": 204.0069391950965,
+            "first": 433.93739995360374,
+            "gap": 204.0454912930727,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          }
+        }
+      ]
+    },
+    "sany+fifo@3/path": {
+      "all": {
+        "n": 8,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 8,
+        "off": 1893.153,
+        "after": 136.709
+      },
+      "allowed": {
+        "n": 8,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 8,
+        "off": 1893.153,
+        "after": 136.709
+      },
+      "rejected": {
+        "n": 0,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": null,
+        "after": null
+      },
+      "traces": [
+        {
+          "8": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 177.09017032757401,
+            "root": 1,
+            "off": 1584.3960023485124,
+            "after": 167.86252288147807,
+            "first": 251.59815895557404,
+            "gap": 1752.2585252299905,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 30.0,
+            "admit": 306.5722822211683,
+            "root": 2,
+            "off": 1863.1173148751259,
+            "after": 127.9832893051207,
+            "first": 405.84791212156415,
+            "gap": 1991.1006041802466,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 90.0,
+            "admit": 475.0443799421191,
+            "root": 2,
+            "off": 2032.5934351421893,
+            "after": 127.93130800127983,
+            "first": 361.93076414987445,
+            "gap": 2160.524743143469,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          },
+          "14": {
+            "pending": 3,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 636.9447531178594,
+            "root": 2,
+            "off": 2091.3504608906806,
+            "after": 123.07247426360846,
+            "first": 434.65862710773945,
+            "gap": 2214.422935154289,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          }
+        },
+        {
+          "8": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 177.04863799735904,
+            "root": 1,
+            "off": 1585.0609401240945,
+            "after": 167.81704081222415,
+            "first": 251.5967480018735,
+            "gap": 1752.8779809363186,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 30.0,
+            "admit": 306.6108631901443,
+            "root": 2,
+            "off": 1863.672757986933,
+            "after": 127.95633915811777,
+            "first": 405.83777095004916,
+            "gap": 1991.6290971450508,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 90.0,
+            "admit": 475.1051818020642,
+            "root": 2,
+            "off": 2033.1351486966014,
+            "after": 127.95989913865924,
+            "first": 361.9893950968981,
+            "gap": 2161.0950478352606,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          },
+          "14": {
+            "pending": 3,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 636.9762429967523,
+            "root": 2,
+            "off": 2091.8987137265503,
+            "after": 123.08532325550914,
+            "first": 434.78356216847897,
+            "gap": 2214.9840369820595,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          }
+        }
+      ]
+    },
+    "sany+reservefifo@3/path": {
+      "all": {
+        "n": 8,
+        "passed": 4,
+        "first_miss": 0,
+        "second_miss": 4,
+        "off": 633.88,
+        "after": 165.332
+      },
+      "allowed": {
+        "n": 8,
+        "passed": 4,
+        "first_miss": 0,
+        "second_miss": 4,
+        "off": 633.88,
+        "after": 165.332
+      },
+      "rejected": {
+        "n": 0,
+        "passed": 0,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": null,
+        "after": null
+      },
+      "traces": [
+        {
+          "8": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 177.16657277196646,
+            "root": 1,
+            "off": 447.44214275851846,
+            "after": 144.48861125856638,
+            "first": 251.66764213889837,
+            "gap": 591.9307540170848,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 30.0,
+            "admit": 306.691006757319,
+            "root": 2,
+            "off": 277.32654474675655,
+            "after": 182.09165893495083,
+            "first": 405.7832401506603,
+            "gap": 459.4182036817074,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 90.0,
+            "admit": 475.09117191657424,
+            "root": 2,
+            "off": 961.3646729849279,
+            "after": 111.14444304257631,
+            "first": 362.0181981101632,
+            "gap": 1072.5091160275042,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          },
+          "14": {
+            "pending": 3,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 636.9869350455701,
+            "root": 2,
+            "off": 848.9957991987467,
+            "after": 223.382371943444,
+            "first": 434.70268984138966,
+            "gap": 1072.3781711421907,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          }
+        },
+        {
+          "8": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 176.73727497458458,
+            "root": 1,
+            "off": 447.50064378604293,
+            "after": 144.66025913134217,
+            "first": 251.21429340168834,
+            "gap": 592.1609029173851,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 30.0,
+            "admit": 306.23046727851033,
+            "root": 2,
+            "off": 277.28686295449734,
+            "after": 182.3187591508031,
+            "first": 405.42807423323393,
+            "gap": 459.6056221053004,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 90.0,
+            "admit": 474.74259743466973,
+            "root": 2,
+            "off": 961.7494400590658,
+            "after": 111.18468502536416,
+            "first": 361.6652319766581,
+            "gap": 1072.93412508443,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          },
+          "14": {
+            "pending": 3,
+            "allowed": true,
+            "minimum_slack": 10.0,
+            "admit": 636.6274394094944,
+            "root": 2,
+            "off": 849.3736749514937,
+            "after": 223.38764229789376,
+            "first": 434.34823405742645,
+            "gap": 1072.7613172493875,
+            "late_first": 0,
+            "late12": 1,
+            "passed": 0
+          }
+        }
+      ]
+    },
+    "sanyfull+eager@3/path": {
+      "all": {
+        "n": 8,
+        "passed": 8,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 236.323,
+        "after": 176.913
+      },
+      "allowed": {
+        "n": 6,
+        "passed": 6,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 147.345,
+        "after": 185.386
+      },
+      "rejected": {
+        "n": 2,
+        "passed": 2,
+        "first_miss": 0,
+        "second_miss": 0,
+        "off": 503.255,
+        "after": 151.494
+      },
+      "traces": [
+        {
+          "8": {
+            "pending": 0,
+            "allowed": false,
+            "minimum_slack": -30.0,
+            "admit": 132.35079310834408,
+            "root": 1,
+            "off": 503.3259866759181,
+            "after": 151.50547632947564,
+            "first": 210.21757331863046,
+            "gap": 654.8314630053937,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 70.0,
+            "admit": 352.92741702869534,
+            "root": 2,
+            "off": 243.31861874088645,
+            "after": 192.34743993729353,
+            "first": 454.2249412536621,
+            "gap": 435.66605867818,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 26.5398,
+            "admit": 565.6777629628778,
+            "root": 2,
+            "off": 116.3529809564352,
+            "after": 238.8216000981629,
+            "first": 412.1685119904578,
+            "gap": 355.1745810545981,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 330.0,
+            "admit": 959.9883360788226,
+            "root": 2,
+            "off": 82.25299138575792,
+            "after": 124.96132170781493,
+            "first": 364.40979393944144,
+            "gap": 207.21431309357285,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          }
+        },
+        {
+          "8": {
+            "pending": 0,
+            "allowed": false,
+            "minimum_slack": -30.0,
+            "admit": 132.50776939094067,
+            "root": 1,
+            "off": 503.1847199425101,
+            "after": 151.48251596838236,
+            "first": 210.4904950708151,
+            "gap": 654.6672359108925,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "9": {
+            "pending": 1,
+            "allowed": true,
+            "minimum_slack": 70.0,
+            "admit": 353.01096038892865,
+            "root": 2,
+            "off": 243.4128620661795,
+            "after": 192.39215226843953,
+            "first": 454.2623529471457,
+            "gap": 435.80501433461905,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "12": {
+            "pending": 2,
+            "allowed": true,
+            "minimum_slack": 26.792,
+            "admit": 565.6985440291464,
+            "root": 2,
+            "off": 116.41493393108249,
+            "after": 238.82626043632627,
+            "first": 412.22608402371407,
+            "gap": 355.24119436740875,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          },
+          "21": {
+            "pending": 0,
+            "allowed": true,
+            "minimum_slack": 330.0,
+            "admit": 960.1039802655578,
+            "root": 2,
+            "off": 82.31785288080573,
+            "after": 124.96576318517327,
+            "first": 364.49085718765855,
+            "gap": 207.283616065979,
+            "late_first": 0,
+            "late12": 0,
+            "passed": 1
+          }
+        }
+      ]
+    }
   }
 }
