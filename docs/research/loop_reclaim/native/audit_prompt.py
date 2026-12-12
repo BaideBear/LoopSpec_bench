@@ -30,14 +30,16 @@ def audit(path):
         prompt = sum(d["suffix_lengths"])
         assert r["prefill_traces"]["final_prompt"]==prompt
         assert physical["core"]==8*(prompt+n*(k-1))+r["waste"]
-        assert physical["pre"]==prompt+n*(k-1)+r["rejected"]
+        assert physical["pre"]==prompt+n*(k-1)+r["rejected"]-r.get("not_started",0)
         assert r["hits"]+r["rejected"]==r["proposed"]
         assert r["head_roles"]["commit"]==n*k
         assert physical["head"]>=r["rows"]["head"]+prompt-n
         if r["threshold"]==32:
             assert r["prefill_traces"]["starts_with_child"]==0
             assert physical["head"]==r["rows"]["head"]+prompt-n
-        if r["threshold"]==8 and not r["limit"]:
+        if r.get("protect"):
+            assert r["prefill_traces"]["reclaimed"] >= r.get("not_started",0)
+        if r["threshold"]==8 and not r["limit"] and not r.get("protect"):
             assert r["prefill_traces"]["starts_with_child"]==n
         stamps = r["emitted_ms"]
         arr = r["arrivals_ms"]
@@ -54,7 +56,11 @@ def audit(path):
             second=mean(dt(1)),gap=mean(gap),p95_gap=p95(gap),fourth=mean(dt(3)),
             completion=mean(dt(-1)), ticks=r["ticks"], wasted=r["waste"],
             calls_core=r["calls"]["core"], head_rows=physical["head"],
-            calls_head=r["calls"]["head"],skipped=r["prefill_traces"].get("skipped",0)))
+            calls_head=r["calls"]["head"],
+            pressure=r["prefill_traces"].get("pressure_ticks",0),
+            reclaim=r["prefill_traces"].get("reclaimed",0),
+            denied=r["prefill_traces"].get("head_denied",0),
+            skipped=r["prefill_traces"].get("skipped",0)))
     assert not keys
     table={}
     for (pattern,name),runs in sorted(groups.items()):

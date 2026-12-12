@@ -63,6 +63,27 @@ class Tests(unittest.TestCase):
                 if gate==8 and not limit:
                     self.assertEqual(row["prefill_traces"]["starts_with_child"],4)
 
+    def test_hard_limit(self):
+        for error in (0,1,3):
+            for gate in (16,32):
+                engine=Fake(error)
+                engine.batch.suffixes=[list(range(4)) for _ in range(4)]
+                engine.seeds=engine.lengths=[3]*4
+                ref=serial_reference(engine,12)
+                trial=PromptBatch(engine,gate,protect=True)
+                run=trial.bench([0]*4,12,lambda:None)
+                self.assertEqual(run["tokens"],ref)
+                self.assertEqual(run["calls"]["core"],run["ticks"])
+                if gate==16:
+                    self.assertGreater(run["prefill_traces"]["reclaimed"],0)
+                    self.assertGreater(run["not_started"],0)
+
+    def test_no_head_without_work(self):
+        trial=PromptBatch(Fake(0),16,protect=True,piggyback=True)
+        row=trial.bench([0]*4,12,lambda:None)
+        self.assertEqual(row["prefill_traces"]["starts_with_child"],0)
+        self.assertGreater(row["prefill_traces"]["head_denied"],0)
+
     def test_head_work(self):
         a,b=[PromptBatch(Fake(0),8,freeze=f).bench([0]*4,10,lambda:None) for f in (False,True)]
         self.assertEqual(a["physical"]["head"] - b["physical"]["head"],26)

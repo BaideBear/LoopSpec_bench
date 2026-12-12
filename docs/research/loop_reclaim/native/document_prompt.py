@@ -9,10 +9,11 @@ from document_joint import Arm, joint_serve
 
 
 class PromptBatch:
-    def __init__(self, engine, start_depth, *, freeze=False, limit=False):
+    def __init__(self, engine, start_depth, *, freeze=False, limit=False, protect=False, piggyback=False):
         assert engine.defer and engine.joint and engine.width == 4
         assert start_depth in (8,16,24,32)
         assert not (limit and freeze)
+        self.protect, self.piggyback = protect, piggyback
         self.engine = engine
         self.n, self.tail, self.width, self.joint = engine.n, engine.tail, engine.width, engine.joint
         self.seeds, self.lengths = engine.seeds, engine.lengths
@@ -21,7 +22,6 @@ class PromptBatch:
         self.gate = start_depth//4
         self.freeze, self.limit = freeze, limit
         self.clock = 0
-        self.first_read = {}
         self.extra = Counter()
 
     def reset_stats(self):
@@ -31,6 +31,31 @@ class PromptBatch:
         self.counts = dict(pre=0,core=0,head=0)
         self.packs = self.engine.packs
         self.calls = self.engine.calls
+
+    def reclaim(self, active, tick):
+        """Re-evaluate at actual arrivals, before writing any row. No lookahead."""
+        if not any(not r.tokens for r in active):
+            return []
+        # Only one row per ongoing root is required. Pending prefill adds
+        # all of the known input rows, which can never be reclaimed.
+        essential = sum(1 if r.tokens else r.first_length for r in active)
+        capacity = ((essential+self.cap-1)//self.cap)*self.cap
+        work = essential + sum(len(r.path)-1 for r in active)
+        self.extra["pressure_ticks"] += int(work>capacity)
+        self.extra["excess_launches"] += (max(work-capacity,0)+self.cap-1)//self.cap
+        if not self.protect:
+            return []
+        lost = []
+        while work > capacity:
+            # Pop leaves only. Prefer the youngest, then the one not
+            # needed by an already streaming request. No target is moved.
+            candidates = [r for r in active if len(r.path)>1]
+            r = min(candidates,key=lambda r:(tick-r.path[-1].birth, bool(r.tokens), r.rid))
+            lost.append(tick - r.path.pop().birth)
+            work -= 1
+        self.extra["reclaimed"] += len(lost)
+        self.extra["reclaimed_age"] += sum(lost)
+        return lost
 
     def select(self, active, decisions, tick):
         self.clock = tick
@@ -43,11 +68,30 @@ class PromptBatch:
                 if age < self.gate:
                     assert i == 0 and role == "extend"
                     continue
-                if i == 0:
-                    self.first_read.setdefault(r.rid, tick)
                 if role == "commit":
                     self.extra["starts_with_child"] += int(len(r.path)>1)
             out.append((r,i,role))
+        if self.piggyback:
+            # Only start speculation for the prompt if its provisional
+            # readout fits in an existing head call. Account for all rows
+            # of the prompt, not just the final logit.
+            used = 0
+            optional = []
+            for r,i,role in out:
+                size = r.first_length if not r.tokens and i==0 else 1
+                if not r.tokens and i==0 and role=="extend":
+                    optional.append((r.rid,size))
+                else:
+                    used += size
+            free = (-used)%self.cap
+            rejected = set()
+            for rid,size in optional:
+                if size <= free:
+                    free -= size
+                else:
+                    rejected.add(rid)
+            self.extra["head_denied"] += len(rejected)
+            out = [x for x in out if x[0].rid not in rejected]
         if not self.limit:
             return out
         # Extensions compete only for rows left over in already-needed
@@ -114,7 +158,7 @@ class PromptBatch:
         assert physical["core"] == row["rows"]["core"] + 8*overhead
         assert physical["pre"] == row["rows"]["pre"] + overhead
         assert all(row["admitted"][i]==self.admitted_at[i] for i in range(self.n))
-        row.update(threshold=4*self.gate, freeze=self.freeze, limit=self.limit,
+        row.update(protect=self.protect, piggyback=self.piggyback, threshold=4*self.gate, freeze=self.freeze, limit=self.limit,
                    physical=physical, prefill_traces={k:v for k,v in self.extra.items()
                                                        if isinstance(k,str)})
         return row

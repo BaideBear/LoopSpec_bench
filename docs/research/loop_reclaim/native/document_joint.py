@@ -54,7 +54,7 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
     lanes = [Lane(i,l+1,seed,arrivals[i]) for i,(l,seed)
              in enumerate(zip(engine.lengths, engine.seeds, strict=True))]
     tick = completed = proposed = hits = wasted = rejected = 0
-    checked = corrected = miss_events = ignored = 0
+    checked = corrected = miss_events = ignored = not_started = 0
     roles = dict(commit=0, review=0, extend=0)
     group_sizes = []
     sync()
@@ -73,6 +73,11 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
             active.append(r)
         if not active:
             raise ValueError("empty decode window")
+        if prefill is not None:
+            for age in prefill.reclaim(active, tick):
+                rejected += 1
+                wasted += age
+                not_started += int(age == 0)
         rows, inputs = [], []
         for r in active:
             prev = -1
@@ -153,12 +158,12 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
     n = engine.n * steps
     assert hits + rejected == proposed
     assert engine.counts["core"] == 8*n + wasted
-    assert engine.counts["pre"] == n + rejected
+    assert engine.counts["pre"] == n + rejected - not_started
     assert roles["commit"] == n and engine.counts["head"] == sum(roles.values())
     assert sum(roles.values()) == n + proposed + checked - corrected + ignored
     return dict(name=arm.name, spacing=spacing_ms, ms=round(elapsed,4), ticks=tick,
                 head_roles=roles, checks_applied=checked, corrected=corrected,
-                ignored=ignored, root_misses=miss_events, rejected=rejected, waste=wasted,
+                ignored=ignored, not_started=not_started, root_misses=miss_events, rejected=rejected, waste=wasted,
                 proposed=proposed, hits=hits, groups=group_sizes, packs=engine.packs,
                 calls=engine.calls, rows=engine.counts,
                 arrivals_ms=list(arrivals), admitted_ms=[round(r.admitted_ms,4) for r in lanes],

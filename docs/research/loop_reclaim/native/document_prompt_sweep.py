@@ -13,6 +13,16 @@ ARMS = dict(barrier=(32,False,False), early=(8,False,False), midpoint=(16,False,
             freeze=(8,True,False), slack=(8,False,True))
 
 
+DEFAULT_ARMS = list(ARMS)
+ARMS.update(
+    protected=(16,False,False,True,False),
+    piggyback=(16,False,False,False,True),
+    guarded=(16,False,False,True,True),
+    protected_barrier=(32,False,False,True,False),
+    last=(24,False,False,False,False),
+)
+
+
 def clear(engine):
     # Poison all per-request persistent buffers before each independent run.
     for buf in [*engine.att.private,engine.states,engine.embeds]:
@@ -40,8 +50,9 @@ def main(args):
     for rep in range(args.repeats):
         for pattern,key in order if rep%2==0 else order[::-1]:
             clear(engine)
-            depth,freeze,limit = ARMS[key]
-            trial = PromptBatch(engine,depth,freeze=freeze,limit=limit)
+            depth,freeze,limit,*opt = ARMS[key]
+            protect, piggyback = opt or (False,False)
+            trial = PromptBatch(engine,depth,freeze=freeze,limit=limit,protect=protect,piggyback=piggyback)
             row = trial.bench(arrivals(pattern,engine.n),args.steps,torch.cuda.synchronize)
             row.update(name=key,pattern=pattern,rep=rep)
             data["runs"].append(row)
@@ -61,7 +72,7 @@ if __name__ == "__main__":
     p.add_argument("--workload",choices=["mixed","sheet","private"],default="mixed")
     p.add_argument("--steps",type=int,default=12)
     p.add_argument("--patterns",nargs="+",default=["burst","poisson"])
-    p.add_argument("--arms",nargs="+",choices=list(ARMS),default=list(ARMS))
+    p.add_argument("--arms",nargs="+",choices=list(ARMS),default=DEFAULT_ARMS)
     p.add_argument("--repeats",type=int,default=2)
     args=p.parse_args()
     if args.output.exists():
