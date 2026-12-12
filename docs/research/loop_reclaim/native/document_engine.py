@@ -41,7 +41,8 @@ def load_model(path):
 
 
 class Engine:
-    def __init__(self, meta, tail=32, width=2, offset=0, joint=False, workload="sheet", defer=False):
+    def __init__(self, meta, tail=32, width=2, offset=0, joint=False, workload="sheet", defer=False,
+                 stream_batch=None):
         # Use exactly the same split prefill as the independent sheet02 control.
         base = Path(os.environ["LOOP_ROOT"]) / "runtime"
         model_dir = base / "models/Huginn-3.5B"
@@ -56,14 +57,17 @@ class Engine:
         self.defer = defer
         self.narrow = False
         self.head_skip = {}
-        self.batch = batch = make_batch(cohort, model_dir, offset, n, workload)
+        self.streaming = stream_batch is not None
+        if self.streaming:
+            assert defer and joint and len(stream_batch.ids)>=n
+        self.batch = batch = stream_batch if self.streaming else make_batch(cohort, model_dir, offset, n, workload)
         batch.validate(tail)
-        self.ids = batch.ids
+        self.ids = batch.ids[:n]
         self.document = digest(batch.docs[0])
         assert meta["math_sdpa"]
-        if not offset and workload in ("sheet","copies"):
+        if not self.streaming and not offset and workload in ("sheet","copies"):
             assert self.document == meta["shared_prefix_sha256"]
-        self.lengths = list(map(len, batch.suffixes))
+        self.lengths = list(map(len, batch.suffixes[:n]))
         self.tail = tail
         self.s = max(1, max(map(len,batch.docs)))
         self.m = m = load_model(model_dir)
@@ -74,7 +78,7 @@ class Engine:
         self.bank = state_bank(2048, 5280, m.config.init_values["std"], m.emb_scale,
                                meta["seed"], "cuda", m.dtype)
         self.att = att = Attention(n, tail, self.s, width, len(batch.docs))
-        self.route(batch.owners)
+        self.route(batch.owners[:n])
         self.states = torch.zeros((att.slots, 5280), dtype=m.dtype, device="cuda")
         self.embeds = torch.zeros_like(self.states)
         slots = list(range(130)) + [-1, -2]
@@ -101,7 +105,7 @@ class Engine:
                     for target, src in zip(att.prefix, (common.key_cache, common.value_cache)):
                         for i, key in enumerate(slots):
                             target[132 * doc + i, :, :size].copy_(src[key][0])
-                for rid, suffix in enumerate(batch.suffixes):
+                for rid, suffix in enumerate(batch.suffixes[:n]):
                     if batch.owners[rid] != doc:
                         continue
                     if defer:
@@ -128,10 +132,25 @@ class Engine:
         # another physical copy only when all prefix tokens agree.
         assert len(owners) == self.n
         assert all(0 <= o < len(self.batch.docs) and self.batch.docs[o] == self.batch.docs[orig]
-                   for o, orig in zip(owners, self.batch.owners, strict=True))
+                   for o, orig in zip(owners, self.batch.owners[:self.n], strict=True))
         self.owners = tuple(owners)
         pairs = [[o,len(self.batch.docs[o])] for o in owners] + [[0,1]]
         self.att.routes.copy_(torch.tensor(pairs))
+
+    def bind(self, assignments):
+        """Rebind completed slots to cached documents before the next prelude.
+
+        Each new private position must be initialized by a prelude. Only its
+        current request's causal prefix is addressable, even on a dirty slot.
+        """
+        assert self.streaming and assignments
+        owners=list(self.owners)
+        for slot,request in assignments.items():
+            assert 0 <= slot < self.n and 0 <= request < len(self.batch.ids)
+            owners[slot]=self.batch.owners[request]
+        self.owners=tuple(owners)
+        routes=[[o,len(self.batch.docs[o])] for o in owners]+[[0,1]]
+        self.att.routes.copy_(torch.tensor(routes))
 
     def reset_stats(self):
         self.calls = dict(pre=0, core=0, head=0)
@@ -186,7 +205,7 @@ class Engine:
         # Warm and capture only on dummy rows. Never overwrite prefill KV.
         for key in (("pre", "core", "head", "head_small") if self.joint else ("pre", "core", "head")):
             name = "head" if key == "head_small" else key
-            capacity = self.n * (self.width if name == "core" or (key == "head" and self.joint) else 1)
+            capacity = self.n * (self.width if name == "core" or (key == "head" and self.joint) or (self.streaming and name=="pre") else 1)
             data = [[self.n * self.tail + i, 0, 0, 0, 0, 0] for i in range(capacity)]
             buf = torch.tensor(data, device="cuda")
             for _ in range(2):
