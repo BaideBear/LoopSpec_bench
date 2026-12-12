@@ -7,11 +7,12 @@ import time
 from frontier import step
 from rotation import eligible,plan
 
+RENEW=("renew","fullrenew","anyrenew")
 TWO=("pairone","two","fulltwo")
 PAIR=("duoroot","duo")
 KEEP=("keep","fullkeep")
-GROUPS=("series","fullseries")+PAIR+KEEP+TWO
-THIN=("lend","series","keep","pairone","two")+PAIR
+GROUPS=("series","fullseries")+PAIR+KEEP+TWO+RENEW
+THIN=("lend","series","keep","pairone","two","renew","anyrenew")+PAIR
 VISITS=("whole","lend")+GROUPS
 SCHED=("drain","q8","urgent","boundary","overlap")+VISITS
 RESTORE=("page","head2","path")
@@ -40,7 +41,7 @@ def profile(seed,size,initial,hot,pattern):
 def arm(name):
     s,r=name.split("/")
     assert s in SCHED and r in RESTORE
-    if s in VISITS and r!='head2':
+    if s in VISITS and r!=('path' if s in RENEW else 'head2'):
         raise ValueError(name)
     return s,r
 
@@ -75,7 +76,7 @@ def choose(cfg,mode,rs,times,owners,entry,masks,now,held):
     # Bounded early dispatch: one nonempty slot per decision, no burst
     # of victims when a previous swap is still using the copy stream.
     # Count a held slot as unavailable for both transfer methods.
-    if mode in TWO:
+    if mode in TWO+RENEW:
         masks=[m if i not in held else 0 for i,m in enumerate(masks)]
     if masks.count(15)<len(masks)-1:
         return [],None
@@ -144,6 +145,14 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         return 1000*(clock()-origin)
     def may_visit(j):
         p=rs[j].depths()
+        if mode in RENEW:
+            # Preserve a normal first quantum. Only service a pending
+            # continuation, with enough work left for later residency.
+            left=rs[j].limit-len(rs[j].outputs)
+            margin=3*cfg["tick_ms"]+2*cfg["copy_ms"]
+            near=deadline(j,arrivals,rs)-now<=margin
+            return (p[0]==3 and len(rs[j].sent)>=4 and left>=3
+                    and (near or mode=="anyrenew"))
         return not rs[j].sent and (p[:2]==[3,2] if mode in TWO else p[0]==3)
     def second_due(r):
         # A rejected successor restarts at depth 0 and cannot read the
@@ -164,10 +173,10 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
             held[i]=a
             visits[i]=1
         if action=="next":
-            assert i in held and may_visit(b) and len(old.sent) in ((1,2) if mode in TWO else (1,))
+            assert i in held and may_visit(b) and len(old.sent)-entry[i] in ((1,2) if mode in TWO else (1,))
             visits[i]+=1
         if action=="return":
-            assert held.pop(i)==b and len(old.sent) in ((1,2) if mode in TWO else (1,))
+            assert held.pop(i)==b and len(old.sent)-entry[i] in ((1,2) if mode in TWO else (1,))
         tx.switch(i,a,b,old,new,order,action if mode in THIN else None)
         if old is not None:
             old.idx=-1
@@ -182,7 +191,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         for i,a in list(held.items()):
             if second_due(rs[owners[i]]):
                 continue
-            if rs[owners[i]].sent and masks[i]==unlocked:
+            if len(rs[owners[i]].sent)>entry[i] and masks[i]==unlocked:
                 # A can retain lower bands while the loan serves
                 # a second or third new user. Never wait for future arrivals.
                 candidate=None
@@ -246,7 +255,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
                         assert p[:2]==[3,2] and k>=2
                         return 2
                     return int(second_due(r))
-                if rs[owners[i]].sent or (mode in PAIR and masks[i]!=unlocked):
+                if len(rs[owners[i]].sent)>entry[i] or (mode in PAIR and masks[i]!=unlocked):
                     return 0
                 return min(k,2 if mode=="duo" and p[:2]==[3,2] else 1)
             rows=[(i,p,visit_width(i,p,k)) for i,p,k in rows]

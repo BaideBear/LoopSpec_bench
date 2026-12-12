@@ -6,7 +6,7 @@ import unittest
 
 from frontier import Node,Stream,step
 from test_stream import Clock,Machine
-from traffic import VISITS,SCHED,RESTORE,profile,setup,serve
+from traffic import RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
 
 
 class SlowerSteps(Machine):
@@ -97,11 +97,12 @@ class Check(unittest.TestCase):
         pairs=set()
         promoted=set()
         second=set()
-        for seed,pattern in enumerate(("burst","spaced","fast","fast","fast","fast")):
+        rejects=set()
+        for seed,pattern in enumerate(("burst","spaced","fast","fast","fast","fast","fast")):
             cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2 or seed==4),tick_ms=40 if seed>=4 else 4,copy_ms=50 if seed>=4 else 12)
             prompt=[[i+77] for i in range(2*n)]
             clock=Clock()
-            e=(SlowerSteps if seed>=4 else Machine)(n,prompt,[60]*(2*n),[0,1,4,7,0,0][seed],clock)
+            e=(SlowerSteps if seed>=4 else Machine)(n,prompt,[60]*(2*n),[0,1,4,7,0,0,0][seed],clock)
             e.reset_stats()
             banks={}
             streams=[Stream(i%n,60,[Node(p[0])]) for i,p in enumerate(prompt)]
@@ -112,12 +113,20 @@ class Check(unittest.TestCase):
                     step(e,subset,[len(r.path) for r in subset],Counter(),clock.read)
                 for i in range(n):
                     banks[start+i]=deepcopy({p:v for (s,p),v in e.cache.items() if s==i})
+            if seed==6:
+                # Force an inconsistent guess in all incoming snapshots.
+                # Its partial state will be thrown away at R32.
+                for b in range(init,2*n):
+                    r=streams[b]
+                    assert r.depths()[:2]==[3,2]
+                    r.path[1].token+=1
+                    banks[b][2+len(r.outputs)][1]+=1
             arrivals,work=profile(341+seed,2*n,init,1,pattern)
             arrivals=[round(v/10) for v in arrivals]
-            if seed in (2,4,5):
+            if seed in (2,4,5,6):
                 arrivals=[0]*init+[3]*(2*n-init)
             for sched,style in product(SCHED,RESTORE):
-                if sched in VISITS and style!='head2':
+                if sched in VISITS and style!=('path' if sched in RENEW else 'head2'):
                     continue
                 engine=deepcopy(e)
                 tx=FakePool(engine,deepcopy(banks),cfg)
@@ -129,16 +138,25 @@ class Check(unittest.TestCase):
                 if any(len(rec)==3 and rec[2]=="next" for ev in row["events"] for rec in ev[1]):
                     repeated.add(sched)
                 loans=set()
-                for _,changes,_,_,masks,rows,_ in row["events"]:
-                    for i,_,*tag in changes:
+                seen=set()
+                for start,changes,_,_,masks,rows,_ in row["events"]:
+                    for i,b,*tag in changes:
                         if tag in (["visit"],["next"]):
                             loans.add(i)
+                            seen.discard(i)
+                            if sched in RENEW:
+                                self.assertTrue(rs[b].sent[3]<=start)
                         if tag==["keep"]:
                             promoted.add(sched)
                         if tag in (["return"],["keep"]):
                             loans.remove(i)
                     for i,p,k in rows:
                         if i in loans and k:
+                            if seed==6 and sched in ("two","fulltwo"):
+                                self.assertNotIn(i,seen)
+                                self.assertEqual(k,2)
+                                seen.add(i)
+                                rejects.add(sched)
                             if sched in ("two","pairone","fulltwo"):
                                 self.assertEqual(masks[i]&12,12)
                                 if k==1:
@@ -159,8 +177,9 @@ class Check(unittest.TestCase):
                         swaps.add((i,a,b))
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
+        self.assertEqual(rejects,{"two","fulltwo"})
         self.assertTrue(swaps)
-        self.assertEqual(repeated,{'series','fullseries','duoroot','duo','keep','fullkeep','pairone','two','fulltwo'})
+        self.assertEqual(repeated-set(RENEW),{'series','fullseries','duoroot','duo','keep','fullkeep','pairone','two','fulltwo'})
         self.assertEqual(second,{'two','fulltwo'})
         self.assertEqual(promoted,{'keep','fullkeep'})
         self.assertEqual(pairs,{'duo','pairone','two','fulltwo'})
