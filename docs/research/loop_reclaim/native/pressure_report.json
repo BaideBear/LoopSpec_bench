@@ -1,0 +1,746 @@
+{
+  "total": {
+    "runs": 20,
+    "swaps": 1086,
+    "outputs": 9840
+  },
+  "cases": {
+    "traffic23": {
+      "runs": 20,
+      "swaps": 1086,
+      "outputs": 9840,
+      "sha256": "98212db382abe48926bd2c4a9fcfdde912e8ad204f6c4e1f7a394ff6a1acd97c",
+      "peak_GB": 61.8672,
+      "arms": {
+        "urgent@3/path": {
+          "passed": 3,
+          "wire_GB": 214.99695,
+          "ms": 4269.11778,
+          "avg": 2885.57322,
+          "old": 2771.2933,
+          "new": 3049.80798,
+          "new_first": 591.4693,
+          "new_second": 657.62618,
+          "worst": 1446.39035,
+          "late_first": 8,
+          "late_gap": 21,
+          "late_both": 8,
+          "visits": 0,
+          "ticks": 111.5,
+          "before_admission": 6,
+          "before_required_ready": 1,
+          "after_required_ready": 1,
+          "admit_after_arrival": 409.20482,
+          "ready_after_arrival": 507.30312,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            3,
+            3
+          ],
+          "rate": 0.70272
+        },
+        "slack@2/path": {
+          "passed": 3,
+          "wire_GB": 215.0249,
+          "ms": 4140.14091,
+          "avg": 2835.57717,
+          "old": 2792.48337,
+          "new": 2964.76698,
+          "new_first": 564.0835,
+          "new_second": 628.20936,
+          "worst": 1397.93294,
+          "late_first": 7,
+          "late_gap": 20,
+          "late_both": 6,
+          "visits": 0,
+          "ticks": 106,
+          "before_admission": 5,
+          "before_required_ready": 2,
+          "after_required_ready": 0,
+          "admit_after_arrival": 381.55226,
+          "ready_after_arrival": 479.33617,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            3,
+            3
+          ],
+          "rate": 0.72461
+        },
+        "sany@3/path": {
+          "passed": 5,
+          "wire_GB": 197.90192,
+          "ms": 4091.36825,
+          "avg": 2816.14262,
+          "old": 3104.265,
+          "new": 2820.32515,
+          "new_first": 538.52744,
+          "new_second": 605.19529,
+          "worst": 1256.75611,
+          "late_first": 7,
+          "late_gap": 17,
+          "late_both": 5,
+          "visits": 14,
+          "ticks": 104,
+          "before_admission": 5,
+          "before_required_ready": 2,
+          "after_required_ready": 0,
+          "admit_after_arrival": 371.73624,
+          "ready_after_arrival": 453.75212,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            5,
+            5
+          ],
+          "rate": 1.22209
+        },
+        "sany+cap@3/path": {
+          "passed": 4,
+          "wire_GB": 200.09943,
+          "ms": 4061.37145,
+          "avg": 2757.00072,
+          "old": 2945.89733,
+          "new": 2792.09225,
+          "new_first": 540.19133,
+          "new_second": 605.61952,
+          "worst": 1269.67571,
+          "late_first": 7.5,
+          "late_gap": 18,
+          "late_both": 5.5,
+          "visits": 10,
+          "ticks": 103,
+          "before_admission": 5,
+          "before_required_ready": 2,
+          "after_required_ready": 0.5,
+          "admit_after_arrival": 374.53912,
+          "ready_after_arrival": 453.98129,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            4,
+            4
+          ],
+          "rate": 0.98489
+        },
+        "slack@3/path": {
+          "passed": 3,
+          "wire_GB": 212.76512,
+          "ms": 4194.72572,
+          "avg": 2849.60579,
+          "old": 2743.67362,
+          "new": 3004.86589,
+          "new_first": 561.00723,
+          "new_second": 626.35492,
+          "worst": 1399.14862,
+          "late_first": 7,
+          "late_gap": 20.5,
+          "late_both": 6.5,
+          "visits": 0,
+          "ticks": 108,
+          "before_admission": 4.5,
+          "before_required_ready": 2.5,
+          "after_required_ready": 0,
+          "admit_after_arrival": 379.4185,
+          "ready_after_arrival": 476.13276,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            3,
+            3
+          ],
+          "rate": 0.71518
+        },
+        "sany+once@3/path": {
+          "passed": 3.5,
+          "wire_GB": 193.48385,
+          "ms": 4120.52388,
+          "avg": 2889.92116,
+          "old": 2812.98916,
+          "new": 3040.82581,
+          "new_first": 542.83368,
+          "new_second": 609.2571,
+          "worst": 1260.82666,
+          "late_first": 7,
+          "late_gap": 18.5,
+          "late_both": 5,
+          "visits": 15,
+          "ticks": 105.5,
+          "before_admission": 4.5,
+          "before_required_ready": 2.5,
+          "after_required_ready": 0,
+          "admit_after_arrival": 373.75395,
+          "ready_after_arrival": 457.4687,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            3,
+            4
+          ],
+          "rate": 0.84941
+        },
+        "sany+tail@3/path": {
+          "passed": 4,
+          "wire_GB": 200.72038,
+          "ms": 4125.98495,
+          "avg": 2766.05228,
+          "old": 2871.8206,
+          "new": 2833.47117,
+          "new_first": 539.52698,
+          "new_second": 607.10223,
+          "worst": 1287.37564,
+          "late_first": 7,
+          "late_gap": 18.5,
+          "late_both": 5.5,
+          "visits": 10,
+          "ticks": 105.5,
+          "before_admission": 4.5,
+          "before_required_ready": 2.5,
+          "after_required_ready": 0,
+          "admit_after_arrival": 373.33619,
+          "ready_after_arrival": 455.64283,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            4,
+            4
+          ],
+          "rate": 0.96947
+        },
+        "sanyfull+cap@3/path": {
+          "passed": 4,
+          "wire_GB": 199.55823,
+          "ms": 3984.60611,
+          "avg": 2689.54349,
+          "old": 2799.30708,
+          "new": 2745.11888,
+          "new_first": 634.95068,
+          "new_second": 698.48374,
+          "worst": 1617.88485,
+          "late_first": 7,
+          "late_gap": 15,
+          "late_both": 2,
+          "visits": 7,
+          "ticks": 100.5,
+          "before_admission": 6,
+          "before_required_ready": 1,
+          "after_required_ready": 0,
+          "admit_after_arrival": 454.33296,
+          "ready_after_arrival": 549.73244,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            4,
+            4
+          ],
+          "rate": 1.00386
+        },
+        "urgent@4/path": {
+          "passed": 3,
+          "wire_GB": 208.46224,
+          "ms": 4127.7619,
+          "avg": 2870.83935,
+          "old": 2736.27454,
+          "new": 3039.52937,
+          "new_first": 609.17347,
+          "new_second": 678.07737,
+          "worst": 1385.47138,
+          "late_first": 8,
+          "late_gap": 21,
+          "late_both": 8,
+          "visits": 0,
+          "ticks": 106,
+          "before_admission": 6,
+          "before_required_ready": 1,
+          "after_required_ready": 1,
+          "admit_after_arrival": 430.23151,
+          "ready_after_arrival": 525.22086,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            3,
+            3
+          ],
+          "rate": 0.72679
+        },
+        "sany@4/path": {
+          "passed": 4,
+          "wire_GB": 189.30445,
+          "ms": 4010.10683,
+          "avg": 2775.4764,
+          "old": 2756.96938,
+          "new": 2888.52417,
+          "new_first": 569.63901,
+          "new_second": 630.04923,
+          "worst": 1233.08584,
+          "late_first": 8,
+          "late_gap": 18,
+          "late_both": 6,
+          "visits": 11.5,
+          "ticks": 101.5,
+          "before_admission": 4,
+          "before_required_ready": 3,
+          "after_required_ready": 1,
+          "admit_after_arrival": 397.05111,
+          "ready_after_arrival": 480.93296,
+          "front_GB": 37.37125,
+          "full_GB": 68.51396,
+          "r24": 8,
+          "counts": [
+            4,
+            4
+          ],
+          "rate": 0.99748
+        }
+      },
+      "pairs": {
+        "sany+cap@3/path": {
+          "versus_baseline": {
+            "old": {
+              "first": {
+                "earlier": 5,
+                "delta_ms": -0.0293,
+                "largest_delay_ms": 0.0245
+              },
+              "second": {
+                "earlier": 1,
+                "delta_ms": 0.0079,
+                "largest_delay_ms": 0.0245
+              },
+              "mean_token": {
+                "earlier": 2,
+                "delta_ms": 215.0862,
+                "largest_delay_ms": 478.2404
+              },
+              "finish": {
+                "earlier": 2,
+                "delta_ms": 153.414,
+                "largest_delay_ms": 326.4503
+              },
+              "worst": {
+                "earlier": 5,
+                "delta_ms": -115.9356,
+                "largest_delay_ms": 0.4718
+              }
+            },
+            "incoming": {
+              "first": {
+                "earlier": 15,
+                "delta_ms": -23.8922,
+                "largest_delay_ms": 0.235
+              },
+              "second": {
+                "earlier": 16,
+                "delta_ms": -22.5898,
+                "largest_delay_ms": -0.1408
+              },
+              "mean_token": {
+                "earlier": 10,
+                "delta_ms": -64.8898,
+                "largest_delay_ms": 484.1533
+              },
+              "finish": {
+                "earlier": 12,
+                "delta_ms": -172.6747,
+                "largest_delay_ms": 811.157
+              },
+              "worst": {
+                "earlier": 16,
+                "delta_ms": -285.345,
+                "largest_delay_ms": -6.5621
+              }
+            }
+          },
+          "grid": {
+            "tuned_win": 105,
+            "envelope_loss": 94,
+            "envelope_win": 11
+          },
+          "alternative_count": {
+            "sanyfull+cap@3/path": 63,
+            "sany@3/path": 42
+          },
+          "primary": {
+            "primary": 0.98489,
+            "best": "sany@3/path",
+            "rate": 1.22209
+          }
+        },
+        "sany@3/path": {
+          "versus_baseline": {
+            "old": {
+              "first": {
+                "earlier": 0,
+                "delta_ms": 0.1733,
+                "largest_delay_ms": 0.2353
+              },
+              "second": {
+                "earlier": 0,
+                "delta_ms": 0.2321,
+                "largest_delay_ms": 0.2353
+              },
+              "mean_token": {
+                "earlier": 0,
+                "delta_ms": 257.2349,
+                "largest_delay_ms": 404.3783
+              },
+              "finish": {
+                "earlier": 0,
+                "delta_ms": 311.7816,
+                "largest_delay_ms": 863.5349
+              },
+              "worst": {
+                "earlier": 6,
+                "delta_ms": -128.5034,
+                "largest_delay_ms": -0.0031
+              }
+            },
+            "incoming": {
+              "first": {
+                "earlier": 12,
+                "delta_ms": -25.5561,
+                "largest_delay_ms": 1.2647
+              },
+              "second": {
+                "earlier": 11,
+                "delta_ms": -23.0141,
+                "largest_delay_ms": 1.2647
+              },
+              "mean_token": {
+                "earlier": 8,
+                "delta_ms": -59.0725,
+                "largest_delay_ms": 518.4161
+              },
+              "finish": {
+                "earlier": 10,
+                "delta_ms": -144.4418,
+                "largest_delay_ms": 1111.5087
+              },
+              "worst": {
+                "earlier": 15,
+                "delta_ms": -314.4735,
+                "largest_delay_ms": 785.9869
+              }
+            }
+          },
+          "grid": {
+            "tuned_win": 105,
+            "envelope_loss": 73,
+            "envelope_win": 32
+          },
+          "alternative_count": {
+            "sanyfull+cap@3/path": 84,
+            "sany+cap@3/path": 21
+          },
+          "primary": {
+            "primary": 1.22209,
+            "best": "sanyfull+cap@3/path",
+            "rate": 1.00386
+          }
+        }
+      }
+    }
+  },
+  "pooled": {
+    "urgent@3/path": {
+      "passed": 3,
+      "wire_GB": 214.99695,
+      "ms": 4269.11778,
+      "avg": 2885.57322,
+      "old": 2771.2933,
+      "new": 3049.80798,
+      "new_first": 591.4693,
+      "new_second": 657.62618,
+      "worst": 1446.39035,
+      "late_first": 8,
+      "late_gap": 21,
+      "late_both": 8,
+      "visits": 0,
+      "ticks": 111.5,
+      "before_admission": 6,
+      "before_required_ready": 1,
+      "after_required_ready": 1,
+      "admit_after_arrival": 409.20482,
+      "ready_after_arrival": 507.30312,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        3,
+        3
+      ],
+      "rate": 0.70272
+    },
+    "slack@2/path": {
+      "passed": 3,
+      "wire_GB": 215.0249,
+      "ms": 4140.14091,
+      "avg": 2835.57717,
+      "old": 2792.48337,
+      "new": 2964.76698,
+      "new_first": 564.0835,
+      "new_second": 628.20936,
+      "worst": 1397.93294,
+      "late_first": 7,
+      "late_gap": 20,
+      "late_both": 6,
+      "visits": 0,
+      "ticks": 106,
+      "before_admission": 5,
+      "before_required_ready": 2,
+      "after_required_ready": 0,
+      "admit_after_arrival": 381.55226,
+      "ready_after_arrival": 479.33617,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        3,
+        3
+      ],
+      "rate": 0.72461
+    },
+    "sany@3/path": {
+      "passed": 5,
+      "wire_GB": 197.90192,
+      "ms": 4091.36825,
+      "avg": 2816.14262,
+      "old": 3104.265,
+      "new": 2820.32515,
+      "new_first": 538.52744,
+      "new_second": 605.19529,
+      "worst": 1256.75611,
+      "late_first": 7,
+      "late_gap": 17,
+      "late_both": 5,
+      "visits": 14,
+      "ticks": 104,
+      "before_admission": 5,
+      "before_required_ready": 2,
+      "after_required_ready": 0,
+      "admit_after_arrival": 371.73624,
+      "ready_after_arrival": 453.75212,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        5,
+        5
+      ],
+      "rate": 1.22209
+    },
+    "sany+cap@3/path": {
+      "passed": 4,
+      "wire_GB": 200.09943,
+      "ms": 4061.37145,
+      "avg": 2757.00072,
+      "old": 2945.89733,
+      "new": 2792.09225,
+      "new_first": 540.19133,
+      "new_second": 605.61952,
+      "worst": 1269.67571,
+      "late_first": 7.5,
+      "late_gap": 18,
+      "late_both": 5.5,
+      "visits": 10,
+      "ticks": 103,
+      "before_admission": 5,
+      "before_required_ready": 2,
+      "after_required_ready": 0.5,
+      "admit_after_arrival": 374.53912,
+      "ready_after_arrival": 453.98129,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        4,
+        4
+      ],
+      "rate": 0.98489
+    },
+    "slack@3/path": {
+      "passed": 3,
+      "wire_GB": 212.76512,
+      "ms": 4194.72572,
+      "avg": 2849.60579,
+      "old": 2743.67362,
+      "new": 3004.86589,
+      "new_first": 561.00723,
+      "new_second": 626.35492,
+      "worst": 1399.14862,
+      "late_first": 7,
+      "late_gap": 20.5,
+      "late_both": 6.5,
+      "visits": 0,
+      "ticks": 108,
+      "before_admission": 4.5,
+      "before_required_ready": 2.5,
+      "after_required_ready": 0,
+      "admit_after_arrival": 379.4185,
+      "ready_after_arrival": 476.13276,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        3,
+        3
+      ],
+      "rate": 0.71518
+    },
+    "sany+once@3/path": {
+      "passed": 3.5,
+      "wire_GB": 193.48385,
+      "ms": 4120.52388,
+      "avg": 2889.92116,
+      "old": 2812.98916,
+      "new": 3040.82581,
+      "new_first": 542.83368,
+      "new_second": 609.2571,
+      "worst": 1260.82666,
+      "late_first": 7,
+      "late_gap": 18.5,
+      "late_both": 5,
+      "visits": 15,
+      "ticks": 105.5,
+      "before_admission": 4.5,
+      "before_required_ready": 2.5,
+      "after_required_ready": 0,
+      "admit_after_arrival": 373.75395,
+      "ready_after_arrival": 457.4687,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        3,
+        4
+      ],
+      "rate": 0.84941
+    },
+    "sany+tail@3/path": {
+      "passed": 4,
+      "wire_GB": 200.72038,
+      "ms": 4125.98495,
+      "avg": 2766.05228,
+      "old": 2871.8206,
+      "new": 2833.47117,
+      "new_first": 539.52698,
+      "new_second": 607.10223,
+      "worst": 1287.37564,
+      "late_first": 7,
+      "late_gap": 18.5,
+      "late_both": 5.5,
+      "visits": 10,
+      "ticks": 105.5,
+      "before_admission": 4.5,
+      "before_required_ready": 2.5,
+      "after_required_ready": 0,
+      "admit_after_arrival": 373.33619,
+      "ready_after_arrival": 455.64283,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        4,
+        4
+      ],
+      "rate": 0.96947
+    },
+    "sanyfull+cap@3/path": {
+      "passed": 4,
+      "wire_GB": 199.55823,
+      "ms": 3984.60611,
+      "avg": 2689.54349,
+      "old": 2799.30708,
+      "new": 2745.11888,
+      "new_first": 634.95068,
+      "new_second": 698.48374,
+      "worst": 1617.88485,
+      "late_first": 7,
+      "late_gap": 15,
+      "late_both": 2,
+      "visits": 7,
+      "ticks": 100.5,
+      "before_admission": 6,
+      "before_required_ready": 1,
+      "after_required_ready": 0,
+      "admit_after_arrival": 454.33296,
+      "ready_after_arrival": 549.73244,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        4,
+        4
+      ],
+      "rate": 1.00386
+    },
+    "urgent@4/path": {
+      "passed": 3,
+      "wire_GB": 208.46224,
+      "ms": 4127.7619,
+      "avg": 2870.83935,
+      "old": 2736.27454,
+      "new": 3039.52937,
+      "new_first": 609.17347,
+      "new_second": 678.07737,
+      "worst": 1385.47138,
+      "late_first": 8,
+      "late_gap": 21,
+      "late_both": 8,
+      "visits": 0,
+      "ticks": 106,
+      "before_admission": 6,
+      "before_required_ready": 1,
+      "after_required_ready": 1,
+      "admit_after_arrival": 430.23151,
+      "ready_after_arrival": 525.22086,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        3,
+        3
+      ],
+      "rate": 0.72679
+    },
+    "sany@4/path": {
+      "passed": 4,
+      "wire_GB": 189.30445,
+      "ms": 4010.10683,
+      "avg": 2775.4764,
+      "old": 2756.96938,
+      "new": 2888.52417,
+      "new_first": 569.63901,
+      "new_second": 630.04923,
+      "worst": 1233.08584,
+      "late_first": 8,
+      "late_gap": 18,
+      "late_both": 6,
+      "visits": 11.5,
+      "ticks": 101.5,
+      "before_admission": 4,
+      "before_required_ready": 3,
+      "after_required_ready": 1,
+      "admit_after_arrival": 397.05111,
+      "ready_after_arrival": 480.93296,
+      "front_GB": 37.37125,
+      "full_GB": 68.51396,
+      "r24": 8,
+      "counts": [
+        4,
+        4
+      ],
+      "rate": 0.99748
+    }
+  }
+}
