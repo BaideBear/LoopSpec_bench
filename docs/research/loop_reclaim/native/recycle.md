@@ -58,3 +58,34 @@ bash "$N/run.sh" "$GPU" 150 "$N/document_cadence_bench.py" recycle02.json --coun
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" recycle02.json > recycle02_audit.json
 CUDA_VISIBLE_DEVICES="" python -B "$N/compare_recycle.py" recycle02.json > recycle02_paired.json
 ```
+
+## 在完全相同的输入上改变槽位数
+
+[第三轮原始记录](recycle03.json) · [核账](recycle03_audit.json) · [配对](recycle03_paired.json) · [第四轮原始记录](recycle04.json) · [核账](recycle04_audit.json) · [配对](recycle04_paired.json) · [交叉复核](recycle_slots.json)
+
+第二组输入（跳过每类前 52 条）重新用 4 个槽位跑，第一组输入（跳过 44 条）重新用 12 个槽位跑。两次都顺序、反序各一次。用[独立脚本](compare_slots.py)检查每组内的模型、代码哈希、输入指纹、前后缀长度、计划到达、输出预算和全部参照结果一致。两组无重复输入。四组记录用相同的脚本 [d303e7d9](https://github.com/BaideBear/LoopSpec_bench/tree/d303e7d9/docs/research/loop_reclaim/native) 采集。
+
+表中相对只复制前文，增加撤销读出后，正值表示提前，负值表示变慢。命中差是两次执行的复制及回收命中总数之差。它不是额外交付的 token 数，交付预算固定，也不能据此判断每个候选的因果作用。
+
+| 输入 | 槽位 | 循环间距 | 排空改善 | 平均完成改善 | 命中差 | 额外浪费的四轮行数 |
+|---|---:|---:|---:|---:|---:|---:|
+| 第一组 | 4 | 8 | 3.73% | 2.58% | +21 | 1668 |
+| 第一组 | 12 | 8 | 1.83% | −0.97% | −15 | 118 |
+| 第一组 | 4 | 4 | 2.66% | 1.78% | +27 | 1300 |
+| 第一组 | 12 | 4 | 0.58% | 0.18% | +3 | 13 |
+| 第二组 | 4 | 8 | 4.66% | 4.14% | +44 | 2004 |
+| 第二组 | 12 | 8 | 0.96% | −0.28% | −3 | 134 |
+| 第二组 | 4 | 4 | 3.26% | 2.28% | +41 | 1629 |
+| 第二组 | 12 | 4 | 0.94% | −0.54% | +5 | 106 |
+
+两组都能看到 8 轮下负载升高，命中差由正转负。第二组 4 个槽位时，额外确认 49 个撤销读出、少确认 5 个复制候选，12 个槽位时变成增加 21 个、减少 24 个。必须再与跨请求先用复制、只给队尾追加和简单按并发切换的做法对照。若只比无复制基线好，不能算本方法的增量。这里是固定长度、缓存命中高、有限请求流的测试，排空由最晚完成的请求决定。
+
+```bash
+bash "$N/run.sh" "$GPU" 155 "$N/document_cadence_bench.py" recycle03.json --count 24 --skip 52 --steps 32 --mode short --slots 4 --patterns saturated --repeats 2 --policies eight_copy eight_fallback four_copy four_fallback
+bash "$N/run.sh" "$GPU" 135 "$N/document_cadence_bench.py" recycle04.json --count 24 --skip 44 --steps 32 --mode short --slots 12 --patterns saturated --repeats 2 --policies eight_copy eight_fallback four_copy four_fallback
+for name in recycle03 recycle04; do
+  CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" "$name.json" > "${name}_audit.json"
+  CUDA_VISIBLE_DEVICES="" python -B "$N/compare_recycle.py" "$name.json" > "${name}_paired.json"
+done
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_slots.py" recycle01.json recycle04.json recycle03.json recycle02.json > recycle_slots.json
+```
