@@ -1,0 +1,76 @@
+"""CPU semantics on n33. Interleaved transfers, pausing, and dirty slots."""
+from collections import Counter
+from copy import deepcopy
+from itertools import combinations
+import random
+import unittest
+from frontier import Stream,Node,step,order,need,runnable,resume,POLICIES
+from test_stream import Machine,Clock
+
+
+class Sim:
+    def __init__(self,clock,n):
+        self.clock=clock
+        self.n=n
+        self.start=clock.read()
+    def completed(self):
+        return min(self.n,int((self.clock.read()-self.start)*130))
+    def wait(self,j):
+        if self.completed()<=j:
+            self.clock.sleep(self.start+(j+1)/130-self.clock.read()+1e-7)
+
+
+class Tests(unittest.TestCase):
+    def test_bands(self):
+        for n in range(1,5):
+            for ds in combinations(range(4),n):
+                path=list(reversed(ds))
+                groups=need(path)
+                for j,d in enumerate(path):
+                    self.assertEqual(set(sum(groups[:j+1],[])),set(range(d,4)))
+                for mask in range(16):
+                    ready={i for i in range(4) if mask>>i&1}
+                    k=runnable(path,ready,"path",len(ready)==4)
+                    self.assertTrue(all(x in ready for x in path[:k]))
+                    if k<len(path):
+                        self.assertNotIn(path[k],ready)
+
+    def test_resume(self):
+        for seed in range(15):
+            rng=random.Random(seed)
+            n=rng.randint(4,12)
+            m=rng.randint(1,n)
+            if seed%4==0:
+                m=n
+            clock=Clock()
+            inputs=[[rng.randint(1,100)] for _ in range(n)]
+            e=Machine(n,inputs,[40]*n,[0,1,3,8][seed%4],clock)
+            e.reset_stats()
+            e.bind({i:i for i in range(n)})
+            rs=[Stream(i,40,[Node(t[0])]) for i,t in enumerate(inputs)]
+            for _ in range(11):
+                step(e,rs,[len(r.path) for r in rs],Counter(),clock.read)
+            for policy in POLICIES:
+                engine,reqs=deepcopy((e,rs))
+                positions=[r.depths() for r in reqs[:m]]
+                seq=order(policy,positions)
+                for r in reqs:
+                    r.limit=len(r.outputs)+12
+                    r.sent=[]
+                transfer=Sim(engine.clock,len(seq))
+                trace=resume(engine,reqs,m,policy,seq,transfer,Counter(),engine.clock.read)
+                for t,count,depths,ns,after in trace:
+                    for i,(path,k) in enumerate(zip(depths,ns)):
+                        if i>=m:
+                            self.assertEqual(k,len(path))
+                        else:
+                            for d in path[:k]:
+                                self.assertIn((i,d),seq[:count])
+                    self.assertGreaterEqual(after,count)
+                for i,r in enumerate(reqs):
+                    self.assertEqual(r.outputs,e.ref[i][:r.limit])
+                    self.assertEqual(len(r.sent),12)
+
+
+if __name__=="__main__":
+    unittest.main()
