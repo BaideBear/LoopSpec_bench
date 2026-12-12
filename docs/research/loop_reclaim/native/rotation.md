@@ -99,3 +99,27 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation02b.json > rota
 bash "$N/run.sh" "$GPU" 210 "$N/rotation_bench.py" rotation03.json --seed 92 --length 1024 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms restart/path ids/path root_ids/path pair_ids/path chain/path chain/layer chain/turn chain/path/group --readouts direct
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation03.json > rotation03_audit.json
 ```
+
+## 1024 历史，长前缀已有主机副本
+
+[原始记录](rotation04.json) · [核账](rotation04_audit.json) · [配对结果](rotation_summary.json)
+
+与上一组的输入、初始链、输出参照逐项一致。仍需换出 A 的动态部分和换入 B 的全部数据。预先建立前缀副本的成本不在计时内。共 6144 个输出位置、384 次交接，比较方法、单位和达标口径同上。
+
+| 保存及回传方式 | 排空 | 平均完成 | 换入首项 | 第 2 项 | 每请求最大间隔 | 计入开头等待 | 常驻完成 | 达标 / 18 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 已提交 KV | 2360 | 1867 | 234 | 280 | 759 | 858 | 1591 | 8 |
+| 全部 ID | 2242 | 1781 | 229 | 239 | 728 | 817 | 1531 | 9 |
+| 根与 ID | 2169 | 1722 | 116 | 242 | 588 | 665 | 1553 | 12 |
+| 前两个位置与 ID | 2158 | 1721 | 131 | 188 | 608 | 673 | 1568 | 12 |
+| 全链，按依赖 | 2102 | 1709 | 126 | 184 | 590 | 661 | 1597 | 12 |
+| 全链，从浅到深 | 2128 | 1714 | 163 | 210 | 634 | 708 | 1594 | 10 |
+| 全链，跨请求先传首项 | 2254 | 1790 | 108 | 191 | 619 | 720 | 1561 | 11 |
+| 全链，等全组 | 2602 | 1996 | 207 | 266 | 987 | 1033 | 1506 | 6 |
+
+全链按依赖对比 ID，排空提前 6.24%，总双向字节多 0.22%，常驻平均完成晚 4.34%。比根与 ID 早 3.12% 排空，比前两个位置与 ID 早 2.62%，三者达到设定服务目标的请求数相同。A 的首项从 737 降到 685 ms，最晚 876 ms。后续增加直接让 A 完成后只换入一次 B 的对照，并允许 A 在交接前先交付一部分输出。
+
+```bash
+bash "$N/run.sh" "$GPU" 220 "$N/rotation_bench.py" rotation04.json --seed 92 --length 1024 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms restart/path ids/path root_ids/path pair_ids/path chain/path chain/layer chain/turn chain/path/group --readouts direct --backed
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation04.json > rotation04_audit.json
+```
