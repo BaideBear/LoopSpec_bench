@@ -3,7 +3,8 @@ from collections import Counter
 from types import SimpleNamespace
 import random
 import unittest
-from document_stream import serve,POLICIES
+from document_stream import serve,POLICIES,minimum_loan,positions
+from itertools import combinations_with_replacement
 
 
 def full(inputs):
@@ -102,6 +103,26 @@ class Checks(unittest.TestCase):
         self.assertTrue(any(r["stats"].get("accepted_held",0)>0 for r in traces))
         self.assertTrue(any(r["stats"].get("overlap_chunks",0)>0 for r in traces))
         self.assertTrue(any(r["stats"].get("evicted",0)>0 for r in traces))
+
+    def test_minimum_loan(self):
+        def horizon(state,k):
+            return max(max(4-y for y in state),(sum(4-y for y in state)+k-1)//k)
+        for size in range(1,10):
+            for seq in combinations_with_replacement(range(4),size):
+                state=seq[::-1]
+                for free in range(1,size+1):
+                    extra=minimum_loan(state,free)
+                    bound=horizon(state,free)
+                    valid=[]
+                    for inc in range(1,size-free+1):
+                        subset=positions(state,0,free+inc,True)
+                        after=[x+int(i in subset) for i,x in enumerate(state)]
+                        if 1+horizon(after,free)<bound:
+                            valid.append(inc)
+                    if valid:
+                        self.assertEqual(extra,min(valid))
+                    else:
+                        self.assertEqual(extra,0)
 
     def test_no_queued_requests(self):
         clock=Clock()

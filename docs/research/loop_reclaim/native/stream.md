@@ -63,3 +63,28 @@ CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/a
 bash "$N/run.sh" "$GPU" 150 "$N/document_stream_bench.py" stream02.json --count 24 --mode mixed --patterns 160 --policies pinned compact wave balance balance2 --repeats 2
 CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_stream.py" stream02.json
 ```
+
+## stream03 调整输入顺序和只延后尚未启动的猜测
+
+[原始记录](stream03.json) · [复核和全部门槛](stream03_audit.json)。与 stream02 相同的输入和轨迹，7 臂、正反序各一次，5824 个输出逐一相同。除 wave 以外，单个请求内部均按剩余工作最多的位置优先。
+
+- shortest 在已入场的输入之间先处理剩余行步最少的请求。round 把空位逐行轮转给需要预填充的请求。两者都先满足全部解码。
+- loan 在需要时延后第三或第四位置中尚未开始计算的链尾。unit 每一步最多延后一个。edge 只在预估能让最早未完成的输入提前至少一步时才给出满足条件的最小额外行数。
+- edge 假设之后每步空位恒为 B。若当前完成步数下界为 H，必须先满足 H 大于最大剩余深度。为了在首次分配后剩 H−2 步，当前至少要推进 max(Σwᵢ−(H−2)B, 位置数中 wᵢ>H−2 的数量) 行。若要求超过当前未完成的位置数，则本步不可行。以后实际空位随解码变化，该判据仅为估算。
+
+| 策略 | 平均首个输出 ms | 首个输出 P95 ms | 平均完成 ms | 排空 ms | 达标请求/s，500 和 150 ms |
+|---|---:|---:|---:|---:|---:|
+| wave | 476.8 | 822.0 | 1145.6 | 3596.8 | 3.89 |
+| balance | 442.8 | 791.9 | 1110.5 | 3540.6 | 3.95 |
+| shortest | 296.1 | 944.7 | 966.0 | 3336.7 | 6.29 |
+| round | 408.4 | 1367.2 | 1078.4 | 3414.8 | 4.98 |
+| loan | 409.3 | 740.3 | 1278.1 | 3547.1 | 4.51 |
+| edge | 440.1 | 791.6 | 1118.5 | 3539.4 | 3.96 |
+| unit | 430.8 | 772.9 | 1177.5 | 3525.1 | 3.97 |
+
+**结论**　shortest 是必须保留的强基线。首个输出的 P95 高于 balance，平均值和总体速度却明显更好。edge 在正序中只推迟 11 行，相对 balance 改善很小。现有结果不支持把借用判据作为主贡献。后续要检查是否能根据正在解码的链在未来各步的行数来约束短输入优先，减轻较长输入的延误。仍以本次测量前的九个组合完整核算。
+
+```bash
+bash "$N/run.sh" "$GPU" 155 "$N/document_stream_bench.py" stream03.json --count 24 --mode mixed --patterns 160 --policies wave balance shortest round loan edge unit --repeats 2
+CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_stream.py" stream03.json
+```

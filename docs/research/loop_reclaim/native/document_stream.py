@@ -2,7 +2,8 @@
 
 Each quantum advances the selected positions by eight loops. A request may
 retain more KV and latent states than it will execute in the next quantum.
-Only a left prefix of its unfinished inputs or decode path is advanced.
+At equal depth only a left prefix may advance. Known input rows at
+different depths need not be selected together.
 """
 from collections import Counter
 from dataclasses import dataclass, field
@@ -41,7 +42,7 @@ class Request:
 
 
 POLICIES=("all","trim","chunk16","chunk32","wave","two","one","evict","reserve8","reserve16",
-          "pinned","compact","balance","balance2","balance1")
+          "pinned","compact","balance","balance2","balance1","shortest","round","loan","edge","edge1","unit")
 
 
 def positions(ages,done,n,balance):
@@ -54,8 +55,27 @@ def positions(ages,done,n,balance):
     return sorted(sorted(range(done,len(ages)),key=ages.__getitem__)[:n])
 
 
+def minimum_loan(ages,free):
+    """Minimum extra rows now to finish one step earlier, if capacity then stays free."""
+    assert free>0 and ages and ages[-1]<4
+    outstanding=sum(4-a for a in ages)
+    longest=4-ages[-1]
+    horizon=max(longest,(outstanding+free-1)//free)
+    if horizon==longest:
+        return 0
+    # After this epoch, both the per-row and total remaining work must
+    # fit horizon-2 epochs. Longest remaining jobs take priority.
+    after=horizon-2
+    must_advance=sum(4-a>after for a in ages)
+    minimum=max(must_advance,outstanding-after*free)
+    # An input position cannot run two eight-loop groups in this epoch.
+    if minimum>len(ages)-ages.count(4):
+        return 0
+    return minimum-free
+
+
 def allocate(live, cap, policy, stats):
-    """Choose counts of contiguous unfinished positions. No future arrivals."""
+    """Choose how many positions each resident can advance. No future arrivals."""
     assert policy in POLICIES and 0<len(live)<=cap
     prompts=[r for r in live if r.pending]
     streams=[r for r in live if not r.pending]
@@ -86,12 +106,49 @@ def allocate(live, cap, policy, stats):
     if policy=="all":
         counts.update({r.idx:r.pending for r in prompts})
         return counts
-    if policy=="trim":
+    if policy=="shortest":
+        prompts.sort(key=lambda r:(4*len(r.ages)-sum(r.ages),r.idx))
+    if policy=="round":
+        # Round robin across ready requests, with the same available rows.
+        free=cap-demand
+        counts.update({r.idx:0 for r in prompts})
+        while free and any(counts[r.idx]<r.pending for r in prompts):
+            for r in prompts:
+                if free and counts[r.idx]<r.pending:
+                    counts[r.idx]+=1
+                    free-=1
+        return counts
+    if policy in ("loan","edge","edge1","unit"):
+        # Only postpone the newest not-yet-started leaf, keeping at least
+        # two positions active. No previously completed group is sacrificed.
+        free=cap-demand
+        if not prompts or remaining<=free:
+            counts.update({r.idx:r.pending for r in prompts})
+            return counts
+        candidates=[r for r in streams if len(r.path)>2 and r.path[-1].depth==0]
+        candidates.sort(key=lambda r:(-len(r.path),-r.sent[-1],r.idx))
+        limit=min(remaining-free,len(candidates))
+        if policy in ("edge","edge1"):
+            # Only the head of the prefill FIFO has a known current budget.
+            need=minimum_loan(prompts[0].ages,free)
+            if policy=="edge1":
+                limit=min(limit,1)
+            loan=need if 0<need<=limit else 0
+            stats["boundary_checks"]+=1
+        else:
+            loan=limit if policy=="loan" else min(limit,1)
+        stats["loans"]+=loan
+        stats["loan_steps"]+=int(loan>0)
+        for r in candidates[:loan]:
+            counts[r.idx]-=1
+        budget=sum(counts.values())
+        demand=budget
+    elif policy=="trim":
         # All known prompt rows are immediately admitted. Drop excess leaves
         # only when they would add a graph beyond mandatory input + roots.
         minimum=remaining+len(streams)
         budget=((minimum+cap-1)//cap)*cap-remaining
-    elif policy in ("wave","balance","compact"):
+    elif policy in ("wave","balance","compact","shortest"):
         budget=demand
     elif policy in ("one","two","evict","balance1","balance2"):
         protect=1 if policy in ("one","balance1") else 2
@@ -229,7 +286,8 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                 assert 0<=n<=r.pending
                 n_prompt+=n
                 before=r.frontier
-                indices=positions(r.ages,r.done,n,policy.startswith("balance"))
+                indices=positions(r.ages,r.done,n,policy.startswith("balance") or
+                                  policy in ("shortest","round","loan","edge","edge1","unit"))
                 selected[r.idx]=indices
                 if n and indices[-1]>=r.done+n:
                     stats["rebalance"]+=1
