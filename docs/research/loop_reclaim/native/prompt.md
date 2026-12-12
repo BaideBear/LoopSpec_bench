@@ -2,6 +2,8 @@
 
 [执行逻辑](document_prompt.py) · [单元测试](test_prompt.py) · [入口](document_prompt_sweep.py) · [复核](audit_prompt.py) · [记录](prompt01.json) · [汇总](prompt01_audit.json)
 
+[按请求复核与曲线](paired.md)显示了首个输出的代价、第二个输出的收益和冷启动时的个体差异。
+
 ## 与前一实验不同的计时边界
 
 文档已在设备上，每个请求独有的输入后缀在到达前完全没有前向结果。计时包括入场、整个后缀在 32 轮的 prefill、全部 12 个生成位置、纠错和输出拷回。排除公共文档缓存的初次建立、分词和 HTTP。三文档沿用 [layout01](layout.md) 的请求和到达轨迹。每条私有后缀 5 个 token，代表短查询；这是有缓存的工作负载，不能外推到完整冷启动。
