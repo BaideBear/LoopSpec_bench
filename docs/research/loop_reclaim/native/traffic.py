@@ -8,8 +8,9 @@ from frontier import step
 from rotation import eligible,plan
 
 PAIR=("duoroot","duo")
-GROUPS=("series","fullseries")+PAIR
-THIN=("lend","series")+PAIR
+KEEP=("keep","fullkeep")
+GROUPS=("series","fullseries")+PAIR+KEEP
+THIN=("lend","series","keep")+PAIR
 VISITS=("whole","lend")+GROUPS
 SCHED=("drain","q8","urgent","boundary","overlap")+VISITS
 RESTORE=("page","head2","path")
@@ -166,7 +167,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         now=ms()
         immediate=[]
         # A loan reserves no extra physical slot. A's lower bands stay
-        # untouched until B's deep input completes and A takes it back.
+        # untouched until a decision to restore A or finish moving B.
         for i,a in list(held.items()):
             if rs[owners[i]].sent and masks[i]==unlocked:
                 # A can retain lower bands while the loan serves
@@ -181,6 +182,15 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
                             j=min(wait,key=lambda k:(deadline(k,arrivals,rs),arrivals[k],k))
                             if not rs[j].sent and rs[j].depths()[0]==3:
                                 candidate=j
+                if candidate is None and mode in KEEP:
+                    # Keep the final guest in place. Its newly committed
+                    # token and deep KV must not be reloaded from the host.
+                    b=owners[i]
+                    assert len(rs[b].sent)==1 and held.pop(i)==a
+                    if mode in THIN:
+                        tx.promote(i,a,b)
+                    immediate.append((i,b,"keep"))
+                    continue
                 action="return" if candidate is None else "next"
                 target=a if candidate is None else candidate
                 immediate.append((i,target,action))

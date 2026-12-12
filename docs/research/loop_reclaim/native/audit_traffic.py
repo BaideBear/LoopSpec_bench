@@ -60,15 +60,34 @@ def audit_run(d,r):
     held={}
     lengths=Counter()
     paired=mode in ("duoroot","duo")
-    thin=paired or mode in ("lend","series")
+    thin=paired or mode in ("lend","series","keep")
     loan=[3,2] if paired else [3]
     def move(i,b,now,at,early,action=None):
         x=own[i]
+        if action=="keep":
+            assert mode in ("keep","fullkeep") and style=="head2" and not early
+            assert b==x and emitted[b]==1 and max(ready[i])<=now+1
+            parent,guest=held.pop(i)
+            assert guest==b
+            stats["kept"]+=1
+            if thin:
+                # The parent is still the source of the three low bands.
+                # B's tail and its newest confirmed token stay on device.
+                for k in (2,0,1):
+                    j,u,v,h,e,down,up,out,into=events.popleft()
+                    assert (i,parent,b,k,False)==(j,u,v,h,e)
+                    assert down==32*unit*(parent in unbacked) and up==32*unit
+                    assert now-1<=out<=into<=r["ms"]+1
+                    stats["up"]+=up
+                    stats["down"]+=down
+                    ready[i][k]=into
+                unbacked.discard(parent)
+            return
         assert b not in own and a[b]<=now and emitted[b]<w[b] and b>=hot
         assert max(ready[i])<=now+1 and (b not in unbacked or (action=="return" and thin))
         victim=x>=0 and emitted[x]<w[x]
         if action:
-            assert mode in ("whole","lend","series","fullseries","duoroot","duo") and style=="head2" and victim
+            assert mode in ("whole","lend","series","fullseries","duoroot","duo","keep","fullkeep") and style=="head2" and victim
             assert not early
             if paired and action in ("next","return"):
                 stats["r24_after"]+=int(depth[x][0][0]==3)
@@ -79,7 +98,7 @@ def audit_run(d,r):
                 stats["visits"]+=1
                 lengths[i]=1
             elif action=="next":
-                assert mode in ("series","fullseries","duoroot","duo") and lengths[i]<3 and i in held
+                assert mode in ("series","fullseries","duoroot","duo","keep","fullkeep") and lengths[i]<3 and i in held
                 parent,guest=held[i]
                 assert guest==x and emitted[x]==1 and not emitted[b] and depth[b][0][0]==3
                 assert b not in [o for o,_ in held.values()]
@@ -88,6 +107,7 @@ def audit_run(d,r):
                 lengths[i]+=1
                 stats["next"]+=1
             else:
+                assert mode not in ("keep","fullkeep")
                 assert action=="return" and held.pop(i)==(b,x) and emitted[x]==1
         else:
             assert i not in held and b not in [a for a,_ in held.values()]
@@ -194,7 +214,7 @@ def audit_run(d,r):
     assert 2*(stats["issued"]+sum(map(sum,d["initial"])))==8*sum(w)+r["stats"].get("waste",0)
     assert stats["resumed"]==stats["preempt"]
     assert not held
-    saved=((4-len(loan))*(2*stats["visits"]+stats["next"]) if thin else 0)
+    saved=((4-len(loan))*(2*(stats["visits"]-stats["kept"])+stats["next"]) if thin else 0)
     assert len(r["transfers"])==5*(size-n+stats["resumed"])-saved
     first=[v[0]-s for s,v in zip(a,t)]
     pauses=[max(y-x for x,y in zip(v,v[1:])) for v in t]
@@ -212,8 +232,11 @@ def audit_run(d,r):
         result[k]=stats[k]
     if mode in ("whole","lend"):
         result.update(visits=stats["visits"],omitted_bands=saved)
-    if mode in ("series","fullseries","duoroot","duo"):
+    if mode in ("series","fullseries","duoroot","duo","keep","fullkeep"):
         result.update(visits=stats["visits"],extra=stats["next"],omitted_bands=saved)
+    if mode in ("keep","fullkeep"):
+        assert stats["visits"]==stats["kept"]
+        result["kept"]=stats["kept"]
     if paired:
         assert stats["advanced"]==(stats["opportunities"] if mode=="duo" else 0)
         for k in ("opportunities","advanced","r24_after"):

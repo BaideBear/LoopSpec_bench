@@ -145,6 +145,20 @@ class Pool:
         if action=="return":
             self.partial.discard(b)
 
+    def promote(self,i,a,b):
+        assert self.lender.pop(i)==a and self.masks()[i]==8
+        assert self.loan==[3] and a in self.dirty
+        # Only the three untouched long-history bands still belong to A.
+        # No second snapshot. B now owns the current (dirty) short tail.
+        spill=a in self.unbacked
+        assert spill==(a in self.partial)
+        for k in (2,0,1):
+            self.issued[i].append((k,self.move(i,a,b,k,None,None,spill,False)))
+        if spill:
+            self.partial.remove(a)
+            self.unbacked.remove(a)
+            self.spilled.add(a)
+
     def wait(self):
         for *_,ev in self.log:
             if not ev.query():

@@ -68,6 +68,13 @@ class FakePool:
                 self.done+=.003
                 self.events[i].append((k,self.done))
 
+    def promote(self,i,a,b):
+        assert self.prefix[i]==b and self.masks()[i]==8 and self.loan==[3]
+        self.done=max(self.done,self.e.clock.read())
+        for k in (2,0,1):
+            self.done+=.003
+            self.events[i].append((k,self.done))
+
     def wait(self):
         t=self.e.clock.read()
         self.e.clock.sleep(min(w for ev in self.events for _,w in ev if w>t)-t+1e-7)
@@ -88,6 +95,7 @@ class Check(unittest.TestCase):
         exercised=set()
         repeated=set()
         pairs=set()
+        promoted=set()
         for seed,pattern in enumerate(("burst","spaced","fast","fast","fast","fast")):
             cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2 or seed==4),tick_ms=40 if seed>=4 else 4,copy_ms=50 if seed>=4 else 12)
             prompt=[[i+77] for i in range(2*n)]
@@ -124,7 +132,9 @@ class Check(unittest.TestCase):
                     for i,_,*tag in changes:
                         if tag in (["visit"],["next"]):
                             loans.add(i)
-                        if tag==["return"]:
+                        if tag==["keep"]:
+                            promoted.add(sched)
+                        if tag in (["return"],["keep"]):
                             loans.remove(i)
                     for i,p,k in rows:
                         if i in loans and k:
@@ -144,7 +154,8 @@ class Check(unittest.TestCase):
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
         self.assertTrue(swaps)
-        self.assertEqual(repeated,{'series','fullseries','duoroot','duo'})
+        self.assertEqual(repeated,{'series','fullseries','duoroot','duo','keep','fullkeep'})
+        self.assertEqual(promoted,{'keep','fullkeep'})
         self.assertEqual(pairs,{'duo'})
         self.assertEqual(exercised,set(VISITS))
 

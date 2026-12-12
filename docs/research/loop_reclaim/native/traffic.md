@@ -235,3 +235,11 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 240 "$N/traffic_bench.py" traffic08.json --seed 113 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --arms urgent/head2 urgent/path series/head2 duoroot/head2 duo/head2
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic08.json > traffic08_audit.json
 ```
+
+## 短驻留结束时由谁继续使用槽位
+
+series 每组服务结束都让 A 回来。现在引入 keep。当 A 借出第 3 段、最后一条借用请求 B 已经交付首项且不会继续借给其他人时，B 留在原槽。保留 B 的短尾和第 3 段，仅再迁移属于 A 的第 2、0、1 段。若 A 原先没有主机快照，此时把这三段分别写回 A 的主机存储，完成与先前深段及短尾配套的检查点，之后 A 重新入队。若第一项被拒，保留的是 R32 修正后的状态。两种方案都不预知下一次到达。
+
+- fullkeep 与 keep 都固定最后一人留下。前者在每位借用请求进槽时就搬完整历史，后者每次只搬一段，最后一人才补齐。以长历史每段等长、忽略共享浅层和短尾计，连续服务 g 位借用者分别需换入 4g 与 g+3 段。g=1 时无节省。后者要等第一项确认后才能开始传其它三段，可能会损失并行度。
+- keep 与 series 共同使用单段借用。前者把最后一位的第二项留给当前槽处理，代价是原来的请求更晚回来。与完整换入、允许任意驻留时间的 urgent/path 比较，检查这项选择本身是否有价值。
+- 核账程序对留槽操作单独检查。操作不应产生额外短尾快照或重复传深段，前三段传输的来源均为最初的 A。CPU 检查覆盖六组共 138 项组合，旧的八批计时记录复核不变。
