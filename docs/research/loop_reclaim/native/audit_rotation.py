@@ -191,7 +191,7 @@ def audit_run(d,row):
                             logged.append([tick,i,t,bands])
                             for k in bands:
                                 assert events[i,t-1,k][-1]<=events[i,t,k][-2]+1
-                                hidden+=int(events[i,t,k][-1]<=at-1)
+                                hidden+=int(events[i,t,k][-1]<row["read_events"][tick][0])
                                 copies_check.append((i,t,k))
                 assert 0<=mask<=15 and masks[i]&mask==masks[i]
                 masks[i]=mask

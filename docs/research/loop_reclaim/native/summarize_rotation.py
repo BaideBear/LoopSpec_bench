@@ -92,6 +92,13 @@ def run(paths):
                 baseline=mode+"/"+ctrl+"/paced"
                 if target in groups and baseline in groups:
                     contrasts[target+" vs "+baseline]=compare(target,baseline)
+        for baseline in ("chain/head2/paced","chain/path/paced","chain/head2/paced/terminal",
+                         "chain/head2/paced/free"):
+            if baseline not in groups:
+                continue
+            for target in groups:
+                if target.startswith("chain/head2/paced/") and target!=baseline:
+                    contrasts[target+" vs "+baseline]=compare(target,baseline)
         cases[path.stem]=dict(raw_sha256=sha256(path.read_bytes()).hexdigest(),
             backed=d["backed"],q=d["quantum"],rounds=d["rounds"],m=d["m"],n=d["n"],
             length=d["length"],seed=d["seed"],means=means,matched_reduction_pct=contrasts,chain_path_reduction_pct=delta)
