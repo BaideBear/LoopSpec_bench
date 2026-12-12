@@ -78,3 +78,5 @@ python3 -B docs/research/loop_reclaim/gpu/windows.py
 - 2026-12-12 · [两阶段验证预算](gpu/decode_budget.md)。按草稿置信度分配是此后必须胜过的对照。
 
 - 2026-12-12 · [共享深层预算的第二块](gpu/chain_budget.md)。初始 16 路试验减少了两轮，仍未抵消额外浅层计算。
+
+- 2026-12-12 · [第二块的同前缀反事实](gpu/branch_probe.md)。按纠正词概率选择分支有局部潜力，仍需测实际时间。
