@@ -57,6 +57,7 @@ class Pool:
     def reset(self):
         self.issued=[[] for _ in range(self.cap)]
         self.offered={}
+        self.lender={}
         self.log=[]
         self.serial=0
         self.start.record()
@@ -108,13 +109,23 @@ class Pool:
         for k in bands:
             self.move(i,a,b,k,None,None,False,True)
 
-    def switch(self,i,a,b,old,new,order):
-        assert self.masks()[i]==15 and b not in self.unbacked
+    def switch(self,i,a,b,old,new,order,action=None):
+        expected=8 if action=="return" else 15
+        assert self.masks()[i]==expected and b not in self.unbacked
+        if action=="visit":
+            assert i not in self.lender and self.can_offer(a)
+            self.lender[i]=a
+        if action=="return":
+            assert self.lender.pop(i)==b
+        if action:
+            order=[3]
         u,v,moved=self.offered.pop(i,(a,b,[]))
         assert (u,v)==(a,b)
         spill=a in self.unbacked and bool(old.path)
         gate=self.move(i,a,b,-1,old,new,spill,False)
         self.issued[i]=[(k,gate) for k in moved]
+        if action=="return":
+            self.issued[i].extend((k,gate) for k in (0,1,2))
         for k in order:
             if k not in moved:
                 event=self.move(i,a,b,k,old,new,spill,False)
@@ -130,7 +141,7 @@ class Pool:
                 return
 
     def finish(self):
-        assert not self.offered
+        assert not self.offered and not self.lender
         self.save.synchronize()
         self.load.synchronize()
 

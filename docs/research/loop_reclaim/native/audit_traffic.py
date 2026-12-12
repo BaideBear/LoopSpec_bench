@@ -19,7 +19,7 @@ def paths_by_session(initial,cap,ticks):
     own=list(range(initial))+[-1]*(cap-initial)
     by_request=defaultdict(deque)
     for _,changes,pending,_,_,rows,_ in ticks:
-        for i,b in changes:
+        for i,b,*_ in changes:
             own[i]=b
         for i,p,_ in rows:
             by_request[own[i]].append(p)
@@ -57,14 +57,28 @@ def audit_run(d,r):
     unit=cfg["length"]*21120
     for pre,post in zip(r["transfers"],r["transfers"][1:]):
         assert pre[-2]<=post[-2] and pre[-1]<=post[-1]
-    def move(i,b,now,at,early):
+    held={}
+    def move(i,b,now,at,early,action=None):
         x=own[i]
         assert b not in own and a[b]<=now and emitted[b]<w[b] and b>=hot
         assert max(ready[i])<=now+1 and b not in unbacked
         victim=x>=0 and emitted[x]<w[x]
+        if action:
+            assert mode in ("whole","lend") and style=="head2" and victim
+            assert x not in unbacked and not early
+            if action=="visit":
+                assert i not in held and b not in [a for a,_ in held.values()] and not emitted[b]
+                assert depth[b][0][0]==3
+                held[i]=(x,b)
+                stats["visits"]+=1
+            else:
+                assert action=="return" and held.pop(i)==(b,x) and emitted[x]==1
+        else:
+            assert i not in held and b not in [a for a,_ in held.values()]
         if victim:
             assert mode!="drain" and x>=hot
-            assert emitted[x]-entry[i]>=(8 if mode=="q8" else 4)
+            if action!="return":
+                assert emitted[x]-entry[i]>=(8 if mode=="q8" else 4)
             stats["preempt"]+=1
         if last_seen[b] is not None:
             stats["resumed"]+=1
@@ -79,6 +93,8 @@ def audit_run(d,r):
         if style=="path":
             path=depth[b][0]
             order=sorted(range(4),key=lambda k:next((z for z,y in enumerate(path) if y<=k),len(path)))
+        if action and mode=='lend':
+            order=[3]
         arrivals={}
         for k in early+[-1]+[z for z in order if z not in early]:
             j,u,v,h,e,down,up,out,into=events.popleft()
@@ -93,7 +109,7 @@ def audit_run(d,r):
             stats["up"]+=up
             stats["down"]+=down
             arrivals[k]=into
-        ready[i]=[max(arrivals[k],arrivals[-1]) for k in range(4)]
+        ready[i]=[max(arrivals.get(k,0),arrivals[-1]) for k in range(4)]
         visible[i]=0
         own[i]=b
         entry[i]=emitted[b]
@@ -102,10 +118,12 @@ def audit_run(d,r):
     for now,changes,pending,early,masks,rows,end in r["events"]:
         assert prev<=now<=end<=r["ms"] and len(masks)==cap
         assert not (changes and pending) and (not early or pending)
-        for i,b in changes:
-            move(i,b,now,0,[])
+        for i,b,*meta in changes:
+            move(i,b,now,0,[],*meta)
         assert len(set(o for o in own if o>=0))==sum(o>=0 for o in own)
         for i,mask in enumerate(masks):
+            if i in held and mode=='lend':
+                assert mask in (0,8)
             assert 0<=mask<=15 and visible[i]&mask==visible[i]
             for k in range(4):
                 if mask>>k&1:
@@ -124,6 +142,9 @@ def audit_run(d,r):
             assert p==sorted(p,reverse=True) and 1<=len(p)<=4 and all(0<=dpt<=3 for dpt in p)
             assert emitted[x]+len(p)<=w[x]
             legal=next((u for u,v in enumerate(p) if not (masks[i]>>v&1)),len(p))
+            if i in held:
+                assert held[i][1]==x and emitted[x]<=1
+                legal=0 if emitted[x] else min(1,legal)
             assert k==(0 if style=="page" and masks[i]!=15 else legal)
             num=0
             while emitted[x]<w[x] and t[x][emitted[x]]==end:
@@ -149,7 +170,9 @@ def audit_run(d,r):
     assert r["calls"]==dict(pre=stats["pre_calls"],core=2*h,head=h)
     assert 2*(stats["issued"]+sum(map(sum,d["initial"])))==8*sum(w)+r["stats"].get("waste",0)
     assert stats["resumed"]==stats["preempt"]
-    assert len(r["transfers"])==5*(size-n+stats["resumed"])
+    assert not held
+    saved=(6*stats["visits"] if mode=="lend" else 0)
+    assert len(r["transfers"])==5*(size-n+stats["resumed"])-saved
     first=[v[0]-s for s,v in zip(a,t)]
     pauses=[max(y-x for x,y in zip(v,v[1:])) for v in t]
     finish=[v[-1]-s for s,v in zip(a,t)]
@@ -164,6 +187,8 @@ def audit_run(d,r):
                 publish_max=max(y-x for x,y in r["read_events"]))
     for k in ("preempt","migrations","spill","early","hidden","partial_rows","up","down"):
         result[k]=stats[k]
+    if mode in ("whole","lend"):
+        result.update(visits=stats["visits"],omitted_bands=saved)
     for ff,gap in product((200,300,500),(500,750,1000)):
         ok=[i for i in range(size) if first[i]<=ff and pauses[i]<=gap]
         key=f"{ff}_{gap}"
@@ -186,7 +211,7 @@ def audit(path):
         groups[row["arm"]].append(audit_run(d,row))
     assert not expected
     return dict(outputs=len(d["runs"])*sum(d["work"]),runs=len(d["runs"]),
-                swaps=sum(len(r["transfers"])//5 for r in d["runs"]),
+                swaps=sum(sum(x[3]==-1 for x in r["transfers"]) for r in d["runs"]),
                 means={arm:{k:round(mean(r[k] for r in rows),5) for k in rows[0]}
                        for arm,rows in groups.items()},per_run=groups)
 

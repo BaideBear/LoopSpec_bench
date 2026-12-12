@@ -6,7 +6,13 @@ import unittest
 
 from frontier import Node,Stream,step
 from test_stream import Clock,Machine
-from traffic import SCHED,RESTORE,profile,setup,serve
+from traffic import VISITS,SCHED,RESTORE,profile,setup,serve
+
+
+class SlowerSteps(Machine):
+    def run(self,stage,rows):
+        self.clock.sleep(.009)
+        return super().run(stage,rows)
 
 
 class FakePool:
@@ -35,8 +41,8 @@ class FakePool:
         self.early[i]=(a,b,bands)
         self.done=max(self.done,self.e.clock.read())+.003*len(bands)
 
-    def switch(self,i,a,b,old,new,order):
-        assert self.masks()[i]==15 and a==self.prefix[i]
+    def switch(self,i,a,b,old,new,order,action=None):
+        assert self.masks()[i]==(8 if action=="return" else 15) and a==self.prefix[i]
         if a>=0 and old.path:
             self.banks[a]=deepcopy({p:v for (s,p),v in self.e.cache.items() if s==i})
         self.unbacked.discard(a)
@@ -55,7 +61,9 @@ class FakePool:
         assert (a,b)==(u,v)
         self.done=max(self.done,self.e.clock.read())+.001
         self.events[i]=[(k,self.done) for k in moved]
-        for k in order:
+        if action=="return":
+            self.events[i].extend((k,self.done) for k in (0,1,2))
+        for k in ([3] if action else order):
             if k not in moved:
                 self.done+=.003
                 self.events[i].append((k,self.done))
@@ -77,11 +85,12 @@ class Check(unittest.TestCase):
         n=6
         init=4
         swaps=set()
-        for seed,pattern in enumerate(("burst","spaced","fast","fast")):
-            cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2),tick_ms=4,copy_ms=12)
+        exercised=set()
+        for seed,pattern in enumerate(("burst","spaced","fast","fast","fast","fast")):
+            cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2 or seed==4),tick_ms=40 if seed>=4 else 4,copy_ms=50 if seed>=4 else 12)
             prompt=[[i+77] for i in range(2*n)]
             clock=Clock()
-            e=Machine(n,prompt,[60]*(2*n),[0,1,4,7][seed],clock)
+            e=(SlowerSteps if seed>=4 else Machine)(n,prompt,[60]*(2*n),[0,1,4,7,0,0][seed],clock)
             e.reset_stats()
             banks={}
             streams=[Stream(i%n,60,[Node(p[0])]) for i,p in enumerate(prompt)]
@@ -94,14 +103,18 @@ class Check(unittest.TestCase):
                     banks[start+i]=deepcopy({p:v for (s,p),v in e.cache.items() if s==i})
             arrivals,work=profile(341+seed,2*n,init,1,pattern)
             arrivals=[round(v/10) for v in arrivals]
-            if seed==2:
+            if seed in (2,4,5):
                 arrivals=[0]*init+[3]*(2*n-init)
             for sched,style in product(SCHED,RESTORE):
+                if sched in VISITS and style!='head2':
+                    continue
                 engine=deepcopy(e)
                 tx=FakePool(engine,deepcopy(banks),cfg)
                 rs=setup(streams,work)
                 row=serve(engine,tx,rs,cfg,sched+"/"+style,arrivals,engine.clock.read,engine.clock.sleep)
                 assert row["final"]==tx.prefix
+                if any(len(rec)==3 for ev in row["events"] for rec in ev[1]):
+                    exercised.add(sched)
                 for i,r in enumerate(rs):
                     self.assertEqual(r.outputs,e.ref[i][:r.limit])
                     self.assertEqual(len(r.sent),work[i])
@@ -112,6 +125,7 @@ class Check(unittest.TestCase):
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
         self.assertTrue(swaps)
+        self.assertEqual(exercised,set(VISITS))
 
 
 if __name__=="__main__":

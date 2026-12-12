@@ -72,7 +72,7 @@ def bench(args):
             tx.verify(row["final"])
             row["checked"]=True
             save()
-            print(rep,name,round(row["ms"],2),len(row["heads"]),len(row["transfers"])//5,
+            print(rep,name,round(row["ms"],2),len(row["heads"]),sum(x[3]==-1 for x in row["transfers"]),
                   [round(t[0]-a) for t,a in zip(row["times"],arrivals)])
     data.update(status="ok",peak=torch.cuda.max_memory_allocated())
     save()

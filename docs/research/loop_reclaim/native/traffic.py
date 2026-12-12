@@ -7,7 +7,8 @@ import time
 from frontier import step
 from rotation import eligible,plan
 
-SCHED=("drain","q8","urgent","boundary","overlap")
+VISITS=("whole","lend")
+SCHED=("drain","q8","urgent","boundary","overlap")+VISITS
 RESTORE=("page","head2","path")
 
 
@@ -34,6 +35,8 @@ def profile(seed,size,initial,hot,pattern):
 def arm(name):
     s,r=name.split("/")
     assert s in SCHED and r in RESTORE
+    if s in VISITS and r!='head2':
+        raise ValueError(name)
     return s,r
 
 
@@ -51,10 +54,10 @@ def deadline(j,arrivals,rs):
     return (rs[j].sent[-1]+750 if rs[j].sent else arrivals[j]+500)
 
 
-def choose(cfg,mode,rs,times,owners,entry,masks,now):
+def choose(cfg,mode,rs,times,owners,entry,masks,now,held):
     # Only released requests are visible. An evicted stream retains the
     # time stamp of its last real output. No access to future admissions.
-    live=set(owners)
+    live=set(owners)|set(held.values())
     ready=[j for j,t in enumerate(times) if t<=now and j not in live and rs[j].path]
     ready.sort(key=lambda j:(deadline(j,times,rs),times[j],j))
     if not ready:
@@ -115,6 +118,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
     assert arrivals[:initial]==[0]*initial and arrivals==sorted(arrivals)
     owners=list(range(initial))+[-1]*(cap-initial)
     entry=[0]*cap
+    held={}
     for i in range(initial):
         assert rs[i].idx==i
     for r in rs[initial:]:
@@ -127,7 +131,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
     origin=clock()
     def ms():
         return 1000*(clock()-origin)
-    def switch(i,b):
+    def switch(i,b,action=None):
         a=owners[i]
         old=rs[a] if a>=0 else None
         new=rs[b]
@@ -137,7 +141,12 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         new.idx=i
         policy="head2" if style=="page" else style
         order=[d for _,d in plan(policy,[new.depths()])]
-        tx.switch(i,a,b,old,new,order)
+        if action=="visit":
+            assert i not in held and not new.sent and new.depths()[0]==3
+            held[i]=a
+        if action=="return":
+            assert held.pop(i)==b and len(old.sent)==1
+        tx.switch(i,a,b,old,new,order,action if mode=="lend" else None)
         if old is not None:
             old.idx=-1
         owners[i]=b
@@ -145,10 +154,27 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
     while any(r.path for r in rs):
         masks=tx.masks()
         now=ms()
-        immediate,pending=choose(cfg,mode,rs,arrivals,owners,entry,masks,now)
+        immediate=[]
+        # A loan reserves no extra physical slot. A's lower bands stay
+        # untouched until B's deep input completes and A takes it back.
+        unlocked=8 if mode=="lend" else 15
+        for i,a in list(held.items()):
+            if rs[owners[i]].sent and masks[i]==unlocked:
+                immediate.append((i,a,"return"))
+                switch(i,a,"return")
         if immediate:
-            for i,b in immediate:
+            masks=tx.masks()
+        choices,pending=choose(cfg,mode,rs,arrivals,owners,entry,masks,now,held)
+        for i,b in choices:
+            a=owners[i]
+            if (mode in VISITS and a>=0 and rs[a].path and tx.can_offer(a)
+                    and not rs[b].sent and rs[b].depths()[0]==3):
+                immediate.append((i,b,"visit"))
+                switch(i,b,"visit")
+            else:
+                immediate.append((i,b))
                 switch(i,b)
+        if choices:
             masks=tx.masks()
         early=[]
         if pending is not None and mode=="overlap":
@@ -161,6 +187,10 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
                     tx.offer(i,a,b,early)
         current=[(i,rs[a]) for i,a in enumerate(owners) if a>=0 and rs[a].path]
         rows=[(i,r.depths(),eligible(r.depths(),masks[i],style)) for i,r in current]
+        if held:
+            # The full-transfer control also permits only one root.
+            rows=[(i,p,(0 if rs[owners[i]].sent else min(k,1)) if i in held else k)
+                  for i,p,k in rows]
         if not any(k for _,_,k in rows):
             assert pending is None
             if immediate:
@@ -186,6 +216,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
             i,b=pending
             assert rs[owners[i]].sent[-1]==end
             switch(i,b)
+    assert not held
     tx.finish()
     total=ms()
     return dict(arm=arm_name,ms=total,events=events,heads=ticks,final=owners,
