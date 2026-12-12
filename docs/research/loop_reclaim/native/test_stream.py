@@ -67,7 +67,7 @@ class Machine:
                 item[2]+=1
                 assert all(e[2]>=item[2] for e in history)
                 continue
-            assert layer==130 and item[2] in (2,4,6,8)
+            assert layer==130 and 1<=item[2]<=8
             mask=getattr(self,"head_skip",{}).get((slot,pos),0)
             if mask:
                 assert item[2]==6 and mask==pos-1

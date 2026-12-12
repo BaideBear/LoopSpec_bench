@@ -1,0 +1,75 @@
+"""Cluster CPU checks with poisoned slots, pauses, and changing periods."""
+from collections import Counter
+from itertools import combinations_with_replacement
+import random
+import unittest
+
+from document_cadence import Node, Request, POLICIES, advance, prompt_steps, serve
+from document_stream import serve as old_serve
+from test_stream import Machine, Clock
+
+
+class Tests(unittest.TestCase):
+    def test_join(self):
+        for mismatch in (True,False):
+            r=Request(0,[9],7,0.)
+            r.outputs=[1]
+            r.path=[Node(1,7),Node(2,6),Node(3,4)]
+            stats=Counter()
+            advance(r,[7 if mismatch else 2,3,4],5.,2,"switch",stats)
+            if mismatch:
+                self.assertEqual(r.outputs,[1,7])
+                self.assertEqual(r.path,[Node(7)])
+                self.assertEqual(stats["waste"],14)
+                self.assertEqual(stats["discarded_mature"],1)
+            else:
+                self.assertEqual(r.outputs,[1,2,3])
+                self.assertEqual(r.sent,[5.,5.])
+                self.assertEqual(r.path,[Node(3,6),Node(4)])
+                self.assertEqual(stats["accepted"],2)
+
+    def test_causal_bound(self):
+        for size in range(1,7):
+            r=Request(0,[9]*size,7,0.)
+            for seq in combinations_with_replacement(range(9),size):
+                r.ages=list(reversed(seq))
+                r.done=seq.count(8)
+                for n in range(size-r.done+1):
+                    for q in (1,2):
+                        updated=r.ages[:]
+                        steps=dict(prompt_steps(r,n,q))
+                        self.assertEqual(len(steps),n)
+                        for i,value in steps.items():
+                            self.assertTrue(1<=value-updated[i]<=q)
+                            if value<updated[i]+q and value!=8:
+                                self.assertTrue(i and updated[i-1]==value)
+                            updated[i]=value
+                        self.assertEqual(updated,sorted(updated,reverse=True))
+
+    def test_reuse(self):
+        total=Counter()
+        for seed in range(14):
+            rng=random.Random(seed)
+            n=rng.choice([4,8,12])
+            prompts=[[rng.randrange(100) for _ in range(rng.randint(1,27))] for _ in range(3*n)]
+            limits=[rng.randint(2,28) for _ in prompts]
+            times=[i*(seed%5) for i in range(len(prompts))]
+            clock=Clock()
+            m=Machine(n,prompts,limits,[0,1,7,11][seed%4],clock)
+            kwargs=dict(clock=clock.read,wait=clock.sleep)
+            for method in POLICIES:
+                row=serve(m,times,limits,method,**kwargs)
+                self.assertEqual(row["tokens"],m.ref)
+                self.assertEqual(sum(t[8] for t in row["ticks"]),sum(limits))
+                if method=="eight" and seed%5==0:
+                    other=old_serve(m,times,limits,"shortest",**kwargs)
+                    for key in ("calls","rows","times","tokens"):
+                        self.assertEqual(row[key],other[key])
+                if method in ("switch","slack"):
+                    total.update(row["stats"])
+        for key in ("changes","parked","simultaneous","discarded_mature","causal_stops"):
+            self.assertGreater(total[key],0,key)
+
+
+if __name__=="__main__":
+    unittest.main()
