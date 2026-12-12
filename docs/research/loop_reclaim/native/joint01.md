@@ -32,3 +32,12 @@ export CUDA_VISIBLE_DEVICES=""
 "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/test_joint.py"
 "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_joint.py" joint01.json
 ```
+
+## 额外对照
+
+在未参与上述实验的 GSM8K 索引 48、60 和 72 起各取 12 题，每份单独预填充。每批先核对 48 行与 12 行两种输出图各自的 R32 答案，并按图大小分别核对投机输出。即便最终 token 相同，输出图容量也可能影响中间提案，因此保留相同大图拆开执行的对照。[首份原始数据](joint02.json)和[复算](joint02_audit.json)已归档。复现时单独选择空卡，按题单修改偏移和文件名。
+
+```bash
+bash "$N/run.sh" "$GPU" 75 "$N/document_joint_sweep.py" joint02.json --offset 48 --spacing 9 --repeats 2 --profile independent
+CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_joint.py" joint02.json
+```

@@ -16,11 +16,16 @@ def audit(path):
     count = n*k
     expected = {(a["name"],d,r) for a in raw["arms"] for d in raw["intervals"]
                 for r in range(raw["repeats"])}
+    small = raw.get("ar_small")
+    if small is not None:
+        assert small["width"] == 1 and small["solo"] and not small["proposed"]
     groups = defaultdict(list)
     for row in raw["runs"]:
         name, delay = row["name"], row["spacing"]
         expected.remove((name,delay,row["rep"]))
-        assert row["tokens"] == reference["tokens"]
+        arm = next(a for a in raw["arms"] if a["name"] == name)
+        baseline = small if arm.get("narrow") else reference
+        assert row["tokens"] == baseline["tokens"]
         assert row["proposed"] == row["rejected"] + row["hits"]
         assert row["rows"]["pre"] == count + row["rejected"]
         assert row["rows"]["core"] == 8*count+row["waste"]
@@ -28,7 +33,6 @@ def audit(path):
         assert row["head_roles"]["commit"] == count
         assert row["ticks"] == len(row["groups"]) == row["calls"]["core"]
         assert row["packs"]["core"] == sum(row["groups"])
-        arm = next(a for a in raw["arms"] if a["name"] == name)
         if arm["wait"]:
             assert all(t % arm["gap"] == 0 for t in row["admitted"])
             assert max(row["groups"]) <= 8 // arm["gap"]
@@ -56,7 +60,8 @@ def audit(path):
                            corrected=avg(lambda r:r["corrected"]),
                            misses=avg(lambda r:r["root_misses"]),
                            waste=avg(lambda r:r["waste"])))
-    return dict(runs=len(raw["runs"]), matched=count*len(raw["runs"]), rows=result)
+    return dict(same_ar=None if small is None else small["tokens"] == reference["tokens"],
+                runs=len(raw["runs"]), matched=count*len(raw["runs"]), rows=result)
 
 
 if __name__ == "__main__":

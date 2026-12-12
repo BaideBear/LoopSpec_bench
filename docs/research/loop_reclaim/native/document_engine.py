@@ -52,6 +52,7 @@ class Engine:
         assert 0 < n <= 16 and width * n <= tail
         self.width = width
         self.joint = joint
+        self.narrow = False
         samples = [r for r in read_json(cohort)["records"] if r["dataset"] == "gsm8k"][offset:offset+n]
         assert len(samples) == n and offset >= 0
         self.ids = [r["id"] for r in samples]
@@ -148,8 +149,9 @@ class Engine:
 
     def capture(self):
         # Warm and capture only on dummy rows. Never overwrite prefill KV.
-        for name in ("pre", "core", "head"):
-            capacity = self.n * (self.width if name == "core" or (name == "head" and self.joint) else 1)
+        for key in (("pre", "core", "head", "head_small") if self.joint else ("pre", "core", "head")):
+            name = "head" if key == "head_small" else key
+            capacity = self.n * (self.width if name == "core" or (key == "head" and self.joint) else 1)
             data = [[self.n * self.tail + i, 0, 0, 0, 0, 0] for i in range(capacity)]
             buf = torch.tensor(data, device="cuda")
             for _ in range(2):
@@ -158,11 +160,11 @@ class Engine:
             graph = torch.cuda.CUDAGraph()
             with torch.cuda.graph(graph, stream=torch.cuda.current_stream()):
                 output = self.stage(name, buf)
-            self.graphs[name] = (graph, buf, output)
+            self.graphs[key] = (graph, buf, output)
         torch.cuda.synchronize()
 
     def run(self, name, rows):
-        graph, buf, output = self.graphs[name]
+        graph, buf, output = self.graphs["head_small" if name == "head" and self.narrow else name]
         data, count = plan(rows, len(buf), self.n, self.tail, self.split)
         self.calls[name] += 1
         self.packs[name] += count

@@ -13,6 +13,13 @@ from audit import read
 HERE = Path(__file__).parent
 from document_joint import Arm, joint_serve
 PROFILES = {
+    "independent": [
+        Arm("joint"), Arm("immediate-both",checks=(4,6),wait=False),
+        Arm("both-small",checks=(4,6),joint=False,narrow=True),
+        Arm("both-split",checks=(4,6),joint=False),
+        Arm("both",checks=(4,6)),
+        Arm("check16",checks=(4,)),
+    ],
     "joint": [
         Arm("split", joint=False), Arm("joint"), Arm("check16",checks=(4,)),
         Arm("check24",checks=(6,)), Arm("both",checks=(4,6)),
@@ -35,7 +42,13 @@ def benchmark(args):
     sync = torch.cuda.synchronize
     ref = serve(engine, Schedule("ar",8,"now"), args.steps, 0, width=1, sync=sync, solo=True)
     policies = PROFILES[args.profile]
-    data = dict(status="running", positions=args.steps, model=meta["model_manifest_sha256"],
+    small = None
+    if any(p.narrow for p in policies):
+        engine.narrow = True
+        small = serve(engine, Schedule("ar",8,"now"), args.steps, 0, width=1, sync=sync, solo=True)
+        engine.narrow = False
+        print("identical final predictions across capacities", ref["tokens"] == small["tokens"])
+    data = dict(status="running", ar_small=small, positions=args.steps, model=meta["model_manifest_sha256"],
                 gpu=torch.cuda.get_device_name(), samples=engine.ids,
                 document=engine.document, document_tokens=engine.s, offset=args.offset, torch=torch.__version__,
                 triton=triton.__version__, seeds=engine.seeds,
@@ -52,7 +65,8 @@ def benchmark(args):
                 args.output.write_text(json.dumps(data,separators=(",",":")) + "\n")
                 print(rep, spacing, policy.name, r["ms"], r["ticks"], r["packs"]["core"],
                       r["calls"]["head"], r["waste"], r["first"]["p95"])
-                if r["tokens"] != ref["tokens"]:
+                target = small if policy.narrow else ref
+                if r["tokens"] != target["tokens"]:
                     raise AssertionError("AR disagreement")
     data["status"] = "ok"
     args.output.write_text(json.dumps(data,separators=(",",":")) + "\n")

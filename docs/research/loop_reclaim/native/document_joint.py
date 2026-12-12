@@ -15,6 +15,7 @@ class Arm:
     checks: tuple = ()
     wait: bool = True
     joint: bool = True
+    narrow: bool = False
 
 
 def decisions(lanes, arm, tick, steps, width):
@@ -45,6 +46,8 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None):
     assert 8 % arm.gap == 0  # This experiment is restricted to R8 and R16 clocks.
     engine.reset_stats()
     engine.split = False
+    engine.narrow = arm.narrow
+    assert not arm.narrow or not arm.joint
     lanes = [Lane(i,l+1,seed,i*spacing_ms) for i,(l,seed)
              in enumerate(zip(engine.lengths, engine.seeds, strict=True))]
     tick = completed = proposed = hits = wasted = rejected = 0
