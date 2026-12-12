@@ -13,7 +13,8 @@ import torch
 from bench.common import digest, read_json
 from bench.depth_probe import DenseTargetCache
 from bench.huginn_state import state_bank
-from scripts.probe_huginn_trajectory import fork_cache, question_sheet, check_cache
+from scripts.probe_huginn_trajectory import fork_cache, check_cache
+from document_inputs import make_batch
 from document_attention import Attention, plan
 
 
@@ -40,7 +41,7 @@ def load_model(path):
 
 
 class Engine:
-    def __init__(self, meta, tail=32, width=2, offset=0, joint=False):
+    def __init__(self, meta, tail=32, width=2, offset=0, joint=False, workload="sheet"):
         # Use exactly the same split prefill as the independent sheet02 control.
         base = Path(os.environ["LOOP_ROOT"]) / "runtime"
         model_dir = base / "models/Huginn-3.5B"
@@ -53,16 +54,16 @@ class Engine:
         self.width = width
         self.joint = joint
         self.narrow = False
-        samples = [r for r in read_json(cohort)["records"] if r["dataset"] == "gsm8k"][offset:offset+n]
-        assert len(samples) == n and offset >= 0
-        self.ids = [r["id"] for r in samples]
-        shared, suffixes = question_sheet(samples, model_dir)
-        self.document = digest(shared)
-        assert (offset or self.document == meta["shared_prefix_sha256"]) and meta["math_sdpa"]
-        assert len(shared) + tail < 2048
-        self.lengths = list(map(len, suffixes))
+        self.batch = batch = make_batch(cohort, model_dir, offset, n, workload)
+        batch.validate(tail)
+        self.ids = batch.ids
+        self.document = digest(batch.docs[0])
+        assert meta["math_sdpa"]
+        if not offset and workload in ("sheet","copies"):
+            assert self.document == meta["shared_prefix_sha256"]
+        self.lengths = list(map(len, batch.suffixes))
         self.tail = tail
-        self.s = len(shared)
+        self.s = max(map(len,batch.docs))
         self.m = m = load_model(model_dir)
         self.tr = tr = m.transformer
         assert len(tr.core_block) == 4 and len(tr.coda) == len(tr.prelude) == 2
@@ -70,7 +71,8 @@ class Engine:
         self.rotate = sys.modules[m.__class__.__module__].apply_rotary_emb_complex_like
         self.bank = state_bank(2048, 5280, m.config.init_values["std"], m.emb_scale,
                                meta["seed"], "cuda", m.dtype)
-        self.att = att = Attention(n, tail, self.s, width)
+        self.att = att = Attention(n, tail, self.s, width, len(batch.docs))
+        self.route(batch.owners)
         self.states = torch.zeros((att.slots, 5280), dtype=m.dtype, device="cuda")
         self.embeds = torch.zeros_like(self.states)
         slots = list(range(130)) + [-1, -2]
@@ -81,27 +83,43 @@ class Engine:
                      input_states=self.bank[:, pos:pos + len(tokens)].clone(),
                      cache_position=torch.arange(pos, pos + len(tokens), device="cuda"))
 
-        self.seeds = []
-        common = DenseTargetCache()
+        self.seeds = [None] * n
         with torch.nn.attention.sdpa_kernel(torch.nn.attention.SDPBackend.MATH):
-            prefill(shared, 0, common)
-            check_cache(common, self.s, set(slots))
-            for target, src in zip(att.prefix, (common.key_cache, common.value_cache)):
-                for i, key in enumerate(slots):
-                    target[i].copy_(src[key][0])
-            for rid, suffix in enumerate(suffixes):
-                private = fork_cache(common)
-                logits = prefill(suffix, self.s, private).logits[0, -1]
-                self.seeds.append(int(logits.argmax()))
-                check_cache(private, self.s + len(suffix), set(slots))
-                for target, src in zip(att.private, (private.key_cache, private.value_cache)):
+            for doc, tokens in enumerate(batch.docs):
+                common = DenseTargetCache()
+                size = len(tokens)
+                prefill(tokens, 0, common)
+                check_cache(common, size, set(slots))
+                for target, src in zip(att.prefix, (common.key_cache, common.value_cache)):
                     for i, key in enumerate(slots):
-                        start = i * att.slots + rid * tail
-                        target[start:start + len(suffix)].copy_(src[key][0, :, self.s:].transpose(0, 1))
-                del private
+                        target[132 * doc + i, :, :size].copy_(src[key][0])
+                for rid, suffix in enumerate(batch.suffixes):
+                    if batch.owners[rid] != doc:
+                        continue
+                    private = fork_cache(common)
+                    logits = prefill(suffix, size, private).logits[0, -1]
+                    self.seeds[rid] = int(logits.argmax())
+                    check_cache(private, size + len(suffix), set(slots))
+                    for target, src in zip(att.private, (private.key_cache, private.value_cache)):
+                        for i, key in enumerate(slots):
+                            start = i * att.slots + rid * tail
+                            target[start:start + len(suffix)].copy_(src[key][0, :, size:].transpose(0, 1))
+                    del private
+                del common
+        assert all(t is not None for t in self.seeds)
         self.graphs = {}
         self.split = False
         self.reset_stats()
+
+    def route(self, owners):
+        # Pointer changes only, outside timed runs. A transcript may use
+        # another physical copy only when all prefix tokens agree.
+        assert len(owners) == self.n
+        assert all(0 <= o < len(self.batch.docs) and self.batch.docs[o] == self.batch.docs[orig]
+                   for o, orig in zip(owners, self.batch.owners, strict=True))
+        self.owners = tuple(owners)
+        pairs = [[o,len(self.batch.docs[o])] for o in owners] + [[0,1]]
+        self.att.routes.copy_(torch.tensor(pairs))
 
     def reset_stats(self):
         self.calls = dict(pre=0, core=0, head=0)
@@ -122,7 +140,8 @@ class Engine:
     def stage(self, name, inputs):
         table = inputs.clone()
         idx = table[:, 0]
-        pos = table[:, 1] + (self.s - 1)
+        lens = self.att.routes[:, 1].index_select(0, idx // self.tail)
+        pos = table[:, 1] + lens - 1
         freq = self.m.freqs_cis.index_select(1, pos)
         tr = self.tr
         if name == "pre":
@@ -165,11 +184,16 @@ class Engine:
 
     def run(self, name, rows):
         graph, buf, output = self.graphs["head_small" if name == "head" and self.narrow else name]
-        data, count = plan(rows, len(buf), self.n, self.tail, self.split)
+        order = sorted(range(len(rows)), key=lambda i: (rows[i][3],self.owners[rows[i][0]]))
+        rows = [rows[i] for i in order]
+        data, count = plan(rows, len(buf), self.n, self.tail, self.split, self.owners)
         self.calls[name] += 1
         self.packs[name] += count
         self.counts[name] += len(rows)
         buf.copy_(torch.tensor(data, dtype=torch.long))
         graph.replay()
         if output is not None:
-            return output[:len(rows)].tolist()
+            restored = [None]*len(rows)
+            for idx, value in zip(order,output[:len(rows)].tolist(),strict=True):
+                restored[idx] = value
+            return restored
