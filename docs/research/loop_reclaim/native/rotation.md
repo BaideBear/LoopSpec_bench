@@ -234,3 +234,40 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation08.json > rotat
 bash "$N/run.sh" "$GPU" 230 "$N/rotation_bench.py" rotation09.json --seed 93 --length 1280 --slots 6 --warm 16 --quantum 8 --rounds 2 --repeats 2 --arms chain/page/one chain/path/one chain/page/paced chain/path/paced chain/layer/paced pair_ids/path/paced --readouts direct --backed
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation09.json > rotation09_audit.json
 ```
+
+### 新输入和 4 个轮换槽
+
+[原始记录](rotation10.json) · [核账](rotation10_audit.json)。种子 94，16 条输入，8 条常驻，4 个槽各有 2 个轮换请求。首轮需换出原有长历史。12 次运行、4608 个输出、192 次交接。
+
+| 交接 | 回传 | 第 1 项 | 第 2 项 | 第 4 项 | 排空 | 平均完成 | 最长停顿 | 达标 / 16 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 先一步 | 到齐 | 171 | 216 | 314 | 2144 | 1700 | 844 | 13 |
+| 先一步 | 按依赖 | 131 | 188 | 311 | 2119 | 1697 | 803 | 13 |
+| 错开 | 到齐 | 150 | 200 | 294 | 2093 | 1680 | 768 | 15 |
+| 错开 | 按依赖 | 108 | 173 | 290 | 2040 | 1674 | 728 | 16 |
+| 错开 | 从浅到深 | 146 | 197 | 290 | 2067 | 1677 | 768 | 15 |
+| 错开 | 按依赖，仅前两项和 ID | 112 | 174 | 281 | 2031 | 1662 | 727 | 16 |
+
+全链错开，按依赖对比到齐，换入首项提前 27.96%，第 2 项提前 13.86%，排空提前 2.54%。先一步也能提前换入首项，但 500/750 ms 达标数未变。最长停顿和达标数要同时报告。
+
+```bash
+bash "$N/run.sh" "$GPU" 210 "$N/rotation_bench.py" rotation10.json --seed 94 --length 1024 --slots 4 --warm 16 --quantum 8 --rounds 2 --repeats 2 --arms chain/page/one chain/path/one chain/page/paced chain/path/paced chain/layer/paced pair_ids/path/paced --readouts direct
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation10.json > rotation10_audit.json
+```
+
+## 三批输入的配对结果
+
+[复核代码](compare_restoration.py) · [完整指标和阈值网格](restoration.json)。08、09、10 共 52 条不同的输入历史、40 次运行、864 次交接、15360 个计时内输出位置全部符合相同执行器的逐位置 R32 贪心参照。次数包含对照和正反序重复。题目来自同一数据池，不能按输出数量进行独立抽样推断。
+
+同一交接时机内，按依赖提前运行和按请求等齐分别采集逐次结果。配对计算时间降幅，再对三批等权平均。三批各自的两种执行顺序都呈相同方向。正值表示更快，负值表示更慢。
+
+| 交接 | 换入首项 | 第 2 项 | 第 4 项 | 每请求最大停顿含起点 | 全部请求最长停顿 | 排空 | 平均完成 | 常驻完成 | 双向字节 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 先一步 | 23.36% | 12.49% | 0.92% | 6.48% | 4.53% | 1.53% | 0.33% | −0.26% | 相同 |
+| 错开 | 26.53% | 14.18% | 1.72% | 7.50% | 4.27% | 2.59% | 0.52% | −0.18% | 相同 |
+
+首项以发起换入为起点，计入开头的最大停顿则把调度器延迟发起交接的代价也算进去。错开交接时，500/750 ms 组合在三批分别多 2、3.5、1 条达标，放宽至 500/1000 ms 后分别仅多 0、1、0 条。不可把一个阈值的结果泛化为持续负载容量。三批错开交接的 128 次完整链按依赖换入，其中 36、28、18 次（各批总数 48、48、32）与固定倒序完全相同。需要进一步测量固定顺序是否已足够。
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_restoration.py" rotation08.json rotation09.json rotation10.json > restoration.json
+```
