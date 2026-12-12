@@ -37,3 +37,24 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 295 "$N/traffic_bench.py" traffic17.json --seed 115 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --stagger --committed 4 --arms urgent@4/path slack@4/path sany@4/path sany+cap@4/path slack@2/path sany@2/path sany+cap@2/path urgent@2/path sany@6/path sany+cap@6/path urgent@6/path slack@6/path sany+cap@3/path urgent@3/path slack@3/path sany@3/path urgent@5/path slack@5/path sany@5/path sany+cap@5/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic17.json > traffic17_audit.json
 ```
+
+## 联合选参
+
+[18 号事件](traffic18.json) · [审计](traffic18_audit.json) · [含全部参数与重复的汇总](fairness_report.json)。种子 116，与 16 号输入条件一致。17–18 合计 80 次运行、37280 个输出、4878 次交接。每个单元格的分母包含这两批共四次运行的耗时。
+
+| 方法 | q=2 | q=3 | q=4 | q=5 | q=6 | 选定 q |
+|---|---:|---:|---:|---:|---:|---:|
+| urgent | 7.15 | 7.18 | 5.80 | 3.73 | 2.02 | 3 |
+| slack | 7.40 | 7.28 | 5.54 | 3.87 | 1.93 | 2 |
+| sany | 7.44 | 7.49 | 7.30 | 4.17 | 3.53 | 3 |
+| sany+cap | 7.38 | 7.47 | 7.06 | 2.66 | 2.44 | 3 |
+
+选定 slack@2 作为整请求基线，sany@3 与 sany+cap@3 分别是未限制、受限制的候选。在相同 q=3 下加入限制，可抢占组完成均值从 2144 降至 1900 ms，整组达标速率从 7.49 变为 7.47。此时可抢占组仍慢于 slack@2 的 1857 ms。调优集上大量原先相对固定 4 项的差距可以用简单整请求调参消除。
+
+验证组的方法清单由 [选参脚本](fairness_report.py) 的 plan 函数根据 17、18 的结果直接生成。一次借用限制和临近尾部的限制单独开启分别记成 +once、+tail。sanyfull+cap 与 sany+cap 有相同的资格检查和暂时驻留期，但每次都把长历史完整搬过来。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 295 "$N/traffic_bench.py" traffic18.json --seed 116 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --stagger --committed 4 --arms urgent@4/path slack@4/path sany@4/path sany+cap@4/path slack@2/path sany@2/path sany+cap@2/path urgent@2/path sany@6/path sany+cap@6/path urgent@6/path slack@6/path sany+cap@3/path urgent@3/path slack@3/path sany@3/path urgent@5/path slack@5/path sany@5/path sany+cap@5/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic18.json > traffic18_audit.json
+```
