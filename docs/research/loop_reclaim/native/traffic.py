@@ -19,6 +19,48 @@ SCHED=("drain","q8","urgent","boundary","overlap","slack")+VISITS
 RESTORE=("page","head2","path")
 
 
+FIRST=("gate","front","win","all")
+
+
+def window_pressure(first,queue,now,tick_ms,copy_ms):
+    """Only waiting first deliveries. queue contains (id, arrival, root depth).
+    Clock budget for a full history = copy_ms, shared with ordinary dispatch.
+    At every adjusted deadline allow the last full restore to stop at the root.
+    Do not split unless the current root can reduce a deficit on this prefix.
+    """
+    assert copy_ms>0 and tick_ms>0
+    rows=sorted((a+500-(4-d)*tick_ms,j,d) for j,a,d in queue)
+    assert all(0<=d<=3 and at<=now for _,at,d in queue)
+    best_other=0
+    found=False
+    for count,(due,j,d) in enumerate(rows,1):
+        if j==first:
+            assert d==3
+            found=True
+        else:
+            best_other=max(best_other,d)
+        if not found or not best_other:
+            continue
+        # Layer units. Without the split the largest possible final
+        # concession is the current R24 root. With it, another request can
+        # also start computing before its last bands arrive.
+        full=132*count-96
+        if full*copy_ms>132*max(0,due-now):
+            return True
+    return False
+
+
+def visit_first(j,rs,owners,held,arrivals,now,cfg,guard):
+    if guard in ("front","all"):
+        return True
+    if guard not in ("gate","win"):
+        return False
+    live=set(owners)|set(held.values())
+    queue=[(k,at,rs[k].depths()[0]) for k,at in enumerate(arrivals)
+           if k>=cfg["initial"] and at<=now and k not in live and not rs[k].sent]
+    return window_pressure(j,queue,now,cfg["tick_ms"],cfg["copy_ms"])
+
+
 def profile(seed,size,initial,hot,pattern):
     assert 0<=hot<initial<size
     g=random.Random(seed*991+37)
@@ -65,7 +107,7 @@ def settings(name):
         if (s not in ("urgent","slack","sany","sanyfull","anyrenew") or r!="path"
                 or value not in ("2","3","4","5","6")):
             raise ValueError(name)
-    if plus and (not sep or s not in ("sany","sanyfull") or guard not in ("once","tail","cap")):
+    if plus and (not sep or s not in ("sany","sanyfull") or guard not in ("once","tail","cap")+FIRST):
         raise ValueError(name)
     q=int(value) if sep else (8 if s=="q8" else 4)
     return s,r,q,guard
@@ -194,13 +236,18 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
     def may_visit(j):
         p=rs[j].depths()
         if mode in RENEW:
-            # Preserve a normal first quantum. Only service a pending
-            # continuation, with enough work left for later residency.
+            # Preserve slack ordering. First and later visits share a
+            # per-request allowance in the combined policies.
+            if not rs[j].sent and guard in FIRST:
+                return (j>=initial and p[0]==3 and
+                        visit_first(j,rs,owners,held,arrivals,now,cfg,guard))
+            if guard in ("front","gate"):
+                return False
             left=rs[j].limit-len(rs[j].outputs)
             margin=3*cfg["tick_ms"]+2*cfg["copy_ms"]
             near=deadline(j,arrivals,rs)-now<=margin
             return (p[0]==3 and len(rs[j].sent)>=quantum and left>=3
-                    and permit(guard,quantum,short[j],left)
+                    and permit("cap" if guard in FIRST else guard,quantum,short[j],left)
                     and (near or mode in ("anyrenew","sany","sanyfull")))
         return not rs[j].sent and (p[:2]==[3,2] if mode in TWO else p[0]==3)
     def second_due(r):

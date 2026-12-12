@@ -28,6 +28,33 @@ def paths_by_session(initial,cap,ticks):
     return by_request
 
 
+def should_split_first(d,own,held,emitted,now,b,guard):
+    """Independent counterfactual check by comparing two byte schedules."""
+    cfg=d["cfg"]
+    if guard in ("all","front"):
+        return True
+    if guard not in ("win","gate"):
+        return False
+    waiting=[]
+    for j,at in enumerate(d["arrivals"]):
+        if j<cfg["initial"] or at>now or emitted[j] or j in own:
+            continue
+        if any(j==z[0] for z in held.values()):
+            continue
+        depth=d["initial"][j][0]
+        waiting.append((at+500-(4-depth)*cfg["tick_ms"],j,32*depth))
+    ordered=sorted(waiting)
+    for n in range(1,len(ordered)+1):
+        jobs=dict((j,delta) for _,j,delta in ordered[:n])
+        if b not in jobs:
+            continue
+        full=132*n-max(jobs.values())
+        split=132*n-jobs.pop(b)-max(jobs.values(),default=0)
+        if split<full and full*cfg["copy_ms"]>132*max(0,ordered[n-1][0]-now):
+            return True
+    return False
+
+
 def audit_run(d,r):
     cfg=d["cfg"]
     cap,n,hot=cfg["cap"],cfg["initial"],cfg["hot"]
@@ -47,7 +74,7 @@ def audit_run(d,r):
         assert style=="path" and 2<=q<=6
         assert mode in ("urgent","slack","sany","sanyfull","anyrenew")
     if plus:
-        assert sep and guard in ("once","tail","cap") and mode in ("sany","sanyfull")
+        assert sep and guard in ("once","tail","cap","win","gate","front","all") and mode in ("sany","sanyfull")
     borrowers=Counter()
     depth=paths_by_session(n,cap,r["events"])
     for j,p in enumerate(d["initial"]):
@@ -98,18 +125,29 @@ def audit_run(d,r):
         assert b not in own and a[b]<=now and emitted[b]<w[b] and b>=hot
         assert max(ready[i])<=now+1 and (b not in unbacked or (action=="return" and thin))
         victim=x>=0 and emitted[x]<w[x]
+        if (guard in ("win","gate","front","all") and victim and b>=n and
+                not emitted[b] and depth[b][0][0]==3):
+            expected=should_split_first(d,own,held,emitted,now,b,guard)
+            assert (action in ("visit","next"))==expected
+            stats["first_opportunities"]+=1
+            stats["first_loans"]+=int(expected)
         if action:
             assert mode in ("whole","lend","series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany","sanyfull") and style==("path" if renew else "head2") and victim
             assert not early
             if action in ("visit","next"):
                 if renew:
-                    assert q<=emitted[b]<=w[b]-3 and depth[b][0][0]==3
-                    if guard in ("once","cap"):
+                    assert depth[b][0][0]==3
+                    if not emitted[b]:
+                        assert guard in ("win","gate","front","all") and b>=n
+                    else:
+                        assert guard not in ("gate","front")
+                        assert q<=emitted[b]<=w[b]-3
+                        if guard in ("tail","cap","win","all"):
+                            assert w[b]-emitted[b]>2*q
+                    if guard in ("once","cap","win","gate","front","all"):
                         assert borrowers[b]==0
-                    if guard in ("tail","cap"):
-                        assert w[b]-emitted[b]>2*q
                     borrowers[b]+=1
-                    slack=t[b][emitted[b]-1]+750-now
+                    slack=(t[b][emitted[b]-1]+750 if emitted[b] else a[b]+500)-now
                     near=slack<=3*cfg["tick_ms"]+2*cfg["copy_ms"]
                     assert near or mode in ("anyrenew","sany","sanyfull")
                     stats["near"]+=int(near)
@@ -294,6 +332,9 @@ def audit_run(d,r):
         result.update(quantum=q,borrowers=len(borrowers),
                       repeat_visits=sum(max(0,v-1) for v in borrowers.values()),
                       max_visits=max(borrowers.values(),default=0))
+    if guard in ("win","gate","front","all"):
+        result.update(first_opportunities=stats["first_opportunities"],
+                      first_loans=stats["first_loans"])
     if renew:
         result.update(near=stats["near"],on_time=stats["on_time"])
     if two:

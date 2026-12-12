@@ -6,7 +6,7 @@ import unittest
 
 from frontier import Node,Stream,step
 from test_stream import Clock,Machine
-from traffic import permit,settings,checkpoints,waiting_key,RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
+from traffic import window_pressure,visit_first,FIRST,permit,settings,checkpoints,waiting_key,RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
 
 
 class SlowerSteps(Machine):
@@ -88,6 +88,29 @@ class FakePool:
 
 
 class Check(unittest.TestCase):
+    def test_windows(self):
+        a=(8,0,3)
+        b=(9,0,3)
+        # Allow one last root to start early. A solitary R24 and an R0
+        # have zero marginal saving; a second R24 makes the split useful.
+        self.assertFalse(window_pressure(8,[a],490,40,100))
+        self.assertFalse(window_pressure(8,[a,(9,0,0)],490,40,100))
+        self.assertTrue(window_pressure(8,[a,b],340,40,100))
+        self.assertFalse(window_pressure(8,[a,b],340,40,50))
+        self.assertFalse(window_pressure(8,[a,(9,330,3)],340,40,100))
+        with self.assertRaises(AssertionError):
+            window_pressure(8,[a,(9,341,3)],340,40,100)
+        cfg=dict(initial=8,tick_ms=40,copy_ms=100)
+        rs=[Stream(i,12,[Node(2,depth=6)]) for i in range(10)]
+        owners=list(range(8))
+        def decision(at):
+            return visit_first(8,rs,owners,{},[0]*9+[at],340,cfg,"win")
+        self.assertTrue(decision(0))
+        self.assertFalse(decision(341))
+        self.assertFalse(decision(9999))
+        rs[9].sent=[318]
+        self.assertFalse(decision(0))
+
     def test_limits(self):
         self.assertEqual(settings("sany+cap@3/path"),("sany","path",3,"cap"))
         self.assertEqual(settings("urgent/path"),("urgent","path",4,""))
@@ -131,6 +154,7 @@ class Check(unittest.TestCase):
         promoted=set()
         second=set()
         rejects=set()
+        triggered=set()
         for seed,pattern in enumerate(("burst","spaced","fast","fast","fast","fast","fast")):
             cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2 or seed==4),tick_ms=40 if seed>=4 else 4,copy_ms=50 if seed>=4 else 12)
             prompt=[[i+77] for i in range(2*n)]
@@ -162,6 +186,7 @@ class Check(unittest.TestCase):
                    if s not in VISITS or r==("path" if s in RENEW else "head2")]
             names.extend(f"{s}@{q}/path" for s,q in product(
                 ("urgent","slack","sany","sany+cap","sany+once","sany+tail","sanyfull+cap"),range(2,7)))
+            names.extend(f"{s}+{g}@3/path" for s,g in product(("sany","sanyfull"),FIRST))
             for name in names:
                 sched,style,q,guard=settings(name)
                 engine=deepcopy(e)
@@ -183,10 +208,16 @@ class Check(unittest.TestCase):
                             seen.discard(i)
                             if sched in RENEW:
                                 done=sum(t<=start for t in rs[b].sent)
-                                self.assertGreaterEqual(done,q)
-                                if guard in ("once","cap"):
+                                if done:
+                                    self.assertGreaterEqual(done,q)
+                                    self.assertNotIn(guard,("gate","front"))
+                                else:
+                                    self.assertIn(guard,FIRST)
+                                    self.assertGreaterEqual(b,init)
+                                    triggered.add((sched,guard))
+                                if guard in ("once","cap")+FIRST:
                                     self.assertEqual(borrowed[b],0)
-                                if guard in ("tail","cap"):
+                                if done and guard in ("tail","cap","win","all"):
                                     self.assertGreater(work[b]-done,2*q)
                                 borrowed[b]+=1
                         if tag==["keep"]:
@@ -220,6 +251,7 @@ class Check(unittest.TestCase):
                         swaps.add((i,a,b))
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
+        self.assertEqual(triggered,set(product(("sany","sanyfull"),FIRST)))
         self.assertEqual(rejects,{"two","fulltwo"})
         self.assertTrue(swaps)
         self.assertEqual(repeated-set(RENEW),{'series','fullseries','duoroot','duo','keep','fullkeep','pairone','two','fulltwo'})

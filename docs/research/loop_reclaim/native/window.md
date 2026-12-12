@@ -1,0 +1,43 @@
+# 根据待交付根的循环深度决定首次恢复量
+
+[带宽下界](first_window.md) · [在线调度](traffic.py) · [独立的事件复算](audit_traffic.py) · [状态迁移测试](test_traffic.py)
+
+## 执行规则
+
+原生 Huginn 自投机，计算步为 8 轮，只有 R32 贪心确认后才交付。普通恢复先传输必要短尾和首尾层，接着按在途位置依赖连续换入四段长历史。分段借用的前提是接手一个在用的槽，借用者的根已在 R24。只覆盖该槽后八轮和首尾层，借出者低 24 轮的长历史留在设备。借用者只交付一项，随后归还或由下一个合格请求接手。同一个借出者最多接待三次，每个新借用者都重新检查原持有者的期限。后续按新的根深度重新排队，若纠错导致回到 R0，则按四段估计计算需求。
+
+候选 **sany+win@3/path** 与 [此前的受限借用](fairness.md) 共用一次借用配额。普通驻留保证至少三个输出，余量不超过两个时不再被抢占。对于已交付过的请求，只有已累计交付至少三项、剩余超过六项且未曾借用时可以短驻留。对于第一次换入的 R24 请求，使用以下额外判断。
+
+1. 只检查已经到达、仍在主机排队、尚未交付过的请求。以首项期限减去剩余计算步数乘 40 ms 的估计时间排序。继续使用整条换入策略的传输预算，1536 个位置按 100 ms 估计。
+2. 逐一检查包含当前请求的队首集合，设共有 m 个，最末调整期限为 T。按当前布局，整条连续传输需要至少 132m − 96 层长历史，已让最后一个 R24 根享受提前交付。如果该量按比例换算的时间超过 T 减去当前时刻，且同一集合内至少另有一个根经过一段或更多计算，才为当前请求启用部分恢复。后一个条件确保整条传输的最后一位仍能够省下一些历史。
+3. 这是逐次决策，计算预算是估计，忽略正在传输的数据、借出者回传、动态短尾和后续交付。在紧急情形中可能发现已经错过的期限，也可能过晚启用。离线的最小拆分次数不作为在线决策输入。独立审计按事件重构当时的队列，比较拆分前后两种需求量，并逐次核对是否真的做了对应选择。
+
+## 实验前固定的比较
+
+25、26 两批分别复用 23、24 的输入、保存状态、到达与配额，专用于已知过载场景的诊断。每批正逆序各一次。仍以首项 500 ms、后续每个相邻间隔 750 ms 内完成的请求数除以有限队列耗时为主要指标。报告所有 16 条新到请求的前两项交付时间、第一至第二项超时、后续超时、6 条原有可抢占会话的完成时间、全体平均完成和传输量。初始预填充和快照创建在计时外。
+
+| 方法 | 首次换入允许借用 | 后续允许借用 |
+|---|---|---|
+| slack@2、slack@3、urgent@3 | 否 | 否 |
+| drain | 只用空槽 | 否 |
+| sany+cap@3 | 否 | 一次 |
+| sany@3 | 否 | 可重复 |
+| sany+front@3 | 每个合格的 R24 | 否 |
+| sany+gate@3 | 按队列压力 | 否 |
+| sany+all@3 | 每个合格的 R24 | 与首次共一次 |
+| sany+win@3 | 按队列压力 | 与首次共一次 |
+| sanyfull+win@3 | 使用 win 的规则，但搬回全部历史 | 与首次共一次，同样搬回全部历史 |
+
+预选的普通对照为 slack@2。额外比较同 q 的 slack@3 和此前两批长上下文中达标数更高的 sany@3。若第一项提前却扩大第一项至第二项的停顿，不能以首项改善单独支撑论文贡献。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 300 "$N/traffic_bench.py" traffic25.json --seed 117 --length 1536 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --backed --stagger --committed 4 --physical --arms slack@2/path sany+win@3/path sany+all@3/path sany+gate@3/path sany+front@3/path slack@3/path sany+cap@3/path sany@3/path sanyfull+win@3/path urgent@3/path drain/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic25.json > traffic25_audit.json
+```
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 300 "$N/traffic_bench.py" traffic26.json --seed 118 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4 --physical --arms slack@2/path sany+win@3/path sany+all@3/path sany+gate@3/path sany+front@3/path slack@3/path sany+cap@3/path sany@3/path sanyfull+win@3/path urgent@3/path drain/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic26.json > traffic26_audit.json
+```
