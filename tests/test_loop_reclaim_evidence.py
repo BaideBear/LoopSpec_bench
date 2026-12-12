@@ -57,6 +57,13 @@ class ReclaimEvidenceTest(unittest.TestCase):
                 possible = capacity.capacity([room]*len(deep), deep)[2] >= p
                 steps = results["physical_spread"]["diagnostics"]["decisions"]
                 self.assertEqual(all(s["cap"] <= cap for s in steps), possible)
+            if cfg.get("buffer"):
+                steps = results["physical_buffer"]["diagnostics"]["decisions"]
+                early = [room + 32] + [room] * (len(verify) - 1)
+                possible = capacity.capacity(early, [cap-v for v in verify])[2] >= p
+                self.assertEqual(all(s["cap"] <= cap for s in steps), possible)
+                self.assertEqual(steps[0]["ready"], room + 32)
+                self.assertEqual(steps[-1]["done"], p)
 
     def test_long_cases(self):
         cases = sorted(EVIDENCE.glob("long*.json"))
