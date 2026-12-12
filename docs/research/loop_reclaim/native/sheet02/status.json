@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "kind": "huginn-trajectory-topk-v2",
+ "datasets": {
+  "gsm8k": 12
+ },
+ "shared_prefix_tokens": 771,
+ "shared_prefix_sha256": "1b44ac217c3d4c49f81aa84cc8004b79bd579b78540e638d32878b505e0ed171",
+ "positions": 24,
+ "verify_greedy": true,
+ "math_sdpa": true,
+ "depths": [
+  4,
+  8,
+  12,
+  16,
+  20,
+  24,
+  28,
+  32
+ ],
+ "topk": 8,
+ "dtype": "torch.bfloat16",
+ "gpu": "NVIDIA H800 PCIe",
+ "seed": 20261125,
+ "model_manifest_sha256": "cbcf29ea2dddc9e77fa86fad3f2ae66accb2ae4a3df1cc228c303d570b3285cc",
+ "cohort_sha256": "50bb90917369985ac9cc02dc3b58d4fc817072556fca6e1b48bbf27d7aa08bcd",
+ "script_sha256": "17c1dfb9a8548b90bf5ef8d6ec4bf020f39042dfa07578f84494813631ddde83",
+ "torch_version": "2.11.0+cu130",
+ "evaluated_positions": 288,
+ "controls": {
+  "prefill_positions": 12,
+  "evaluated_positions": 288,
+  "final_topk_mismatches": 4,
+  "prefix_kv_pairs_checked": 1584,
+  "cache_checks": 288,
+  "r32_exact_logit_matches": 288,
+  "greedy_reference_matches": 288
+ },
+ "elapsed_seconds": 75.0
+}
