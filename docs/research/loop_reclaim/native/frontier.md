@@ -98,3 +98,24 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier03.json > front
 bash "$N/run.sh" "$GPU" 170 "$N/frontier_bench.py" frontier04.json --seed 73 --length 1024 --warm 12 --cold 6 --steps 16 --repeats 2 --policies page layer rotate path back turn pair trio burst2 spare first couple --pressure
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier04.json > frontier04_audit.json
 ```
+
+## 单独检验保存投机中的计算
+
+[原始记录](frontier05.json) · [核账](frontier05_audit.json) · [配对](frontier05_compare.json) · [不同快照的代码](https://github.com/BaideBear/LoopSpec_bench/tree/2f4adc42/docs/research/loop_reclaim/native)
+
+前四组让所有策略保存相同的在途状态。这里对每种检查点都按实际需求收集 KV 和激活。每个请求已算完的输入位置保存每个物理层的 KV，尚在计算的位置若完成 d 段，则只保存前置和已经执行过的 32d 个层的 KV、该位置的输入嵌入和当前循环状态。暂存输出层 KV 由恢复后第一次读出重写。传输计入私有区收集后的主机到设备拷贝、在 GPU 上按索引写回和调度。不计快照索引的预创建。表中为同一批 6 条恢复、6 条热请求，统一第 12 步结束时冻结，均按每条下一位置的需要回传历史。时间单位 ms。每种策略两次反序均值。
+
+| 保存范围 | 实际回传字节 | T1 | T2 | T4 | T8 | T16 | 冷输出平均时刻 | 热请求 T16 | 整队排空 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| restart 已确认 KV，下一输入从零算 | 17270668800 | 325 | 367 | 467 | 658 | 958 | 662 | 723 | 1002 |
+| root 另保留根进度 | 17283214080 | 204 | 366 | 451 | 642 | 943 | 641 | 717 | 994 |
+| hint 根进度和下一个猜测的 ID | 17283214080 | 206 | 342 | 426 | 618 | 918 | 619 | 716 | 983 |
+| chain 在途链的有效状态和 KV | 17295400320 | 209 | 263 | 374 | 571 | 880 | 575 | 721 | 927 |
+
+额外回传量相对 restart 为 0.1432%。相对 hint，第 4 项提前 12.11%，第 16 项提前 4.16%，排空提前 5.68%，六条恢复请求的平均输出时刻各自均提前。第一项和热请求第 16 项分别变慢 1.27% 和 0.74%。需要允许恢复方保留更多候选 ID，尝试在恢复时同时从零计算多个位置，排除仅靠记住候选内容就可以取得同样收益的解释。只有六条恢复请求，不作稳态或显著性结论。
+
+```bash
+bash "$N/run.sh" "$GPU" 185 "$N/frontier_bench.py" frontier05.json --seed 74 --length 1024 --warm 12 --cold 6 --steps 16 --repeats 2 --ablate --policies layer rotate path turn
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier05.json > frontier05_audit.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_frontier.py" frontier05.json > frontier05_compare.json
+```
