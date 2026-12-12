@@ -165,3 +165,24 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic05.json > traffic
 - `series/head2` 允许连续只借同一个循环段。`fullseries/head2` 遵循同一个规则，但每次都传全量，各次交接与轨迹可受实测时序影响。
 - 无主机副本时，部分借出只在主机保存将被覆盖的区段，归还后另外三段仍在原位。后续若需完整抢占，仍要重新写出全部前缀。未把尚未备份的段当成可恢复状态。
 - 更新的 n33 CPU 测试共 114 种组合，含连续借用分支覆盖。01–05 重新核账，已归档数据逐字节一致。先在原突发输入上测，再用不同种子且没有初始副本的快到达输入复核。
+
+### 连续借用的第一批对照
+
+[原始记录](traffic06.json) · [核账](traffic06_audit.json) · [执行版本](https://github.com/BaideBear/LoopSpec_bench/tree/aea77459/docs/research/loop_reclaim/native)。复用 05 的 24 条会话及到达时间，12 次运行、5760 个计时内输出、719 次交接。短驻留按实际接待的请求数计，包含连续的第二或第三条。末两列计数分别采用 500/750 ms 与 300/750 ms。
+
+| 方法 | 短驻留 | 新到首项 | 最长间隔 | 平均完成 | 排空 | 传输 GB | 每秒达标 | 500/750 | 300/750 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| urgent/head2 | 0 | 308 | 745 | 2061 | 3084 | 127.6 | 7.45 | 23 | 15 |
+| urgent/path | 0 | 302 | 741 | 2143 | 3149 | 137.8 | 7.62 | 24 | 16 |
+| whole/head2 | 10 | 463 | 1015 | 1959 | 3252 | 137.4 | 3.38 | 11 | 8 |
+| lend/head2 | 10 | 362 | 815 | 1785 | 3226 | 103.8 | 5.89 | 19 | 9 |
+| fullseries/head2 | 13 | 329 | 849 | 1880 | 3087 | 128.1 | 4.86 | 15 | 11 |
+| series/head2 | 14 | 236 | 757 | 1855 | 3039 | 99.2 | 6.91 | 21 | 18 |
+
+series 实际开始 6 次短驻留，又在同一段接待 8 条请求。全量连续换入为 5 次开始、再接待 8 条。对比 fullseries，减少传输约 28.9 GB，500/750 ms 达标数多 6 条。对比 urgent/path，平均完成早约 288 ms，排空早约 110 ms，达标数却少 3 条。首项目标改为 300 ms，达标数反过来多 2 条。对比每次都归还的 lend，series 明显缩短新到首项，平均完成时间增加约 70 ms。05 和 06 重复采集的 urgent/path 计数为 23、24，不把这种波动当作独立题单证据。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 230 "$N/traffic_bench.py" traffic06.json --seed 112 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms urgent/head2 urgent/path whole/head2 lend/head2 fullseries/head2 series/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic06.json > traffic06_audit.json
+```
