@@ -9,7 +9,7 @@ from document_joint import Arm, joint_serve
 
 
 class PromptBatch:
-    def __init__(self, engine, start_depth, *, freeze=False, limit=False, protect=False, piggyback=False, window=0):
+    def __init__(self, engine, start_depth, *, freeze=False, limit=False, protect=False, piggyback=False, window=0, priors=None):
         assert engine.defer and engine.joint and engine.width == 4
         assert start_depth in (8,16,24,32)
         assert not (limit and freeze)
@@ -17,6 +17,10 @@ class PromptBatch:
         assert not freeze or not window
         assert 0 <= window <= engine.tail
         self.window = window
+        self.priors = priors
+        if priors is not None:
+            assert len(priors)==engine.n and not (limit or freeze or window or piggyback)
+            assert start_depth in (16,32)
         self.open_input = set()
         self.engine = engine
         self.n, self.tail, self.width, self.joint = engine.n, engine.tail, engine.width, engine.joint
@@ -72,9 +76,9 @@ class PromptBatch:
             if not r.tokens:
                 age = tick-r.path[0].birth
                 if age < self.gate:
-                    assert i == 0 and role == "extend"
+                    assert (i == 0 and role == "extend") or self.priors is not None
                     continue
-                if role == "commit":
+                if role == "commit" and i == 0:
                     self.extra["starts_with_child"] += int(len(r.path)>1)
             out.append((r,i,role))
         if self.piggyback:

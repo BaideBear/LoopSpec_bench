@@ -5,6 +5,7 @@ import hashlib
 import json
 import torch
 from document_engine import Engine
+from document_prior import proposal
 from document_layout import arrivals
 from document_prompt import PromptBatch, serial_reference
 
@@ -25,6 +26,9 @@ ARMS.update(
     w8=(16,False,False,True,False,8),
     w16=(16,False,False,True,False,16),
     lazy8=(16,False,False,True,True,8),
+    prior=(32,False,False),
+    prior_protected=(32,False,False,True,False),
+    prior_repair=(16,False,False,True,False),
 )
 
 
@@ -52,6 +56,8 @@ def main(args):
                 steps=args.steps, repeats=args.repeats, patterns=args.patterns, arms=args.arms,
                 reference=ref, sources={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
                                         for p in HERE.glob("document_*.py")},runs=[])
+    if any(k.startswith("prior") for k in args.arms):
+        data["calibration"] = proposal(args.workload,b.ids,data["model"])
     order = [(pattern,key) for pattern in args.patterns for key in args.arms]
     for rep in range(args.repeats):
         for pattern,key in order if rep%2==0 else order[::-1]:
@@ -59,7 +65,9 @@ def main(args):
             depth,freeze,limit,*opt = ARMS[key]
             protect, piggyback = opt[:2] or (False,False)
             window = opt[2] if len(opt)>2 else 0
-            trial = PromptBatch(engine,depth,freeze=freeze,limit=limit,protect=protect,piggyback=piggyback,window=window)
+            priors = data["calibration"]["guesses"] if key.startswith("prior") else None
+            trial = PromptBatch(engine,depth,freeze=freeze,limit=limit,protect=protect,
+                                piggyback=piggyback,window=window,priors=priors)
             row = trial.bench(arrivals(pattern,engine.n),args.steps,torch.cuda.synchronize)
             row.update(name=key,pattern=pattern,rep=rep)
             data["runs"].append(row)

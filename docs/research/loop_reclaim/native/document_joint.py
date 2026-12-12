@@ -30,7 +30,7 @@ def decisions(lanes, arm, tick, steps, width):
         for i, c in enumerate(path):
             age = tick - c.birth
             if age == 8:
-                assert i == 0
+                assert i == 0 or (i == 1 and not r.tokens and c.birth == path[0].birth)
                 rows.append((r, i, "commit"))
             elif i+1 < len(path):
                 if age in arm.checks:
@@ -57,6 +57,8 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
              in enumerate(zip(engine.lengths, engine.seeds, strict=True))]
     tick = completed = proposed = hits = wasted = rejected = 0
     checked = corrected = miss_events = ignored = not_started = 0
+    priors = getattr(prefill,"priors",None)
+    submitted_priors = discarded_finals = 0
     roles = dict(commit=0, review=0, extend=0)
     group_sizes = []
     sync()
@@ -72,6 +74,12 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
                     continue
                 r.admitted, r.admitted_ms = tick, now
                 r.path = [Cell(r.seed, r.first_length, tick)]
+                if priors is not None:
+                    # The known last input and first guess follow one another
+                    # causally but start together, like two prompt positions.
+                    r.path.append(Cell(priors[r.rid],r.first_length+1,tick))
+                    proposed += 1
+                    submitted_priors += 1
             active.append(r)
         if not active:
             raise ValueError("empty decode window")
@@ -84,7 +92,9 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
         for r in active:
             prev = -1
             for i,c in enumerate(r.path):
-                assert prev < c.birth <= tick < c.birth + 8
+                tied = priors is not None and not r.tokens and i==1 and c.birth==r.admitted
+                assert (prev < c.birth or (tied and prev==c.birth))
+                assert c.birth <= tick < c.birth + 8
                 assert c.length == r.first_length + len(r.tokens) + i
                 if arm.wait:
                     assert c.birth % arm.gap == 0
@@ -125,7 +135,8 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
                 if role == "commit":
                     root = r.path.pop(0)
                     assert root.birth+8 == tick
-                    shift = 1
+                    assert i==shift
+                    shift += 1
                     r.tokens.append(pred)
                     r.times.append(delivered)
                     if len(r.tokens) == steps:
@@ -135,6 +146,9 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
                     if r.path and r.path[0].token == pred:
                         hits += 1
                         continue
+                    # If the first guess was wrong, its simultaneous R32
+                    # output cannot be delivered even though it was computed.
+                    discarded_finals += sum(x[1]=="commit" for x in items[order+1:])
                     miss_events += int(bool(r.path))
                     wasted += sum(tick - c.birth for c in r.path)
                     rejected += len(r.path)
@@ -161,10 +175,11 @@ def joint_serve(engine, arm, steps, spacing_ms, sync=lambda:None, arrivals=None,
     assert hits + rejected == proposed
     assert engine.counts["core"] == 8*n + wasted
     assert engine.counts["pre"] == n + rejected - not_started
-    assert roles["commit"] == n and engine.counts["head"] == sum(roles.values())
-    assert sum(roles.values()) == n + proposed + checked - corrected + ignored
+    assert roles["commit"] == n + discarded_finals and engine.counts["head"] == sum(roles.values())
+    assert sum(roles.values()) == n + proposed - submitted_priors + checked - corrected + ignored
     return dict(name=arm.name, spacing=spacing_ms, ms=round(elapsed,4), ticks=tick,
-                head_roles=roles, checks_applied=checked, corrected=corrected,
+                head_roles=roles, submitted_priors=submitted_priors, discarded_finals=discarded_finals,
+                checks_applied=checked, corrected=corrected,
                 ignored=ignored, not_started=not_started, root_misses=miss_events, rejected=rejected, waste=wasted,
                 proposed=proposed, hits=hits, groups=group_sizes, packs=engine.packs,
                 calls=engine.calls, rows=engine.counts,

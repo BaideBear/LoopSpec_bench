@@ -41,11 +41,11 @@ class Fake:
                 if length>floor+1:
                     assert (rid,length-1) in self.coda
                     assert not final or self.coda[rid,length-1]
-                if final:
+                if final and not getattr(self,"allow_wrong",False):
                     assert token==length-1
                 self.coda[key] = final
                 bad = not final and self.mispredict and (rid+length)%self.mispredict==0
-                result.append(length+int(bad))
+                result.append(length+int(bad)+100*int(token!=length-1 and final))
         return result
 
 
@@ -94,6 +94,21 @@ class Tests(unittest.TestCase):
             self.assertEqual(r["tokens"],expected)
             self.assertTrue(r["prefill_traces"]["provisional_rows_omitted"])
             self.assertEqual(engine.head_skip,{})
+
+    def test_paired_commit_or_discard(self):
+        for mask in range(16):
+            for gate in (16,32):
+                for protect in (False,True):
+                    engine=Fake(3)
+                    engine.allow_wrong=True
+                    expected=serial_reference(engine,12)
+                    guesses=[len(p)+int(bool(mask & 1<<i)) for i,p in enumerate(engine.batch.suffixes)]
+                    r=PromptBatch(engine,gate,priors=guesses,protect=protect).bench([0]*4,12,lambda:None)
+                    self.assertEqual(r["tokens"],expected)
+                    if gate==32 and not protect:
+                        self.assertEqual(r["discarded_finals"],mask.bit_count())
+                        for i,t in enumerate(r["emitted_ms"]):
+                            self.assertEqual(t[0]==t[1],not (mask & 1<<i))
 
     def test_head_work(self):
         a,b=[PromptBatch(Fake(0),8,freeze=f).bench([0]*4,10,lambda:None) for f in (False,True)]

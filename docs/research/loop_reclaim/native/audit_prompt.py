@@ -32,9 +32,20 @@ def audit(path):
         assert physical["core"]==8*(prompt+n*(k-1))+r["waste"]
         assert physical["pre"]==prompt+n*(k-1)+r["rejected"]-r.get("not_started",0)
         assert r["hits"]+r["rejected"]==r["proposed"]
-        assert r["head_roles"]["commit"]==n*k
+        dropped = r.get("discarded_finals",0)
+        assert r["head_roles"]["commit"]==n*k+dropped
+        if name.startswith("prior"):
+            assert r["submitted_priors"]==n
+            guesses=d["calibration"]["guesses"]
+            assert len(guesses)==n
+            if name in ("prior","prior_protected"):
+                assert sum(t[0]==t[1] for t in r["emitted_ms"])+dropped==r["prefill_traces"]["starts_with_child"]
+                if name=="prior":
+                    assert dropped==sum(g!=v[0] for g,v in zip(guesses,ref,strict=True))
+        else:
+            assert not dropped and not r.get("submitted_priors",0)
         assert physical["head"]>=r["rows"]["head"]+prompt-n
-        if r["threshold"]==32:
+        if r["threshold"]==32 and not name.startswith("prior"):
             assert r["prefill_traces"]["starts_with_child"]==0
             assert physical["head"]==r["rows"]["head"]+prompt-n
         if r.get("protect"):
