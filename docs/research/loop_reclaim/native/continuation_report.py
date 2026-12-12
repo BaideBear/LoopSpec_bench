@@ -5,7 +5,7 @@ from statistics import mean
 import json
 import sys
 
-from audit_traffic import audit
+from audit_traffic import audit,paths_by_session
 
 
 def metric(t,arrival):
@@ -18,6 +18,31 @@ def metric(t,arrival):
                 late_first=int(a>500),late12=int(gaps[0]>750),
                 late23=int(gaps[1]>750),late_rest=int(max(gaps[2:])>750),
                 passed=int(a<=500 and max(gaps)<=750))
+
+
+def waiting(d,r):
+    """Measure potential one-band renewals at ordinary preemption decisions."""
+    n,cap=d["cfg"]["initial"],d["cfg"]["cap"]
+    paths=paths_by_session(n,cap,r["events"])
+    own=list(range(n))+[-1]*(cap-n)
+    count=deep=close=eligible=0
+    for now,changes,pending,_,_,rows,_ in r["events"]:
+        assert not pending
+        for i,b in changes:
+            old=own[i]
+            done=[ms for ms in r["times"][b] if ms<=now]
+            if done and old>=0 and r["times"][old][-1]>now:
+                count+=1
+                if paths[b][0][0]==3:
+                    deep+=1
+                    slack=done[-1]+750-now
+                    close+=int(slack<200)
+                    eligible+=int(slack<=3*d["cfg"]["tick_ms"]+2*d["cfg"]["copy_ms"]
+                                  and 4<=len(done)<=d["work"][b]-3)
+            own[i]=b
+        for i,p,_ in rows:
+            assert paths[own[i]].popleft()==p
+    return dict(returns=count,r24=deep,under200=close,eligible=eligible)
 
 
 def metrics(d,verified):
@@ -43,7 +68,8 @@ def metrics(d,verified):
         summaries[arm]=summary
     deltas={}
     for arm in d["arms"]:
-        for control in ("urgent/path","series/head2","fulltwo/head2","pairone/head2"):
+        for control in ("urgent/path","series/head2","fulltwo/head2","pairone/head2",
+                        "fullrenew/path","anyrenew/path"):
             if control==arm or control not in per_id:
                 continue
             stats={}
@@ -51,7 +77,8 @@ def metrics(d,verified):
                 xs=[per_id[arm][i][key]-per_id[control][i][key] for i in groups["new"]]
                 stats[key]=dict(ms=round(mean(xs),4),earlier=sum(x<0 for x in xs))
             deltas[arm+" vs "+control]=stats
-    return dict(arms=summaries,new_differences=deltas)
+    pressure=[waiting(d,r) for r in d["runs"] if r["arm"]=="urgent/path"]
+    return dict(arms=summaries,new_differences=deltas,urgent_waiting=pressure)
 
 
 def report(paths):

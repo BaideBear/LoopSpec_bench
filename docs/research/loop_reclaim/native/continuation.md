@@ -43,8 +43,28 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic12.json > traffic
 
 ## 把短驻留留给已经生成过的请求
 
-对 12 号 urgent/path 首轮记录按决策点复核。抢占时重新入场的旧请求中，27 次根已经到 R24，其中 23 次距下一项期限不足 200 ms。另有 5 次回到较浅的位置。11 号稀疏到达在相同条件下没有旧请求抢占其他活跃请求的事件。这个差异支持先测试下列不使用未来到达的规则。
+对 12 号 urgent/path 首轮记录按决策点复核。抢占时重新入场的旧请求中，31 次根已经到 R24，其中 23 次距下一项期限不足 200 ms。另有 5 次回到较浅的位置。11 号稀疏到达在相同条件下没有旧请求抢占其他活跃请求的事件。这个差异支持先测试下列不使用未来到达的规则。
 
 - **renew/path** 对新到者进行普通整请求换入。对在本计时区间已经交付至少 4 项、还有至少 3 项、根已到 R24 的等待者，若距下次交付期限不超过 3 个计算步和 2 次传输的估计时间，即 3 × 40 + 2 × 50 = 220 ms，则允许借用一个循环段。实际只交付一项，再归还或接待另一名同样符合条件的请求。
 - **anyrenew/path** 去掉 220 ms 的时限门槛，其它条件相同。**fullrenew/path** 使用相同的门槛和短驻留规则，每次换入完整历史。三者与 urgent/path 共用按依赖恢复顺序、临近期限才触发主动抢占的条件。短驻留的槽在整个借用期内都计为不可用于其他抢占，完整换入也如此。
 - 额外的 CPU 反例把已保存的第二个候选改成错误 token，同时更改其模拟的 KV 输入，核对 two 和 fulltwo 均在 R32 撤销候选、立即离开，之后仍能生成完整正确序列。7 组各 29 种组合在 n33 通过，包含全部新策略实际进入借用分支，以及前 12 份结果复核。
+
+## 13 号实测
+
+[原始事件](traffic13.json) · [审计](traffic13_audit.json)。12 次运行、5952 个输出、842 次交接。监控进程最后一次查询 nvidia-smi 超过 5 秒，外层命令报错。实验进程退出码 0，原始文件状态 ok，全部 12 次的输出和抽样 KV 校验通过，设备已释放，CPU 复核通过。仍是同一组开发输入。时延单位为 ms，前两列时间仅统计新到 16 条。
+
+| 方法 | 第二项 | mean_token | 全体平均完成 | 传输 GB | 两次达标数 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|
+| urgent/path | 313 | 1514 | 2323 | 149.07 | 22、22 | 6.58 |
+| series/head2 | 851 | 1641 | 2030 | 113.10 | 24、24 | 7.25 |
+| anyrenew/path | 314 | 1428 | 2300 | 118.35 | 20、20 | 6.09 |
+| fullrenew/path | 318 | 1479 | 2303 | 150.23 | 6、6 | 1.71 |
+| renew/path | 312 | 1478 | 2288 | 126.26 | 19、22 | 6.08 |
+
+renew 与普通 urgent/path 相比，新到的前四项等待相近，传输少约 23 GB，但达标速率下降。anyrenew 每次借用 22 次，22 次都按时交付，仍有 4 条请求在之后超时。逐次追踪两轮 anyrenew，各有 19 次短驻留后回来时根处于 R16、2 次 R8、1 次 R0。单段借用能交付当前 token，留给下一次的根却少了至少一步。下一项实验将把这段额外工作计入排队顺序，同时给完整换入相同的优先级规则。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 240 "$N/traffic_bench.py" traffic13.json --seed 114 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms urgent/head2 urgent/path series/head2 anyrenew/path fullrenew/path renew/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic13.json > traffic13_audit.json
+```
