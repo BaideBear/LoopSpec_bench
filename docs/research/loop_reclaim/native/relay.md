@@ -1,0 +1,60 @@
+# 同一末段暂存区依次验证多条暂停的投机链
+
+[动机](staged_deadline.md) · [策略](relay.py) · [设备与主机交接](relay_memory.py) · [GPU 入口](relay_bench.py) · [调度测试](test_relay.py) · [事件核对](audit_band.py)
+
+## 研究问题
+
+上一组 [spare](band.md) 的暂存区从选中请求到它完整入场之间只服务一人。50 次超时中只有 6 次可能靠单独提前首项解决。用同一块空间轮流确认不同请求的 R24 根，能否在不抢占任何完整槽的条件下，同时提高全程达标速率并减少传输？
+
+固定 Huginn-3.5B 的原生流水自投机，每个位置以 8 轮为一步，最多四个在途位置，保持各循环 BF16 KV，最终 R32 贪心确认。实现、检查点和实测均独立于 LoopMax。所有组都分配 8 个完整槽、1 块含 34 份长历史的暂存区和私有短尾，合计最多 32 个执行行。临时请求只在有空行时推进一次。原始历史留在主机，正式入场前的验证只读最后 8 轮和输出层的长历史。
+
+## 决策与代价
+
+1. 满槽且所有传输就绪时，考虑已经到达且未输出、根已达 R24 的请求。预估能够按时完成首项，且最早空槽加整份复制和四步计算不超过 750 ms。有人已等 1250 ms 时停止新增临时服务。除 relay_all 外，沿用固定的排队预测，仅在预测普通等待会迟到时启用。预测器假定已交付一次的请求按第二项期限优先。所有组共享这条预估规则，实际排序由下表决定。
+2. 只有当下一人确实入选时才轮换。已验证一项的暂存请求将能够继续执行的短尾、候选状态写回主机，CPU 保留令牌与循环进度。下一位加载自己的末段及短尾。复制流先写回后覆盖。被轮换者正式入场时从更新的检查点恢复，不重新验证已经交付的一项。若暂存区保留到正式入场则用设备内复制直接交接。每次轮换相对只搬一次的基线，多出 34 份长历史的上传及更新后短尾的一次往返。另记设备内复制量。
+3. 首项验证完毕后，读取实际后继的剩余循环量。若草稿被拒绝，后继可能仍在 R0。取 d 为后继深度除以 8，T 为计算步估计，C 为全量传输估计。正式换入时先传四份首尾层历史，再传所需的循环段。以 L₀ = 0 开始递推 Lₖ = max(Lₖ₋₁, C(4 + 32k)/132) + T，计算到 k = 4 − d。第二项最晚开始时间取首项交付时间加 750 ms 减去这个估计。这里忽略短尾字节和时钟量化，属于在线估计。
+4. 保护第二项时，已交付一次者优先，按最晚开始时间排序。联合检查时把它们和潜在新客各分配给不同的预计空位，串行计入每次完整复制。新客按 R0 后继和当前时刻加 750 ms 预算，暂存者按可能被替换计完整恢复。只有全部能赶上才启动下一次临时服务。此判断只看当时已到达的请求、已发生的交付、生成上限和循环进度。预测的空位可能因后续纠正而推迟。
+
+## 预定对照与主要指标
+
+| 方案 | 作用 |
+|---|---|
+| order | 普通完整入场，按期限与剩余循环排序 |
+| need | 旧的强对照，允许临时借用正在运行请求的末段 |
+| prefetch | 只预取单个等待请求的末段，给下一空位，不提前验证 |
+| one_normal | 一次只提前服务一人，完整入场时与普通请求按各自期限一起排序 |
+| spare | 同时只有一人等待完整入场，预留下一个空位 |
+| rotate | 轮换暂存区，已提前服务的人和普通请求一起排序 |
+| protect | 允许轮换，已服务者按后继最晚开始时间优先 |
+| **relay** | 在 protect 基础上增加所有待交付第二项的联合检查 |
+| relay_all | 在 relay 基础上省略普通排队首项迟到预测 |
+
+首要比较是 relay 相对 need、spare、order、prefetch 的全程达标速率，以及原有会话、传输、新到完成时间的变化。另以 protect 对 rotate、relay 对 protect 衡量保护第二项及预测的独立作用。时限沿用首项 500 ms，后续最大间隔 750 ms。固定负载排空，预填充和初始检查点不计时。每份输入正反顺序各一次。对照可使用相同的额外暂存空间。开发批 49、50 使用已知输入 47、48。新批 51、52 事先固定种子 123 和 124，将检验完整输入哈希与已有负载的重合情况。新历史由相同数据集构造，不能推断题目本身无重叠。
+
+## 复现
+
+下列为预设命令，实测进度以结果部分为准。在 n33 项目的实验目录设置环境、LOOP_ROOT 和一张空闲 GPU 的编号。每次运行完成即释放，串行执行。所有测试与复算均在 n33 上运行。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic49.json --seed 117 --length 1536 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --backed --stagger --committed 4
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic49.json > traffic49_audit.json
+```
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic50.json --seed 118 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic50.json > traffic50_audit.json
+```
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic51.json --seed 123 --length 1536 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --backed --stagger --committed 4
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic51.json > traffic51_audit.json
+```
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic52.json --seed 124 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic52.json > traffic52_audit.json
+```

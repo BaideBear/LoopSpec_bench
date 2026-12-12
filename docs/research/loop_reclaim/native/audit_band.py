@@ -8,6 +8,7 @@ import sys
 from audit_rotation import payload
 from audit_traffic import audit_run,p95
 from band import BASE,MODES
+from relay import MODES as RELAY
 from continuation_report import metric
 from traffic import profile,checkpoints
 
@@ -28,12 +29,46 @@ def trace_paths(d,r):
     return by_id
 
 
-def expected_selection(c,at,w,done,paths,owners,full,now,mode):
+def chain_cost(d,dt,copy):
+    # Independent closed form for overlapped upload and recurrent ticks.
+    return max(copy*(4+32*i)/132+(5-d-i)*dt for i in range(1,5-d))
+
+
+def arrival_order(c,at,paths,done,full,now,r,candidate):
+    def key(j):
+        if j==candidate and done[j]==0:
+            return -3,0,j
+        d=paths[j][0][0]
+        dt,copy=c["tick_ms"],c["copy_ms"]
+        deadline=at[j]+500
+        if done[j]:
+            assert done[j]==1
+            deadline=r["times"][j][0]+750
+            if r["arm"] not in ("rotate","one_normal"):
+                return -2,deadline-chain_cost(d,dt,copy),j
+        if now-at[j]>=1250:
+            return -1,at[j],j
+        remaining=(4-d)*dt
+        return (1 if now+copy*(132-32*d)/132+remaining<=deadline else 2),deadline-remaining,j
+    return sorted((j for j,a in enumerate(at) if j not in full and a<=now),key=key)
+
+
+def expected_selection(c,at,w,done,paths,owners,full,now,mode,r):
     # Replay the unmodified queue with a sorted vacancy list. Ignore future
     # arrivals. Only called when every resident is present and still active.
     dt,copy=c["tick_ms"],c["copy_ms"]
     wait={j for j,a in enumerate(at) if j not in full and a<=now}
-    eligible={j for j in wait if paths[j][0][0]==3 and now+copy*34/132+dt<=at[j]+500}
+    owed={j:r["times"][j][0]+750 for j in wait if done[j]}
+    assert not owed or mode in RELAY and mode!="one_normal"
+    if mode.startswith("relay"):
+        slots=sorted(now+(w[j]-done[j]+3-paths[j][0][0])*dt for j in owners)
+        by=[due-chain_cost(paths[j][0][0],dt,copy) for j,due in owed.items()]
+        by.append(now+750-chain_cost(0,dt,copy))
+        assert len(by)<=len(slots)
+        for k,due in enumerate(sorted(by)):
+            start=max([now+copy*34/132+k*copy]+[slots[u]+(k-u)*copy for u in range(k+1)])
+            assert start<=due+1e-6
+    eligible={j for j in wait if not done[j] and paths[j][0][0]==3 and now+copy*34/132+dt<=at[j]+500}
     if not mode.endswith("_all"):
         frees=[now+(w[j]-done[j]+3-paths[j][0][0])*dt for j in owners]
         tx=now
@@ -41,6 +76,8 @@ def expected_selection(c,at,w,done,paths,owners,full,now,mode):
             t=min(frees)
             frees.remove(t)
             def rank(j):
+                if j in owed:
+                    return -2,owed[j],j
                 depth=paths[j][0][0]
                 due=at[j]+500-dt*(4-depth)
                 if t-at[j]>=1250:
@@ -54,13 +91,17 @@ def expected_selection(c,at,w,done,paths,owners,full,now,mode):
             first=start+copy*(132-32*depth)/132+dt*(4-depth)
             if first<=at[j]+500:
                 eligible.discard(j)
-            frees.append(max(tx,first+(w[j]-1)*dt))
+            frees.append(max(tx,first+(w[j]-done[j]-1)*dt))
     return min(eligible,key=lambda j:(at[j],j),default=None)
 
 
 def check_staged(d,r):
     mode=r["arm"]
-    assert mode in MODES
+    multi=mode in RELAY
+    assert multi or mode in MODES
+    displaced=deque(r['displaced'] if multi else [])
+    parked={}
+    down_bytes=0
     events=deque(r["transfers"])
     pre=deque(r["prefetch"])
     handoff=deque(r["d2d"])
@@ -85,29 +126,46 @@ def check_staged(d,r):
         assert pending is None and not offered and last<=now<=end<=r["ms"]
         last=end
         assert len(masks)==8 and all(0<=z<=15 for z in masks)
+        if multi and changes and changes[0][2]!='select':
+            planned=arrival_order(c,at,paths,done,full,now,r,candidate)
+            assert [b for _,b,_ in changes]==planned[:len(changes)]
         for i,b,action in changes:
             assert 8<=b<len(w) and b not in full and at[b]<=now
             p=paths[b][0]
             if action=="select":
-                assert candidate is None and b not in selected and i==8 and len(changes)==1
+                if candidate is not None:
+                    assert multi and candidate in early and done[candidate]==1
+                    assert candidate not in parked
+                    j,x,start,stop=displaced.popleft()
+                    assert candidate==j and now-2<=start<=stop<=r["ms"]+2 and start>=due
+                    assert x==payload(len(d["base"][j])+1,paths[j][0])
+                    parked[j]=(x,stop)
+                    total+=x
+                    down_bytes+=x
+                assert b not in selected and i==8 and len(changes)==1
                 assert p[0]==3 and not done[b] and masks==[15]*8
                 assert all(done[j]<w[j] for j in owners)
                 assert all(now-a<1250 for j,a in enumerate(at) if j not in full and a<=now)
                 assert now+c["copy_ms"]*34/132+c["tick_ms"]<=at[b]+500
                 delay=min((w[j]-done[j]+3-paths[j][0][0])*c["tick_ms"] for j in owners)
                 assert delay+c["copy_ms"]+4*c["tick_ms"]<=750
-                assert b==expected_selection(c,at,w,done,paths,owners,full,now,mode)
+                assert b==expected_selection(c,at,w,done,paths,owners,full,now,mode,r)
                 selected.add(b)
                 candidate=b
                 if mode!="reserve":
                     j,size,due=pre.popleft()
                     assert j==b and now-2<=due<=r["ms"]+2
+                    if parked:
+                        assert max(t for _,t in parked.values())<=due
                     assert size==34*unit+payload(len(d["base"][b]),p)
                     total+=size
                 continue
             a=owners[i]
             assert i<8 and done[a]==w[a] and max(ready[i])<=now+2
-            assert action in ("enter","promote") and (candidate is None or candidate==b)
+            if multi:
+                assert action==("promote" if candidate==b else "resume" if done[b] else "enter")
+            else:
+                assert action in ("enter","promote") and (candidate is None or candidate==b)
             partial=action=="promote"
             assert partial==(candidate==b and mode!="reserve")
             if partial:
@@ -115,6 +173,8 @@ def check_staged(d,r):
                 assert (slot,j)==(i,b) and size==34*unit+133*64*21120
                 assert done[b]==int(b in early)
                 inside+=size
+            elif action=="resume":
+                assert b in parked and done[b]==1
             else:
                 assert done[b]==0
             def first_use(k):
@@ -129,15 +189,18 @@ def check_staged(d,r):
                         assert up==2*unit and released>=due
                         ready[i][3]=loaded
                     else:
-                        assert up==4*unit+payload(len(d["base"][b]),p)
+                        assert up==4*unit+payload(len(d["base"][b])+done[b],p)
+                        if action=="resume":
+                            assert up-4*unit==parked[b][0] and loaded>=parked[b][1]
                 else:
                     assert up==32*unit
                     ready[i][k]=loaded
                 total+=up
             full.add(b)
             owners[i]=b
-            candidate=None
-            due=None
+            if candidate==b:
+                candidate=None
+                due=None
         width=sum(k for _,_,k in rows)
         assert width<=32 and len(set(i for i,_,_ in rows))==len(rows)
         has_early=any(i==8 for i,_,_ in rows)
@@ -146,7 +209,7 @@ def check_staged(d,r):
         cut=0
         for i,p,k in rows:
             if i==8:
-                assert mode.startswith(("spare","trim")) and candidate is not None
+                assert (multi or mode.startswith(("spare","trim"))) and candidate is not None
                 b=candidate
                 assert b not in early and due<=now+2 and k==1 and p[0]==3
                 early.add(b)
@@ -171,15 +234,17 @@ def check_staged(d,r):
                 assert p==paths[b][0]
         assert cut<=1
         postponed+=cut
-    assert not events and not pre and not handoff and candidate is None
+    assert not displaced and not events and not pre and not handoff and candidate is None
     assert not any(paths.values()) and done==w and owners==r["final"]
     assert full==set(range(len(w)))
     assert len(early)==r["stats"].get("early",0) and postponed==r["stats"].get("deferred",0)
-    # Every incoming prefix, including a prefetched one, crosses the
-    # host link once. All original in-flight tails are also restored once.
+    # A displaced visitor requires an extra 34-plane upload and a
+    # round trip for its live, updated tail. Count both from the log.
     expected=sum(132*unit+payload(len(d["base"][b]),d["initial"][b]) for b in range(8,len(w)))
-    assert total==expected
-    return dict(staged=sorted(selected),advanced=sorted(early),deferred=postponed,
+    extra=len(parked)*34*unit+2*down_bytes
+    assert total==expected+extra and len(parked)==r["stats"].get("rotations",0)
+    return dict(**(dict(rotated=sorted(parked),tail_down_bytes=down_bytes,extra_bytes=extra) if multi else {}),
+                staged=sorted(selected),advanced=sorted(early),deferred=postponed,
                 d2d_bytes=inside,host_bytes=total)
 
 
@@ -251,7 +316,7 @@ def audit(path):
     assert schedule==[(r["rep"],r["arm"]) for r in d["runs"]]
     for r in d["runs"]:
         groups[r["arm"]].append(run(d,r))
-    exact={v["host_bytes"] for k,rows in groups.items() if k!=BASE[1] for v in rows}
+    exact={v["host_bytes"]-v.get("extra_bytes",0) for k,rows in groups.items() if k!=BASE[1] for v in rows}
     assert len(exact)==1
     return dict(runs=len(schedule),outputs=len(schedule)*sum(w),host_bytes_once=exact.pop(),arms=groups)
 
