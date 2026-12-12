@@ -180,7 +180,19 @@ class Unified(Pipeline):
                 guess=width if last is None else 32*((args.cap-last)//32)
                 low=max(1,args.tile-64,left-(args.tile+64)*future)
                 high=min(args.tile+64,left-max(1,args.tile-64)*future)
+                if args.knee:
+                    limit=max(args.tile,512-16*n)
+                    low=max(low,left-limit*future)
+                    high=min(high,limit)
                 width=max(low,min(high,guess))
+            if name in {"physical_spread","physical_frontload"}:
+                # Bank shallow state gradually. Bound shallow matrix size too.
+                extra=min(args.lead,(args.rounds-1)*max(0,512-16*n-args.tile))
+                bump=max(0,512-16*n-args.tile)
+                if j==args.rounds-1:
+                    width-=extra
+                else:
+                    width+=min(bump, max(0, extra-bump*j))
             self.start.fill_(ready)
             ready+=width
             caps_ready.append(width)
@@ -244,6 +256,10 @@ def run(cache,args):
         plans.update(physical=(0,None),physical_previous=(0,None),
                      physical_cap=(0,args.cap+31))
         del plans["wide"]
+    if args.knee:
+        plans={"physical":(0,None),"physical_previous":(0,None),
+               "physical_frontload":(0,None),"physical_late":(0,args.cap),
+               "physical_spread":(0,args.cap)}
     results={}
     seen={}
     for key,(lead,cap) in plans.items():
@@ -287,6 +303,7 @@ if __name__=="__main__":
     parser.add_argument("--output",required=True)
     parser.add_argument("--compare-previous",action="store_true")
     parser.add_argument("--physical",action="store_true")
+    parser.add_argument("--knee",action="store_true")
     args=parser.parse_args()
     assert os.environ.get("RECLAIM_DETERMINISTIC")=="1"
     assert args.cap>16*args.active and args.rounds>=2 and 0<args.lead<args.tile
