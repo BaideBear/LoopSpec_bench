@@ -7,8 +7,8 @@ import time
 from frontier import step
 from rotation import eligible,plan
 
-SLACK=("slack","srenew","sfull","sany")
-RENEW=("renew","fullrenew","anyrenew","srenew","sfull","sany")
+SLACK=("slack","srenew","sfull","sany","sanyfull")
+RENEW=("renew","fullrenew","anyrenew","srenew","sfull","sany","sanyfull")
 TWO=("pairone","two","fulltwo")
 PAIR=("duoroot","duo")
 KEEP=("keep","fullkeep")
@@ -37,6 +37,19 @@ def profile(seed,size,initial,hot,pattern):
             raise ValueError(pattern)
         times.append(cursor)
     return times,work
+
+
+def checkpoints(cfg):
+    """Seeded save points and committed-only subset, independent of arrival times."""
+    n=2*cfg["n"]
+    initial=cfg["initial"]
+    count=cfg.get("committed",0)
+    assert 0<=count<=n-initial
+    g=random.Random(1897*cfg["seed"]+61)
+    w=cfg["warm"]
+    steps=[g.randint(4,w) for _ in range(n)] if cfg.get("stagger") else [w]*n
+    drop=sorted(random.Random(65537*cfg["seed"]+89).sample(range(initial,n),count))
+    return steps,drop
 
 
 def arm(name):
@@ -162,7 +175,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
             margin=3*cfg["tick_ms"]+2*cfg["copy_ms"]
             near=deadline(j,arrivals,rs)-now<=margin
             return (p[0]==3 and len(rs[j].sent)>=4 and left>=3
-                    and (near or mode in ("anyrenew","sany")))
+                    and (near or mode in ("anyrenew","sany","sanyfull")))
         return not rs[j].sent and (p[:2]==[3,2] if mode in TWO else p[0]==3)
     def second_due(r):
         # A rejected successor restarts at depth 0 and cannot read the

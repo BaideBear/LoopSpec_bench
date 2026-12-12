@@ -46,14 +46,17 @@ def replace(e,b,m):
     e.batch=b
 
 
-def warm(e,m,w,take,steps):
+def warm(e,m,w,take,steps,stops=None):
     clear(e)
     refs=serial_reference(e,w+steps)[:take]
     clear(e)
     e.split=False
     streams=[Stream(i,w+steps,[Node(t[0])]) for i,t in enumerate(e.batch.suffixes[:take])]
-    for _ in range(w):
-        step(e,streams,[len(r.path) for r in streams],Counter())
+    stops=[w]*take if stops is None else stops
+    assert len(stops)==take and 4<=min(stops)<=max(stops)<=w
+    for u in range(max(stops)):
+        active=[r for r,end in zip(streams,stops,strict=True) if u<end]
+        step(e,active,[len(r.path) for r in active],Counter())
     assert all(r.outputs and r.outputs==ref[:len(r.outputs)] for r,ref in zip(streams,refs))
     bank=[pinned(x[:m*132]) for x in e.att.prefix]
     for host,gpu in zip(bank,e.att.prefix):

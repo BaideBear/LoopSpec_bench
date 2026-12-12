@@ -6,7 +6,7 @@ import unittest
 
 from frontier import Node,Stream,step
 from test_stream import Clock,Machine
-from traffic import waiting_key,RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
+from traffic import checkpoints,waiting_key,RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
 
 
 class SlowerSteps(Machine):
@@ -88,6 +88,15 @@ class FakePool:
 
 
 class Check(unittest.TestCase):
+    def test_checkpoints(self):
+        c=dict(seed=20,n=12,initial=8,warm=12)
+        self.assertEqual(checkpoints(c),([12]*24,[]))
+        stops,empty=checkpoints(dict(c,stagger=True,committed=4))
+        self.assertTrue(4<=min(stops)<max(stops)<=12)
+        self.assertTrue(len(empty)==len(set(empty))==4 and min(empty)>=8)
+        self.assertEqual(stops,checkpoints(dict(c,stagger=True))[0])
+        self.assertEqual(empty,checkpoints(dict(c,committed=4))[1])
+
     def test_order(self):
         cfg=dict(tick_ms=40)
         rs=[Stream(j,12,[Node(2,depth=k)]) for j,k in enumerate([6,2,4])]
@@ -96,7 +105,7 @@ class Check(unittest.TestCase):
         def ordering(mode):
             return sorted(range(3),key=lambda j:waiting_key(j,cfg,mode,[0]*3,rs))
         self.assertEqual(ordering("urgent"),[0,1,2])
-        for mode in ("slack","srenew","sfull","sany"):
+        for mode in ("slack","srenew","sfull","sany","sanyfull"):
             self.assertEqual(ordering(mode),[1,0,2])
 
     def test_pool(self):

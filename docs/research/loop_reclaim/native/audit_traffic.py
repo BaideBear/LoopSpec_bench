@@ -7,7 +7,7 @@ from statistics import mean
 import json
 import sys
 
-from traffic import profile
+from traffic import profile,checkpoints
 from audit_rotation import payload
 
 
@@ -60,7 +60,7 @@ def audit_run(d,r):
     held={}
     lengths=Counter()
     paired=mode in ("duoroot","duo")
-    renew=mode in ("renew","fullrenew","anyrenew","srenew","sfull","sany")
+    renew=mode in ("renew","fullrenew","anyrenew","srenew","sfull","sany","sanyfull")
     two=mode in ("pairone","two","fulltwo")
     double=mode in ("two","fulltwo")
     thin=paired or mode in ("lend","series","keep","pairone","two","renew","anyrenew","srenew","sany")
@@ -90,14 +90,14 @@ def audit_run(d,r):
         assert max(ready[i])<=now+1 and (b not in unbacked or (action=="return" and thin))
         victim=x>=0 and emitted[x]<w[x]
         if action:
-            assert mode in ("whole","lend","series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany") and style==("path" if renew else "head2") and victim
+            assert mode in ("whole","lend","series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany","sanyfull") and style==("path" if renew else "head2") and victim
             assert not early
             if action in ("visit","next"):
                 if renew:
                     assert 4<=emitted[b]<=w[b]-3 and depth[b][0][0]==3
                     slack=t[b][emitted[b]-1]+750-now
                     near=slack<=3*cfg["tick_ms"]+2*cfg["copy_ms"]
-                    assert near or mode in ("anyrenew","sany")
+                    assert near or mode in ("anyrenew","sany","sanyfull")
                     stats["near"]+=int(near)
                     stats["on_time"]+=int(t[b][emitted[b]]<=now+slack)
                 else:
@@ -123,7 +123,7 @@ def audit_run(d,r):
                 stats["visits"]+=1
                 lengths[i]=1
             elif action=="next":
-                assert mode in ("series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany") and lengths[i]<3 and i in held
+                assert mode in ("series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany","sanyfull") and lengths[i]<3 and i in held
                 parent,guest=held[i]
                 assert guest==x and (two or emitted[x]-entry[i]==1) and depth[b][0][0]==3
                 assert b not in [o for o,_ in held.values()]
@@ -268,7 +268,7 @@ def audit_run(d,r):
         result[k]=stats[k]
     if mode in ("whole","lend"):
         result.update(visits=stats["visits"],omitted_bands=saved)
-    if mode in ("series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany"):
+    if mode in ("series","fullseries","duoroot","duo","keep","fullkeep","pairone","two","fulltwo","renew","fullrenew","anyrenew","srenew","sfull","sany","sanyfull"):
         result.update(visits=stats["visits"],extra=stats["next"],omitted_bands=saved)
     if mode in ("keep","fullkeep"):
         assert stats["visits"]==stats["kept"]
@@ -299,6 +299,14 @@ def audit(path):
     n=2*c["n"]
     assert d["status"]=="ok" and len(set(d["inputs"]))==len(set(d["ids"]))==n
     assert profile(c["seed"],n,c["initial"],c["hot"],c["pattern"])==(d["arrivals"],d["work"])
+    if "stagger" in c:
+        stops,drop=checkpoints(c)
+        assert d["stops"]==stops and d["committed_only"]==drop
+        assert len(d["pre_drop"])==n
+        for i,p in enumerate(d["pre_drop"]):
+            assert p and p==sorted(p,reverse=True) and 0<=p[-1]<=p[0]<=3
+            assert 1<=len(d["base"][i])<=stops[i]-3
+            assert d["initial"][i]==([0] if i in drop else p)
     expected=set(product(range(d["repeats"]),d["arms"]))
     groups=defaultdict(list)
     for row in d["runs"]:

@@ -9,7 +9,8 @@ from document_engine import Engine
 from frontier_bench import history
 from rotation_bench import select,replace,warm
 from rotation_readout import Readout
-from traffic import profile,arm,setup,serve
+from traffic import profile,arm,setup,serve,checkpoints
+from frontier import Node
 from traffic_memory import Pool
 
 HERE=Path(__file__).parent
@@ -28,16 +29,25 @@ def bench(args):
     cfg=dict(cap=args.cap,initial=args.initial,hot=args.hot,seed=args.seed,pattern=args.pattern,
              length=args.length,backed=args.backed,tick_ms=args.tick_ms,copy_ms=args.copy_ms,
              n=n,warm=args.warm)
+    cfg.update(stagger=args.stagger,committed=args.committed)
+    stops,drop=checkpoints(cfg)
     b,origins=history(2*n,args.length,args.seed)
     blocks=[select(b,list(range(offset,offset+n))) for offset in (0,n)]
     e=Engine(meta,tail=64,width=4,defer=True,joint=True,stream_batch=blocks[1])
     e.capture()
     print("warming second bank")
-    bp,bt,br,brefs=warm(e,n,args.warm,n,max(work[n:]))
+    bp,bt,br,brefs=warm(e,n,args.warm,n,max(work[n:]),stops[n:])
     replace(e,blocks[0],n)
     print("warming first bank")
-    ap,at,ar,arefs=warm(e,n,args.warm,n,max(work[:n]))
+    ap,at,ar,arefs=warm(e,n,args.warm,n,max(work[:n]),stops[:n])
     original=ar+br
+    before=[r.depths() for r in original]
+    for j in drop:
+        # Snapshot packing is driven by the retained prefix of each path.
+        # A committed-only resume starts at the last verified input.
+        r=original[j]
+        assert r.path[0].token==r.outputs[-1]
+        r.path=[Node(r.outputs[-1])]
     refs=arefs+brefs
     tx=Pool(e,args.initial,[ap,bp],[at,bt],original)
     del at,bt
@@ -46,6 +56,7 @@ def bench(args):
               device=torch.cuda.get_device_name(),torch=torch.__version__,triton=triton.__version__,
               ids=b.ids,inputs=b.fingerprints(),origins=origins,arrivals=arrivals,work=work,
               repeats=args.repeats,arms=args.arms,base=[r.outputs for r in original],
+              stops=stops,committed_only=drop,pre_drop=before,
               initial=[r.depths() for r in original],reference=refs,
               sources={f.name:hashlib.sha256(f.read_bytes()).hexdigest()
                        for pattern in ("traffic*.py","rotation*.py","frontier*.py","document*.py")
@@ -91,6 +102,8 @@ if __name__=="__main__":
     p.add_argument("--repeats",type=int,default=2)
     p.add_argument("--tick-ms",type=float,default=40)
     p.add_argument("--copy-ms",type=float,default=50)
+    p.add_argument("--stagger",action="store_true")
+    p.add_argument("--committed",type=int,default=0)
     p.add_argument("--backed",action="store_true")
     p.add_argument("--arms",nargs="+",default=[
         "drain/page","drain/head2","q8/head2","urgent/page","urgent/head2",

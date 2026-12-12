@@ -100,7 +100,7 @@ def metrics(d,verified):
     deltas={}
     for arm in d["arms"]:
         for control in ("urgent/path","series/head2","fulltwo/head2","pairone/head2",
-                        "fullrenew/path","anyrenew/path","slack/path","sfull/path"):
+                        "fullrenew/path","anyrenew/path","slack/path","sfull/path","sanyfull/path"):
             if control==arm or control not in per_id:
                 continue
             stats={}
@@ -123,7 +123,7 @@ def report(paths):
         verified=audit(path)
         assert verified==json.loads(path.with_name(path.stem+"_audit.json").read_text())
         c=d["cfg"]
-        key=(c["seed"],c["length"],c["warm"],c["initial"],c["hot"],c.get("stagger",False))
+        key=(c["seed"],c["length"],c["warm"],c["initial"],c["hot"],c.get("stagger",False),c.get("committed",0))
         row=[d[k] for k in ("model","cohort","inputs","ids","work","base","reference","initial")]
         assert same.setdefault(key,row)==row
         inputs.update(d["inputs"])
