@@ -52,12 +52,36 @@ def checkpoints(cfg):
     return steps,drop
 
 
-def arm(name):
-    s,r=name.split("/")
-    assert s in SCHED and r in RESTORE
+def settings(name):
+    """Optional e.g. sany+cap@3/path. Unqualified historical arms are unchanged."""
+    label,r=name.split("/")
+    family,sep,value=label.partition("@")
+    s,plus,guard=family.partition("+")
+    if s not in SCHED or r not in RESTORE:
+        raise ValueError(name)
     if s in VISITS and r!=('path' if s in RENEW else 'head2'):
         raise ValueError(name)
-    return s,r
+    if sep:
+        if (s not in ("urgent","slack","sany","sanyfull","anyrenew") or r!="path"
+                or value not in ("2","3","4","5","6")):
+            raise ValueError(name)
+    if plus and (not sep or s not in ("sany","sanyfull") or guard not in ("once","tail","cap")):
+        raise ValueError(name)
+    q=int(value) if sep else (8 if s=="q8" else 4)
+    return s,r,q,guard
+
+
+def arm(name):
+    return settings(name)[:2]
+
+
+def permit(guard,quantum,used,left):
+    # Only short visits are limited. A full restoration remains legal.
+    if guard in ("once","cap") and used:
+        return False
+    if guard in ("tail","cap") and left<=2*quantum:
+        return False
+    return True
 
 
 def setup(original,work):
@@ -83,7 +107,7 @@ def waiting_key(j,cfg,mode,times,rs):
     return due,times[j],j
 
 
-def choose(cfg,mode,rs,times,owners,entry,masks,now,held):
+def choose(cfg,mode,rs,times,owners,entry,masks,now,held,quantum):
     # Only released requests are visible. An evicted stream retains the
     # time stamp of its last real output. No access to future admissions.
     live=set(owners)|set(held.values())
@@ -110,7 +134,7 @@ def choose(cfg,mode,rs,times,owners,entry,masks,now,held):
             continue
         served=len(rs[a].sent)-entry[i]
         remain=rs[a].limit-len(rs[a].outputs)
-        if served<(8 if mode=="q8" else 4):
+        if served<quantum:
             continue
         # Deadline arms also avoid interrupting a stream with only two outputs left.
         if mode!="q8" and remain<=2:
@@ -143,7 +167,8 @@ def choose(cfg,mode,rs,times,owners,entry,masks,now,held):
 
 
 def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep):
-    mode,style=arm(arm_name)
+    mode,style,quantum,guard=settings(arm_name)
+    short=[0]*len(rs)
     cap=cfg["cap"]
     initial=cfg["initial"]
     assert cfg["hot"]<initial<=cap<=e.n and len(arrivals)==len(rs)
@@ -174,7 +199,8 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
             left=rs[j].limit-len(rs[j].outputs)
             margin=3*cfg["tick_ms"]+2*cfg["copy_ms"]
             near=deadline(j,arrivals,rs)-now<=margin
-            return (p[0]==3 and len(rs[j].sent)>=4 and left>=3
+            return (p[0]==3 and len(rs[j].sent)>=quantum and left>=3
+                    and permit(guard,quantum,short[j],left)
                     and (near or mode in ("anyrenew","sany","sanyfull")))
         return not rs[j].sent and (p[:2]==[3,2] if mode in TWO else p[0]==3)
     def second_due(r):
@@ -200,6 +226,8 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
             visits[i]+=1
         if action=="return":
             assert held.pop(i)==b and len(old.sent)-entry[i] in ((1,2) if mode in TWO else (1,))
+        if action in ("visit","next"):
+            short[b]+=1
         tx.switch(i,a,b,old,new,order,action if mode in THIN else None)
         if old is not None:
             old.idx=-1
@@ -242,7 +270,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
                 switch(i,target,action)
         if immediate:
             masks=tx.masks()
-        choices,pending=choose(cfg,mode,rs,arrivals,owners,entry,masks,now,held)
+        choices,pending=choose(cfg,mode,rs,arrivals,owners,entry,masks,now,held,quantum)
         for i,b in choices:
             a=owners[i]
             if (mode in VISITS and a>=0 and rs[a].path

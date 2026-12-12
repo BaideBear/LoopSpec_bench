@@ -39,7 +39,16 @@ def audit_run(d,r):
         assert len(ts)==w[i] and ts==sorted(ts) and a[i]<ts[0]<=ts[-1]<=r["ms"]
         assert r["tokens"][i]==d["reference"][i][:base[i]+w[i]]
         assert r["tokens"][i][:base[i]]==d["base"][i]
-    mode,style=r["arm"].split("/")
+    label,style=r["arm"].split("/")
+    family,sep,value=label.partition("@")
+    mode,plus,guard=family.partition("+")
+    q=int(value) if sep else (8 if mode=="q8" else 4)
+    if sep:
+        assert style=="path" and 2<=q<=6
+        assert mode in ("urgent","slack","sany","sanyfull","anyrenew")
+    if plus:
+        assert sep and guard in ("once","tail","cap") and mode in ("sany","sanyfull")
+    borrowers=Counter()
     depth=paths_by_session(n,cap,r["events"])
     for j,p in enumerate(d["initial"]):
         assert depth[j][0]==p
@@ -94,7 +103,12 @@ def audit_run(d,r):
             assert not early
             if action in ("visit","next"):
                 if renew:
-                    assert 4<=emitted[b]<=w[b]-3 and depth[b][0][0]==3
+                    assert q<=emitted[b]<=w[b]-3 and depth[b][0][0]==3
+                    if guard in ("once","cap"):
+                        assert borrowers[b]==0
+                    if guard in ("tail","cap"):
+                        assert w[b]-emitted[b]>2*q
+                    borrowers[b]+=1
                     slack=t[b][emitted[b]-1]+750-now
                     near=slack<=3*cfg["tick_ms"]+2*cfg["copy_ms"]
                     assert near or mode in ("anyrenew","sany","sanyfull")
@@ -139,7 +153,9 @@ def audit_run(d,r):
         if victim:
             assert mode!="drain" and x>=hot
             if action not in ("return","next"):
-                assert emitted[x]-entry[i]>=(8 if mode=="q8" else 4)
+                assert emitted[x]-entry[i]>=q
+                if sep:
+                    assert w[x]-emitted[x]>2
             stats["preempt"]+=1
         if last_seen[b] is not None:
             stats["resumed"]+=1
@@ -273,6 +289,11 @@ def audit_run(d,r):
     if mode in ("keep","fullkeep"):
         assert stats["visits"]==stats["kept"]
         result["kept"]=stats["kept"]
+    if sep:
+        assert sum(borrowers.values())==stats["visits"]+stats["next"]
+        result.update(quantum=q,borrowers=len(borrowers),
+                      repeat_visits=sum(max(0,v-1) for v in borrowers.values()),
+                      max_visits=max(borrowers.values(),default=0))
     if renew:
         result.update(near=stats["near"],on_time=stats["on_time"])
     if two:

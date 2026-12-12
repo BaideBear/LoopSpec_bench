@@ -6,7 +6,7 @@ import unittest
 
 from frontier import Node,Stream,step
 from test_stream import Clock,Machine
-from traffic import checkpoints,waiting_key,RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
+from traffic import permit,settings,checkpoints,waiting_key,RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
 
 
 class SlowerSteps(Machine):
@@ -88,6 +88,19 @@ class FakePool:
 
 
 class Check(unittest.TestCase):
+    def test_limits(self):
+        self.assertEqual(settings("sany+cap@3/path"),("sany","path",3,"cap"))
+        self.assertEqual(settings("urgent/path"),("urgent","path",4,""))
+        for name in ("urgent@0/path","sany+cap/path","urgent+cap@3/path","sany@5/page"):
+            with self.assertRaises(ValueError):
+                settings(name)
+        for q in range(2,7):
+            self.assertTrue(permit("cap",q,0,2*q+1))
+            self.assertFalse(permit("cap",q,1,2*q+1))
+            self.assertFalse(permit("cap",q,0,2*q))
+            self.assertTrue(permit("tail",q,1,2*q+1))
+            self.assertTrue(permit("once",q,0,2*q))
+
     def test_checkpoints(self):
         c=dict(seed=20,n=12,initial=8,warm=12)
         self.assertEqual(checkpoints(c),([12]*24,[]))
@@ -145,18 +158,22 @@ class Check(unittest.TestCase):
             arrivals=[round(v/10) for v in arrivals]
             if seed in (2,4,5,6):
                 arrivals=[0]*init+[3]*(2*n-init)
-            for sched,style in product(SCHED,RESTORE):
-                if sched in VISITS and style!=('path' if sched in RENEW else 'head2'):
-                    continue
+            names=[s+"/"+r for s,r in product(SCHED,RESTORE)
+                   if s not in VISITS or r==("path" if s in RENEW else "head2")]
+            names.extend(f"{s}@{q}/path" for s,q in product(
+                ("urgent","slack","sany","sany+cap","sany+once","sany+tail","sanyfull+cap"),range(2,7)))
+            for name in names:
+                sched,style,q,guard=settings(name)
                 engine=deepcopy(e)
                 tx=FakePool(engine,deepcopy(banks),cfg)
                 rs=setup(streams,work)
-                row=serve(engine,tx,rs,cfg,sched+"/"+style,arrivals,engine.clock.read,engine.clock.sleep)
+                row=serve(engine,tx,rs,cfg,name,arrivals,engine.clock.read,engine.clock.sleep)
                 assert row["final"]==tx.prefix
                 if any(len(rec)==3 for ev in row["events"] for rec in ev[1]):
                     exercised.add(sched)
                 if any(len(rec)==3 and rec[2]=="next" for ev in row["events"] for rec in ev[1]):
                     repeated.add(sched)
+                borrowed=Counter()
                 loans=set()
                 seen=set()
                 for start,changes,_,_,masks,rows,_ in row["events"]:
@@ -165,7 +182,13 @@ class Check(unittest.TestCase):
                             loans.add(i)
                             seen.discard(i)
                             if sched in RENEW:
-                                self.assertTrue(rs[b].sent[3]<=start)
+                                done=sum(t<=start for t in rs[b].sent)
+                                self.assertGreaterEqual(done,q)
+                                if guard in ("once","cap"):
+                                    self.assertEqual(borrowed[b],0)
+                                if guard in ("tail","cap"):
+                                    self.assertGreater(work[b]-done,2*q)
+                                borrowed[b]+=1
                         if tag==["keep"]:
                             promoted.add(sched)
                         if tag in (["return"],["keep"]):
