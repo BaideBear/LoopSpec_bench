@@ -159,12 +159,16 @@ def check_staged(d,r):
                     cut+=1
                 assert all(ready[i][x]<=end+2 for x in p[:k])
             assert p==paths[b].popleft()
+            assert p==sorted(set(p),reverse=True) and p[0]<=3 and p[-1]>=0
+            assert done[b]+len(p)<=w[b]
             emitted=0
             while done[b]<w[b] and r["times"][b][done[b]]<=end:
                 assert r["times"][b][done[b]]==end
                 emitted+=1
                 done[b]+=1
-            assert emitted<=k and (i!=8 or emitted==1)
+            assert emitted==int(3 in p[:k]) and (i!=8 or emitted==1)
+            if not k:
+                assert p==paths[b][0]
         assert cut<=1
         postponed+=cut
     assert not events and not pre and not handoff and candidate is None
@@ -194,6 +198,18 @@ def run(d,r):
         detail=dict(host_bytes=proof["up"]+proof["down"],d2d_bytes=0,advanced=[],staged=[],deferred=0)
     else:
         detail=check_staged(d,r)
+        ticks=[(now,rows,end) for now,_,_,_,_,rows,end in r["events"] if rows]
+        n=len(ticks)
+        issued=pre=calls=0
+        for (now,rows,end),head,(a,b) in zip(ticks,r["heads"],r["read_events"],strict=True):
+            assert now<=head<=end and now-2<=a<=b<=end+2
+            issued+=sum(k for _,_,k in rows)
+            z=sum(p[:k].count(0) for _,p,k in rows)
+            pre+=z
+            calls+=int(z>0)
+        assert r["rows"]==dict(pre=pre,core=2*issued,head=issued)
+        assert r["calls"]==dict(pre=calls,core=2*n,head=n)
+        assert 2*(issued+sum(map(sum,d["initial"])))==8*sum(d["work"])+r["stats"].get("waste",0)
     detail.update(ms=r["ms"],avg=mean(x["finish"] for x in xs),
                   passed=sum(x["passed"] for x in xs),times=[x["passed"] for x in xs],
                   transferred=len(r["transfers"]),ticks=len(r["heads"]),
