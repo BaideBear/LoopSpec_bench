@@ -22,7 +22,7 @@ from matched import Work, fingerprint
 from pair import encode
 
 
-def spliced(cache, first, k, budget, pool):
+def spliced(cache, first, k, budget, pool, *, confidence=False):
     from loopmax.sglang.runtime.packed import Stage, verify_packed
     from loopmax.sglang.runtime.rounds import capture
 
@@ -41,7 +41,14 @@ def spliced(cache, first, k, budget, pool):
     def body():
         m = first.match[0]
         # Caller requires at least K live lanes eligible for a second block.
-        score = torch.where(first.room >= 2, m, -1)
+        if confidence:
+            stop = all_lanes * 16 + m.long()
+            with first.first.active():
+                logits = rt.logits(first.first.batch, first_ids[stop], h1[stop]).float()
+                value = logits.softmax(-1).amax(-1)
+        else:
+            value = m
+        score = torch.where(first.room >= 2, value, -1)
         selected = score.topk(k).indices
         a = first.anchor[0].index_select(0, selected)
         original = first.visible.index_select(0, selected)
@@ -95,14 +102,14 @@ def spliced(cache, first, k, budget, pool):
             out = verify_packed(
                 ids, pred, deep.cu[:n], limits, None, first.anchors, first.visible, 32
             )
-        return (*out, sizes, selected, cut.clone(), m2)
+        return (*out, sizes, selected, cut.clone(), m2, *((score,) if confidence else ()))
 
     graph, results = capture(rt, body, pool)
     return graph, results, body
 
 
 class Chains(Work):
-    def __init__(self, cache, args):
+    def __init__(self, cache, args, *, queue=None):
         from loopmax.sglang.runtime.rounds import RoundCache
 
         self.rt = rt = cache.runtime
@@ -112,13 +119,19 @@ class Chains(Work):
         assert self.single.depth == 1
         self.n = n = args.batch
         self.limit = args.tokens
-        groups = panel(args)
-        assert len(groups) == len(args.datasets.split(",")) and n % len(groups) == 0
-        # Alternate owners while keeping the same per-dataset index order.
-        seqs = [groups[i % len(groups)][2][i // len(groups)] for i in range(n)]
+        if queue is not None:
+            seqs = queue[:n]
+        else:
+            groups = panel(args)
+            assert len(groups) == len(args.datasets.split(",")) and n % len(groups) == 0
+            # Alternate owners while keeping the same per-dataset index order.
+            seqs = [groups[i % len(groups)][2][i // len(groups)] for i in range(n)]
         self.sig = fingerprint(seqs)
         self.lengths = list(map(len, seqs))
         sizes = [k + self.limit + 32 for k in self.lengths]
+        if queue is not None:
+            # Every physical slot may host any subsequent request.
+            sizes = [max(map(len, queue)) + self.limit + 32] * n
         assert sum(sizes) <= 15200 and max(sizes) <= 4096
         self.rows = rows = allocate(rt, sizes)
         a = [rt._tensor(q) for q in seqs]
