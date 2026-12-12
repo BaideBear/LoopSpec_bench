@@ -1,0 +1,90 @@
+{
+  "runs": 12,
+  "matched": 3456,
+  "rows": [
+    {
+      "spacing": 9.0,
+      "name": "cycle",
+      "ms": 1384.208,
+      "mean_completion": 1131.223,
+      "first_p95": 142.484,
+      "gap_p95": 107.998,
+      "ticks": 104,
+      "packs": 296,
+      "max_depth_groups": 3,
+      "head_calls": 73,
+      "rejected": 58,
+      "waste": 237
+    },
+    {
+      "spacing": 9.0,
+      "name": "cycle-alt",
+      "ms": 1307.959,
+      "mean_completion": 1136.244,
+      "first_p95": 144.162,
+      "gap_p95": 108.241,
+      "ticks": 98,
+      "packs": 280,
+      "max_depth_groups": 3,
+      "head_calls": 69,
+      "rejected": 59,
+      "waste": 246
+    },
+    {
+      "spacing": 9.0,
+      "name": "relock12",
+      "ms": 1514.828,
+      "mean_completion": 1228.84,
+      "first_p95": 145.494,
+      "gap_p95": 118.973,
+      "ticks": 116,
+      "packs": 296,
+      "max_depth_groups": 3,
+      "head_calls": 73,
+      "rejected": 55,
+      "waste": 197
+    },
+    {
+      "spacing": 9.0,
+      "name": "wait12",
+      "ms": 1737.264,
+      "mean_completion": 1475.07,
+      "first_p95": 151.141,
+      "gap_p95": 133.151,
+      "ticks": 110,
+      "packs": 687,
+      "max_depth_groups": 8,
+      "head_calls": 168,
+      "rejected": 55,
+      "waste": 197
+    },
+    {
+      "spacing": 9.0,
+      "name": "wait16",
+      "ms": 1560.146,
+      "mean_completion": 1368.47,
+      "first_p95": 148.036,
+      "gap_p95": 101.324,
+      "ticks": 124,
+      "packs": 240,
+      "max_depth_groups": 2,
+      "head_calls": 59,
+      "rejected": 19,
+      "waste": 76
+    },
+    {
+      "spacing": 9.0,
+      "name": "wait8",
+      "ms": 1257.155,
+      "mean_completion": 1051.836,
+      "first_p95": 136.356,
+      "gap_p95": 114.779,
+      "ticks": 90,
+      "packs": 328,
+      "max_depth_groups": 4,
+      "head_calls": 80,
+      "rejected": 107,
+      "waste": 436
+    }
+  ]
+}
