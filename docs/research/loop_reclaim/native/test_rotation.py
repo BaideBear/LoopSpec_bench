@@ -4,7 +4,7 @@ from collections import Counter
 from itertools import product
 import unittest
 from frontier import Stream,Node,step
-from rotation import STARTS,MODES,POLICIES,setup,rotate
+from rotation import DONATE,STARTS,MODES,POLICIES,setup,rotate
 from test_stream import Clock,Machine
 
 
@@ -16,12 +16,17 @@ class Fake:
         self.active=list(range(m))
 
     def reset(self):
+        self.early={}
         self.events=[[] for _ in range(self.m)]
         self.done=self.e.clock.read()
 
     def masks(self):
         return [sum(1<<k for k,when in row if when<=self.e.clock.read())
                 if row else 15 for row in self.events]
+
+    def offer(self,i,t,bands):
+        assert self.masks()[i]==15
+        self.early[i]=(t,bands)
 
     def exchange(self,changes,old,new,seq):
         for (i,t,*_),r,s in zip(changes,old,new):
@@ -39,8 +44,12 @@ class Fake:
                     self.e.cache[p]=[-1,-1,-1,False]
             self.active[i]=after
             self.e.bind({i:after})
-            self.events[i]=[]
+            nxt,moved=self.early.pop(i,(t,[]))
+            assert nxt==t
+            self.events[i]=[(k,self.e.clock.read()) for k in moved]
         for i,k in seq:
+            if any(k==band for band,_ in self.events[i]):
+                continue
             self.done=max(self.e.clock.read(),self.done)+.0013
             self.events[i].append((k,self.done))
 
@@ -49,6 +58,7 @@ class Fake:
         self.e.clock.sleep(min(w for row in self.events for k,w in row if w>t)-t+1e-8)
 
     def finish(self):
+        assert not self.early
         assert all(x==15 for x in self.masks())
 
     def results(self):
@@ -73,13 +83,16 @@ class Checks(unittest.TestCase):
                 for i in range(count):
                     store[start+i]=deepcopy({k:v for k,v in e.cache.items() if k[0]==i})
             for mode in MODES:
-                for method,opening in product(POLICIES,STARTS):
+                cases=[(p,o,"") for p,o in product(POLICIES,STARTS)]
+                if mode=="chain":
+                    cases.extend((p,"paced",d) for p,d in product(("head2","descending"),DONATE))
+                for method,opening,donation in cases:
                     eng,banks=deepcopy((e,store))
                     tx=Fake(eng,banks,m)
                     q=(4 if opening=="eager" else 5)+seed%3
                     trial=setup(streams,n,m,q,3,mode)
                     row=rotate(eng,tx,trial,m,q,3,mode,method,
-                               opening=opening,group=bool(seed%2) and opening=='eager',timer=eng.clock.read)
+                               opening=opening,donate=donation,group=bool(seed%2) and opening=='eager',timer=eng.clock.read)
                     for i,r in enumerate(trial):
                         self.assertEqual(r.outputs,e.ref[i][:r.limit])
                         self.assertEqual(len(r.sent),3*q*(2 if m<=i<n else 1))

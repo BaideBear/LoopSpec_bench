@@ -56,6 +56,10 @@ def audit_run(d,row):
         assert d["backed"] and c==1
     last=1 if finish else 2*c
     suffix="/"+opening if opening!="eager" else ""
+    donation=row.get("donate","")
+    if donation:
+        suffix+="/"+donation
+        assert mode=="chain" and opening=="paced" and row["policy"] in ("head2","descending")
     assert row["arm"]==mode+"/"+row["policy"]+("/group" if row["barrier"] else suffix)
     assert row["match"] and (row["rep"] or row["checked"])
     base=list(map(len,d["base"]))
@@ -94,6 +98,9 @@ def audit_run(d,row):
     resume={i:p for i,p in enumerate(d["initial"][:n])}
     pending={i:compact(mode,p) for i,p in enumerate(d["initial"][n:],n)}
     copies_check=[]
+    offered={}
+    logged=[]
+    hidden=deferred=0
     dropped=0
     pre=calls=issued=partial=0
     prev=0
@@ -149,8 +156,11 @@ def audit_run(d,row):
                 windows.append([v-when for v in ts])
             assert sorted(plan)==sorted([i,b] for i in group for b in range(4))
             check_plan(row["policy"],slots,plan)
-            copies_check.extend((i,group[i],k) for i,k in plan)
+            copies_check.extend((i,group[i],k) for i,k in plan if k not in offered.get((i,group[i]),[]))
+            for i,t in group.items():
+                offered.pop((i,t),None)
             changes=next(switches,None)
+        assert not offered
         assert owners==turns[:m]
         assert len(widths)==len(depths)==n
         a=0
@@ -163,6 +173,26 @@ def audit_run(d,row):
             assert len(p)+count[logical]<=len(times[logical])
             if i<m:
                 mask=seen[i]
+                if mask and turns[i]:
+                    assert events[i,turns[i],-1][-1]<=at+1
+                if donation and 0<turns[i]<last and mask==15 and p and p[0]==3:
+                    t=turns[i]+1
+                    eligible=count[logical]+1==q*(t//2)
+                    if donation=="terminal" and t!=last or donation=="mid" and t==last:
+                        eligible=False
+                    if eligible:
+                        cap={"free":4,"three":3,"two":2,"root":1,"terminal":4,"mid":3}[donation]
+                        assert num==min(len(p),cap)
+                        deferred+=len(p)-num
+                        bands=[b for b in ([3,2,0,1] if row["policy"]=="head2" else [3,2,1,0])
+                               if b not in p[:num]]
+                        if bands:
+                            offered[i,t]=bands
+                            logged.append([tick,i,t,bands])
+                            for k in bands:
+                                assert events[i,t-1,k][-1]<=events[i,t,k][-2]+1
+                                hidden+=int(events[i,t,k][-1]<=at-1)
+                                copies_check.append((i,t,k))
                 assert 0<=mask<=15 and masks[i]&mask==masks[i]
                 masks[i]=mask
                 for dpt in range(4):
@@ -196,6 +226,7 @@ def audit_run(d,row):
         pre+=a
         calls+=int(a>0)
         prev=at
+    assert not offered and logged==row.get("offers",[])
     assert not changes and not emits and count==list(map(len,times))
     assert turns[:m]==[last]*m and len(windows)==last*m
     assert copies_check==[tuple(x[:3]) for x in copies]
@@ -223,6 +254,9 @@ def audit_run(d,row):
     for ff,g in product((200,300,500),(500,750,1000)):
         r[f"slo_{ff}_{g}"]=sum(ts[0]<=ff and max(b-a for a,b in zip(ts,ts[1:]))<=g
                                  for ts in times)
+    if "donate" in row:
+        r.update(offers=len(logged),ahead=sum(len(x[-1]) for x in logged),
+                 done_early=hidden,deferred=deferred)
     if "read_events" in row:
         read=row["read_events"]
         assert len(read)==r["ticks"]

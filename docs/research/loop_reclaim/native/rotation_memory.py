@@ -81,6 +81,7 @@ class Exchange:
 
     def reset(self):
         self.log=[]
+        self.offered={}
         self.issued=[[] for _ in range(self.m)]
         self.start.record()
         for s in (self.save,self.load):
@@ -113,16 +114,36 @@ class Exchange:
         if band>=0:
             self.issued[i].append((band,ready))
 
+    def offer(self,i,t,bands):
+        # The previous step is synchronized via the readout, and the new
+        # step's exact attention plan excludes every one of these bands.
+        assert t>1 and i not in self.offered and self.masks()[i]==15
+        self.offered[i]=(t,bands)
+        for k in bands:
+            self.send(i,t,k,None,None)
+            # Keep advertised readiness with the old owner until handoff.
+            self.issued[i].pop()
+
     def exchange(self,changes,outgoing,incoming,seq):
         # Old user of each slot has already returned its head to CPU.
         assert all(not self.issued[i] or all(ev.query() for _,ev in self.issued[i])
                    for i,*_ in changes)
         jobs={}
+        moved={}
         for (i,t,*_),old,new in zip(changes,outgoing,incoming,strict=True):
             self.issued[i]=[]
             jobs[i]=(t,old,new)
             self.send(i,t,-1,old,new)
+            wanted,bands=self.offered.pop(i,(t,[]))
+            assert t==wanted
+            moved[i]=bands
+            # The same H2D stream now ordered all offered bands before
+            # the private tail. Expose them only when that tail is ready.
+            gate=self.log[-1][-1]
+            self.issued[i].extend((k,gate) for k in bands)
         for i,band in seq:
+            if band in moved[i]:
+                continue
             t,old,new=jobs[i]
             self.send(i,t,band,old,new)
 
@@ -138,6 +159,7 @@ class Exchange:
                 return
 
     def finish(self):
+        assert not self.offered
         self.save.synchronize()
         self.load.synchronize()
 

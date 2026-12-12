@@ -38,6 +38,32 @@ def plan(policy,depths):
     return order(policy,depths)
 
 
+DONATE={"free":4,"three":3,"two":2,"root":1,"terminal":4,"mid":3}
+
+
+def offer(name,transfer,current,turns,masks,counts,q,rounds,policy,tick):
+    """Move disjoint immutable bands while the old owner is still computing."""
+    changes=[]
+    for i,r in enumerate(current[:len(masks)]):
+        t=turns[i]
+        if not (0<t<2*rounds and masks[i]==15 and counts[i]):
+            continue
+        final=t+1==2*rounds
+        if (name=="terminal" and not final) or (name=="mid" and final):
+            continue
+        if len(r.sent)+1!=q*((t+1)//2) or r.path[0].depth!=6:
+            continue
+        assert counts[i]==len(r.path)
+        counts[i]=min(counts[i],DONATE[name])
+        live=r.depths()[:counts[i]]
+        priority=[3,2,0,1] if policy=="head2" else [3,2,1,0]
+        bands=[k for k in priority if k not in live]
+        if bands:
+            transfer.offer(i,t+1,bands)
+            changes.append([tick,i,t+1,bands])
+    return changes
+
+
 def truncate(r,mode):
     """Keep all token IDs where allowed, but retain only a left prefix of states."""
     if not r.path:
@@ -76,13 +102,17 @@ def setup(original,n,m,q,rounds,mode):
     return allreq
 
 
-def rotate(engine,transfer,rs,m,q,rounds,mode,policy,*,group=False,opening="eager",timer=perf_counter):
+def rotate(engine,transfer,rs,m,q,rounds,mode,policy,*,group=False,opening="eager",donate="",timer=perf_counter):
     """Measure the whole sequence including every handoff and CPU decision."""
     n=engine.n
     assert 0<m<n and len(rs)==n+m and q>=4 and rounds>=1
     assert mode in MODES and policy in POLICIES
     assert opening in STARTS and (not group or opening=="eager")
     assert opening in ("finish","eager") or q>=5
+    if donate:
+        assert donate in DONATE and not group and opening=="paced"
+        assert policy in ("head2","descending") and mode=="chain"
+    offers=[]
     turns=[0]*n
     engine.reset_stats()
     stats=Counter()
@@ -130,12 +160,14 @@ def rotate(engine,transfer,rs,m,q,rounds,mode,policy,*,group=False,opening="eage
         if not sum(counts):
             transfer.wait()
             continue
+        if donate:
+            offers.extend(offer(donate,transfer,current,turns,masks,counts,q,rounds,policy,len(log)))
         at=step(engine,current,counts,stats,ms)
         log.append([round(at,4),turns[:m],masks,paths,counts])
     assert all(t==(1 if opening=="finish" else 2*rounds) for t in turns[:m])
     transfer.finish()
     total=ms()
-    return dict(opening=opening,snapshot=mode,policy=policy,barrier=group,ms=round(total,4),
+    return dict(donate=donate,offers=offers,opening=opening,snapshot=mode,policy=policy,barrier=group,ms=round(total,4),
                 trace=log,switches=switches,transfers=transfer.results(),
                 times=[[round(t,4) for t in r.sent] for r in rs],
                 tokens=[r.outputs for r in rs],stats=dict(stats),
