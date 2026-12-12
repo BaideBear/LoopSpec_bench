@@ -25,3 +25,11 @@ LoopMax 以最后一个已经交付的 token 起草下一块。验证本可交�
 ```bash
 CUDA_VISIBLE_DEVICES="" python3 -B ../gpu/prefix_routes.py budget01.json budget03.json chain01.json chain03.json,chain04.json refill01.json,refill02.json
 ```
+
+## 补齐所有可能的起点
+
+[refill03](../evidence/refill03.json) 含 48 条完整 GSM8K 序列，共有 4560 个可起草位置。按上述方法独立优化，12 条请求可少跑至少一步，总步数从 1323 降到 1307，最长路径仍为 55 步。即使可以预知后续每次起草的结果，调节下一次起草位置在这批输入上的独立空间也小。这个上限只适用于固定参考输出上的单块、改变验证宽度、以步数为目标的策略。按请求分配行数降低整步耗时仍然有价值。
+
+```bash
+CUDA_VISIBLE_DEVICES="" python3 -B ../gpu/prefix_routes.py refill03.json
+```
