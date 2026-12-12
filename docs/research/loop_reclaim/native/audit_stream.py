@@ -75,7 +75,8 @@ def check(d,r):
             for idx,remaining,depths in step:
                 assert 1<=len(depths)<=4 and len(depths)<=remaining<=d["limits"][idx]-1
                 assert depths==sorted(set(depths),reverse=True) and 0<=depths[-1]<=depths[0]<4
-            if r["policy"] in ("project","balance","wave","shortest","constant","aging"):
+            if r["policy"] in ("project","balance","wave","shortest","constant","aging",
+                               "short_left","short_fair","short_block"):
                 assert sum(len(s[2]) for s in step)==ticks[i][4]
         for delta in (1,2,4,8):
             naive=[]

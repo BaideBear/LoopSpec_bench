@@ -3,7 +3,7 @@ from collections import Counter
 from types import SimpleNamespace
 import random
 import unittest
-from document_stream import serve,POLICIES,minimum_loan,positions
+from document_stream import serve,POLICIES,minimum_loan,positions,fair_positions
 from itertools import combinations_with_replacement, combinations, product
 from document_deadline import width,required
 
@@ -124,6 +124,19 @@ class Checks(unittest.TestCase):
                         self.assertEqual(extra,min(valid))
                     else:
                         self.assertEqual(extra,0)
+
+    def test_causal_order(self):
+        for size in range(1,10):
+            for seq in combinations_with_replacement(range(5),size):
+                state=seq[::-1]
+                done=state.count(4)
+                for n in range(size-done+1):
+                    for selected in (fair_positions(state,done,n),positions(state,done,n,True),
+                                     positions(state,done,n,False)):
+                        after=[x+(i in selected) for i,x in enumerate(state)]
+                        self.assertEqual(len(set(selected)),n)
+                        self.assertEqual(after,sorted(after,reverse=True))
+                        self.assertLessEqual(max(after),4)
 
     def test_forecast(self):
         for n in range(1,5):

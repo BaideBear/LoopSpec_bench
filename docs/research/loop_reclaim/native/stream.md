@@ -1,5 +1,7 @@
 # 持续入场时，输入和投机链怎样共用循环计算？
 
+[单条输入的调度界](balance.md) · [stream04 预测策略的独立题组反例](deadline.md) · [强对照的逐请求复算](stream05_paired.json)
+
 ## 测量前方案
 
 前期结果集中在第一个和第二个输出之间。现在改测超过常驻槽位数量的请求，不依赖某种任务的首项众数。先检验同一循环图内争用计算时，哪些已启动的进度值得保留。
@@ -87,4 +89,49 @@ CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/a
 ```bash
 bash "$N/run.sh" "$GPU" 155 "$N/document_stream_bench.py" stream03.json --count 24 --mode mixed --patterns 160 --policies wave balance shortest round loan edge unit --repeats 2
 CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_stream.py" stream03.json
+```
+
+## stream04 独立输入上的期限控制
+
+[独立题组、预测公式与结果](deadline.md)。深度预测在当前已入场解码请求上降低了行数预测误差，达标数仍然输给较简单的 shortest，保留为反例。
+
+## stream05 隔离输入位置选择的作用
+
+[原始记录](stream05.json) · [复算和全部门槛](stream05_audit.json) · [逐请求比较](stream05_paired.json) · [配对代码](compare_stream.py)
+
+每个任务跳过打乱后的前 20 条，24 个输入与 stream01–04 不重复。6 条完全未缓存，其余 18 条部分缓存。未缓存输入共 706 个 token，输出共 416 个 token。两条轨迹都用同一批输入。saturated 表示所有请求同时到达，12 个槽用完后按结束顺序补入。另一条按泊松平均间隔参数 160 ms 到达，最后一次到达时刻 3407.72 ms。每种设置反序复测，排除首次权重加载和图捕获。
+
+所有对照都先给解码链完整的计算配额，剩余空间给输入。已入场输入请求按剩余总行步从小到大排序，以请求编号打破平局。候选数、起草深度、纠错、图容量、精度和所有输入输出相同。
+
+| 策略 | 同一输入中哪些位置获得本次配额 |
+|---|---|
+| short_block | 每个分块按当前可用空间启动，允许暂停，现有块做完才能选下一块 |
+| short_left | 能同时启动多个分块，先推进最左侧尚未完成的位置 |
+| short_fair | 对所有非空循环深度逐行轮转，优先更深的循环，同一深度从左向右选 |
+| shortest | 先推进剩余循环最多的位置，同深度从左向右选 |
+
+short_fair 用于核对平均分给各个深度是否已经足够，未复现其他软件栈的全部逻辑。配对文件按每个请求的两次运行平均记录差值，正值表示 shortest 更早。分别给出全部请求、完全未命中请求、部分命中请求的结果，统计正反序均改善和均退化超过 5 ms 的请求数。
+
+| 到达 | 策略 | 首个输出均值 ms | 首个输出 P95 ms | 平均完成 ms | 最长间隔 P95 ms | 排空 ms |
+|---|---|---:|---:|---:|---:|---:|
+| 同时 | short_block | 1059.3 | 2444.7 | 1716.9 | 117.0 | 3490.8 |
+| 同时 | short_left | 1031.4 | 2364.6 | 1691.3 | 117.3 | 3444.7 |
+| 同时 | short_fair | 1029.5 | 2339.2 | 1689.9 | 117.1 | 3448.1 |
+| 同时 | shortest | 1012.9 | 2303.4 | 1671.4 | 117.4 | 3389.6 |
+| 泊松 | short_block | 209.0 | 471.3 | 839.5 | 114.4 | 4210.2 |
+| 泊松 | short_left | 185.0 | 299.4 | 815.6 | 114.9 | 4210.5 |
+| 泊松 | short_fair | 179.1 | 303.3 | 810.5 | 115.7 | 4241.1 |
+| 泊松 | shortest | 171.1 | 267.5 | 801.7 | 115.3 | 4204.8 |
+
+**与强对照的增量**　相较 short_fair，shortest 在同时到达和泊松两组的首个输出平均时间分别缩短 1.62% 和 4.48%，P95 分别缩短 1.53% 和 11.82%。平均完成时间两组都缩短 1.09%，排空缩短 1.70% 和 0.86%。对另一个强对照 short_left，首个输出的均值分别缩短 1.80% 和 7.54%，排空缩短 1.60% 和 0.14%。一次队列只有 24 个请求，P95 是第二慢，只有正反序两次测量。
+
+**请求之间的代价**　相对 short_fair，泊松下 19 个请求两次首个输出都提前超过 5 ms，另 5 个都变慢超过 5 ms。6 个冷请求平均提前 15.04 ms，18 个部分命中请求平均提前 5.68 ms。同时到达时两组分别提前 8.76 和 19.25 ms，单个最受损的请求晚了 111.28 ms。500/150 ms 的两个门槛下，short_fair 与 shortest 同时到达均有 7 个请求达标，泊松下均为 24 个。达标速率略有差别来自排空时间。100 ms 的最长间隔门槛依旧为零。
+
+**阶段判断**　stream05 的 16 次队列、6656 个输出与同图逐输入 R32 相同。合计 stream01–05 为 60 次、26624 个输出和 84 个不同请求标识。重复实验和不同对照共享输入，不能当成独立样本。单个输入的调度界有用，但在相同强请求排序下仍缺少大幅持续服务收益。暂时保留为实现基线，不能单独支撑论文。尤其要把减少预填充开销和加速投机解码本身拆开检验。
+
+```bash
+bash "$N/run.sh" "$GPU" 170 "$N/document_stream_bench.py" stream05.json --count 24 --skip 20 --mode mixed --patterns saturated 160 --policies short_block short_left short_fair shortest --repeats 2
+export CUDA_VISIBLE_DEVICES=""
+"$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/audit_stream.py" stream05.json
+"$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/compare_stream.py" stream05.json
 ```

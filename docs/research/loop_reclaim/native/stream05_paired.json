@@ -1,0 +1,414 @@
+{
+  "saturated": {
+    "short_block": {
+      "reduction": {
+        "ttft": 4.39,
+        "first95": 5.78,
+        "finish": 2.65,
+        "finish95": 4.0,
+        "ms": 2.9,
+        "worst95": -0.35
+      },
+      "first": {
+        "all": {
+          "n": 24,
+          "mean": 46.46,
+          "median": -1.55,
+          "earliest": 316.47,
+          "latest": -177.83,
+          "consistently_earlier": 10,
+          "consistently_later": 7
+        },
+        "cold": {
+          "n": 6,
+          "mean": 77.56,
+          "median": 108.25,
+          "earliest": 316.47,
+          "latest": -177.83,
+          "consistently_earlier": 4,
+          "consistently_later": 2
+        },
+        "partial": {
+          "n": 18,
+          "mean": 36.1,
+          "median": -1.55,
+          "earliest": 316.13,
+          "latest": -61.4,
+          "consistently_earlier": 6,
+          "consistently_later": 5
+        }
+      },
+      "finish": {
+        "all": {
+          "n": 24,
+          "mean": 45.51,
+          "median": -2.17,
+          "earliest": 316.49,
+          "latest": -175.76,
+          "consistently_earlier": 10,
+          "consistently_later": 7
+        },
+        "cold": {
+          "n": 6,
+          "mean": 75.11,
+          "median": 106.16,
+          "earliest": 316.49,
+          "latest": -175.76,
+          "consistently_earlier": 4,
+          "consistently_later": 2
+        },
+        "partial": {
+          "n": 18,
+          "mean": 35.64,
+          "median": -2.18,
+          "earliest": 315.41,
+          "latest": -61.05,
+          "consistently_earlier": 6,
+          "consistently_later": 5
+        }
+      }
+    },
+    "short_left": {
+      "reduction": {
+        "ttft": 1.8,
+        "first95": 2.59,
+        "finish": 1.17,
+        "finish95": 1.78,
+        "ms": 1.6,
+        "worst95": -0.1
+      },
+      "first": {
+        "all": {
+          "n": 24,
+          "mean": 18.57,
+          "median": 13.69,
+          "earliest": 175.25,
+          "latest": -114.77,
+          "consistently_earlier": 12,
+          "consistently_later": 2
+        },
+        "cold": {
+          "n": 6,
+          "mean": 19.92,
+          "median": 43.83,
+          "earliest": 61.24,
+          "latest": -114.77,
+          "consistently_earlier": 5,
+          "consistently_later": 1
+        },
+        "partial": {
+          "n": 18,
+          "mean": 18.12,
+          "median": -0.86,
+          "earliest": 175.25,
+          "latest": -30.69,
+          "consistently_earlier": 7,
+          "consistently_later": 1
+        }
+      },
+      "finish": {
+        "all": {
+          "n": 24,
+          "mean": 19.87,
+          "median": 15.3,
+          "earliest": 177.67,
+          "latest": -100.61,
+          "consistently_earlier": 12,
+          "consistently_later": 2
+        },
+        "cold": {
+          "n": 6,
+          "mean": 21.81,
+          "median": 43.47,
+          "earliest": 59.37,
+          "latest": -100.61,
+          "consistently_earlier": 5,
+          "consistently_later": 1
+        },
+        "partial": {
+          "n": 18,
+          "mean": 19.22,
+          "median": 1.44,
+          "earliest": 177.67,
+          "latest": -30.12,
+          "consistently_earlier": 7,
+          "consistently_later": 1
+        }
+      }
+    },
+    "short_fair": {
+      "reduction": {
+        "ttft": 1.62,
+        "first95": 1.53,
+        "finish": 1.09,
+        "finish95": 1.08,
+        "ms": 1.7,
+        "worst95": -0.3
+      },
+      "first": {
+        "all": {
+          "n": 24,
+          "mean": 16.63,
+          "median": 16.46,
+          "earliest": 149.62,
+          "latest": -111.28,
+          "consistently_earlier": 12,
+          "consistently_later": 2
+        },
+        "cold": {
+          "n": 6,
+          "mean": 8.76,
+          "median": 32.61,
+          "earliest": 60.39,
+          "latest": -111.28,
+          "consistently_earlier": 4,
+          "consistently_later": 1
+        },
+        "partial": {
+          "n": 18,
+          "mean": 19.25,
+          "median": 3.27,
+          "earliest": 149.62,
+          "latest": -28.44,
+          "consistently_earlier": 8,
+          "consistently_later": 1
+        }
+      },
+      "finish": {
+        "all": {
+          "n": 24,
+          "mean": 18.5,
+          "median": 17.96,
+          "earliest": 151.99,
+          "latest": -97.22,
+          "consistently_earlier": 13,
+          "consistently_later": 2
+        },
+        "cold": {
+          "n": 6,
+          "mean": 11.32,
+          "median": 33.44,
+          "earliest": 58.52,
+          "latest": -97.22,
+          "consistently_earlier": 4,
+          "consistently_later": 1
+        },
+        "partial": {
+          "n": 18,
+          "mean": 20.9,
+          "median": 5.48,
+          "earliest": 151.99,
+          "latest": -27.43,
+          "consistently_earlier": 9,
+          "consistently_later": 1
+        }
+      }
+    }
+  },
+  "160": {
+    "short_block": {
+      "reduction": {
+        "ttft": 18.15,
+        "first95": 43.25,
+        "finish": 4.51,
+        "finish95": 6.4,
+        "ms": 0.13,
+        "worst95": -0.78
+      },
+      "first": {
+        "all": {
+          "n": 24,
+          "mean": 37.93,
+          "median": 3.56,
+          "earliest": 219.13,
+          "latest": -64.13,
+          "consistently_earlier": 10,
+          "consistently_later": 1
+        },
+        "cold": {
+          "n": 6,
+          "mean": 105.25,
+          "median": 83.07,
+          "earliest": 219.13,
+          "latest": 32.15,
+          "consistently_earlier": 6,
+          "consistently_later": 0
+        },
+        "partial": {
+          "n": 18,
+          "mean": 15.49,
+          "median": 3.04,
+          "earliest": 138.6,
+          "latest": -64.13,
+          "consistently_earlier": 4,
+          "consistently_later": 1
+        }
+      },
+      "finish": {
+        "all": {
+          "n": 24,
+          "mean": 37.89,
+          "median": 4.71,
+          "earliest": 215.67,
+          "latest": -58.73,
+          "consistently_earlier": 10,
+          "consistently_later": 1
+        },
+        "cold": {
+          "n": 6,
+          "mean": 103.89,
+          "median": 83.97,
+          "earliest": 215.67,
+          "latest": 20.86,
+          "consistently_earlier": 6,
+          "consistently_later": 0
+        },
+        "partial": {
+          "n": 18,
+          "mean": 15.89,
+          "median": 3.54,
+          "earliest": 135.9,
+          "latest": -58.73,
+          "consistently_earlier": 4,
+          "consistently_later": 1
+        }
+      }
+    },
+    "short_left": {
+      "reduction": {
+        "ttft": 7.54,
+        "first95": 10.67,
+        "finish": 1.71,
+        "finish95": 4.55,
+        "ms": 0.14,
+        "worst95": -0.38
+      },
+      "first": {
+        "all": {
+          "n": 24,
+          "mean": 13.95,
+          "median": 3.58,
+          "earliest": 60.58,
+          "latest": -22.73,
+          "consistently_earlier": 7,
+          "consistently_later": 2
+        },
+        "cold": {
+          "n": 6,
+          "mean": 30.37,
+          "median": 31.03,
+          "earliest": 58.01,
+          "latest": 3.11,
+          "consistently_earlier": 4,
+          "consistently_later": 0
+        },
+        "partial": {
+          "n": 18,
+          "mean": 8.48,
+          "median": 3.49,
+          "earliest": 60.58,
+          "latest": -22.73,
+          "consistently_earlier": 3,
+          "consistently_later": 2
+        }
+      },
+      "finish": {
+        "all": {
+          "n": 24,
+          "mean": 13.97,
+          "median": 4.52,
+          "earliest": 58.88,
+          "latest": -24.08,
+          "consistently_earlier": 7,
+          "consistently_later": 2
+        },
+        "cold": {
+          "n": 6,
+          "mean": 30.44,
+          "median": 31.1,
+          "earliest": 58.88,
+          "latest": 1.33,
+          "consistently_earlier": 4,
+          "consistently_later": 0
+        },
+        "partial": {
+          "n": 18,
+          "mean": 8.48,
+          "median": 4.21,
+          "earliest": 56.47,
+          "latest": -24.08,
+          "consistently_earlier": 3,
+          "consistently_later": 2
+        }
+      }
+    },
+    "short_fair": {
+      "reduction": {
+        "ttft": 4.48,
+        "first95": 11.82,
+        "finish": 1.09,
+        "finish95": 0.95,
+        "ms": 0.86,
+        "worst95": 0.31
+      },
+      "first": {
+        "all": {
+          "n": 24,
+          "mean": 8.02,
+          "median": 9.78,
+          "earliest": 40.74,
+          "latest": -43.15,
+          "consistently_earlier": 19,
+          "consistently_later": 5
+        },
+        "cold": {
+          "n": 6,
+          "mean": 15.04,
+          "median": 11.63,
+          "earliest": 38.73,
+          "latest": -15.51,
+          "consistently_earlier": 5,
+          "consistently_later": 1
+        },
+        "partial": {
+          "n": 18,
+          "mean": 5.68,
+          "median": 9.68,
+          "earliest": 40.74,
+          "latest": -43.15,
+          "consistently_earlier": 14,
+          "consistently_later": 4
+        }
+      },
+      "finish": {
+        "all": {
+          "n": 24,
+          "mean": 8.85,
+          "median": 11.37,
+          "earliest": 39.63,
+          "latest": -40.36,
+          "consistently_earlier": 19,
+          "consistently_later": 5
+        },
+        "cold": {
+          "n": 6,
+          "mean": 15.79,
+          "median": 11.61,
+          "earliest": 39.63,
+          "latest": -16.2,
+          "consistently_earlier": 5,
+          "consistently_later": 1
+        },
+        "partial": {
+          "n": 18,
+          "mean": 6.54,
+          "median": 11.27,
+          "earliest": 36.33,
+          "latest": -40.36,
+          "consistently_earlier": 14,
+          "consistently_later": 4
+        }
+      }
+    }
+  }
+}

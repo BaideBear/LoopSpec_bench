@@ -43,7 +43,7 @@ class Request:
 
 
 POLICIES=("all","trim","chunk16","chunk32","wave","two","one","evict","reserve8","reserve16",
-          "pinned","compact","balance","balance2","balance1","shortest","round","loan","edge","edge1","unit")+deadline.POLICIES
+          "pinned","compact","balance","balance2","balance1","shortest","short_left","short_fair","short_block","round","loan","edge","edge1","unit")+deadline.POLICIES
 
 
 def positions(ages,done,n,balance):
@@ -54,6 +54,24 @@ def positions(ages,done,n,balance):
     # Any predecessor outside this selection has already written the KV
     # required for this group. A selected predecessor is in the same batch.
     return sorted(sorted(range(done,len(ages)),key=ages.__getitem__)[:n])
+
+
+def fair_positions(ages,done,n):
+    """Share the per-request quota among its nonempty depth levels."""
+    groups=[[] for _ in range(4)]
+    for i in range(done,len(ages)):
+        groups[ages[i]].append(i)
+    cursors=[0]*4
+    selected=[]
+    assert n<=len(ages)-done
+    while len(selected)<n:
+        for depth in range(3,-1,-1):
+            if cursors[depth]<len(groups[depth]):
+                selected.append(groups[depth][cursors[depth]])
+                cursors[depth]+=1
+                if len(selected)==n:
+                    break
+    return sorted(selected)
 
 
 def minimum_loan(ages,free):
@@ -109,7 +127,7 @@ def allocate(live, cap, policy, stats, elapsed):
     if policy=="all":
         counts.update({r.idx:r.pending for r in prompts})
         return counts
-    if policy=="shortest":
+    if policy in ("shortest","short_left","short_fair","short_block"):
         prompts.sort(key=lambda r:(4*len(r.ages)-sum(r.ages),r.idx))
     if policy=="round":
         # Round robin across ready requests, with the same available rows.
@@ -151,7 +169,7 @@ def allocate(live, cap, policy, stats, elapsed):
         # only when they would add a graph beyond mandatory input + roots.
         minimum=remaining+len(streams)
         budget=((minimum+cap-1)//cap)*cap-remaining
-    elif policy in ("wave","balance","compact","shortest"):
+    elif policy in ("wave","balance","compact","shortest","short_left","short_fair","short_block"):
         budget=demand
     elif policy in ("one","two","evict","balance1","balance2"):
         protect=1 if policy in ("one","balance1") else 2
@@ -184,7 +202,7 @@ def allocate(live, cap, policy, stats, elapsed):
             del r.path[counts[r.idx]:]
     free=remaining if policy=="trim" else cap-sum(counts.values())
     for r in prompts:
-        eligible=(r.frontier-r.done or r.pending) if policy=="compact" else r.pending
+        eligible=(r.frontier-r.done or r.pending) if policy in ("compact","short_block") else r.pending
         size=min(eligible,free)
         counts[r.idx]=size
         free-=size
@@ -292,9 +310,12 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                 assert 0<=n<=r.pending
                 n_prompt+=n
                 before=r.frontier
-                indices=positions(r.ages,r.done,n,policy.startswith("balance") or
-                                  policy in ("shortest","round","loan","edge","edge1","unit") or
-                                  policy in deadline.POLICIES)
+                if policy=="short_fair":
+                    indices=fair_positions(r.ages,r.done,n)
+                else:
+                    indices=positions(r.ages,r.done,n,policy.startswith("balance") or
+                                      policy in ("shortest","round","loan","edge","edge1","unit") or
+                                      policy in deadline.POLICIES)
                 selected[r.idx]=indices
                 if n and indices[-1]>=r.done+n:
                     stats["rebalance"]+=1
