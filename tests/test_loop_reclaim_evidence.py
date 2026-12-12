@@ -14,7 +14,50 @@ AUDIT = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(AUDIT)
 
 
+def import_script(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "gpu" / (name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class ReclaimEvidenceTest(unittest.TestCase):
+    def test_bound_and_oracles(self):
+        capacity = import_script("capacity")
+        oracle = import_script("oracle")
+        self.assertEqual(capacity.self_test(), 7380)
+        self.assertIsNone(oracle.oracle_chunks([6, 7], 8, 4, 10, "front"))
+        self.assertIsNone(oracle.oracle_chunks([6, 7], 9, 4, 10, "deep"))
+        for path in sorted(EVIDENCE.glob("long*.json")):
+            data = json.loads(path.read_text())
+            cfg = data["config"]
+            if not cfg.get("oracle"):
+                continue
+            cap = cfg["cap"]
+            room = 512 - cfg["active"] * 16
+            p = cfg["rounds"] * cfg["tile"]
+            results = data["results"]
+            verify = [r["verify"] for r in results["physical"]["diagnostics"]["decisions"]]
+            for side in ("front", "deep"):
+                name = "physical_oracle_" + side
+                x = oracle.oracle_chunks(verify, p, room, cap, side)
+                if x is None:
+                    self.assertNotIn(name, results)
+                    continue
+                got = [r["prefill"] for r in results[name]["diagnostics"]["decisions"]]
+                self.assertEqual(x, got)
+                f = max(x) if side == "front" else room
+                d = max(a+b for a,b in zip(x,verify)) if side == "deep" else cap
+                self.assertGreaterEqual(sum(min(f, d-v) for v in verify), p)
+                f -= int(side == "front")
+                d -= int(side == "deep")
+                self.assertLess(sum(min(f, d-v) for v in verify), p)
+            if cfg.get("max_ready"):
+                deep = [cap-v for v in verify]
+                possible = capacity.capacity([room]*len(deep), deep)[2] >= p
+                steps = results["physical_spread"]["diagnostics"]["decisions"]
+                self.assertEqual(all(s["cap"] <= cap for s in steps), possible)
+
     def test_long_cases(self):
         cases = sorted(EVIDENCE.glob("long*.json"))
         self.assertTrue(cases)
