@@ -72,6 +72,10 @@ def check(d,r):
     assert r["calls"]==dict(pre=sum(int(t[5]>0) for t in ticks),
                             core=len(ticks)+sum(t[10]+t[11]>0 for t in ticks),
                             head=sum(int(t[6]>0) for t in ticks))
+    for src in ("copy","recycle"):
+        assert stats[src+"_tries"]==stats[src+"_kept"]+stats[src+"_lost"]
+        assert stats[src+"_kept"]<=stats["accepted"]
+        assert stats[src+"_lost"]<=stats["rejected"]
     s=r["ms"]/1000
     slo={}
     for f,g in product((500,1000,2000),(100,150,250)):
@@ -86,7 +90,8 @@ def check(d,r):
                 fast=stats["fast"],changes=stats["changes"],parked=stats["parked"],
                 simultaneous=stats["simultaneous"],discarded=stats["discarded_mature"],
                 paused=sum(t[7] for t in ticks),fill=r["rows"]["core"]/(cap*r["calls"]["core"]),
-                **slo)
+                copy=stats["copy_tries"],copy_ok=stats["copy_kept"],
+                recycle=stats["recycle_tries"],recycle_ok=stats["recycle_kept"],**slo)
 
 
 def audit(path):

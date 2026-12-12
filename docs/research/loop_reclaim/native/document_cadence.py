@@ -7,10 +7,11 @@ physical layer, even if a previous epoch ended at another depth.
 from collections import Counter
 from time import perf_counter, sleep
 
+import document_recycle as recycle
 from document_stream import Request, Node, invalidate, positions, submit
 
 
-POLICIES=("eight","four","four8","four_limited","switch","slack")
+POLICIES=("eight","four","four8","four_limited","switch","slack")+recycle.POLICIES
 
 
 def select(live, cap, policy):
@@ -60,6 +61,9 @@ def advance(r, preds, now, q, policy, stats):
     assert 0<len(preds)<=len(path)
     for c in path[:len(preds)]:
         c.depth=min(8,c.depth+q)
+    more=policy in recycle.POLICIES
+    if more:
+        r.discarded=[]
     shift=0
     for i,pred in enumerate(preds):
         c=path[i]
@@ -77,15 +81,22 @@ def advance(r, preds, now, q, policy, stats):
                 continue
             if path[i+1].token==pred:
                 if c.depth==8:
+                    if more:
+                        recycle.charge([path[i+1]],True,stats)
                     stats["accepted"]+=1
                     stats["accepted_held"]+=int(path[i+1].held)
                 continue
             stats["miss" if c.depth==8 else "corrected"]+=1
             stats["discarded_mature"]+=sum(x.depth==8 for x in path[i+1:])
+            if more:
+                # preds[i] replaces input i+1. The next predictions
+                # guess inputs i+2 onward under the now-invalid prefix.
+                r.discarded=preds[i+1:]
+                recycle.charge(path[i+1:],False,stats)
             invalidate(path[i+1:],stats)
             del path[i+1:]
         outstanding=len(path)-shift
-        width=4 if policy=="four_limited" else 8
+        width=16 if more else (4 if policy=="four_limited" else 8)
         if outstanding<width and len(r.outputs)+outstanding<r.limit:
             path.append(Node(pred))
             stats["proposed"]+=int(c.depth!=8)
@@ -93,8 +104,8 @@ def advance(r, preds, now, q, policy, stats):
     del path[:shift]
     assert len(r.outputs)+len(path)<=r.limit
     assert bool(path)==(len(r.outputs)<r.limit)
-    assert len(path)<=8 and all(0<=c.depth<8 for c in path)
-    assert all(a.depth>b.depth for a,b in zip(path,path[1:]))
+    assert len(path)<=(16 if more else 8) and all(0<=c.depth<8 for c in path)
+    assert all(a.depth>=b.depth if more else a.depth>b.depth for a,b in zip(path,path[1:]))
 
 
 def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
@@ -119,6 +130,8 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
     engine.split=False
     sync()
     start=clock()
+    if policy in recycle.POLICIES:
+        docs=[engine.batch.docs[j] for j in engine.batch.owners]
     while live or next_id<len(queue):
         elapsed=1000*(clock()-start)
         if not live and queue[next_id].arrival>elapsed:
@@ -136,6 +149,8 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
             engine.bind(binding)
         assert live and len(live)+len(free)==slots
         q,counts=select(live,cap,policy)
+        if policy in recycle.POLICIES:
+            recycle.fill(live,docs,counts,cap,policy,stats)
         stats["changes"]+=int(last_q!=0 and q!=last_q)
         stats["fast"]+=int(q==1)
         last_q=q
@@ -224,6 +239,8 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
     assert engine.counts["core"]==8*essential+stats["waste"]
     assert engine.counts["pre"]==essential+stats["rejected"]-stats["unstarted"]
     assert stats["accepted"]+stats["rejected"]==stats["proposed"]
+    for origin in ("copy","recycle"):
+        assert stats[origin+"_tries"]==stats[origin+"_kept"]+stats[origin+"_lost"]
     return dict(policy=policy,ms=round(total,4),stats=dict(stats),ticks=log,
                 calls=dict(engine.calls),rows=dict(engine.counts),slots=slots,
                 admitted=[round(r.admit,4) for r in queue],used=[r.slot for r in queue],
