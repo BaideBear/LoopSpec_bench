@@ -41,3 +41,21 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 300 "$N/traffic_bench.py" traffic26.json --seed 118 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4 --physical --arms slack@2/path sany+win@3/path sany+all@3/path sany+gate@3/path sany+front@3/path slack@3/path sany+cap@3/path sany@3/path sanyfull+win@3/path urgent@3/path drain/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic26.json > traffic26_audit.json
 ```
+
+## 验证集与指标
+
+另外固定 27、28 两批未用过的历史。长度选在 768 和 1536 之间的 1024 个位置，种子分别为 119 和 120。传输时间估计仍和历史长度成正比，计算步估计不变。两批独立于参数选择和压力诊断，不要求末尾题目与旧输入完全不同，不推断生产负载的分布。候选、对照、顺序和主阈值不因前两批结果改变。每个场景仍各有 24 条请求，8 条初始驻留，其中 2 条受保护。突发场景初始会话已有完整主机备份，快速场景首次抢占要回传对应的历史，不能将两种场景的差异单独归因于到达模式。
+
+[复算程序](window_report.py)按请求 ID 配对，先在同一请求内平均正逆序两次，再计算候选相对各个对照的差值。对发生首次短驻留的请求，追踪下一次入场时的实际根深度，拆分从首项到重新入场的等待及重入到第二次交付的时间。该子集受方法选择影响，所有面向用户的比较仍使用完整请求组。每一个方法两次的达标数之和除以耗时之和。对 105 组时限的补充分析使用同一批已记录的交付时刻，不作为多次独立重复。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 280 "$N/traffic_bench.py" traffic27.json --seed 119 --length 1024 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --backed --stagger --committed 4 --physical --arms slack@2/path sany+win@3/path sany+all@3/path sany+gate@3/path sany+front@3/path slack@3/path sany+cap@3/path sany@3/path sanyfull+win@3/path urgent@3/path drain/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic27.json > traffic27_audit.json
+```
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 280 "$N/traffic_bench.py" traffic28.json --seed 120 --length 1024 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --stagger --committed 4 --physical --arms slack@2/path sany+win@3/path sany+all@3/path sany+gate@3/path sany+front@3/path slack@3/path sany+cap@3/path sany@3/path sanyfull+win@3/path urgent@3/path drain/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic28.json > traffic28_audit.json
+```
