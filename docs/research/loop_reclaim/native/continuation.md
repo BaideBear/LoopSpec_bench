@@ -135,3 +135,41 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 250 "$N/traffic_bench.py" traffic15.json --seed 115 --length 768 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --stagger --committed 4 --arms q8/head2 urgent/path slack/path series/head2 anyrenew/path sanyfull/path sany/path
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic15.json > traffic15_audit.json
 ```
+
+### 16 号，种子 116 快到达
+
+[原始事件](traffic16.json) · [逐次审计](traffic16_audit.json)。首次抢占时需要保存旧请求被覆盖的历史。14 次运行、6552 个输出、838 次交接。16 个新到请求中 10 条根在 R24，8 条同时有 R16 后继。只保存已确认历史的请求 ID 是 12、13、18、22。统计口径同上。
+
+| 方法 | 新到首项 | 新到第二项 | 新到完成 | 原有完成 | 最长间隔 | 传输 GB | 两次达标数 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| q8/head2 | 519 | 570 | 2162 | 1757 | 1110 | 112.35 | 3、3 | 1.02 |
+| urgent/path | 333 | 390 | 2239 | 1638 | 697 | 135.16 | 24、24 | 7.59 |
+| slack/path | 318 | 368 | 2177 | 1649 | 698 | 136.24 | 24、24 | 7.46 |
+| series/head2 | 332 | 696 | 2236 | 1265 | 824 | 119.00 | 20、20 | 6.35 |
+| anyrenew/path | 336 | 388 | 2067 | 1794 | 692 | 110.37 | 24、24 | 7.44 |
+| sanyfull/path | 341 | 393 | 2225 | 1709 | 840 | 146.27 | 12、13 | 3.92 |
+| sany/path | 325 | 372 | 2009 | 1843 | 724 | 113.47 | 24、24 | 7.75 |
+
+相对 urgent/path，sany 每轮同样有 24 条达标，平均完成缩短 4.14%，排空缩短 2.00%，传输减少 16.04%，达标速率提高 2.05%。105 组阈值中 101 组速率更高。但新到 16 条中只有 7 条第二项更早，最长相邻间隔的全体最大值增加约 26 ms，原有 8 条平均完成慢约 205 ms。两批新数据都缩短了新到组第二项的均值，原有组完成均值却都变慢。15 号的主要收益来自少超时，16 号来自更早排空，不能将两者作为相同幅度的吞吐收益报告。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 250 "$N/traffic_bench.py" traffic16.json --seed 116 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --stagger --committed 4 --arms q8/head2 urgent/path slack/path series/head2 anyrenew/path sanyfull/path sany/path
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic16.json > traffic16_audit.json
+```
+
+## 全量复核
+
+[汇总清单](arrivals_manifest.json) · [归档校验脚本](check_arrivals.py)。01–16 共 144 条不同输入历史、212 次运行、11280 次槽位交接、100472 个计时内输出位置。12–16 新增 66 次运行、4298 次交接和 31896 个计时内输出，72 条历史中 24 条复用原开发输入。所有计时内输出与同后端逐位置贪心参照相同。初始预填充和快照建立未计时。按同一重复编号计算相对变化百分比再求均值，change_pct 正值始终表示候选方法的数值更大。主机字节数包含真实双向传输。清单记录每组原始文件的 SHA-256 及采集时自报的执行器源文件哈希集合摘要，不能替代重新运行 GPU。
+
+在 n33 运行，工作目录中放置全部原始事件及汇总文件，使用与实测相同的 Python 环境。最后一条同时复核 01–11 的历史汇总以及 10–16 的分组统计。10、11 仅作交叉检查，全量计数不重复。
+
+```bash
+set -eo pipefail
+export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1
+D=docs/research/loop_reclaim/native
+export PYTHONPATH="$PWD/$D:$PWD"
+python -B "$D/test_traffic.py"
+python -B "$D/continuation_report.py" traffic{10..16}.json | cmp - continuation_report.json
+python -B "$D/check_arrivals.py" . 16 | cmp - arrivals_manifest.json
+```
