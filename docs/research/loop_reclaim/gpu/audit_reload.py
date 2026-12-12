@@ -10,7 +10,10 @@ from audit_resume import layout, milestone
 
 def policy_check(name, r, cfg):
     n = cfg["batch"]
-    policy, limit = name[:-1], int(name[-1])
+    if name.startswith("thin-"):
+        policy, limit = "thin", 2
+    else:
+        policy, limit = name[:-1], int(name[-1])
     m = r["depth"]
     assert 1 <= m <= limit <= 4
     draft, early, full, a, b, c = r["phases"]
@@ -24,6 +27,22 @@ def policy_check(name, r, cfg):
         assert all(2 * x >= n for x in g[: m - 1])
         if m < limit:
             assert 2 * g[-1] < n
+    elif policy == "thin":
+        assert m == 2
+        _, k, budget = name.split("-")
+        widths, lanes, cuts, second, scores = r["path"]
+        assert len(widths) == len(cuts) == len(scores) == n
+        assert len(lanes) == len(set(lanes)) == len(second) == int(k)
+        assert all(0 <= lane < n for lane in lanes)
+        assert all(1 <= cut <= 16 for cut in cuts) and all(0 <= a <= 15 for a in second)
+        assert all(0 <= value <= 1 for value in scores)
+        assert (
+            sorted((scores[lane] for lane in lanes), reverse=True)
+            == sorted(scores, reverse=True)[: int(k)]
+        )
+        assert sum(widths) == int(budget)
+        for i, w in enumerate(widths):
+            assert r["counts"][0][i] <= w <= (cuts[i] + 16 if i in lanes else 16)
     elif policy == "slack":
         spare = early * (134 / 42) - a
         assert abs(r["spare"] - spare) < 1e-4
@@ -41,7 +60,9 @@ def audit(data):
     assert len(data["cases"]) == cfg["groups"] * len(datasets)
     for i, case in enumerate(data["cases"]):
         ds, j = divmod(i, cfg["groups"])
-        assert case["dataset"] == datasets[ds] and case["index"] == cfg["offset"] + j * n
+        cols = len(datasets[ds].split("+"))
+        assert n % cols == 0
+        assert case["dataset"] == datasets[ds] and case["index"] == cfg["offset"] + j * (n // cols)
         assert len(case["lengths"]) == n and all(0 < x <= 3968 for x in case["lengths"])
         assert set(case["results"]) == set(methods) and len(case["order"]) == cfg["pairs"]
         for k, order in enumerate(case["order"]):
@@ -59,7 +80,8 @@ def audit(data):
                 counts, ts = r["counts"], r["ms"]
                 assert len(counts) == len(ts) > 0 and all(len(row) == n for row in counts)
                 assert all(a < b for a, b in zip([0] + ts[:-1], ts))
-                assert first.setdefault(m, counts[0]) == counts[0]
+                if not name.startswith("thin-"):
+                    assert first.setdefault(m, counts[0]) == counts[0]
                 remaining = [cfg["tokens"]] * n
                 for tick, row in enumerate(counts):
                     assert max(remaining) > 0

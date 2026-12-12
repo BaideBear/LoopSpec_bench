@@ -47,6 +47,21 @@ class Cohort:
         )
         try:
             self.entry = self.cache._entry(n, 0, 8)
+            self.narrow = {}
+            for key in args.methods.split(","):
+                if key.startswith("thin-"):
+                    from chain_budget import spliced
+
+                    _, k, budget = key.split("-")
+                    self.entry.front.replay()
+                    self.narrow[key] = spliced(
+                        self.cache,
+                        self.entry,
+                        int(k),
+                        int(budget),
+                        torch.cuda.graph_pool_handle(),
+                        confidence=True,
+                    )
         finally:
             handle.remove()
         assert self.copy.keys == set(range(1, 32))
@@ -109,8 +124,13 @@ class Cohort:
         return ledger
 
     def run(self, name):
-        policy, maximum = name[:-1], int(name[-1])
-        assert policy in ("bulk", "native", "stream", "slack", "coarse") and 1 <= maximum <= 4
+        if name in self.narrow:
+            policy, maximum = "thin", 2
+        else:
+            policy, maximum = name[:-1], int(name[-1])
+        assert (
+            policy in ("bulk", "native", "stream", "slack", "coarse", "thin") and 1 <= maximum <= 4
+        )
         x = self.copy
         e = self.bulk if policy in ("bulk", "coarse") else self.entry
         self.bind()
@@ -140,6 +160,10 @@ class Cohort:
                 self.front
             )
         for j in range(1, maximum):
+            if policy == "thin":
+                # The extra shallow pass lives inside the packed verification graph.
+                depth = 2
+                break
             if policy == "native":
                 gates.append(int(e.gated[j - 1]))
                 if gates[-1] * 2 < self.n:
@@ -151,7 +175,10 @@ class Cohort:
         self.expand.record()
         if policy == "coarse":
             current.wait_event(x.ready[31])
-        graph, out = e.finishes[depth - 1]
+        if policy == "thin":
+            graph, out, _ = self.narrow[name]
+        else:
+            graph, out = e.finishes[depth - 1]
         graph.replay()
         self.final.record()
         packets = encode(out, self.n)
@@ -178,6 +205,7 @@ class Cohort:
                 gates=gates,
                 spare=spare,
                 sha=fingerprint(ledger),
+                **(dict(path=[a.tolist() for a in out[4:]]) if policy == "thin" else {}),
             ),
             ledger,
         )
@@ -186,15 +214,22 @@ class Cohort:
 def run(cache, args):
     groups = []
     for name in args.datasets.split(","):
+        names = name.split("+")
+        assert args.batch % len(names) == 0
         params = SimpleNamespace(
-            datasets=name,
-            batch=args.batch,
+            datasets=",".join(names),
+            batch=args.batch // len(names),
             offset=args.offset,
             groups=args.groups,
             template="loopmax",
         )
-        for dataset, idx, seqs, _ in panel(params):
-            groups.append(((dataset, idx), seqs))
+        panels = panel(params)
+        for j in range(args.groups):
+            seqs = [
+                panels[(i % len(names)) * args.groups + j][2][i // len(names)]
+                for i in range(args.batch)
+            ]
+            groups.append(((name, args.offset + j * params.batch), seqs))
     w = Cohort(cache, args, groups)
     data = dict(
         config=vars(args),
@@ -264,7 +299,7 @@ def run(cache, args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--batch", type=int, default=4, choices=[2, 4])
+    p.add_argument("--batch", type=int, default=4, choices=[2, 4, 8])
     p.add_argument("--groups", type=int, default=3)
     p.add_argument("--prior", type=int, default=16)
     p.add_argument("--tokens", type=int, default=32)
