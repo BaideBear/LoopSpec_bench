@@ -40,7 +40,7 @@ def load_model(path):
 
 
 class Engine:
-    def __init__(self, meta, tail=32):
+    def __init__(self, meta, tail=32, width=2):
         # Use exactly the same split prefill as the independent sheet02 control.
         base = Path(os.environ["LOOP_ROOT"]) / "runtime"
         model_dir = base / "models/Huginn-3.5B"
@@ -49,7 +49,8 @@ class Engine:
         assert manifest["weights_verified"] and manifest["manifest_sha256"] == meta["model_manifest_sha256"]
         assert hashlib.sha256(cohort.read_bytes()).hexdigest() == meta["cohort_sha256"]
         self.n = n = meta["datasets"]["gsm8k"]
-        assert 0 < n <= 16 and 2 * n <= tail
+        assert 0 < n <= 16 and width * n <= tail
+        self.width = width
         samples = [r for r in read_json(cohort)["records"] if r["dataset"] == "gsm8k"][:n]
         self.ids = [r["id"] for r in samples]
         shared, suffixes = question_sheet(samples, model_dir)
@@ -64,7 +65,7 @@ class Engine:
         self.rotate = sys.modules[m.__class__.__module__].apply_rotary_emb_complex_like
         self.bank = state_bank(2048, 5280, m.config.init_values["std"], m.emb_scale,
                                meta["seed"], "cuda", m.dtype)
-        self.att = att = Attention(n, tail, self.s)
+        self.att = att = Attention(n, tail, self.s, width)
         self.states = torch.zeros((att.slots, 5280), dtype=m.dtype, device="cuda")
         self.embeds = torch.zeros_like(self.states)
         slots = list(range(130)) + [-1, -2]
@@ -144,7 +145,7 @@ class Engine:
     def capture(self):
         # Warm and capture only on dummy rows. Never overwrite prefill KV.
         for name in ("pre", "core", "head"):
-            capacity = self.n * (2 if name == "core" else 1)
+            capacity = self.n * (self.width if name == "core" else 1)
             data = [[self.n * self.tail + i, 0, 0, 0, 0, 0] for i in range(capacity)]
             buf = torch.tensor(data, device="cuda")
             for _ in range(2):

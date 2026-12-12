@@ -102,15 +102,15 @@ def plan(rows, capacity, nreq, tail, split=False):
 
 
 class Attention:
-    def __init__(self, nreq, tail, prefix):
+    def __init__(self, nreq, tail, prefix, width=2):
         self.slots, self.t, self.s = (nreq + 1) * tail, tail, prefix
         self.nreq = nreq
         self.chunks = triton.cdiv(prefix, 128)
         opts = dict(device="cuda", dtype=torch.bfloat16)
         self.prefix = [torch.empty((132, 55, prefix, 96), **opts) for _ in range(2)]
         self.private = [torch.empty((132 * self.slots, 55, 96), **opts) for _ in range(2)]
-        self.part = torch.empty((2 * nreq, 55, self.chunks, 96), device="cuda")
-        self.norm = torch.empty((2 * nreq, 55, self.chunks, 2), device="cuda")
+        self.part = torch.empty((width * nreq, 55, self.chunks, 96), device="cuda")
+        self.norm = torch.empty((width * nreq, 55, self.chunks, 2), device="cuda")
 
     def __call__(self, table, q, k, v):
         r = len(q)
