@@ -40,7 +40,7 @@ def load_model(path):
 
 
 class Engine:
-    def __init__(self, meta, tail=32, width=2, offset=0):
+    def __init__(self, meta, tail=32, width=2, offset=0, joint=False):
         # Use exactly the same split prefill as the independent sheet02 control.
         base = Path(os.environ["LOOP_ROOT"]) / "runtime"
         model_dir = base / "models/Huginn-3.5B"
@@ -51,6 +51,7 @@ class Engine:
         self.n = n = meta["datasets"]["gsm8k"]
         assert 0 < n <= 16 and width * n <= tail
         self.width = width
+        self.joint = joint
         samples = [r for r in read_json(cohort)["records"] if r["dataset"] == "gsm8k"][offset:offset+n]
         assert len(samples) == n and offset >= 0
         self.ids = [r["id"] for r in samples]
@@ -148,7 +149,7 @@ class Engine:
     def capture(self):
         # Warm and capture only on dummy rows. Never overwrite prefill KV.
         for name in ("pre", "core", "head"):
-            capacity = self.n * (self.width if name == "core" else 1)
+            capacity = self.n * (self.width if name == "core" or (name == "head" and self.joint) else 1)
             data = [[self.n * self.tail + i, 0, 0, 0, 0, 0] for i in range(capacity)]
             buf = torch.tensor(data, device="cuda")
             for _ in range(2):
