@@ -1,0 +1,14 @@
+refill04 interrupted. Not a completed comparison.
+First attempt on GPU 2 denied by idle check before admission.
+Second attempt on GPU 3 with the same HumanEval cohort.
+The process guard stopped our experiment after a conflicting process appeared.
+Only one measured method was written to the .part file. No final JSON.
+Relevant lines from n33 refill04.log follow.
+
+ADMITTED 3 210
+READY NVIDIA H800 PCIe 2.14.1+cu130
+CAPTURED [128, 192, 256, 320, 384, 448, 512, 640, 768, 896]
+REFILL 0 defer-512-256 69 ec97823b02 10617.52 0
+EXIT 3 -15
+    raise RuntimeError("Another process on this device")
+RuntimeError: Another process on this device

@@ -72,7 +72,7 @@ class Budget(Work):
         self.native.rows.copy_(rt._tensor(self.rows))
         self.native.limit.fill_(16)
 
-    def capture(self, key, *, live_rows=None):
+    def capture(self, key, *, live_rows=None, serving=False):
         from loopmax.sglang.runtime.packed import Stage, verify_packed
         from loopmax.sglang.runtime.rounds import capture
 
@@ -166,6 +166,8 @@ class Budget(Work):
                 out = verify_packed(
                     ids, pred, deep.cu[:n], limits, None, self.anchors, self.visible, 16
                 )
+            if serving:
+                return (*out, limits - 1)
             return (*out, w, dw)
 
         graph, outs = capture(rt, body, self.pool)

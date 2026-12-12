@@ -9,7 +9,7 @@ ROOT = Path(os.environ["LOOP_ROOT"])
 MODEL = ROOT / "runtime/models/Huginn-3.5B"
 
 
-def worker():
+def worker(*, capacity=64):
     from sglang.srt.plugins import load_plugins
 
     load_plugins()
@@ -33,7 +33,7 @@ def worker():
             "--page-size",
             "1",
             "--max-running-requests",
-            "64",
+            str(capacity),
             "--context-length",
             "4096",
             "--disable-radix-cache",
