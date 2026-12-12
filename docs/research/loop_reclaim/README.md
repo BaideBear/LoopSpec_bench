@@ -72,3 +72,5 @@ python3 -B docs/research/loop_reclaim/gpu/windows.py
 - 2026-12-12 · [提前起草首包](gpu/boundary.md)。记录首 token、第 2、4、8 个 token 和整批完成时间。
 
 - 2026-12-12 · [两阶段验证预算](gpu/decode_budget.md)。按草稿置信度分配是此后必须胜过的对照。
+
+- 2026-12-12 · [共享深层预算的第二块](gpu/chain_budget.md)。初始 16 路试验减少了两轮，仍未抵消额外浅层计算。
