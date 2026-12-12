@@ -119,3 +119,26 @@ bash "$N/run.sh" "$GPU" 185 "$N/frontier_bench.py" frontier05.json --seed 74 --l
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier05.json > frontier05_audit.json
 CUDA_VISIBLE_DEVICES="" python -B "$N/compare_frontier.py" frontier05.json > frontier05_compare.json
 ```
+
+## 强对照　一次重算全部已知猜测
+
+[第六组原始记录](frontier06.json) · [核账](frontier06_audit.json) · [逐请求与各指标最佳对照](frontier06_compare.json)　代码见 [db5d6ee5](https://github.com/BaideBear/LoopSpec_bench/tree/db5d6ee5/docs/research/loop_reclaim/native)。
+
+继续用 1024 个历史位置、6 条恢复和 6 条常驻请求，换输入。所有新对照都把已知猜测的 token ID 留在 CPU。ids 只保留已确认 KV，把整条在途链放在第 0 轮一起起算。root_ids 和 pair_ids 分别保留最前面一或两个位置的真实状态，剩余猜测一起重新起算。相同深度允许一起到达 R32。按照因果顺序从左到右交付，首个不符后丢弃剩余结果。每个请求最多 4 个在途位置，不额外使用上下文查找。每个策略都用 path 和 rotate，同一批 28 次测量共 5376 个新输出均对齐。下表只列 path 的两次均值，单位 ms。
+
+| 范围 | T1 | T2 | T4 | T8 | T16 | 冷输出平均时刻 | 热请求 T16 | 排空 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| restart | 321 | 370 | 454 | 662 | 960 | 662 | 761 | 1105 |
+| hint | 200 | 338 | 421 | 631 | 933 | 627 | 759 | 1047 |
+| ids | 316 | 330 | 344 | 649 | 950 | 639 | 746 | 1095 |
+| root_ids | 203 | 336 | 343 | 600 | 908 | 594 | 754 | 1040 |
+| pair_ids | 199 | 266 | 362 | 596 | 907 | 590 | 764 | 1047 |
+| chain | 205 | 266 | 371 | 584 | 893 | 582 | 763 | 1041 |
+
+**重要修正**　第五组中 chain 相比 hint 的 T4 收益在新输入上仍有 12.07%，但让对照保留全部猜测后，root_ids 的 T4 反而更早，chain 的 T4 晚 8.14%。重算可以让几个位置一起算完，提前第四项并不意味着前两项也更早。chain 比 pair_ids 冷输出平均时刻提前 1.35%，T16 提前 1.54%。和 root_ids 比，排空差异不足 1 ms，热请求 T16 慢 1.22%。因此需把所有候选 ID 的保留列为基本对照。未发现完整保存比稀疏保存有普遍优势。
+
+```bash
+bash "$N/run.sh" "$GPU" 180 "$N/frontier_bench.py" frontier06.json --seed 75 --length 1024 --warm 12 --cold 6 --steps 16 --repeats 2 --replay --policies path rotate
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier06.json > frontier06_audit.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_frontier.py" frontier06.json > frontier06_compare.json
+```
