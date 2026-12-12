@@ -4,6 +4,16 @@
 
 目标是在保持全深度目标模型贪心解码语义的条件下，减少等待请求的首 token 延迟，并尽量避免正在生成的请求发生流式停顿。先检查已有图填充和分段执行的代价，再判断浅层验证结果能否指导跨请求重分配。每一项新实验要标明基线、计时边界、正确性和失败条件。
 
+## 最近进展
+
+**已确认的工程收益**　[32 路完整解码复测](gpu/decode_budget.md#让调度器一直工作到并发降至-16) 使用 H800 上的 Huginn 和原版 LoopMax 单块作为对照。在草稿产生后、目标验证前按置信度分配 256 行，整批 5120 个输出由 11.26 秒降到 8.92 秒。全部输出一致。加入 R8 二次分配反而需要 9.34 秒。效果只来自一组短输入的两次重放。已有 [D-Cut](https://arxiv.org/abs/2607.14647)、[TETRIS](https://arxiv.org/abs/2502.15197) 等相近方案，置信度分配应当作为下一步强对照。
+
+**尚未成立的两个主张**　[按绝对时间到达的请求](gpu/open_loop.md) 在定向负载上平均 TTFT 缩短 5.06%，不规则负载上增加 1.06%。[提前起草首包](gpu/boundary.md) 在 12 条新 HumanEval 上使 T₈ 从 162.80 ms 降至 126.89 ms，但直接复制输入代码只需要 119.91 ms。两条路线都保留完整负结果。
+
+**下一项假说**　把一个批次的少量第二块投机接入同一个固定深层预算。R8 观察只用于强置信度对照仍无法做出的决策，比如对下一块 anchor 和可连续提交长度的判断。必须与原版双块、单块置信度分配和分组策略竞争，并记录放弃原分支后额外发生的补算。
+
+**执行约束**　所有实验、计时、分析、复算、测试与绘图均在集群上执行。n33 只在空闲时串行使用一张卡，结束即释放。工作站只用于编辑、归档与 Git 同步。[执行说明](AGENTS.md)
+
 ## 第一阶段结论
 
 **候选论文方向**　*Decoupling Prompt Progress from Speculative Verification in Looped Transformers*
@@ -27,16 +37,17 @@ H800 PCIe 单卡，Huginn-3.5B 与 LoopMax drafter，SGLang 确定性设置。18
 
 ### 复核和后续判据
 
-在仓库根目录用 Python 3.11 或以上执行以下命令即可审计已有证据，不需要 GPU。跑 GPU 的命令、外部资源和环境见[运行说明](gpu/README.md)和[逐项实验记录](gpu/long_prefill.md)。
+在集群上的仓库根目录用 Python 3.11 或以上执行以下命令即可审计已有证据，不需要 GPU。跑 GPU 的命令、外部资源和环境见[运行说明](gpu/README.md)和[逐项实验记录](gpu/long_prefill.md)。
 
 ```bash
-python3 -B tests/test_loop_reclaim_evidence.py
+export CUDA_VISIBLE_DEVICES=""
+python3 -B -m unittest discover -s tests -p 'test_loop_reclaim*.py'
 python3 -B docs/research/loop_reclaim/gpu/audit_long.py docs/research/loop_reclaim/evidence/long*.json
 python3 -B docs/research/loop_reclaim/gpu/capacity.py
 python3 -B docs/research/loop_reclaim/gpu/windows.py
 ```
 
-优先检验三件事。首先在给定图显存下，让普通分块对照也可按耗时表选块、适当放宽浅层，使用草稿置信度和历史风险余量。随后把一个 B 改为真实连续到达的队列，记录发送时间、逐请求流式间隔与排队增长，比较相同延迟门槛下的完成率。最后比较不同循环深度、另一模型及一个普通 Transformer，检验机制适用范围。只有在独立负载上胜过强对照，才考虑主张通用服务改善。
+第一阶段原定优先检验三件事。首先在给定图显存下，让普通分块对照也可按耗时表选块、适当放宽浅层，使用草稿置信度和历史风险余量。随后把一个 B 改为真实连续到达的队列，记录发送时间、逐请求流式间隔与排队增长，比较相同延迟门槛下的完成率。最后比较不同循环深度、另一模型及一个普通 Transformer，检验机制适用范围。只有在独立负载上胜过强对照，才考虑主张通用服务改善。
 
 ## 研究记录
 

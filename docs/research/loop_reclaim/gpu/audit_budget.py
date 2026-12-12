@@ -21,16 +21,16 @@ def audit(data):
             f, d = int(f), int(d)
         total = [0] * n
         assert len(v["counts"]) == len(v["tail"]) + rounds
-        assert len(v["widths"]) == (0 if native else rounds)
+        extra = sum(x > 16 for x in v["tail"]) if cfg.get("sustain") else 0
+        assert len(v["widths"]) == (0 if native else rounds + extra)
         completed = []
         for j, row in enumerate(v["counts"]):
             assert len(row) == n
-            if j < rounds:
-                if not native:
-                    a, b = v["widths"][j]
-                    assert len(a) == len(b) == n and sum(a) == f and sum(b) == d
-                    assert all(1 <= c <= y <= x <= 16 for c, x, y in zip(row, a, b))
-            else:
+            if not native and j < rounds + extra:
+                a, b = v["widths"][j]
+                assert len(a) == len(b) == n and sum(a) == f and sum(b) == d
+                assert all(1 <= y <= x <= 16 and c <= y for c, x, y in zip(row, a, b))
+            if j >= rounds:
                 assert v["tail"][j - rounds] == sum(k < tokens for k in total) > 0
             for i, c in enumerate(row):
                 if total[i] == tokens:

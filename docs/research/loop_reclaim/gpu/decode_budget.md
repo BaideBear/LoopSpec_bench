@@ -82,3 +82,21 @@ python3 -B packet_progress.py ../evidence/budget02.json
 | dual 320/256 | 957 | 1494.50 | 640.35 | 6996.59 | 10724.84 |
 
 前段草稿置信度 256 行裁剪与原版只相差 1 token × 轮，R8 信号无法补回额外耗时。前段提速没有完全转化为整批提速，因为三分之二以上的时间走相同的收尾路径。应该让预算调度器在并发高于 16 时持续工作，再切回原版。
+
+## 让调度器一直工作到并发降至 16
+
+[budget03 正常结束的复测](../evidence/budget03.json)。固定相同 32 条短 prompt 和每条 160 个输出，仍忽略 EOS。全程保留原版单块对照。两种定制策略在前 10 轮后继续生效，直到活跃请求数降至 16 及以下。已完成请求不再发包，将逻辑位置停在最后一个已提交的 anchor，重用独立的 scratch 槽。候选分数对超出剩余预算的位置施加 10000 的额外代价。仍用原 32 lane 图维持地址和形状，余下并发较低的部分统一切换到原版紧图。两个定制策略都实际运行 34 轮，所有方案共 80 轮。无需猜测哪个位置能安全提前输出。
+
+```bash
+RECLAIM_DETERMINISTIC=1 bash run.sh 4 165 decode_budget.py --batch 32 --offset 28 --template cohort --methods native,draft-256-256,dual-384-256 --sustain --output budget03.json
+CUDA_VISIBLE_DEVICES="" python3 -B audit_budget.py budget03.json
+CUDA_VISIBLE_DEVICES="" python3 -B packet_progress.py budget03.json
+```
+
+| 方法 | 前 10 轮 token/s | 前 10 轮最大间隔 ms | 所有 token 平均交付 ms | 请求平均完成 ms | 全部完成 ms |
+|---|---:|---:|---:|---:|---:|
+| native | 451.59 | 214.55 | 4995.02 | 7534.62 | 11257.71 |
+| draft 256/256 | 702.98 | 139.37 | 3385.68 | 5311.62 | 8922.49 |
+| dual 384/256 | 646.74 | 151.65 | 3646.88 | 5678.71 | 9339.72 |
+
+两次交错的整批时间分别为 native 11212.72、11302.71，draft 8901.35、8943.63，dual 9303.87、9375.57 ms。5120 个输出 token 完全相同，目标重评分通过。相对原版单块，持续执行的 draft 整批用时缩短 20.74%。dual 比 draft 多用 4.68%。新执行器的主要效果来自将两个阶段同时压到 256 行，与 [D-Cut](https://arxiv.org/abs/2607.14647) 的研究问题相近，不能靠该组数据独立主张算法创新。本组输入已用于 budget02，只有两次重复，比较的是固定 cohort 的解码，不是 HTTP 请求或默认双块 LoopMax。新增的核心问题是能否把单块 256 行预算里仍可回收的位置借给少数高价值请求的第二块，同时保持一张密集深层图。

@@ -36,6 +36,8 @@ class Budget(Work):
         self.cache = cache
         self.n = n = args.batch
         self.limit = args.tokens
+        self.sustain = args.sustain
+        self.remaining = torch.full((n,), 16, dtype=torch.int32, device=rt.device)
         _, _, seqs, _ = panel(args)[0]
         self.sig = fingerprint(seqs)
         self.lengths = list(map(len, seqs))
@@ -59,6 +61,9 @@ class Budget(Work):
         from loopmax.sglang.runtime.packed import Stage, verify_packed
         from loopmax.sglang.runtime.rounds import capture
 
+        self.visible.copy_(self.initial)
+        self.anchors.copy_(self.anchor)
+        self.remaining.fill_(16)
         method, f, d = key.split("-")
         f, d = int(f), int(d)
         n, rt = self.n, self.rt
@@ -94,6 +99,11 @@ class Budget(Work):
 
         def body():
             pages = rt.table.index_select(0, front.rows)
+            # Extra positions past a request's output limit are cheap to ignore
+            # only if no other request still wants them. Keep the same graph
+            # addresses as requests finish, with one private anchor per lane.
+            if self.sustain:
+                idle = (offsets + 1 >= self.remaining[:, None]).float() * 10000.0
             if method in ("draft", "dual"):
                 dr = rt.drafter
                 x = torch.zeros((n, 16), device=rt.device, dtype=torch.long)
@@ -107,7 +117,7 @@ class Budget(Work):
                 peak = logits.gather(1, draft.reshape(-1, 1)).flatten().float()
                 costs = (torch.logsumexp(logits.float(), 1) - peak).view(n, 15)
                 risk = (costs + 0.05).cumsum(1)
-                w = widths(risk, valid, f)
+                w = widths(risk + idle if self.sustain else risk, valid, f)
             else:
                 draft = rt.drafter.propose_blocks(self.anchors, pages, self.visible, self.visible)
                 w = fixed
@@ -130,7 +140,7 @@ class Budget(Work):
                     cost = penalty + 0.0625 * offsets
                     if method == "dual":
                         cost = cost + 0.15 * risk
-                    dw = widths(cost, present, d)
+                    dw = widths(cost + idle if self.sustain else cost, present, d)
                 else:
                     dw = w
             bind(deep, dw)
@@ -160,6 +170,7 @@ class Budget(Work):
             graph, outputs, _ = self.graphs[key]
         anchors.copy_(self.anchor)
         visible.copy_(self.initial)
+        self.remaining.fill_(16)
         ledger = [[] for _ in range(self.n)]
         diagnostics = []
         stamps = []
@@ -180,6 +191,29 @@ class Budget(Work):
             stamps.append(1000 * (time.perf_counter() - start))
             diagnostics.append(list(map(len, chunks)))
         tail = []
+        if not native and self.sustain:
+            while True:
+                rem = [self.limit - len(x) for x in ledger]
+                live = sum(k > 0 for k in rem)
+                if live <= 16:
+                    break
+                tail.append(live)
+                self.remaining.copy_(self.rt._tensor(rem, torch.int32))
+                # Completed lanes continue on private scratch without advancing.
+                # Keep the last committed position as the anchor.
+                visible.copy_(
+                    self.rt._tensor([k + len(x) for k, x in zip(self.lengths, ledger)], torch.int32)
+                )
+                anchors.copy_(self.rt._tensor([x[-1] for x in ledger]))
+                graph.replay()
+                saved.append((outputs[4].clone(), outputs[5].clone()))
+                chunks = encode(outputs, self.n)
+                counts = []
+                for result, chunk, r in zip(ledger, chunks, rem):
+                    result.extend(chunk[:r])
+                    counts.append(min(len(chunk), r))
+                stamps.append(1000 * (time.perf_counter() - start))
+                diagnostics.append(counts)
         previous = list(map(len, ledger))
         for live in self.tail(ledger):
             stamps.append(1000 * (time.perf_counter() - start))
@@ -263,6 +297,7 @@ if __name__ == "__main__":
         "--methods",
         default="native,flat-256-256,draft-256-256,late-320-256,late-320-192,dual-256-192",
     )
+    p.add_argument("--sustain", action="store_true")
     p.add_argument("--output", required=True)
     args = p.parse_args()
     args.groups = 1
