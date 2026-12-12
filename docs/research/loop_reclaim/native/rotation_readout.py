@@ -30,7 +30,10 @@ class Readout:
         # Check the actual mapping and compile on the cluster outside timing.
         data=torch.arange(len(src),device=src.device,dtype=src.dtype)+12345
         self.host.fill_(-1)
-        self.publish(data)
+        # Triton can specialize an integer extent (e.g. 1 or a multiple of 16).
+        # Visit all slice lengths, including ragged batches, before any arm.
+        for size in range(1,len(data)+1):
+            self.publish(data[:size])
         torch.cuda.current_stream().synchronize()
         assert self.host.tolist()==data.tolist()
 

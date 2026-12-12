@@ -37,3 +37,16 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/test_rotation.py"
 bash "$N/run.sh" "$GPU" 170 "$N/rotation_bench.py" rotation01.json --seed 91 --length 512 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms restart/path ids/path root_ids/path pair_ids/path chain/path pair_ids/layer pair_ids/turn pair_ids/path/group
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation01.json > rotation01_audit.json
 ```
+
+## 拆分首步计算与读回延迟
+
+[读出实现](rotation_readout.py) · [原始记录](rotation02.json) · [核账](rotation02_audit.json) · [对应代码](https://github.com/BaideBear/LoopSpec_bench/tree/90e138c1/docs/research/loop_reclaim/native)
+
+在同一执行流上用两个 CUDA 事件夹住 head 的读回，记录模型图完成和读回操作结束的设备时钟。另记包含主机决策的整步墙钟。比较原来的 `.tolist()`、复制到预分配的页锁定缓冲区后等待事件、一个小 Triton 内核直写映射的主机内存后等待事件。最后一种只写本步 token ID，CPU 在事件完成后才读。[CUDA 内存接口](https://docs.nvidia.com/cuda/cuda-runtime-api/cuda_runtime_api/group__CUDART__MEMORY.html)提供映射功能。这个实现对所有方法可用，本身不计为论文贡献。
+
+512 长度，种子 91，整链按依赖恢复。三种方式到第一步 head 完成的用时分别为 35.57、35.60、35.42 ms，随后两事件间分别为 149.51、149.13、0.01 ms。第一次全部换出耗时约 185–194 ms。该结果符合小拷贝在大批换出期间排队的解释，单靠页锁定异步复制没有解决首步停顿。直接读出的首个试次（仅保存 ID）两事件间异常达到 155.44 ms，反序重复为 0.01 ms。这组保留全部 18 次试验、6912 个输出和 432 次交接，**不使用其跨算法均值来估计收益**。首次版本只预热了满批，实际第一步只用了 23 行。后续版在计时前遍历所有批大小，控制首次特化开销。
+
+```bash
+bash "$N/run.sh" "$GPU" 170 "$N/rotation_bench.py" rotation02.json --seed 91 --length 512 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms ids/path chain/path chain/turn --readouts list pinned direct
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation02.json > rotation02_audit.json
+```
