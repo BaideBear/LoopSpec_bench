@@ -5,6 +5,7 @@ import random
 import time
 
 from frontier import step
+from traffic_reserve import MODES as RESERVE,dispatch
 from rotation import eligible,plan
 
 SLACK=("slack","srenew","sfull","sany","sanyfull")
@@ -107,7 +108,7 @@ def settings(name):
         if (s not in ("urgent","slack","sany","sanyfull","anyrenew") or r!="path"
                 or value not in ("2","3","4","5","6")):
             raise ValueError(name)
-    if plus and (not sep or s not in ("sany","sanyfull") or guard not in ("once","tail","cap")+FIRST):
+    if plus and (not sep or s not in ("sany","sanyfull") or guard not in ("once","tail","cap")+FIRST+RESERVE):
         raise ValueError(name)
     q=int(value) if sep else (8 if s=="q8" else 4)
     return s,r,q,guard
@@ -235,6 +236,8 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         return 1000*(clock()-origin)
     def may_visit(j):
         p=rs[j].depths()
+        if guard in RESERVE:
+            return not rs[j].sent and j>=initial and p[0]==3
         if mode in RENEW:
             # Preserve slack ordering. First and later visits share a
             # per-request allowance in the combined policies.
@@ -293,7 +296,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
                 # A can retain lower bands while the loan serves
                 # a second or third new user. Never wait for future arrivals.
                 candidate=None
-                if mode in GROUPS and visits[i]<3:
+                if mode in GROUPS and guard not in RESERVE and visits[i]<3:
                     reserve=4*cfg["tick_ms"]+2*cfg["copy_ms"]
                     if deadline(a,arrivals,rs)-now>=reserve:
                         wait=[j for j,t in enumerate(arrivals) if t<=now and rs[j].path
@@ -317,7 +320,11 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
                 switch(i,target,action)
         if immediate:
             masks=tx.masks()
-        choices,pending=choose(cfg,mode,rs,arrivals,owners,entry,masks,now,held,quantum)
+        if guard in RESERVE:
+            choices=dispatch(cfg,guard,rs,arrivals,owners,entry,masks,now,held,quantum)
+            pending=None
+        else:
+            choices,pending=choose(cfg,mode,rs,arrivals,owners,entry,masks,now,held,quantum)
         for i,b in choices:
             a=owners[i]
             if (mode in VISITS and a>=0 and rs[a].path

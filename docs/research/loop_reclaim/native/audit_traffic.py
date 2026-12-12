@@ -28,6 +28,31 @@ def paths_by_session(initial,cap,ticks):
     return by_request
 
 
+RESERVE=("order","eager","reserve","fifo","blind","reservefifo")
+
+
+def check_reservation(d,r,now,own,emitted,depth,donor,b,guard):
+    cfg=d["cfg"]
+    copy,tick=cfg["copy_ms"],cfg["tick_ms"]
+    waiting=[j for j,done in enumerate(emitted) if j not in own and 0<done<d["work"][j]]
+    assert all(emitted[j]==1 and r["times"][j][0]<=now for j in waiting)
+    if guard=="blind":
+        assert not waiting
+        return
+    slots=[]
+    for i,j in enumerate(own):
+        assert j>=0 and emitted[j]<d["work"][j]
+        steps=d["work"][j]-emitted[j]+3-depth[j][0][0]
+        slots.append(steps*tick+(copy+2*tick if i==donor else 0))
+    deadlines=[(r["times"][j][0]+750-now,(4-depth[j][0][0])*tick) for j in waiting]
+    deadlines.append((750,4*tick))
+    assert len(slots)>=len(deadlines)
+    clock=2*copy*36/132
+    for free,(due,work) in zip(sorted(slots),sorted(deadlines)):
+        clock=max(free,clock)+copy
+        assert clock+work<=due
+
+
 def should_split_first(d,own,held,emitted,now,b,guard):
     """Independent counterfactual check by comparing two byte schedules."""
     cfg=d["cfg"]
@@ -74,7 +99,7 @@ def audit_run(d,r):
         assert style=="path" and 2<=q<=6
         assert mode in ("urgent","slack","sany","sanyfull","anyrenew")
     if plus:
-        assert sep and guard in ("once","tail","cap","win","gate","front","all") and mode in ("sany","sanyfull")
+        assert sep and guard in ("once","tail","cap","win","gate","front","all")+RESERVE and mode in ("sany","sanyfull")
     borrowers=Counter()
     depth=paths_by_session(n,cap,r["events"])
     for j,p in enumerate(d["initial"]):
@@ -125,6 +150,16 @@ def audit_run(d,r):
         assert b not in own and a[b]<=now and emitted[b]<w[b] and b>=hot
         assert max(ready[i])<=now+1 and (b not in unbacked or (action=="return" and thin))
         victim=x>=0 and emitted[x]<w[x]
+        if guard in RESERVE and victim and action!="return":
+            assert guard!="order" and action=="visit" and not held
+            assert b>=n and emitted[b]==0 and depth[b][0][0]==3
+            assert a[b]+500>=now+cfg["copy_ms"]*36/132+cfg["tick_ms"]
+            assert t[x][emitted[x]-1]+750>=now+4*cfg["tick_ms"]+2*cfg["copy_ms"]
+            stats["first_loans"]+=1
+            # Independent recomputation over the actual queue, including
+            # post-rejection roots and the same advertised token caps.
+            if guard not in ("eager",):
+                check_reservation(d,r,now,own,emitted,depth,i,b,guard)
         if (guard in ("win","gate","front","all") and victim and b>=n and
                 not emitted[b] and depth[b][0][0]==3):
             expected=should_split_first(d,own,held,emitted,now,b,guard)
@@ -138,7 +173,7 @@ def audit_run(d,r):
                 if renew:
                     assert depth[b][0][0]==3
                     if not emitted[b]:
-                        assert guard in ("win","gate","front","all") and b>=n
+                        assert guard in ("win","gate","front","all")+RESERVE and b>=n
                     else:
                         assert guard not in ("gate","front")
                         assert q<=emitted[b]<=w[b]-3
@@ -332,6 +367,9 @@ def audit_run(d,r):
         result.update(quantum=q,borrowers=len(borrowers),
                       repeat_visits=sum(max(0,v-1) for v in borrowers.values()),
                       max_visits=max(borrowers.values(),default=0))
+    if guard in RESERVE:
+        assert stats["first_loans"]==stats["visits"] and not stats["next"]
+        result["first_loans"]=stats["first_loans"]
     if guard in ("win","gate","front","all"):
         result.update(first_opportunities=stats["first_opportunities"],
                       first_loans=stats["first_loans"])

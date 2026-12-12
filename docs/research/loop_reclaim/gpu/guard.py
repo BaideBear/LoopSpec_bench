@@ -55,6 +55,9 @@ def monitor(root, uid, job):
         print("QUERY_TIMEOUT_AFTER_EXIT", job.returncode, file=sys.stderr, flush=True)
         # Preserve the child's actual exit status only after a fresh,
         # successful idle check. Never reuse a stale result for admission.
+        # The utilization sample can include the last kernels after exit.
+        # No child or CUDA context is kept alive during this interval.
+        time.sleep(1.2)
         inspect(root, uid)
 
 

@@ -78,14 +78,14 @@ def combined(rows):
     return output
 
 
-def contrasts(all_rows):
+def contrasts(all_rows,primary=PRIMARY):
     def rate(records,f,g):
         return 1000*sum(x["first"]<=f and x["worst"]<=g for _,_,xs in records for x in xs)/sum(
             r["ms"] for r,_,_ in records)
-    a=all_rows[PRIMARY]
+    a=all_rows[primary]
     result={}
     for name,b in all_rows.items():
-        if name==PRIMARY:
+        if name==primary:
             continue
         comparisons={}
         for group,idx in (("old",range(2,8)),("new",range(8,24))):

@@ -4,6 +4,7 @@ from copy import deepcopy
 from itertools import product
 import unittest
 
+from traffic_reserve import forecast,priority,MODES as RESERVE
 from frontier import Node,Stream,step
 from test_stream import Clock,Machine
 from traffic import window_pressure,visit_first,FIRST,permit,settings,checkpoints,waiting_key,RENEW,VISITS,SCHED,RESTORE,profile,setup,serve
@@ -88,6 +89,27 @@ class FakePool:
 
 
 class Check(unittest.TestCase):
+    def test_reservation(self):
+        rs=[Stream(i,12,[Node(2,depth=6)]) for i in range(4)]
+        for r in rs[:2]:
+            r.limit=20
+        # Both candidates are too far from freeing a full slot.
+        self.assertFalse(forecast(rs,[0,1],0,[],200,40,100))
+        rs[1].limit=5
+        self.assertTrue(forecast(rs,[0,1],0,[],200,40,100))
+        # One pending second delivery already needs that slot.
+        rs[2].sent=[100]
+        self.assertFalse(forecast(rs,[0,1],0,[2],200,40,100))
+        rs[0].limit=6
+        self.assertTrue(forecast(rs,[0,1],0,[2],200,40,100))
+        # When the pending root was rejected, budget 4 ticks in place of 1.
+        rs[2].sent=[100]
+        self.assertTrue(forecast(rs,[0,1],0,[2],450,40,100))
+        rs[2].path=[Node(2,depth=0)]
+        self.assertFalse(forecast(rs,[0,1],0,[2],450,40,100))
+        order=lambda j:priority(j,rs,[0,0,50,0],450,40,100,"reserve")
+        self.assertLess(order(2),order(3))
+
     def test_windows(self):
         a=(8,0,3)
         b=(9,0,3)
@@ -187,6 +209,7 @@ class Check(unittest.TestCase):
             names.extend(f"{s}@{q}/path" for s,q in product(
                 ("urgent","slack","sany","sany+cap","sany+once","sany+tail","sanyfull+cap"),range(2,7)))
             names.extend(f"{s}+{g}@3/path" for s,g in product(("sany","sanyfull"),FIRST))
+            names.extend(f"{s}+{g}@3/path" for s,g in product(("sany","sanyfull"),RESERVE))
             for name in names:
                 sched,style,q,guard=settings(name)
                 engine=deepcopy(e)
@@ -212,10 +235,10 @@ class Check(unittest.TestCase):
                                     self.assertGreaterEqual(done,q)
                                     self.assertNotIn(guard,("gate","front"))
                                 else:
-                                    self.assertIn(guard,FIRST)
+                                    self.assertIn(guard,FIRST+RESERVE)
                                     self.assertGreaterEqual(b,init)
                                     triggered.add((sched,guard))
-                                if guard in ("once","cap")+FIRST:
+                                if guard in ("once","cap")+FIRST+RESERVE:
                                     self.assertEqual(borrowed[b],0)
                                 if done and guard in ("tail","cap","win","all"):
                                     self.assertGreater(work[b]-done,2*q)
@@ -251,7 +274,7 @@ class Check(unittest.TestCase):
                         swaps.add((i,a,b))
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
-        self.assertEqual(triggered,set(product(("sany","sanyfull"),FIRST)))
+        self.assertEqual(triggered,set(product(("sany","sanyfull"),FIRST+RESERVE[1:])))
         self.assertEqual(rejects,{"two","fulltwo"})
         self.assertTrue(swaps)
         self.assertEqual(repeated-set(RENEW),{'series','fullseries','duoroot','duo','keep','fullkeep','pairone','two','fulltwo'})
