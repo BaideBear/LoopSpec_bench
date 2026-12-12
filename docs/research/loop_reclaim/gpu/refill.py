@@ -123,9 +123,10 @@ class Refill(Chains):
             take = False
             if branch:
                 k = int(method.split("-")[1])
-                take = gated >= k
-                if method.startswith("conf-"):
-                    take = room.count(2) >= k and gated >= (k + 1) // 2
+                threshold = self.args.min_gated
+                if threshold is None:
+                    threshold = (k + 1) // 2 if method.startswith("conf-") else k
+                take = room.count(2) >= k and gated >= threshold
             if take:
                 kind = "splice"
                 graph, out, _ = self.branches[method]
@@ -241,6 +242,7 @@ if __name__ == "__main__":
     p.add_argument("--template", default="loopmax")
     p.add_argument("--datasets", default="humaneval,gsm8k")
     p.add_argument("--prefill", type=int, default=4, choices=[1, 2, 4, 6])
+    p.add_argument("--min-gated", type=int, help="Common minimum number passing m >= 8")
     p.add_argument("--switch", type=int, default=8)
     p.add_argument("--pairs", type=int, default=2)
     p.add_argument("--seed", type=int, default=971)

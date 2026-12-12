@@ -20,7 +20,10 @@ def check_step(e, name, cfg, remaining):
     if branch:
         policy, k, budget = name.split("-")
         k, budget = int(k), int(budget)
-        take = gate >= k if policy == "splice" else len(eligible) >= k and gate >= (k + 1) // 2
+        threshold = cfg.get("min_gated")
+        if threshold is None:
+            threshold = k if policy == "splice" else (k + 1) // 2
+        take = len(eligible) >= k and gate >= threshold
     if name.startswith("draft-") and size == cfg["batch"]:
         kind = "draft"
     elif take:
