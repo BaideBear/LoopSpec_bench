@@ -36,3 +36,27 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/test_cadence.py"
 bash "$N/run.sh" "$GPU" 155 "$N/document_cadence_bench.py" cadence01.json --count 24 --skip 28 --steps 32 --mode short --patterns saturated 200 --repeats 1
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" cadence01.json > cadence01_audit.json
 ```
+
+## 变长输入复测
+
+[原始记录](cadence02.json) · [逐次检查与均值](cadence02_audit.json)　同一单卡、固定 32 个输出，24 条输入和首轮无重叠，未缓存输入为 4 至 36 个位置。正反顺序各一次，12288 个输出位置全部匹配。下表为两次均值，时间单位 ms，完成时间从各自计划到达开始计算。
+
+| 场景 | 策略 | 整队排空 | 平均完成 | 平均首项 | 相邻输出 P95 | 平均切换次数 |
+|---|---|---:|---:|---:|---:|---:|
+| 全到齐 | 8 轮 | 3411 | 2115 | 1022 | 82.6 | 0 |
+| 全到齐 | 4 轮 | 3403 | 2228 | 1142 | 93.0 | 1 |
+| 全到齐 | 并发门槛 | 3163 | 2088 | 1021 | 82.6 | 1 |
+| 全到齐 | 剩余行数 | 3143 | 2085 | 1022 | 82.8 | 1 |
+| 指数间隔均值 150 ms | 8 轮 | 5017 | 1189 | 129 | 80.5 | 0 |
+| 指数间隔均值 150 ms | 4 轮 | 4744 | 1037 | 138 | 90.6 | 1 |
+| 指数间隔均值 150 ms | 并发门槛 | 4744 | 1094 | 132 | 88.9 | 5 |
+| 指数间隔均值 150 ms | 剩余行数 | 4741 | 1087 | 133 | 90.5 | 17 |
+
+全到齐时按剩余需求切换相对两个固定策略中排空更快的一方缩短 7.65%，但相对并发门槛只缩短 0.64%。两种切换都只发生在排空末期。指数到达时，按需求切换每次有 62 个位置在第一段达到 R32 并等待，34 次同一条请求同时交付额外位置。该策略比固定 4 轮平均完成慢 4.84%。首项 1000 ms、间隔 150 ms 的组合下，指数到达四种策略都满足 24 条，全到齐时按表顺序分别满足 11、10、11、11 条。两种截止口径下数值相同。缺乏独立的稳态优势，后续继续保留简单门槛和两个固定策略。
+
+```bash
+bash "$N/run.sh" "$GPU" 190 "$N/document_cadence_bench.py" cadence02.json --count 24 --skip 36 --steps 32 --mode varied --patterns saturated 150 --repeats 2 --policies eight four switch slack
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_cadence.py" cadence02.json > cadence02_audit.json
+```
+
+原始脚本与哈希对应的代码见 [c5d53024](https://github.com/BaideBear/LoopSpec_bench/tree/c5d53024/docs/research/loop_reclaim/native)。两次试验合计 21504 个位置，包含重复运行和多策略，独立输入共 48 条。
