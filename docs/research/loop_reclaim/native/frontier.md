@@ -152,3 +152,29 @@ bash "$N/run.sh" "$GPU" 170 "$N/frontier_bench.py" frontier07.json --seed 76 --l
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier07.json > frontier07_audit.json
 CUDA_VISIBLE_DEVICES="" python -B "$N/compare_frontier.py" frontier07.json > frontier07_compare.json
 ```
+
+## 1280 个历史位置及跨组复核
+
+[第八组原始记录](frontier08.json) · [核账](frontier08_audit.json) · [配对](frontier08_compare.json) · [汇总](frontier_summary.json) · [复算](summarize_frontier.py)
+
+第七、八组按同样的随机种子和相同末尾问题分别构造 512 和 1280 个历史位置。前缀长度改变了输入内容和推理轨迹，因此只在同一组内比较。第六组的随机种子和冻结步数与这两组也不同。以下是已经完成的前两项状态保留消融，选两项基于复测观察，没有作为事前最优设置。所有数据都取逐条按候选依赖回传的 path。两个方法都可以使用全部在途 token ID，均允许同时确认多个输出。正值表示时间缩短，负值表示延长。
+
+| 历史位置 | 相比仅保存 ID 增加字节比例 | T1 改善 | T2 改善 | T4 改善 | T16 改善 | 整队排空改善 | 热请求 T16 改善 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 512 | 0.216% | 39.76% | 24.81% | 8.69% | 5.96% | 5.09% | −0.99% |
+| 1024 | 0.118% | 37.25% | 19.46% | −5.28% | 4.55% | 4.43% | −2.44% |
+| 1280 | 0.097% | 34.30% | 16.76% | −2.86% | 2.60% | 1.70% | −2.07% |
+
+**更强的对照**　如果已保存根位置的进度并保留全部 token ID，增加第二个位置的状态使 T2 分别缩短 22.19%、20.83%、21.03%。但相对这一基线，第 16 项只缩短 3.55%、0.17%、2.14%。排空改善 5.09%、−0.63%、2.02%。完整保存与只保留头两个位置各有优势。不能把低成本恢复首项的好处全部归给保留未确认的后继。
+
+**计入保存后**　单次快照保存与随后恢复时间相加，和仅保存全部 ID 相比，保存前两项的首项改善降至 22.63%、18.40%、16.37%，整队排空改善降至 4.32%、3.41%、1.27%。这是两次计时之和，没有计入排队、抢占间隙和索引的预创建。不能解释为用户实际感受到的中断时间。未分摊热请求进度，也没有测如何选择谁被抢占。
+
+八组共 196 次运行，84 条不同的输入历史，其中 40 条参与换入。对比 37632 个恢复段的新输出，全部匹配同后端逐位置参照。该计数包括热请求、多种策略和重复，不能等同于独立样本数。最后三组严格候选对照共有 18 条恢复请求，覆盖 12 个不同末尾问题。两次正反序测量不足以主张亚百分比差异显著。
+
+```bash
+bash "$N/run.sh" "$GPU" 185 "$N/frontier_bench.py" frontier08.json --seed 76 --length 1280 --warm 16 --cold 6 --steps 16 --repeats 2 --replay --policies path turn
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_frontier.py" frontier08.json > frontier08_audit.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/compare_frontier.py" frontier08.json > frontier08_compare.json
+# 在存有八组原始文件和复算文件的目录执行。N 可改为 native 的绝对路径。
+CUDA_VISIBLE_DEVICES="" python -B "$N/summarize_frontier.py" . > frontier_summary.json
+```
