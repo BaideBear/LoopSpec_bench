@@ -16,7 +16,7 @@ from document_engine import Engine
 from document_prompt import serial_reference
 from document_prompt_sweep import clear
 from frontier import Node,Stream,POLICIES,order,step,resume
-from frontier_memory import Snapshot,Transfer
+from frontier_memory import Snapshot,Transfer,Live
 
 HERE=Path(__file__).parent
 
@@ -87,6 +87,38 @@ def run(e,snap,requests,steps,policy,reference,rep):
     return row
 
 
+def variants(reqs,m):
+    """CPU metadata is retained only for the indicated in-flight positions."""
+    out={}
+    for mode in ("restart","root","hint","chain"):
+        rs=deepcopy(reqs)
+        for r in rs[:m]:
+            assert r.path[0].token==r.outputs[-1]
+            if mode=="restart":
+                r.path=[Node(r.outputs[-1])]
+            elif mode=="root":
+                r.path=r.path[:1]
+            elif mode=="hint":
+                r.path=r.path[:1]+[Node(x.token) for x in r.path[1:2]]
+        out[mode]=rs
+    return out
+
+
+def store_variants(e,snap,cases):
+    plans={}
+    meta={}
+    for name,rs in cases.items():
+        private=Live(e,rs[:snap.m])
+        snap.cold=private
+        saved=snap.freeze()
+        plans[name]=private
+        meta[name]=dict(save_ms=round(saved,4),private=private.size(),
+                        paths=[r.depths() for r in rs])
+        for _,_,stage,_ in private.parts:
+            stage.fill_(float("nan"))
+    return plans,meta
+
+
 @torch.inference_mode()
 def bench(args):
     meta=json.loads((HERE/"sheet02/status.json").read_text())
@@ -111,7 +143,16 @@ def bench(args):
     w=max(len(r.outputs)+len(r.path) for r in reqs)
     assert w<=args.warm+1
     snap=Snapshot(e,args.cold,w)
-    save_ms=snap.freeze()
+    if args.ablate:
+        cases=variants(reqs,args.cold)
+        slabs,meta_cases=store_variants(e,snap,cases)
+        save_ms=meta_cases["chain"]["save_ms"]
+        snap.bytes["private"]=slabs["chain"].size()
+    else:
+        save_ms=snap.freeze()
+        cases={"all":reqs}
+        slabs={"all":snap.cold}
+        meta_cases={}
     data=dict(status="running",model=meta["model_manifest_sha256"],cohort=meta["cohort_sha256"],
               device=torch.cuda.get_device_name(),torch=torch.__version__,triton=triton.__version__,
               ids=b.ids,inputs=b.fingerprints(),origins=sources,n=n,cold=args.cold,
@@ -122,14 +163,21 @@ def bench(args):
               sources={f.name:hashlib.sha256(f.read_bytes()).hexdigest()
                        for pattern in ("frontier*.py","document*.py") for f in HERE.glob(pattern)},
               ticks=["cpu_ms","bands_at_issue","depths","counts","bands_after"],runs=[])
+    jobs=[(name,p) for p in args.policies for name in cases]
+    data["snapshots"]=meta_cases
     def write():
         args.out.write_text(json.dumps(data,separators=(",",":"))+"\n")
     print("frozen",data["paths"],data["bytes"],save_ms)
     for rep in range(args.repeats):
-        for policy in args.policies if rep%2==0 else args.policies[::-1]:
-            row=run(e,snap,reqs,args.steps,policy,refs,rep)
+        for mode,policy in jobs if rep%2==0 else jobs[::-1]:
+            snap.cold=slabs[mode]
+            row=run(e,snap,cases[mode],args.steps,policy,refs,rep)
+            row["snapshot"]=mode
+            # Keep no payload in unused staging buffers across trials.
+            for _,_,stage,_ in snap.cold.parts:
+                stage.fill_(float("nan"))
             data["runs"].append(row)
-            print(rep,policy,row["ms"],row["transfer"][-1],[round(t[0]) for t in row["times"][:args.cold]])
+            print(rep,mode,policy,row["ms"],row["transfer"][-1],[round(t[0]) for t in row["times"][:args.cold]])
             if not row["match"]:
                 data["status"]="mismatch"
                 write()
@@ -142,6 +190,7 @@ def bench(args):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("out",type=Path)
+    p.add_argument("--ablate",action="store_true")
     p.add_argument("--pressure",action="store_true")
     p.add_argument("--seed",type=int,default=71)
     p.add_argument("--length",type=int,default=1024)

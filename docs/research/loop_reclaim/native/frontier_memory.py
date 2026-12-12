@@ -13,8 +13,13 @@ class Private:
         a=e.att
         p=torch.tensor([s*e.tail+j for s in slots for j in range(w)],device="cuda")
         kv=(torch.arange(132,device="cuda")[:,None]*a.slots+p[None,:]).flatten()
+        self._allocate(e,p,kv)
+
+    def _allocate(self,e,p,kv):
         self.parts=[]
-        for original,index in zip([*a.private,e.embeds,e.states],[kv,kv,p,p]):
+        for original,index in zip([*e.att.private,e.embeds,e.states],[kv,kv,p,p]):
+            if not len(index):
+                continue
             staging=original.new_empty((len(index),*original.shape[1:]))
             self.parts.append((original,index,staging,pinned(staging)))
 
@@ -35,6 +40,29 @@ class Private:
         for original,index,staging,cpu in self.parts:
             staging.fill_(float("nan"))
             original.index_fill_(0,index,float("nan"))
+
+
+class Live(Private):
+    """Only transfer reachable elements. No unwritten speculative KV or padding."""
+    def __init__(self,e,requests):
+        states=[]
+        kv=[]
+        for r in requests:
+            base=r.idx*e.tail
+            count=len(r.outputs)
+            # Every committed output consumes one complete input position.
+            for layer in range(132):
+                kv.extend(layer*e.att.slots+base+j for j in range(count))
+            for j,d in enumerate(r.depths()):
+                if d:
+                    row=base+count+j
+                    states.append(row)
+                    # Current coda is always recomputed for the selected
+                    # causal prefix, so tentative coda KV need not survive.
+                    kv.extend(layer*e.att.slots+row for layer in range(2+32*d))
+        p=torch.tensor(states,dtype=torch.long,device="cuda")
+        h=torch.tensor(kv,dtype=torch.long,device="cuda")
+        self._allocate(e,p,h)
 
 
 class Snapshot:

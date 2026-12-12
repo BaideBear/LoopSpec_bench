@@ -98,14 +98,32 @@ def audit(path):
     assert d["status"]=="ok"
     m=d["cold"]
     unit=2*55*96*2
-    assert d["bytes"]==dict(history=d["length"]*m*132*unit,
-                            private=d["private_width"]*m*133*unit,band=d["length"]*32*unit)
+    variants=d.get("snapshots",{})
+    size=d["private_width"]*m*133*unit
+    if variants:
+        assert set(variants)=={"restart","root","hint","chain"}
+        for name,info in variants.items():
+            p=info["paths"]
+            assert p[m:]==d["paths"][m:]
+            for i,z in enumerate(p[:m]):
+                orig=d["paths"][i]
+                expected={"restart":[0],"root":orig[:1],"hint":orig[:1]+[0]*(len(orig)>1),
+                          "chain":orig}[name]
+                assert z==expected
+            cells=sum(132*len(d["base"][i])+sum(3+32*k for k in z if k)
+                      for i,z in enumerate(p[:m]))
+            assert info["private"]==unit*cells
+        size=variants["chain"]["private"]
+    assert d["bytes"]==dict(history=d["length"]*m*132*unit,private=size,band=d["length"]*32*unit)
     assert len(set(d["ids"]))==len(set(d["inputs"]))==d["n"]
-    keys=set(product(range(d["repeats"]),d["policies"]))
+    keys=set(product(range(d["repeats"]),d["policies"],variants or ["all"]))
     results=defaultdict(list)
     for row in d["runs"]:
-        keys.remove((row["rep"],row["policy"]))
-        results[row["policy"]].append(check(d,row))
+        name=row.get("snapshot","all")
+        keys.remove((row["rep"],row["policy"],name))
+        label=name+"_"+row["policy"] if variants else row["policy"]
+        data=dict(d,paths=variants[name]["paths"]) if variants else d
+        results[label].append(check(data,row))
     assert not keys
     return dict(matches=d["n"]*d["steps"]*len(d["runs"]),paths=d["paths"][:m],bytes=d["bytes"],
                 means={method:{k:round(mean(x[k] for x in runs),4) for k in runs[0]}
