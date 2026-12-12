@@ -1,0 +1,193 @@
+"""Wall-clock arrivals and bounded slot reuse for live, suspended sessions."""
+from collections import Counter
+from copy import deepcopy
+import random
+import time
+
+from frontier import step
+from rotation import eligible,plan
+
+SCHED=("drain","q8","urgent","boundary","overlap")
+RESTORE=("page","head2","path")
+
+
+def profile(seed,size,initial,hot,pattern):
+    assert 0<=hot<initial<size
+    g=random.Random(seed*991+37)
+    # Per-request generation caps are known at admission, never the answers.
+    work=[g.choice([12,16,20,24]) for _ in range(size)]
+    for i in range(hot):
+        work[i]=40-4*(i%2)
+    times=[0]*initial
+    cursor=0
+    for j in range(size-initial):
+        if pattern=="burst":
+            cursor=110+225*(j//5)+7*(j%5)
+        elif pattern in ("fast","spaced"):
+            cursor+=max(1,round(g.expovariate(1/(48 if pattern=="fast" else 125))))
+        else:
+            raise ValueError(pattern)
+        times.append(cursor)
+    return times,work
+
+
+def arm(name):
+    s,r=name.split("/")
+    assert s in SCHED and r in RESTORE
+    return s,r
+
+
+def setup(original,work):
+    rs=deepcopy(original)
+    for r,w in zip(rs,work,strict=True):
+        assert 4<=w and 0<len(r.path)<=4 and r.outputs
+        r.limit=len(r.outputs)+w
+        r.tied=True
+        r.sent=[]
+    return rs
+
+
+def deadline(j,arrivals,rs):
+    return (rs[j].sent[-1]+750 if rs[j].sent else arrivals[j]+500)
+
+
+def choose(cfg,mode,rs,times,owners,entry,masks,now):
+    # Only released requests are visible. An evicted stream retains the
+    # time stamp of its last real output. No access to future admissions.
+    live=set(owners)
+    ready=[j for j,t in enumerate(times) if t<=now and j not in live and rs[j].path]
+    ready.sort(key=lambda j:(deadline(j,times,rs),times[j],j))
+    if not ready:
+        return [],None
+    idle=[i for i,o in enumerate(owners) if masks[i]==15 and (o<0 or not rs[o].path)]
+    if idle:
+        return list(zip(idle,ready)),None
+    if mode=="drain":
+        return [],None
+    # Bounded early dispatch: one nonempty slot per decision, no burst
+    # of victims when a previous swap is still using the copy stream.
+    if masks.count(15)<len(masks)-1:
+        return [],None
+    b=ready[0]
+    candidates=[]
+    for i,a in enumerate(owners):
+        if a<cfg["hot"] or masks[i]!=15 or not rs[a].path:
+            continue
+        served=len(rs[a].sent)-entry[i]
+        remain=rs[a].limit-len(rs[a].outputs)
+        if served<(8 if mode=="q8" else 4):
+            continue
+        # Deadline arms also avoid interrupting a stream with only two outputs left.
+        if mode!="q8" and remain<=2:
+            continue
+        candidates.append(i)
+    if not candidates:
+        return [],None
+    if mode=="q8":
+        j=max(candidates,key=lambda i:len(rs[owners[i]].sent)-entry[i])
+        return [(j,b)],None
+    # Constants in milliseconds fixed before the real runs. Allow time
+    # for the waiting stream's outstanding root and the queue of copies.
+    dt=cfg["tick_ms"]
+    transfer=cfg["copy_ms"]
+    root=4-rs[b].depths()[0]
+    budget=(root+1)*dt+transfer*(len(ready)+len(masks)-masks.count(15))
+    if deadline(b,times,rs)>now+budget:
+        return [],None
+    def rank(i):
+        a=owners[i]
+        return (deadline(a,times,rs),len(rs[a].sent)-entry[i],-i)
+    if mode in ("boundary","overlap"):
+        # A root one step from maturity can make a last delivery before
+        # eviction. Prefer slots with disjoint long-history bands.
+        nearing=[i for i in candidates if rs[owners[i]].depths()[0]==3]
+        if nearing:
+            i=max(nearing,key=lambda k:(4-len(set(rs[owners[k]].depths())),rank(k)))
+            return [],(i,b)
+    return [(max(candidates,key=rank),b)],None
+
+
+def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep):
+    mode,style=arm(arm_name)
+    cap=cfg["cap"]
+    initial=cfg["initial"]
+    assert cfg["hot"]<initial<=cap<=e.n and len(arrivals)==len(rs)
+    assert arrivals[:initial]==[0]*initial and arrivals==sorted(arrivals)
+    owners=list(range(initial))+[-1]*(cap-initial)
+    entry=[0]*cap
+    for i in range(initial):
+        assert rs[i].idx==i
+    for r in rs[initial:]:
+        r.idx=-1
+    stats=Counter()
+    events=[]
+    ticks=[]
+    e.reset_stats()
+    tx.reset()
+    origin=clock()
+    def ms():
+        return 1000*(clock()-origin)
+    def switch(i,b):
+        a=owners[i]
+        old=rs[a] if a>=0 else None
+        new=rs[b]
+        assert new.idx==-1 and new.path and arrivals[b]<=ms()
+        if old is not None:
+            assert old.idx==i and (not old.path or a>=cfg["hot"])
+        new.idx=i
+        policy="head2" if style=="page" else style
+        order=[d for _,d in plan(policy,[new.depths()])]
+        tx.switch(i,a,b,old,new,order)
+        if old is not None:
+            old.idx=-1
+        owners[i]=b
+        entry[i]=len(new.sent)
+    while any(r.path for r in rs):
+        masks=tx.masks()
+        now=ms()
+        immediate,pending=choose(cfg,mode,rs,arrivals,owners,entry,masks,now)
+        if immediate:
+            for i,b in immediate:
+                switch(i,b)
+            masks=tx.masks()
+        early=[]
+        if pending is not None and mode=="overlap":
+            i,b=pending
+            a=owners[i]
+            used=set(rs[a].depths())
+            if tx.can_offer(a):
+                early=[d for d in (3,2,0,1) if d not in used]
+                if early:
+                    tx.offer(i,a,b,early)
+        current=[(i,rs[a]) for i,a in enumerate(owners) if a>=0 and rs[a].path]
+        rows=[(i,r.depths(),eligible(r.depths(),masks[i],style)) for i,r in current]
+        if not any(k for _,_,k in rows):
+            assert pending is None
+            if immediate:
+                events.append([now,immediate,None,[],masks,[],ms()])
+            later=[t for t in arrivals if t>now]
+            if masks.count(15)<cap:
+                tx.wait()
+            elif later:
+                sleep(max(0,(min(later)-ms())/1000))
+            else:
+                raise RuntimeError("no runnable work")
+            continue
+        # The application-visible time follows CPU verification. Preserve
+        # ties among positions emitted by a single verification.
+        before=[len(r.sent) for _,r in current]
+        stamp=step(e,[r for _,r in current],[k for _,_,k in rows],stats,ms)
+        end=ms()
+        for (_,r),k in zip(current,before):
+            r.sent[k:]=[end]*(len(r.sent)-k)
+        events.append([now,immediate,pending,early,masks,rows,end])
+        ticks.append(stamp)
+        if pending is not None:
+            i,b=pending
+            assert rs[owners[i]].sent[-1]==end
+            switch(i,b)
+    tx.finish()
+    total=ms()
+    return dict(arm=arm_name,ms=total,events=events,heads=ticks,final=owners,
+                times=[r.sent for r in rs],tokens=[r.outputs for r in rs],
+                transfers=tx.results(),stats=dict(stats),rows=dict(e.counts),calls=dict(e.calls))

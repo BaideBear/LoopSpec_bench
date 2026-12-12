@@ -1,0 +1,118 @@
+"""n33 CPU checks: relocating live chains and wall-clock admissions."""
+from collections import Counter
+from copy import deepcopy
+from itertools import product
+import unittest
+
+from frontier import Node,Stream,step
+from test_stream import Clock,Machine
+from traffic import SCHED,RESTORE,profile,setup,serve
+
+
+class FakePool:
+    def __init__(self,e,banks,cfg):
+        self.e=e
+        self.banks=banks
+        self.cap=cfg["cap"]
+        self.unbacked=set(range(cfg["initial"])) if not cfg["backed"] else set()
+        self.early={}
+        self.prefix=[i if i<cfg["initial"] else -1 for i in range(self.cap)]
+        self.log=[]
+
+    def reset(self):
+        self.done=self.e.clock.read()
+        self.events=[[] for _ in self.prefix]
+
+    def masks(self):
+        t=self.e.clock.read()
+        return [sum(1<<k for k,w in ev if w<=t) if ev else 15 for ev in self.events]
+
+    def can_offer(self,a):
+        return a not in self.unbacked
+
+    def offer(self,i,a,b,bands):
+        assert self.can_offer(a) and a==self.prefix[i] and self.masks()[i]==15
+        self.early[i]=(a,b,bands)
+        self.done=max(self.done,self.e.clock.read())+.003*len(bands)
+
+    def switch(self,i,a,b,old,new,order):
+        assert self.masks()[i]==15 and a==self.prefix[i]
+        if a>=0 and old.path:
+            self.banks[a]=deepcopy({p:v for (s,p),v in self.e.cache.items() if s==i})
+        self.unbacked.discard(a)
+        self.log.append((i,a,b))
+        self.prefix[i]=b
+        self.e.bind({i:b})
+        for p,v in self.banks[b].items():
+            self.e.cache[i,p]=deepcopy(v)
+        for j,d in enumerate(new.depths()):
+            key=(i,1+len(new.outputs)+j)
+            if d:
+                assert self.e.cache[key][2]==2*d
+            else:
+                self.e.cache[key]=[-1,-1,-1,False]
+        u,v,moved=self.early.pop(i,(a,b,[]))
+        assert (a,b)==(u,v)
+        self.done=max(self.done,self.e.clock.read())+.001
+        self.events[i]=[(k,self.done) for k in moved]
+        for k in order:
+            if k not in moved:
+                self.done+=.003
+                self.events[i].append((k,self.done))
+
+    def wait(self):
+        t=self.e.clock.read()
+        self.e.clock.sleep(min(w for ev in self.events for _,w in ev if w>t)-t+1e-7)
+
+    def finish(self):
+        assert not self.early
+        self.e.clock.sleep(self.done-self.e.clock.read())
+
+    def results(self):
+        return self.log
+
+
+class Check(unittest.TestCase):
+    def test_pool(self):
+        n=6
+        init=4
+        swaps=set()
+        for seed,pattern in enumerate(("burst","spaced","fast","fast")):
+            cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2),tick_ms=4,copy_ms=12)
+            prompt=[[i+77] for i in range(2*n)]
+            clock=Clock()
+            e=Machine(n,prompt,[60]*(2*n),[0,1,4,7][seed],clock)
+            e.reset_stats()
+            banks={}
+            streams=[Stream(i%n,60,[Node(p[0])]) for i,p in enumerate(prompt)]
+            for start in (n,0):
+                e.bind({i:i+start for i in range(n)})
+                subset=streams[start:start+n]
+                for _ in range(10):
+                    step(e,subset,[len(r.path) for r in subset],Counter(),clock.read)
+                for i in range(n):
+                    banks[start+i]=deepcopy({p:v for (s,p),v in e.cache.items() if s==i})
+            arrivals,work=profile(341+seed,2*n,init,1,pattern)
+            arrivals=[round(v/10) for v in arrivals]
+            if seed==2:
+                arrivals=[0]*init+[3]*(2*n-init)
+            for sched,style in product(SCHED,RESTORE):
+                engine=deepcopy(e)
+                tx=FakePool(engine,deepcopy(banks),cfg)
+                rs=setup(streams,work)
+                row=serve(engine,tx,rs,cfg,sched+"/"+style,arrivals,engine.clock.read,engine.clock.sleep)
+                assert row["final"]==tx.prefix
+                for i,r in enumerate(rs):
+                    self.assertEqual(r.outputs,e.ref[i][:r.limit])
+                    self.assertEqual(len(r.sent),work[i])
+                    self.assertGreaterEqual(r.sent[0],arrivals[i])
+                for i,a,b in row["transfers"]:
+                    if a>=0 and b<init and i!=b:
+                        swaps.add((i,a,b))
+                if sched=="drain":
+                    self.assertEqual(len(row["transfers"]),2*n-init)
+        self.assertTrue(swaps)
+
+
+if __name__=="__main__":
+    unittest.main()

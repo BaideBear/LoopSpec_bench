@@ -1,0 +1,154 @@
+"""A global pool of interchangeable Huginn history slots and host checkpoints."""
+import torch
+from rotation_memory import Tail,Scratch,bounds
+from rotation_bench import restore,clear
+from frontier_memory import pinned
+
+
+def snapshot(tail,e,r,workspace,saving):
+    # Logical identity is the owning Tail instance. Reindex the packed
+    # positions for the destination slot, preserving length and depths.
+    if not saving:
+        _,length,ds=tail.meta
+        assert (length,ds)==(len(r.outputs),r.depths())
+        tail.meta=(r.idx,length,ds)
+    return tail.move(e,r,workspace,saving)
+
+
+class Pool:
+    def __init__(self,e,initial,banks,states,original):
+        self.e=e
+        self.initial=initial
+        self.banks=banks
+        self.saved_prefix=[pinned(v[:132*initial]) for v in banks[0]]
+        self.tx,self.rx=Scratch(e),Scratch(e)
+        e.swap_positions=torch.arange(e.n*e.tail,device="cuda").reshape(e.n,e.tail)
+        e.swap_indices=e.swap_positions[:,:,None]+torch.arange(132,device="cuda")*e.att.slots
+        self.seeds=[Tail(self.tx) for r in original]
+        self.dynamic=[Tail(self.tx) for r in original]
+        for k,tail in enumerate(states):
+            clear(e)
+            restore(tail)
+            for i in range(e.n):
+                uid=k*e.n+i
+                snapshot(self.seeds[uid],e,original[uid],self.tx,True)
+            torch.cuda.synchronize()
+        self.save,self.load=torch.cuda.Stream(),torch.cuda.Stream()
+        self.start=torch.cuda.Event(enable_timing=True)
+        self.pairs=[(torch.cuda.Event(enable_timing=True),torch.cuda.Event(enable_timing=True))
+                    for _ in range(5*512)]
+        self.bpb=e.s*21120
+
+    def init(self,rs,cfg):
+        self.cap=cfg["cap"]
+        self.unbacked=set() if cfg["backed"] else set(range(self.initial))
+        self.spilled=set()
+        self.dirty=set()
+        clear(self.e)
+        self.tx.clear()
+        self.rx.clear()
+        for gpu,cpu in zip(self.e.att.prefix,self.banks[0]):
+            gpu.fill_(float("nan"))
+            gpu[:132*self.initial].copy_(cpu[:132*self.initial],non_blocking=True)
+        for i in range(self.initial):
+            snapshot(self.seeds[i],self.e,rs[i],self.rx,False)
+        torch.cuda.synchronize()
+
+    def reset(self):
+        self.issued=[[] for _ in range(self.cap)]
+        self.offered={}
+        self.log=[]
+        self.serial=0
+        self.start.record()
+        for s in (self.load,self.save):
+            s.wait_event(self.start)
+
+    def masks(self):
+        return [sum(1<<k for k,ev in ready if ev.query()) if ready else 15 for ready in self.issued]
+
+    def can_offer(self,a):
+        return a not in self.unbacked
+
+    def history(self,b):
+        if b in self.spilled:
+            return self.saved_prefix,b
+        return self.banks[b//self.e.n],b%self.e.n
+
+    def move(self,i,a,b,k,old,new,spill,early):
+        self.serial+=1
+        release,ready=self.pairs[len(self.log)]
+        down=up=0
+        with torch.cuda.stream(self.save):
+            if k==-1 and old is not None and old.path:
+                down=snapshot(self.dynamic[a],self.e,old,self.tx,True)
+                self.dirty.add(a)
+            if spill:
+                for (p,q),(u,v) in zip(bounds(i,k),bounds(a,k),strict=True):
+                    for gpu,host in zip(self.e.att.prefix,self.saved_prefix):
+                        host[u:v].copy_(gpu[p:q],non_blocking=True)
+                    down+=(q-p)*self.bpb
+            release.record()
+        with torch.cuda.stream(self.load):
+            self.load.wait_event(release)
+            if k==-1:
+                host=self.dynamic[b] if b in self.dirty else self.seeds[b]
+                up=snapshot(host,self.e,new,self.rx,False)
+            bank,j=self.history(b)
+            for (p,q),(u,v) in zip(bounds(i,k),bounds(j,k),strict=True):
+                for gpu,host in zip(self.e.att.prefix,bank):
+                    gpu[p:q].copy_(host[u:v],non_blocking=True)
+                up+=(q-p)*self.bpb
+            ready.record()
+        self.log.append((i,a,b,k,early,down,up,release,ready))
+        return ready
+
+    def offer(self,i,a,b,bands):
+        assert self.can_offer(a) and self.masks()[i]==15 and i not in self.offered
+        self.offered[i]=(a,b,bands)
+        for k in bands:
+            self.move(i,a,b,k,None,None,False,True)
+
+    def switch(self,i,a,b,old,new,order):
+        assert self.masks()[i]==15 and b not in self.unbacked
+        u,v,moved=self.offered.pop(i,(a,b,[]))
+        assert (u,v)==(a,b)
+        spill=a in self.unbacked and bool(old.path)
+        gate=self.move(i,a,b,-1,old,new,spill,False)
+        self.issued[i]=[(k,gate) for k in moved]
+        for k in order:
+            if k not in moved:
+                event=self.move(i,a,b,k,old,new,spill,False)
+                self.issued[i].append((k,event))
+        if spill:
+            self.spilled.add(a)
+        self.unbacked.discard(a)
+
+    def wait(self):
+        for *_,ev in self.log:
+            if not ev.query():
+                ev.synchronize()
+                return
+
+    def finish(self):
+        assert not self.offered
+        self.save.synchronize()
+        self.load.synchronize()
+
+    def results(self):
+        return [[*x,self.start.elapsed_time(a),self.start.elapsed_time(b)] for *x,a,b in self.log]
+
+    def verify(self,owners):
+        # Outside timing. Sample K and V in all 132 layers of every slot
+        # against the immutable original, including slots that migrated.
+        for i,b in enumerate(owners):
+            if b<0:
+                continue
+            for gpu,host in zip(self.e.att.prefix,self.banks[b//self.e.n]):
+                j=b%self.e.n
+                expected=host[j*132:(j+1)*132,::9,::127,::17]
+                actual=gpu[i*132:(i+1)*132,::9,::127,::17].cpu()
+                assert torch.equal(actual,expected)
+        for j in self.spilled:
+            for copy,host in zip(self.saved_prefix,self.banks[0]):
+                assert torch.equal(copy[j*132:(j+1)*132,::9,::127,::17],
+                                   host[j*132:(j+1)*132,::9,::127,::17])
