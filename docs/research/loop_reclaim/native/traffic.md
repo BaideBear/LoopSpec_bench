@@ -78,3 +78,25 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 245 "$N/traffic_bench.py" traffic02.json --seed 111 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic02.json > traffic02_audit.json
 ```
+
+### 12 个槽位
+
+[原始记录](traffic03.json) · [逐次复核](traffic03_audit.json)。14 次运行、419 次交接、6160 个输出。监控进程最后一次调用 nvidia-smi 超过 5 秒，外层命令返回错误。实验子进程退出码为 0，原始文件状态为 ok，包含全部正反序运行及 GPU 核验，CPU 核账通过。事后复查设备上无计算进程。仍保留该组并标注监控异常。
+
+| 方法 | 抢占 | 新到首项 | 最长间隔 | 平均完成 | 排空 | 传输 GB | 达标 / 24 | 每秒达标 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| drain/page | 0 | 466 | 187 | 1116 | 2329 | 34.7 | 14.5 | 6.23 |
+| drain/head2 | 0 | 414 | 159 | 1081 | 2262 | 34.7 | 19.5 | 8.62 |
+| q8/head2 | 22.5 | 167 | 665 | 1404 | 2218 | 85.2 | 24 | 10.83 |
+| urgent/page | 19.5 | 231 | 571 | 1314 | 2286 | 78.5 | 24 | 10.50 |
+| urgent/head2 | 19.5 | 224 | 568 | 1314 | 2272 | 78.5 | 24 | 10.57 |
+| boundary/head2 | 18 | 241 | 625 | 1348 | 2347 | 75.3 | 24 | 10.23 |
+| overlap/head2 | 18 | 241 | 626 | 1348 | 2347 | 75.3 | 24 | 10.23 |
+
+简单的 q8 在这一组的 500/750 ms 达标速率最高。500/500 ms 时它平均只有 6.5 条达标，urgent/head2 为 19 条，drain/head2 为 19.5 条。提前交接即使真正隐藏了 11 段传输，和 boundary 相比仍没有明显收益。三个容量下未见同一种方法同时获得最低完成延迟、最高达标速率和最低传输量。不同容量反复使用同一组 24 个请求，不能视为多个独立输入集。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 235 "$N/traffic_bench.py" traffic03.json --seed 111 --length 768 --initial 8 --hot 2 --cap 12 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic03.json > traffic03_audit.json
+```
