@@ -15,8 +15,7 @@ def milestone(r, k):
     raise AssertionError("milestone not delivered")
 
 
-def audit(data):
-    cfg = data["config"]
+def layout(data):
     assert data["deterministic"] and data["bytes_per_token"] == 2830080
     g = data["groups"]
     assert len(g) == 32 and g[0] == [0, 1, 126, 127, 128, 129, 130, 131]
@@ -31,6 +30,11 @@ def audit(data):
         "expanded",
         "verified",
     ]
+
+
+def audit(data):
+    cfg = data["config"]
+    layout(data)
     methods = cfg["methods"].split(",")
     cases = data["cases"]
     datasets = cfg["datasets"].split(",")
