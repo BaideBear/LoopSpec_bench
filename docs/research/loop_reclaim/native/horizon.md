@@ -124,3 +124,15 @@ pledge 比完整搬运的 wholecost 每秒达标提高 7.62%，传输降低 32.2
 | 完整搬运 wholecost | 168 | 6.55 | 6.32 | 1915 | 210.73 |
 
 96 条不同输入，各自正逆序各一次。pledge 的全组达标速率比完整换入 wholecost 高 8.29%，传输量低 33.74%。它对 drain 的达标速率高 3.70%，中间组持平。相对 order 则全组低 3.61%，中间组低 3.23%，新到 P95 完成慢 15.57%。[60 次借用全都达标](coverage_changes.md)，但它们在 order 也全部达标。接下来用[无借用轨迹](admission_forecast.md)检查能否在动作之前识别多余借用。
+
+## 每秒 6.25 条
+
+[分种子结果及逐请求得失](horizon_tables.md)由 n33 CPU 读取三份汇总生成。生成方式如下，k 与复现命令中相同。
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -B "$N/coverage_changes.py" . "$k" > coverage_changes.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_forecast.py" . "$k" > admission_forecast.json
+CUDA_VISIBLE_DEVICES="" python -B "$N/horizon_tables.py" . "$k" > horizon_tables.md
+```
+
+第 35 批与第 33 批使用相同的输入、起始状态和 R32 参照。两轮合计，order 的 48 个 R24 新请求观测全都达标，pledge 借用 10 次向原本就能按时的请求提供首项服务，但其它新到中有两条额外超时。相对 order，新到首项平均从 197 缩到 188 ms，第二项从 239 增至 257 ms。所有方法中间组每秒达标相同，差异在边界。退出后监控重查通过。
