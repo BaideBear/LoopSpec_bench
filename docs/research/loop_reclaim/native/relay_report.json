@@ -1,0 +1,2240 @@
+{
+  "primary": "relay",
+  "overlap": {
+    "49": {
+      "history_overlap": 24,
+      "query_overlap": 24,
+      "histories": 24,
+      "queries": 24
+    }
+  },
+  "known_histories": 384,
+  "development": {
+    "totals": {
+      "runs": 18,
+      "outputs": 8856,
+      "observations": 432
+    },
+    "arms": {
+      "sany+order@3/path": {
+        "counts": [
+          11,
+          11
+        ],
+        "passed": 22,
+        "rate": 3.0468536560607054,
+        "staged": 0,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3610.2817009668797,
+        "ticks": 91,
+        "avg": 1914.9275589257013,
+        "old_finish": 926.4655037550256,
+        "hot_finish": 1918.653592467308,
+        "new_first": 1407.7516117552295,
+        "new_second": 1467.5218052446144,
+        "new_finish": 2285.135075422004,
+        "new_p95": 3043.2313089650124,
+        "host_bytes": 68711195520,
+        "d2d_bytes": 0,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 6,
+        "over1250": 21,
+        "new_late_first": 26,
+        "new_late12": 0,
+        "max_step": 200.02652192488313,
+        "visits": 0,
+        "rotations": 0,
+        "second_miss": 0,
+        "early_pass": 0,
+        "first_saved": 0,
+        "resume_pass": 0,
+        "committed_pass": 0,
+        "deep_pass": 2,
+        "deep": 16,
+        "beyond_1250_second": 22,
+        "tail_down_bytes": 0.0
+      },
+      "sany+need@3/path": {
+        "counts": [
+          14,
+          14
+        ],
+        "passed": 28,
+        "rate": 3.9098927856637187,
+        "staged": 0,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3580.6608435232192,
+        "ticks": 92,
+        "avg": 1940.9070181532297,
+        "old_finish": 1028.9962283180407,
+        "hot_finish": 1920.5798439215869,
+        "new_first": 1290.3991636860883,
+        "new_second": 1499.4486406660872,
+        "new_finish": 2285.414461120381,
+        "new_p95": 3217.6098165921867,
+        "host_bytes": 83485100160,
+        "d2d_bytes": 0,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 12,
+        "over1250": 20,
+        "new_late_first": 20,
+        "new_late12": 0,
+        "max_step": 44.32883020490408,
+        "visits": 12,
+        "rotations": 0,
+        "second_miss": 0,
+        "early_pass": 12,
+        "first_saved": 10,
+        "resume_pass": 0,
+        "committed_pass": 0,
+        "deep_pass": 12,
+        "deep": 16,
+        "beyond_1250_second": 20,
+        "tail_down_bytes": 0.0
+      },
+      "prefetch": {
+        "counts": [
+          10,
+          10
+        ],
+        "passed": 20,
+        "rate": 2.8418633607783574,
+        "staged": 6,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3518.8180184923112,
+        "ticks": 90,
+        "avg": 1914.9505573546048,
+        "old_finish": 939.1175071165586,
+        "hot_finish": 1939.8607452167198,
+        "new_first": 1430.2561241650255,
+        "new_second": 1488.6466808686964,
+        "new_finish": 2277.7741777111078,
+        "new_p95": 2937.7721613328904,
+        "host_bytes": 68711195520,
+        "d2d_bytes": 3848232960,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 4,
+        "over1250": 22,
+        "new_late_first": 28,
+        "new_late12": 0,
+        "max_step": 44.70578581094742,
+        "visits": 0,
+        "rotations": 0,
+        "second_miss": 0,
+        "early_pass": 0,
+        "first_saved": 0,
+        "resume_pass": 0,
+        "committed_pass": 0,
+        "deep_pass": 2,
+        "deep": 16,
+        "beyond_1250_second": 22,
+        "tail_down_bytes": 0.0
+      },
+      "spare": {
+        "counts": [
+          13,
+          13
+        ],
+        "passed": 26,
+        "rate": 3.6938417594968493,
+        "staged": 6,
+        "advanced": 6,
+        "deferred": 0,
+        "ms": 3519.3711172323674,
+        "ticks": 90,
+        "avg": 1915.670998560187,
+        "old_finish": 939.3418159646292,
+        "hot_finish": 1939.5133631769568,
+        "new_first": 1387.9463924543234,
+        "new_second": 1488.2186983752763,
+        "new_finish": 2278.814146456425,
+        "new_p95": 2938.3226649425924,
+        "host_bytes": 68711195520,
+        "d2d_bytes": 3848232960,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 10,
+        "over1250": 22,
+        "new_late_first": 22,
+        "new_late12": 0,
+        "max_step": 44.71865622326732,
+        "visits": 6,
+        "rotations": 0,
+        "second_miss": 0,
+        "early_pass": 6,
+        "first_saved": 6,
+        "resume_pass": 0,
+        "committed_pass": 0,
+        "deep_pass": 8,
+        "deep": 16,
+        "beyond_1250_second": 22,
+        "tail_down_bytes": 0.0
+      },
+      "one_normal": {
+        "counts": [
+          11,
+          11
+        ],
+        "passed": 22,
+        "rate": 3.106600625408346,
+        "staged": 2,
+        "advanced": 2,
+        "deferred": 0,
+        "ms": 3540.8478032331914,
+        "ticks": 91,
+        "avg": 1896.6613617384187,
+        "old_finish": 934.3772716432188,
+        "hot_finish": 1923.7069422379136,
+        "new_first": 1309.200117016444,
+        "new_second": 1468.8671420165338,
+        "new_finish": 2254.1371979616815,
+        "new_p95": 2973.797071531415,
+        "host_bytes": 68711195520,
+        "d2d_bytes": 1282744320,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 6,
+        "over1250": 20,
+        "new_late_first": 24,
+        "new_late12": 2,
+        "max_step": 44.753358233720064,
+        "visits": 2,
+        "rotations": 0,
+        "second_miss": 2,
+        "early_pass": 0,
+        "first_saved": 0,
+        "resume_pass": 0,
+        "committed_pass": 0,
+        "deep_pass": 2,
+        "deep": 16,
+        "beyond_1250_second": 24,
+        "tail_down_bytes": 0.0
+      },
+      "rotate": {
+        "counts": [
+          13,
+          13
+        ],
+        "passed": 26,
+        "rate": 3.7132997288071397,
+        "staged": 14,
+        "advanced": 12,
+        "deferred": 0,
+        "ms": 3500.929348403588,
+        "ticks": 89,
+        "avg": 1934.02416532704,
+        "old_finish": 945.8163133822381,
+        "hot_finish": 1940.9248324809596,
+        "new_first": 1023.173259717878,
+        "new_second": 1513.8061397604179,
+        "new_finish": 2303.7395264121005,
+        "new_p95": 2919.882216496393,
+        "host_bytes": 74400881280,
+        "d2d_bytes": 2565488640,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 10,
+        "over1250": 14,
+        "new_late_first": 14,
+        "new_late12": 8,
+        "max_step": 46.06307344511151,
+        "visits": 12,
+        "rotations": 10,
+        "second_miss": 8,
+        "early_pass": 4,
+        "first_saved": 4,
+        "resume_pass": 4,
+        "committed_pass": 2,
+        "deep_pass": 6,
+        "deep": 16,
+        "beyond_1250_second": 22,
+        "tail_down_bytes": 87415680.0
+      },
+      "protect": {
+        "counts": [
+          15,
+          15
+        ],
+        "passed": 30,
+        "rate": 4.289665939516532,
+        "staged": 14,
+        "advanced": 12,
+        "deferred": 0,
+        "ms": 3496.775788953528,
+        "ticks": 89,
+        "avg": 1870.3016770506897,
+        "old_finish": 946.7960494415213,
+        "hot_finish": 1945.4885290469974,
+        "new_first": 1170.125545556657,
+        "new_second": 1419.027851895662,
+        "new_finish": 2207.2179309045896,
+        "new_p95": 3058.1997436359525,
+        "host_bytes": 74400881280,
+        "d2d_bytes": 2565488640,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 14,
+        "over1250": 18,
+        "new_late_first": 18,
+        "new_late12": 0,
+        "max_step": 46.04822210967541,
+        "visits": 12,
+        "rotations": 10,
+        "second_miss": 0,
+        "early_pass": 12,
+        "first_saved": 10,
+        "resume_pass": 10,
+        "committed_pass": 0,
+        "deep_pass": 14,
+        "deep": 16,
+        "beyond_1250_second": 18,
+        "tail_down_bytes": 87415680.0
+      },
+      "relay": {
+        "counts": [
+          15,
+          15
+        ],
+        "passed": 30,
+        "rate": 4.285198944463595,
+        "staged": 14,
+        "advanced": 12,
+        "deferred": 0,
+        "ms": 3500.4209126345813,
+        "ticks": 89,
+        "avg": 1873.8473778559514,
+        "old_finish": 950.3421511811514,
+        "hot_finish": 1948.9647750742733,
+        "new_first": 1173.43180625292,
+        "new_second": 1422.5433090771548,
+        "new_finish": 2210.7721632067114,
+        "new_p95": 3061.8838184867054,
+        "host_bytes": 74400881280,
+        "d2d_bytes": 2565488640,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 14,
+        "over1250": 18,
+        "new_late_first": 18,
+        "new_late12": 0,
+        "max_step": 46.02944012731314,
+        "visits": 12,
+        "rotations": 10,
+        "second_miss": 0,
+        "early_pass": 12,
+        "first_saved": 10,
+        "resume_pass": 10,
+        "committed_pass": 0,
+        "deep_pass": 14,
+        "deep": 16,
+        "beyond_1250_second": 18,
+        "tail_down_bytes": 87415680.0
+      },
+      "relay_all": {
+        "counts": [
+          15,
+          15
+        ],
+        "passed": 30,
+        "rate": 4.316388191362355,
+        "staged": 14,
+        "advanced": 12,
+        "deferred": 0,
+        "ms": 3475.1276611350477,
+        "ticks": 88,
+        "avg": 1874.9582130120448,
+        "old_finish": 950.1327608013526,
+        "hot_finish": 1949.2348363855854,
+        "new_first": 1163.810151281068,
+        "new_second": 1423.073582847137,
+        "new_finish": 2212.4831796693616,
+        "new_p95": 3036.582462152466,
+        "host_bytes": 74400881280,
+        "d2d_bytes": 2565488640,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 14,
+        "over1250": 18,
+        "new_late_first": 18,
+        "new_late12": 0,
+        "max_step": 46.00550094619393,
+        "visits": 12,
+        "rotations": 10,
+        "second_miss": 0,
+        "early_pass": 12,
+        "first_saved": 10,
+        "resume_pass": 10,
+        "committed_pass": 0,
+        "deep_pass": 14,
+        "deep": 16,
+        "beyond_1250_second": 18,
+        "tail_down_bytes": 87415680.0
+      }
+    },
+    "pairs": {
+      "relay vs sany+order@3/path": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 12,
+          "advanced_won": 10,
+          "lost": 4,
+          "other_lost": 4,
+          "other_won": 2
+        },
+        "pct": {
+          "rate": 40.6434121290864,
+          "ms": -3.042997678072501,
+          "avg": -2.145260319549447,
+          "old_finish": 2.5771760879765404,
+          "hot_finish": 1.5798152791086428,
+          "new_first": -16.644968014645144,
+          "new_second": -3.064928644107079,
+          "new_p95": 0.6129179029784826,
+          "host_bytes": 8.280580358034783
+        },
+        "sensitivity": {
+          "passed": {
+            "wins": 91,
+            "ties": 14
+          },
+          "rate": {
+            "wins": 105
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 4,
+            "rate_pct": 37.36615368620762
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 4,
+            "rate_pct": 43.91957439240801
+          }
+        ]
+      },
+      "relay vs sany+need@3/path": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 2,
+          "advanced_won": 2
+        },
+        "pct": {
+          "rate": 9.598886193913025,
+          "ms": -2.2409251921688633,
+          "avg": -3.4550671242914777,
+          "old_finish": -7.643767292077874,
+          "hot_finish": 1.4779354913320386,
+          "new_first": -9.064432210188766,
+          "new_second": -5.128907353223466,
+          "new_p95": -4.8398036735980865,
+          "host_bytes": -10.881245710420195
+        },
+        "sensitivity": {
+          "passed": {
+            "losses": 36,
+            "wins": 60,
+            "ties": 9
+          },
+          "rate": {
+            "losses": 36,
+            "wins": 69
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 1,
+            "rate_pct": 9.687594780528809
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 1,
+            "rate_pct": 9.510207278603588
+          }
+        ]
+      },
+      "relay vs prefetch": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 12,
+          "advanced_won": 10,
+          "lost": 2,
+          "other_lost": 2,
+          "other_won": 2
+        },
+        "pct": {
+          "rate": 50.788352586027294,
+          "ms": -0.522820610814434,
+          "avg": -2.146435548468417,
+          "old_finish": 1.1952331821665885,
+          "hot_finish": 0.46931357727622025,
+          "new_first": -17.95652635726611,
+          "new_second": -4.440501069936021,
+          "new_p95": 4.224686270343869,
+          "host_bytes": 8.280580358034783
+        },
+        "sensitivity": {
+          "passed": {
+            "wins": 96,
+            "losses": 7,
+            "ties": 2
+          },
+          "rate": {
+            "wins": 98,
+            "losses": 7
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 5,
+            "rate_pct": 50.82141818157575
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 5,
+            "rate_pct": 50.755298050281006
+          }
+        ]
+      },
+      "relay vs spare": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 6,
+          "advanced_won": 6,
+          "lost": 2,
+          "other_lost": 2
+        },
+        "pct": {
+          "rate": 16.009272282613864,
+          "ms": -0.5384542853408614,
+          "avg": -2.1832360951160257,
+          "old_finish": 1.1710684044471842,
+          "hot_finish": 0.4873084185321064,
+          "new_first": -15.455538295111992,
+          "new_second": -4.413020033266668,
+          "new_p95": 4.205159461155605,
+          "host_bytes": 8.280580358034783
+        },
+        "sensitivity": {
+          "passed": {
+            "wins": 78,
+            "losses": 21,
+            "ties": 6
+          },
+          "rate": {
+            "wins": 84,
+            "losses": 21
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 2,
+            "rate_pct": 16.019427044799748
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 2,
+            "rate_pct": 15.999120916999532
+          }
+        ]
+      },
+      "relay vs one_normal": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 12,
+          "advanced_won": 10,
+          "lost": 4,
+          "other_lost": 4,
+          "other_won": 2
+        },
+        "pct": {
+          "rate": 37.93852062655554,
+          "ms": -1.1417291237905136,
+          "avg": -1.20284961473337,
+          "old_finish": 1.7086117163205738,
+          "hot_finish": 1.3129771630899567,
+          "new_first": -10.370325284795145,
+          "new_second": -3.1537115654846293,
+          "new_p95": 2.962096768423028,
+          "host_bytes": 8.280580358034783
+        },
+        "sensitivity": {
+          "passed": {
+            "wins": 91,
+            "ties": 14
+          },
+          "rate": {
+            "wins": 105
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 4,
+            "rate_pct": 37.968143249606555
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 4,
+            "rate_pct": 37.90890791169894
+          }
+        ]
+      },
+      "relay vs rotate": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 8,
+          "advanced_won": 8,
+          "lost": 4,
+          "other_lost": 4
+        },
+        "pct": {
+          "rate": 15.401374987851346,
+          "ms": -0.014522880024370188,
+          "avg": -3.1114806396906003,
+          "old_finish": 0.4785112854237994,
+          "hot_finish": 0.41423255856007923,
+          "new_first": 14.685542757096016,
+          "new_second": -6.028699995740983,
+          "new_p95": 4.863264729928107,
+          "host_bytes": 0.0
+        },
+        "sensitivity": {
+          "passed": {
+            "wins": 105
+          },
+          "rate": {
+            "wins": 105
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 2,
+            "rate_pct": 15.430921666998177
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 2,
+            "rate_pct": 15.37183819149719
+          }
+        ]
+      },
+      "relay vs protect": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12
+        },
+        "pct": {
+          "rate": -0.10413386766991994,
+          "ms": 0.10424241933293388,
+          "avg": 0.1895790849555823,
+          "old_finish": 0.37453702322922666,
+          "hot_finish": 0.17868242219751806,
+          "new_first": 0.28255606492977314,
+          "new_second": 0.2477370107145216,
+          "new_p95": 0.1204654751024492,
+          "host_bytes": 0.0
+        },
+        "sensitivity": {
+          "passed": {
+            "ties": 105
+          },
+          "rate": {
+            "losses": 105
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 0,
+            "rate_pct": -0.18308801522446405
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 0,
+            "rate_pct": -0.025206128750532297
+          }
+        ]
+      },
+      "relay vs relay_all": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12
+        },
+        "pct": {
+          "rate": -0.7225774308523558,
+          "ms": 0.7278366139582992,
+          "avg": -0.05924586203490678,
+          "old_finish": 0.022038012837510834,
+          "hot_finish": -0.013854734497398269,
+          "new_first": 0.8267375019251011,
+          "new_second": -0.03726256859615251,
+          "new_p95": 0.833218153947457,
+          "host_bytes": 0.0
+        },
+        "sensitivity": {
+          "passed": {
+            "wins": 24,
+            "ties": 81
+          },
+          "rate": {
+            "wins": 24,
+            "losses": 81
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 0,
+            "rate_pct": -0.7189974113361974
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 0,
+            "rate_pct": -0.7261562529212062
+          }
+        ]
+      },
+      "rotate vs one_normal": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 8,
+          "early_pass": 4,
+          "won": 8,
+          "advanced_won": 4,
+          "other_won": 4,
+          "lost": 4,
+          "other_lost": 2,
+          "advanced_lost": 2
+        },
+        "pct": {
+          "rate": 19.52935624993788,
+          "ms": -1.127369970354375,
+          "avg": 1.969924855451044,
+          "old_finish": 1.22424229336211,
+          "hot_finish": 0.8950370695764986,
+          "new_first": -21.847451247590556,
+          "new_second": 3.059432433228082,
+          "new_p95": -1.8129971123839073,
+          "host_bytes": 8.280580358034783
+        },
+        "sensitivity": {
+          "passed": {
+            "losses": 27,
+            "wins": 60,
+            "ties": 18
+          },
+          "rate": {
+            "losses": 27,
+            "wins": 78
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 2,
+            "rate_pct": 19.524423141682167
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 2,
+            "rate_pct": 19.534290233630625
+          }
+        ]
+      },
+      "spare vs one_normal": {
+        "changes": {
+          "advanced": 6,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 6,
+          "won": 6,
+          "advanced_won": 6,
+          "lost": 2,
+          "other_lost": 2
+        },
+        "pct": {
+          "rate": 18.903013450958596,
+          "ms": -0.6065407832896219,
+          "avg": 1.0022683650994235,
+          "old_finish": 0.531321177438282,
+          "hot_finish": 0.8216647032866176,
+          "new_first": 6.014838710627024,
+          "new_second": 1.3174476986513417,
+          "new_p95": -1.1928993719317327,
+          "host_bytes": 0.0
+        },
+        "sensitivity": {
+          "passed": {
+            "ties": 42,
+            "wins": 63
+          },
+          "rate": {
+            "wins": 105
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 2,
+            "rate_pct": 18.918138766821823
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 2,
+            "rate_pct": 18.887890547357202
+          }
+        ]
+      },
+      "protect vs rotate": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 8,
+          "advanced_won": 8,
+          "lost": 4,
+          "other_lost": 4
+        },
+        "pct": {
+          "rate": 15.521672173082157,
+          "ms": -0.11864162445763826,
+          "avg": -3.2948134474614976,
+          "old_finish": 0.10358629317563928,
+          "hot_finish": 0.23513000038257736,
+          "new_first": 14.362404846203525,
+          "new_second": -6.2609263746120085,
+          "new_p95": 4.737092693606271,
+          "host_bytes": 0.0
+        },
+        "sensitivity": {
+          "passed": {
+            "wins": 105
+          },
+          "rate": {
+            "wins": 105
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 2,
+            "rate_pct": 15.642649498718363
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 2,
+            "rate_pct": 15.400926297559048
+          }
+        ]
+      },
+      "protect vs spare": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 6,
+          "advanced_won": 6,
+          "lost": 2,
+          "other_lost": 2
+        },
+        "pct": {
+          "rate": 16.13020315469178,
+          "ms": -0.6420274397378245,
+          "avg": -2.3683253305811225,
+          "old_finish": 0.793559208182093,
+          "hot_finish": 0.30807551953409007,
+          "new_first": -15.693750715579945,
+          "new_second": -4.649239157870522,
+          "new_p95": 4.07977926058376,
+          "host_bytes": 8.280580358034783
+        },
+        "sensitivity": {
+          "passed": {
+            "wins": 78,
+            "losses": 21,
+            "ties": 6
+          },
+          "rate": {
+            "wins": 84,
+            "losses": 21
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 2,
+            "rate_pct": 16.232234335696027
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 2,
+            "rate_pct": 16.0283671766172
+          }
+        ]
+      },
+      "protect vs sany+need@3/path": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12,
+          "won": 2,
+          "advanced_won": 2
+        },
+        "pct": {
+          "rate": 9.713134724443506,
+          "ms": -2.3427254977645973,
+          "avg": -3.637749796469947,
+          "old_finish": -7.988384856461606,
+          "hot_finish": 1.2969356730595516,
+          "new_first": -9.320652207016611,
+          "new_second": -5.363357342783049,
+          "new_p95": -4.954300926551358,
+          "host_bytes": -10.881245710420195
+        },
+        "sensitivity": {
+          "passed": {
+            "losses": 36,
+            "wins": 60,
+            "ties": 9
+          },
+          "rate": {
+            "losses": 36,
+            "wins": 69
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 1,
+            "rate_pct": 9.888787981398185
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 1,
+            "rate_pct": 9.537817521918669
+          }
+        ]
+      },
+      "relay_all vs protect": {
+        "changes": {
+          "advanced": 12,
+          "early_first_late": 0,
+          "early_next_late": 0,
+          "early_pass": 12
+        },
+        "pct": {
+          "rate": 0.6229448218719513,
+          "ms": -0.6190882437148937,
+          "avg": 0.2489724528664361,
+          "old_finish": 0.3524213437307244,
+          "hot_finish": 0.19256383590311454,
+          "new_first": -0.5397193745210083,
+          "new_second": 0.2851058170613374,
+          "new_p95": -0.7068629682698613,
+          "host_bytes": 0.0
+        },
+        "sensitivity": {
+          "passed": {
+            "losses": 24,
+            "ties": 81
+          },
+          "rate": {
+            "losses": 24,
+            "wins": 81
+          }
+        },
+        "per_run": [
+          {
+            "batch": 49,
+            "rep": 0,
+            "counts": 0,
+            "rate_pct": 0.5397904756583527
+          },
+          {
+            "batch": 49,
+            "rep": 1,
+            "counts": 0,
+            "rate_pct": 0.7060773489908412
+          }
+        ]
+      }
+    },
+    "cases": {
+      "traffic49": {
+        "sha256": "6de3aa4d98c3b237c5bee44b75f01208e17a26c65a3d7310e5707e08e4f02a33",
+        "matched": 47,
+        "peak": 63147250176,
+        "arms": {
+          "sany+order@3/path": {
+            "counts": [
+              11,
+              11
+            ],
+            "passed": 22,
+            "rate": 3.0468536560607054,
+            "staged": 0,
+            "advanced": 0,
+            "deferred": 0,
+            "ms": 3610.2817009668797,
+            "ticks": 91,
+            "avg": 1914.9275589257013,
+            "old_finish": 926.4655037550256,
+            "hot_finish": 1918.653592467308,
+            "new_first": 1407.7516117552295,
+            "new_second": 1467.5218052446144,
+            "new_finish": 2285.135075422004,
+            "new_p95": 3043.2313089650124,
+            "host_bytes": 68711195520,
+            "d2d_bytes": 0,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 6,
+            "over1250": 21,
+            "new_late_first": 26,
+            "new_late12": 0,
+            "max_step": 200.02652192488313,
+            "visits": 0,
+            "rotations": 0,
+            "second_miss": 0,
+            "early_pass": 0,
+            "first_saved": 0,
+            "resume_pass": 0,
+            "committed_pass": 0,
+            "deep_pass": 2,
+            "deep": 16,
+            "beyond_1250_second": 22,
+            "tail_down_bytes": 0.0
+          },
+          "sany+need@3/path": {
+            "counts": [
+              14,
+              14
+            ],
+            "passed": 28,
+            "rate": 3.9098927856637187,
+            "staged": 0,
+            "advanced": 0,
+            "deferred": 0,
+            "ms": 3580.6608435232192,
+            "ticks": 92,
+            "avg": 1940.9070181532297,
+            "old_finish": 1028.9962283180407,
+            "hot_finish": 1920.5798439215869,
+            "new_first": 1290.3991636860883,
+            "new_second": 1499.4486406660872,
+            "new_finish": 2285.414461120381,
+            "new_p95": 3217.6098165921867,
+            "host_bytes": 83485100160,
+            "d2d_bytes": 0,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 12,
+            "over1250": 20,
+            "new_late_first": 20,
+            "new_late12": 0,
+            "max_step": 44.32883020490408,
+            "visits": 12,
+            "rotations": 0,
+            "second_miss": 0,
+            "early_pass": 12,
+            "first_saved": 10,
+            "resume_pass": 0,
+            "committed_pass": 0,
+            "deep_pass": 12,
+            "deep": 16,
+            "beyond_1250_second": 20,
+            "tail_down_bytes": 0.0
+          },
+          "prefetch": {
+            "counts": [
+              10,
+              10
+            ],
+            "passed": 20,
+            "rate": 2.8418633607783574,
+            "staged": 6,
+            "advanced": 0,
+            "deferred": 0,
+            "ms": 3518.8180184923112,
+            "ticks": 90,
+            "avg": 1914.9505573546048,
+            "old_finish": 939.1175071165586,
+            "hot_finish": 1939.8607452167198,
+            "new_first": 1430.2561241650255,
+            "new_second": 1488.6466808686964,
+            "new_finish": 2277.7741777111078,
+            "new_p95": 2937.7721613328904,
+            "host_bytes": 68711195520,
+            "d2d_bytes": 3848232960,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 4,
+            "over1250": 22,
+            "new_late_first": 28,
+            "new_late12": 0,
+            "max_step": 44.70578581094742,
+            "visits": 0,
+            "rotations": 0,
+            "second_miss": 0,
+            "early_pass": 0,
+            "first_saved": 0,
+            "resume_pass": 0,
+            "committed_pass": 0,
+            "deep_pass": 2,
+            "deep": 16,
+            "beyond_1250_second": 22,
+            "tail_down_bytes": 0.0
+          },
+          "spare": {
+            "counts": [
+              13,
+              13
+            ],
+            "passed": 26,
+            "rate": 3.6938417594968493,
+            "staged": 6,
+            "advanced": 6,
+            "deferred": 0,
+            "ms": 3519.3711172323674,
+            "ticks": 90,
+            "avg": 1915.670998560187,
+            "old_finish": 939.3418159646292,
+            "hot_finish": 1939.5133631769568,
+            "new_first": 1387.9463924543234,
+            "new_second": 1488.2186983752763,
+            "new_finish": 2278.814146456425,
+            "new_p95": 2938.3226649425924,
+            "host_bytes": 68711195520,
+            "d2d_bytes": 3848232960,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 10,
+            "over1250": 22,
+            "new_late_first": 22,
+            "new_late12": 0,
+            "max_step": 44.71865622326732,
+            "visits": 6,
+            "rotations": 0,
+            "second_miss": 0,
+            "early_pass": 6,
+            "first_saved": 6,
+            "resume_pass": 0,
+            "committed_pass": 0,
+            "deep_pass": 8,
+            "deep": 16,
+            "beyond_1250_second": 22,
+            "tail_down_bytes": 0.0
+          },
+          "one_normal": {
+            "counts": [
+              11,
+              11
+            ],
+            "passed": 22,
+            "rate": 3.106600625408346,
+            "staged": 2,
+            "advanced": 2,
+            "deferred": 0,
+            "ms": 3540.8478032331914,
+            "ticks": 91,
+            "avg": 1896.6613617384187,
+            "old_finish": 934.3772716432188,
+            "hot_finish": 1923.7069422379136,
+            "new_first": 1309.200117016444,
+            "new_second": 1468.8671420165338,
+            "new_finish": 2254.1371979616815,
+            "new_p95": 2973.797071531415,
+            "host_bytes": 68711195520,
+            "d2d_bytes": 1282744320,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 6,
+            "over1250": 20,
+            "new_late_first": 24,
+            "new_late12": 2,
+            "max_step": 44.753358233720064,
+            "visits": 2,
+            "rotations": 0,
+            "second_miss": 2,
+            "early_pass": 0,
+            "first_saved": 0,
+            "resume_pass": 0,
+            "committed_pass": 0,
+            "deep_pass": 2,
+            "deep": 16,
+            "beyond_1250_second": 24,
+            "tail_down_bytes": 0.0
+          },
+          "rotate": {
+            "counts": [
+              13,
+              13
+            ],
+            "passed": 26,
+            "rate": 3.7132997288071397,
+            "staged": 14,
+            "advanced": 12,
+            "deferred": 0,
+            "ms": 3500.929348403588,
+            "ticks": 89,
+            "avg": 1934.02416532704,
+            "old_finish": 945.8163133822381,
+            "hot_finish": 1940.9248324809596,
+            "new_first": 1023.173259717878,
+            "new_second": 1513.8061397604179,
+            "new_finish": 2303.7395264121005,
+            "new_p95": 2919.882216496393,
+            "host_bytes": 74400881280,
+            "d2d_bytes": 2565488640,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 10,
+            "over1250": 14,
+            "new_late_first": 14,
+            "new_late12": 8,
+            "max_step": 46.06307344511151,
+            "visits": 12,
+            "rotations": 10,
+            "second_miss": 8,
+            "early_pass": 4,
+            "first_saved": 4,
+            "resume_pass": 4,
+            "committed_pass": 2,
+            "deep_pass": 6,
+            "deep": 16,
+            "beyond_1250_second": 22,
+            "tail_down_bytes": 87415680.0
+          },
+          "protect": {
+            "counts": [
+              15,
+              15
+            ],
+            "passed": 30,
+            "rate": 4.289665939516532,
+            "staged": 14,
+            "advanced": 12,
+            "deferred": 0,
+            "ms": 3496.775788953528,
+            "ticks": 89,
+            "avg": 1870.3016770506897,
+            "old_finish": 946.7960494415213,
+            "hot_finish": 1945.4885290469974,
+            "new_first": 1170.125545556657,
+            "new_second": 1419.027851895662,
+            "new_finish": 2207.2179309045896,
+            "new_p95": 3058.1997436359525,
+            "host_bytes": 74400881280,
+            "d2d_bytes": 2565488640,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 14,
+            "over1250": 18,
+            "new_late_first": 18,
+            "new_late12": 0,
+            "max_step": 46.04822210967541,
+            "visits": 12,
+            "rotations": 10,
+            "second_miss": 0,
+            "early_pass": 12,
+            "first_saved": 10,
+            "resume_pass": 10,
+            "committed_pass": 0,
+            "deep_pass": 14,
+            "deep": 16,
+            "beyond_1250_second": 18,
+            "tail_down_bytes": 87415680.0
+          },
+          "relay": {
+            "counts": [
+              15,
+              15
+            ],
+            "passed": 30,
+            "rate": 4.285198944463595,
+            "staged": 14,
+            "advanced": 12,
+            "deferred": 0,
+            "ms": 3500.4209126345813,
+            "ticks": 89,
+            "avg": 1873.8473778559514,
+            "old_finish": 950.3421511811514,
+            "hot_finish": 1948.9647750742733,
+            "new_first": 1173.43180625292,
+            "new_second": 1422.5433090771548,
+            "new_finish": 2210.7721632067114,
+            "new_p95": 3061.8838184867054,
+            "host_bytes": 74400881280,
+            "d2d_bytes": 2565488640,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 14,
+            "over1250": 18,
+            "new_late_first": 18,
+            "new_late12": 0,
+            "max_step": 46.02944012731314,
+            "visits": 12,
+            "rotations": 10,
+            "second_miss": 0,
+            "early_pass": 12,
+            "first_saved": 10,
+            "resume_pass": 10,
+            "committed_pass": 0,
+            "deep_pass": 14,
+            "deep": 16,
+            "beyond_1250_second": 18,
+            "tail_down_bytes": 87415680.0
+          },
+          "relay_all": {
+            "counts": [
+              15,
+              15
+            ],
+            "passed": 30,
+            "rate": 4.316388191362355,
+            "staged": 14,
+            "advanced": 12,
+            "deferred": 0,
+            "ms": 3475.1276611350477,
+            "ticks": 88,
+            "avg": 1874.9582130120448,
+            "old_finish": 950.1327608013526,
+            "hot_finish": 1949.2348363855854,
+            "new_first": 1163.810151281068,
+            "new_second": 1423.073582847137,
+            "new_finish": 2212.4831796693616,
+            "new_p95": 3036.582462152466,
+            "host_bytes": 74400881280,
+            "d2d_bytes": 2565488640,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 14,
+            "over1250": 18,
+            "new_late_first": 18,
+            "new_late12": 0,
+            "max_step": 46.00550094619393,
+            "visits": 12,
+            "rotations": 10,
+            "second_miss": 0,
+            "early_pass": 12,
+            "first_saved": 10,
+            "resume_pass": 10,
+            "committed_pass": 0,
+            "deep_pass": 14,
+            "deep": 16,
+            "beyond_1250_second": 18,
+            "tail_down_bytes": 87415680.0
+          }
+        },
+        "pairs": {
+          "relay vs sany+order@3/path": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 12,
+              "advanced_won": 10,
+              "lost": 4,
+              "other_lost": 4,
+              "other_won": 2
+            },
+            "changes": [
+              [
+                0,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                0,
+                18,
+                "other",
+                "won"
+              ],
+              [
+                0,
+                20,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                18,
+                "other",
+                "won"
+              ],
+              [
+                1,
+                20,
+                "other",
+                "lost"
+              ]
+            ]
+          },
+          "relay vs sany+need@3/path": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 2,
+              "advanced_won": 2
+            },
+            "changes": [
+              [
+                0,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                12,
+                "advanced",
+                "won"
+              ]
+            ]
+          },
+          "relay vs prefetch": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 12,
+              "advanced_won": 10,
+              "lost": 2,
+              "other_lost": 2,
+              "other_won": 2
+            },
+            "changes": [
+              [
+                0,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                0,
+                18,
+                "other",
+                "won"
+              ],
+              [
+                1,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                18,
+                "other",
+                "won"
+              ]
+            ]
+          },
+          "relay vs spare": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 6,
+              "advanced_won": 6,
+              "lost": 2,
+              "other_lost": 2
+            },
+            "changes": [
+              [
+                0,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                17,
+                "other",
+                "lost"
+              ]
+            ]
+          },
+          "relay vs one_normal": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 12,
+              "advanced_won": 10,
+              "lost": 4,
+              "other_lost": 4,
+              "other_won": 2
+            },
+            "changes": [
+              [
+                0,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                0,
+                18,
+                "other",
+                "won"
+              ],
+              [
+                0,
+                20,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                18,
+                "other",
+                "won"
+              ],
+              [
+                1,
+                20,
+                "other",
+                "lost"
+              ]
+            ]
+          },
+          "relay vs rotate": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 8,
+              "advanced_won": 8,
+              "lost": 4,
+              "other_lost": 4
+            },
+            "changes": [
+              [
+                0,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                13,
+                "other",
+                "lost"
+              ],
+              [
+                0,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                0,
+                23,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                13,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                23,
+                "advanced",
+                "won"
+              ]
+            ]
+          },
+          "relay vs protect": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12
+            },
+            "changes": []
+          },
+          "relay vs relay_all": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12
+            },
+            "changes": []
+          },
+          "rotate vs one_normal": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 8,
+              "early_pass": 4,
+              "won": 8,
+              "advanced_won": 4,
+              "other_won": 4,
+              "lost": 4,
+              "other_lost": 2,
+              "advanced_lost": 2
+            },
+            "changes": [
+              [
+                0,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                13,
+                "other",
+                "won"
+              ],
+              [
+                0,
+                18,
+                "other",
+                "won"
+              ],
+              [
+                0,
+                20,
+                "other",
+                "lost"
+              ],
+              [
+                0,
+                23,
+                "advanced",
+                "lost"
+              ],
+              [
+                1,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                13,
+                "other",
+                "won"
+              ],
+              [
+                1,
+                18,
+                "other",
+                "won"
+              ],
+              [
+                1,
+                20,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                23,
+                "advanced",
+                "lost"
+              ]
+            ]
+          },
+          "spare vs one_normal": {
+            "counts": {
+              "advanced": 6,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 6,
+              "won": 6,
+              "advanced_won": 6,
+              "lost": 2,
+              "other_lost": 2
+            },
+            "changes": [
+              [
+                0,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                18,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                20,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                18,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                20,
+                "other",
+                "lost"
+              ]
+            ]
+          },
+          "protect vs rotate": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 8,
+              "advanced_won": 8,
+              "lost": 4,
+              "other_lost": 4
+            },
+            "changes": [
+              [
+                0,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                13,
+                "other",
+                "lost"
+              ],
+              [
+                0,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                0,
+                23,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                10,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                13,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                14,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                23,
+                "advanced",
+                "won"
+              ]
+            ]
+          },
+          "protect vs spare": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 6,
+              "advanced_won": 6,
+              "lost": 2,
+              "other_lost": 2
+            },
+            "changes": [
+              [
+                0,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                0,
+                17,
+                "other",
+                "lost"
+              ],
+              [
+                1,
+                8,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                11,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                17,
+                "other",
+                "lost"
+              ]
+            ]
+          },
+          "protect vs sany+need@3/path": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12,
+              "won": 2,
+              "advanced_won": 2
+            },
+            "changes": [
+              [
+                0,
+                12,
+                "advanced",
+                "won"
+              ],
+              [
+                1,
+                12,
+                "advanced",
+                "won"
+              ]
+            ]
+          },
+          "relay_all vs protect": {
+            "counts": {
+              "advanced": 12,
+              "early_first_late": 0,
+              "early_next_late": 0,
+              "early_pass": 12
+            },
+            "changes": []
+          }
+        }
+      }
+    }
+  }
+}

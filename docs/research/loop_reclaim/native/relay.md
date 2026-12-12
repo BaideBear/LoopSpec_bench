@@ -58,3 +58,22 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic52.json --seed 124 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic52.json > traffic52_audit.json
 ```
+
+## 第 49 批，突发到达
+
+[原始事件](traffic49.json) · [复核](traffic49_audit.json) · [配对汇总](relay_report.json) · [完整表格](relay_tables.md)。与第 47 批按输入、检查点、生成上限、到达时间和逐位置 R32 参照核对一致。18 次运行、8856 个计时内输出均匹配。监控查询在进程成功退出时超时，复查空闲通过。
+
+两轮合计，order 达标 22/48，need 为 28/48，prefetch 为 20/48，spare 为 26/48。只轮换的 rotate 为 26/48，protect 和 relay 均为 30/48。与 need 相比，relay 这两轮每轮多达标一个请求，每秒达标分别提高 9.69% 和 9.51%。主机传输平均少 10.88%，原有六条非保护会话平均完成缩短 7.64%，新到 P95 完成缩短 4.84%。与单人暂存的 spare 相比，传输增加 8.28%，新到 P95 完成延后 4.21%。
+
+同样提前服务 12 次、轮换 10 次，rotate 的提前服务者有 8 次超出第二项间隔上限，protect 和 relay 均为零。protect 对 rotate 挽回 8 次，另损失 4 次。relay 与 protect 的达标者完全相同。不能归因于新增的联合检查。在 relay 下，只有已确认状态的 8 个观测全部超时。这组用户不具备 R24 根，需要单独跟踪。保留了 order 中最长约 200 ms 的单步，其他组最长不超过 47 ms，对 order 的速率差异需谨慎解读。
+
+## 核验命令
+
+在 n33 实验目录，把 k 设为最新已完成的批次号。汇总对已知输入和新种子分开计数。重合度按全输入哈希、题号分别报告。代码见[配对程序](relay_report.py)与[表格](relay_tables.py)。
+
+```bash
+export CUDA_VISIBLE_DEVICES=""
+python -B "$N/test_relay.py"
+python -B "$N/relay_report.py" . "$k" > relay_report.json
+python -B "$N/relay_tables.py" . "$k" > relay_tables.md
+```
