@@ -96,6 +96,7 @@ class Check(unittest.TestCase):
         repeated=set()
         pairs=set()
         promoted=set()
+        second=set()
         for seed,pattern in enumerate(("burst","spaced","fast","fast","fast","fast")):
             cfg=dict(cap=4+seed%3,initial=init,hot=1,backed=bool(seed%2 or seed==4),tick_ms=40 if seed>=4 else 4,copy_ms=50 if seed>=4 else 12)
             prompt=[[i+77] for i in range(2*n)]
@@ -138,6 +139,11 @@ class Check(unittest.TestCase):
                             loans.remove(i)
                     for i,p,k in rows:
                         if i in loans and k:
+                            if sched in ("two","pairone","fulltwo"):
+                                self.assertEqual(masks[i]&12,12)
+                                if k==1:
+                                    self.assertEqual(p[0],3)
+                                    second.add(sched)
                             if sched in ("duo","duoroot"):
                                 self.assertEqual(masks[i],12)
                             if k>1:
@@ -154,9 +160,10 @@ class Check(unittest.TestCase):
                 if sched=="drain":
                     self.assertEqual(len(row["transfers"]),2*n-init)
         self.assertTrue(swaps)
-        self.assertEqual(repeated,{'series','fullseries','duoroot','duo','keep','fullkeep'})
+        self.assertEqual(repeated,{'series','fullseries','duoroot','duo','keep','fullkeep','pairone','two','fulltwo'})
+        self.assertEqual(second,{'two','fulltwo'})
         self.assertEqual(promoted,{'keep','fullkeep'})
-        self.assertEqual(pairs,{'duo'})
+        self.assertEqual(pairs,{'duo','pairone','two','fulltwo'})
         self.assertEqual(exercised,set(VISITS))
 
 

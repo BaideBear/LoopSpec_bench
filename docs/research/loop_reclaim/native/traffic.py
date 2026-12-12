@@ -7,10 +7,11 @@ import time
 from frontier import step
 from rotation import eligible,plan
 
+TWO=("pairone","two","fulltwo")
 PAIR=("duoroot","duo")
 KEEP=("keep","fullkeep")
-GROUPS=("series","fullseries")+PAIR+KEEP
-THIN=("lend","series","keep")+PAIR
+GROUPS=("series","fullseries")+PAIR+KEEP+TWO
+THIN=("lend","series","keep","pairone","two")+PAIR
 VISITS=("whole","lend")+GROUPS
 SCHED=("drain","q8","urgent","boundary","overlap")+VISITS
 RESTORE=("page","head2","path")
@@ -73,6 +74,9 @@ def choose(cfg,mode,rs,times,owners,entry,masks,now,held):
         return [],None
     # Bounded early dispatch: one nonempty slot per decision, no burst
     # of victims when a previous swap is still using the copy stream.
+    # Count a held slot as unavailable for both transfer methods.
+    if mode in TWO:
+        masks=[m if i not in held else 0 for i,m in enumerate(masks)]
     if masks.count(15)<len(masks)-1:
         return [],None
     b=ready[0]
@@ -132,12 +136,19 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
     events=[]
     ticks=[]
     e.reset_stats()
-    tx.loan=[3,2] if mode in PAIR else [3]
+    tx.loan=[3,2] if mode in PAIR+TWO else [3]
     unlocked=sum(1<<k for k in tx.loan) if mode in THIN else 15
     tx.reset()
     origin=clock()
     def ms():
         return 1000*(clock()-origin)
+    def may_visit(j):
+        p=rs[j].depths()
+        return not rs[j].sent and (p[:2]==[3,2] if mode in TWO else p[0]==3)
+    def second_due(r):
+        # A rejected successor restarts at depth 0 and cannot read the
+        # missing bands. Only a surviving R24 root can get a second step.
+        return mode in ("two","fulltwo") and len(r.sent)==1 and r.depths()[0]==3
     def switch(i,b,action=None):
         a=owners[i]
         old=rs[a] if a>=0 else None
@@ -149,14 +160,14 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         policy="head2" if style=="page" else style
         order=[d for _,d in plan(policy,[new.depths()])]
         if action=="visit":
-            assert i not in held and not new.sent and new.depths()[0]==3
+            assert i not in held and may_visit(b)
             held[i]=a
             visits[i]=1
         if action=="next":
-            assert i in held and not new.sent and new.depths()[0]==3 and len(old.sent)==1
+            assert i in held and may_visit(b) and len(old.sent) in ((1,2) if mode in TWO else (1,))
             visits[i]+=1
         if action=="return":
-            assert held.pop(i)==b and len(old.sent)==1
+            assert held.pop(i)==b and len(old.sent) in ((1,2) if mode in TWO else (1,))
         tx.switch(i,a,b,old,new,order,action if mode in THIN else None)
         if old is not None:
             old.idx=-1
@@ -169,6 +180,8 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         # A loan reserves no extra physical slot. A's lower bands stay
         # untouched until a decision to restore A or finish moving B.
         for i,a in list(held.items()):
+            if second_due(rs[owners[i]]):
+                continue
             if rs[owners[i]].sent and masks[i]==unlocked:
                 # A can retain lower bands while the loan serves
                 # a second or third new user. Never wait for future arrivals.
@@ -180,7 +193,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
                               and j not in owners and j not in held.values()]
                         if wait:
                             j=min(wait,key=lambda k:(deadline(k,arrivals,rs),arrivals[k],k))
-                            if not rs[j].sent and rs[j].depths()[0]==3:
+                            if may_visit(j):
                                 candidate=j
                 if candidate is None and mode in KEEP:
                     # Keep the final guest in place. Its newly committed
@@ -201,7 +214,7 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         for i,b in choices:
             a=owners[i]
             if (mode in VISITS and a>=0 and rs[a].path
-                    and not rs[b].sent and rs[b].depths()[0]==3):
+                    and may_visit(b)):
                 immediate.append((i,b,"visit"))
                 switch(i,b,"visit")
             else:
@@ -221,11 +234,18 @@ def serve(e,tx,rs,cfg,arm_name,arrivals,clock=time.perf_counter,sleep=time.sleep
         current=[(i,rs[a]) for i,a in enumerate(owners) if a>=0 and rs[a].path]
         rows=[(i,r.depths(),eligible(r.depths(),masks[i],style)) for i,r in current]
         if held:
-            # Both pair arms wait for the same two bands. Only duo may
-            # advance a second input from R16 to R24, never emit it here.
+            # All two-position arms start from a common readiness test.
             def visit_width(i,p,k):
                 if i not in held:
                     return k
+                if mode in TWO:
+                    if masks[i]&12!=12:
+                        return 0
+                    r=rs[owners[i]]
+                    if not r.sent:
+                        assert p[:2]==[3,2] and k>=2
+                        return 2
+                    return int(second_due(r))
                 if rs[owners[i]].sent or (mode in PAIR and masks[i]!=unlocked):
                     return 0
                 return min(k,2 if mode=="duo" and p[:2]==[3,2] else 1)
