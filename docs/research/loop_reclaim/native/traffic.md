@@ -243,3 +243,23 @@ series 每组服务结束都让 A 回来。现在引入 keep。当 A 借出第 3
 - fullkeep 与 keep 都固定最后一人留下。前者在每位借用请求进槽时就搬完整历史，后者每次只搬一段，最后一人才补齐。以长历史每段等长、忽略共享浅层和短尾计，连续服务 g 位借用者分别需换入 4g 与 g+3 段。g=1 时无节省。后者要等第一项确认后才能开始传其它三段，可能会损失并行度。
 - keep 与 series 共同使用单段借用。前者把最后一位的第二项留给当前槽处理，代价是原来的请求更晚回来。与完整换入、允许任意驻留时间的 urgent/path 比较，检查这项选择本身是否有价值。
 - 核账程序对留槽操作单独检查。操作不应产生额外短尾快照或重复传深段，前三段传输的来源均为最初的 A。CPU 检查覆盖六组共 138 项组合，旧的八批计时记录复核不变。
+
+### 原请求第一次被抢占时没有主机备份
+
+[原始记录](traffic09.json) · [核账](traffic09_audit.json)。再次使用种子 113，10 次运行、4800 个输出、623 次交接。时间单位 ms，流量为双向 GB，主指标阈值 500/750 ms。
+
+| 方法 | 每轮留槽次数 | 借用者到达至第二项 | 全部平均完成 | 最长相邻间隔 | 总传输 | 每秒达标 | 达标数 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| urgent/head2 | 0 | — | 2231 | 846 | 151.62 | 5.07 | 16 |
+| urgent/path | 0 | — | 2264 | 831 | 156.09 | 6.12 | 19.5 |
+| series/head2 | 0 | 1001 | 1995 | 832 | 115.77 | 5.84 | 18 |
+| fullkeep/head2 | 8 | 676 | 2121 | 819 | 141.21 | 5.83 | 19 |
+| keep/head2 | 9 | 736 | 2251 | 955 | 138.90 | 2.72 | 9 |
+
+keep 每次运行共有 15 条借用请求，其中 9 条留在设备。借用者从到达到第二项平均比 series 快，但两次各只有 9 条请求全程达标。与 fullkeep 相比传输总量仅少 1.64%，平均完成慢 6.13%。该策略同时改变了原请求的恢复时机和借用者集合，不能把 265 ms 的差值解读成同一批用户的净收益。07–09 采用相同输入，均为开发观察。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 230 "$N/traffic_bench.py" traffic09.json --seed 113 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --arms urgent/head2 urgent/path series/head2 fullkeep/head2 keep/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic09.json > traffic09_audit.json
+```
