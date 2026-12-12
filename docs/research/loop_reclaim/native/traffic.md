@@ -109,3 +109,29 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic03.json > traffic
 - `whole/head2` 与 `lend/head2` 都实施同样的一次交付和还槽规则。whole 在两个方向都调入全部区段，lend 只来回覆盖第 3 段。两者都传递已确认历史的前置层和输出层及短尾。短驻留归还时，必须等 B 的短尾换出和 A 的短尾换入完成，才能重新开放 A 未被覆盖的三段。其他请求不能占用保留中的 A。各自比较不强制短驻留的 urgent。
 - 新模拟先出现了覆盖不足。原来的 4 ms 步长让许多短请求在 500 ms 期限前结束，未进入短驻留分支。加入接近 40 ms 步长的到达高峰场景并断言两种方法实际触发，n33 CPU 上 6 个场景与每场景 17 种组合通过，先前 01–03 的核账输出逐字节一致。
 - 在 8 槽、种子 111 上先检查高压。如果这条路径延长下一次交付的间隔、导致反复换位，需要看总双向传输量和完整会话达标数，不单报节约的每次传输。要避免将一次短驻留带来的多次调度全部计为完成服务。
+
+### 临界值复核及首批借用实验
+
+[105 组阈值](traffic_grid.json) · [复算脚本](traffic_grid.py)。先核对 01、02、03 的输入指纹、到达、配额、起始状态和 R32 参照完全相同，再按首项 400–600 ms 每隔 50 ms、最长相邻间隔 500–1000 ms 每隔 25 ms 重计。8 槽时固定首项 500 ms，将相邻间隔放宽到 775 ms，urgent/head2 的达标数便从 14 升到 23，urgent/page 从 9 升到 13。放至 800 ms 时分别达到 24 和 22。10、12 槽时两个 urgent 在相邻间隔 700 ms 时已全部达标。这些阈值用于分析现有运行轨迹，调度器内部目标仍固定为 500/750 ms。
+
+[借用实验记录](traffic04.json) · [逐次核账](traffic04_audit.json) · [实现](https://github.com/BaideBear/LoopSpec_bench/tree/4dc6d732/docs/research/loop_reclaim/native)。沿用 8 槽和种子 111，与 02 使用相同时间表的第二次采集。10 次运行、577 次交接、4400 个计时内输出。表内“短驻留”按发生次数计，返回和换出分别计入实际交接。最后两列分别按满足 500/750 ms 的完整会话和这些会话的全部输出计算。
+
+| 方法 | 短驻留 | 新到首项 | 最长间隔 | 平均完成 | 排空 | 传输 GB | 达标 / 24 | 每秒达标 | 达标 tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| urgent/page | 0 | 303 | 812 | 1987 | 3020 | 129.7 | 10.5 | 3.48 | 72.3 |
+| urgent/head2 | 0 | 269 | 794 | 1968 | 3035 | 128.6 | 14 | 4.61 | 90.9 |
+| urgent/path | 0 | 269 | 763 | 1953 | 3034 | 126.4 | 14 | 4.61 | 91.0 |
+| whole/head2 | 12 | 456 | 1045 | 1755 | 2998 | 117.2 | 10 | 3.34 | 72.0 |
+| lend/head2 | 13 | 334 | 875 | 1732 | 2833 | 96.7 | 15 | 5.30 | 107.3 |
+
+每次 lend 有 13 次只借最后一段的短驻留，按这些实际交接可避免 78 个区段的复制。相比 whole 的净流量只少约 20.5 GB，因为两组驻留次数和随后队列不同。相比常规 urgent/head2，少传约 31.9 GB，平均完成早约 236 ms，但新到首项晚约 65 ms，最坏间隔长约 81 ms。主要门槛只多 1 条达标，不能凭这一组推断稳定收益。500/500 ms 时两种短驻留都为 9 条，常规 urgent/head2 只有 2 条，这一变化要归因于服务顺序，单靠缩短传输不足以解释。后续改用突发到达和不同题单。
+
+```bash
+N=docs/research/loop_reclaim/native
+bash "$N/run.sh" "$GPU" 215 "$N/traffic_bench.py" traffic04.json --seed 111 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --backed --arms urgent/page urgent/head2 urgent/path whole/head2 lend/head2
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_traffic.py" traffic04.json > traffic04_audit.json
+```
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -B "$N/traffic_grid.py" traffic01.json traffic02.json traffic03.json > traffic_grid.json
+```
