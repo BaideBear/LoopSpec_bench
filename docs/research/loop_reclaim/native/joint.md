@@ -33,3 +33,19 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic54.json --seed 123 --length 1536 --initial 8 --hot 2 --cap 8 --pattern burst --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --backed --stagger --committed 4 --arms sany+order@3/path sany+need@3/path spare protect relay joint joint_fifo joint_checked
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic54.json > traffic54_audit.json
 ```
+
+## 第 53 批，快速到达
+
+[事件](traffic53.json) · [审计](traffic53_audit.json) · [完整对照](joint_tables.md) · [配对记录](joint_report.json)。16 次运行、8000 个计时内输出通过 R32 逐项比对。监控查询在进程成功退出时超时，复查空闲通过。源码摘要与第 50 批相比只有 relay.py 变化，所有方案在更新后的同一进程中重测。
+
+joint 两轮合计达标 30/48，protect 为 26/48。多挽回 6 次，失去 2 次，均为 R24 请求。每秒达标提高 19.46%，主机传输增加 1.47%。第 53 批共有 4 步同时使用暂存区和普通空槽，6 次重入全部达标，4 次同步确认中只有 2 次最终达标。相比已测过的 need，joint 每秒达标提高 21.09%，传输少 10.31%，原有非保护流平均完成缩短 10.31%。但对 order，新到请求 P95 完成延后 4.03%。
+
+有联合预测时，joint_checked 相比 relay 也多达标 4 次，其他人状态不变，主机传输相同。仅按首项交付时间排序的 joint_fifo 与 joint 达标者完全相同，速率高 0.36%。实际期限下三种新变体之间尚无可靠差异。
+
+在 n33 的结果目录复算。将 k 设为最后一批编号，N 为本目录脚本在集群上的路径。
+
+```bash
+export CUDA_VISIBLE_DEVICES=""
+python -B "$N/joint_report.py" . "$k" > joint_report.json
+python -B "$N/joint_tables.py" . "$k" > joint_tables.md
+```
