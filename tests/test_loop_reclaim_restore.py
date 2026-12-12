@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1] / "docs/research/loop_reclaim"
 sys.path.insert(0, str(ROOT / "gpu"))
 import audit_resume
 import audit_reload
+import reload_envelope
 
 
 class RestoreTests(unittest.TestCase):
@@ -42,6 +43,31 @@ class RestoreTests(unittest.TestCase):
                 r[field] = -1
             with self.subTest(field=field), self.assertRaises(AssertionError):
                 audit_reload.audit(data)
+
+    def test_partial(self):
+        src = json.loads((ROOT / "evidence" / "reload03.json").read_text())
+        for field in ["cold", "prior_sha", "action"]:
+            data = copy.deepcopy(src)
+            case = data["cases"][1]
+            if field == "action":
+                case["results"]["ladder2"][0]["action"] = "bad"
+            else:
+                case[field] = -1
+            with self.subTest(field=field), self.assertRaises(AssertionError):
+                audit_reload.audit(data)
+
+    def test_envelope(self):
+        cases = json.loads((ROOT / "evidence" / "reload03.json").read_text())["cases"]
+        keys = ["stream1", "native2", "stream2"]
+
+        def score(mode, candidates=keys):
+            return reload_envelope.policies(cases, candidates, 5, mode)
+
+        self.assertAlmostEqual(score("global"), 396.807, places=3)
+        self.assertLess(score("global"), score("each"))
+        self.assertLess(score("global", keys + ["thin-4-128"]), score("global"))
+        self.assertEqual(reload_envelope.lower([(1, 7), (2, 6), (3, 1)], 2), 4)
+        self.assertEqual(reload_envelope.lower([(1, 7), (2, 2), (3, 1)], 2), 2)
 
 
 if __name__ == "__main__":

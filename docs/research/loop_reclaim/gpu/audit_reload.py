@@ -8,8 +8,23 @@ import sys
 from audit_resume import layout, milestone
 
 
-def policy_check(name, r, cfg):
+def policy_check(name, r, cfg, cold):
     n = cfg["batch"]
+    if name in ("ladder2", "bytes2"):
+        if name == "ladder2":
+            early = r["phases"][1]
+            spare = early * (134 / 42) - r["phases"][3]
+            assert abs(r["spare"] - spare) < 1e-4
+            score, thresholds = spare, cfg["cutoffs"]
+        else:
+            assert r["spare"] is None
+            score, thresholds = cold, cfg["positions"]
+        name = (
+            "stream1"
+            if score < thresholds[0]
+            else "thin-4-128" if score < thresholds[1] else "stream2"
+        )
+    assert r.get("action", name) == name
     if name.startswith("thin-"):
         policy, limit = "thin", 2
     else:
@@ -57,9 +72,17 @@ def audit(data):
     datasets = cfg["datasets"].split(",")
     methods = cfg["methods"].split(",")
     n = cfg["batch"]
-    assert len(data["cases"]) == cfg["groups"] * len(datasets)
+    fractions = cfg.get("cold", [100])
+    identified = {}
+    assert len(data["cases"]) == cfg["groups"] * len(datasets) * len(fractions)
     for i, case in enumerate(data["cases"]):
-        ds, j = divmod(i, cfg["groups"])
+        pos, idx = divmod(i, len(fractions))
+        ds, j = divmod(pos, cfg["groups"])
+        assert case.get("fraction", 100) == fractions[idx]
+        cold = sum(case["lengths"]) * fractions[idx] // 100
+        assert case.get("cold", sum(case["lengths"])) == cold > 0
+        signature = (case["prompt_sha"], case["prior_sha"], case["lengths"], case["disagreements"])
+        assert identified.setdefault(pos, signature) == signature
         cols = len(datasets[ds].split("+"))
         assert n % cols == 0
         assert case["dataset"] == datasets[ds] and case["index"] == cfg["offset"] + j * (n // cols)
@@ -71,17 +94,20 @@ def audit(data):
                 assert order == case["order"][k - 1][::-1]
         hashes = set()
         first = {}
+        schedules = {}
         for name, rows in case["results"].items():
             assert len(rows) == cfg["pairs"]
             for r in rows:
-                policy_check(name, r, cfg)
+                policy_check(name, r, cfg, cold)
                 hashes.add(r["sha"])
                 m = r["depth"]
                 counts, ts = r["counts"], r["ms"]
                 assert len(counts) == len(ts) > 0 and all(len(row) == n for row in counts)
                 assert all(a < b for a, b in zip([0] + ts[:-1], ts))
-                if not name.startswith("thin-"):
+                if not r.get("action", name).startswith("thin-"):
                     assert first.setdefault(m, counts[0]) == counts[0]
+                key = r.get("action", name)
+                assert schedules.setdefault(key, counts) == counts
                 remaining = [cfg["tokens"]] * n
                 for tick, row in enumerate(counts):
                     assert max(remaining) > 0
@@ -122,11 +148,40 @@ def summarize(data, dataset):
     return out
 
 
+def paired(data):
+    cfg = data["config"]
+    assert "cold" in cfg
+    print("T1, T32, last completion, first-packet overhead and action counts")
+    for f in [*cfg["cold"], None]:
+        subset = dict(data, cases=[c for c in data["cases"] if f is None or c["fraction"] == f])
+        rows = summarize(subset, None)
+        print("percent", f)
+        for name, s in rows.items():
+            actions = Counter(r["action"] for c in subset["cases"] for r in c["results"][name])
+            print(
+                name,
+                s["ms"][0],
+                s["ms"][-1],
+                s["last"],
+                round(s["ms"][0] - rows["stream1"]["ms"][0], 2),
+                dict(actions),
+            )
+    for c in data["cases"]:
+        print(
+            c["index"],
+            c["cold"],
+            [(round(r["spare"], 1), r["action"]) for r in c["results"]["ladder2"]],
+        )
+
+
 if __name__ == "__main__":
     for path in sys.argv[1:]:
         data = json.loads(Path(path).read_text())
         audit(data)
         print(path)
+        if "ladder2" in data["config"]["methods"].split(","):
+            paired(data)
+            continue
         for d in data["config"]["datasets"].split(",") + [None]:
             print(d, "T1/8/16/32")
             for name, s in summarize(data, d).items():
