@@ -13,6 +13,7 @@ from document_engine import Engine
 from document_inputs import Batch
 from document_stream import serve, POLICIES
 from document_prompt import serial_reference
+from document_prior import proposal
 from document_prompt_sweep import clear
 
 HERE=Path(__file__).parent
@@ -98,6 +99,9 @@ def benchmark(args):
              "decode","pre","head","paused","delivered"],
         sources={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in HERE.glob("document_*.py")},
         runs=[])
+    if "mode24" in args.policies:
+        data["calibration"]=proposal("private",batch.ids,data["model"])
+        engine.modes=data["calibration"]["guesses"]
     ordered=[(p,m) for p in args.patterns for m in args.policies]
     for rep in range(args.repeats):
         for pattern,policy in ordered if rep%2==0 else ordered[::-1]:

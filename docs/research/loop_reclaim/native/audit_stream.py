@@ -56,6 +56,15 @@ def check(d,r):
     known=sum(d["suffix"])
     stats=Counter(r["stats"])
     assert stats["proposed"]==stats["accepted"]+stats["rejected"]
+    if r["policy"] in ("late","late_free","mode24"):
+        stamps={s[0]:i for i,s in enumerate(ticks)}
+        gaps=[stamps[ts[1]]-stamps[ts[0]] for ts in r["times"]]
+        assert set(gaps)<={3,4}
+        assert gaps.count(3)==stats["early_kept"]<=stats["early_tried"]<=n
+        assert stats["early_tried"]==stats["free_rows"]+stats["prompt_loans"]+stats["decode_loans"]
+        assert stats["previews"]==(0 if r["policy"]=="mode24" else n)
+        if r["policy"]=="mode24":
+            assert stats["forecast_hits"]==sum(x==y[0] for x,y in zip(d["calibration"]["guesses"],d["reference"],strict=True))
     assert sum(t[3] for t in ticks)==4*known
     assert sum(t[4] for t in ticks)==4*(total-n)+stats["waste"]
     assert sum(t[5] for t in ticks)==total-n+known+stats["rejected"]-stats["unstarted"]

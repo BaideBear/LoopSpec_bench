@@ -31,6 +31,7 @@ class Machine:
         self.batch=SimpleNamespace(suffixes=prompts)
         self.err=error
         self.ref=[]
+        self.modes=[full(p)+(i%2) for i,p in enumerate(prompts)]
         self.cache={}
         self.owner={}
         for p,limit in zip(prompts,limits):
@@ -67,7 +68,10 @@ class Machine:
                 assert all(e[2]>=item[2] for e in history)
                 continue
             assert layer==130 and item[2] in (2,4,6,8)
-            assert all(e[3] for e in history)
+            mask=getattr(self,"head_skip",{}).get((slot,pos),0)
+            if mask:
+                assert item[2]==6 and mask==pos-1
+            assert all(e[3] for e in history[mask:])
             if item[2]==8:
                 assert all(e[2]==8 for e in history)
             item[3]=True
@@ -137,6 +141,19 @@ class Checks(unittest.TestCase):
                         self.assertEqual(len(set(selected)),n)
                         self.assertEqual(after,sorted(after,reverse=True))
                         self.assertLessEqual(max(after),4)
+
+    def test_overlap_launch(self):
+        for method in ("late","late_free","mode24"):
+            for err in (0,1,3):
+                clock=Clock()
+                engine=Machine(4,[[1,2,3],[1,3],[3,4],[4,1]],[9]*4,err,clock)
+                r=serve(engine,[0]*4,[9]*4,method,clock=clock.read,wait=clock.sleep)
+                self.assertEqual(engine.ref,r["tokens"])
+                self.assertEqual(r["stats"]["early_tried"],4)
+                stamps={t[0]:i for i,t in enumerate(r["ticks"])}
+                reduced=sum(stamps[ts[1]]-stamps[ts[0]]==3 for ts in r["times"])
+                self.assertEqual(reduced,r["stats"].get("early_kept",0))
+                self.assertEqual(len(engine.head_skip),0)
 
     def test_forecast(self):
         for n in range(1,5):

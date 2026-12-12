@@ -9,6 +9,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from time import perf_counter, sleep
 import document_deadline as deadline
+import document_late as late
 
 
 @dataclass
@@ -43,7 +44,7 @@ class Request:
 
 
 POLICIES=("all","trim","chunk16","chunk32","wave","two","one","evict","reserve8","reserve16",
-          "pinned","compact","balance","balance2","balance1","shortest","short_left","short_fair","short_block","round","loan","edge","edge1","unit")+deadline.POLICIES
+          "pinned","compact","balance","balance2","balance1","shortest","short_left","short_fair","short_block","round","loan","edge","edge1","unit")+deadline.POLICIES+late.POLICIES
 
 
 def positions(ages,done,n,balance):
@@ -270,6 +271,8 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
     assert len(arrivals)==len(limits)==len(prompts) and arrivals[0]==0
     assert sorted(arrivals)==arrivals
     assert all(len(p)+k-1<=engine.tail for p,k in zip(prompts,limits))
+    overlap=policy in late.POLICIES
+    estimates={}
     queue=[Request(i,s,limits[i],arrivals[i]) for i,s in enumerate(prompts)]
     free=list(reversed(range(slots)))
     cap=engine.n*engine.width
@@ -300,7 +303,11 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
         assert live and len(live)+len(free)==slots
         chains.append([[r.idx,r.limit-len(r.outputs),[c.depth for c in r.path]]
                        for r in live if not r.pending])
-        counts=allocate(live,cap,policy,stats,elapsed)
+        method="shortest" if overlap else policy
+        counts=allocate(live,cap,method,stats,elapsed)
+        claimed=late.reserve(live,counts,cap,estimates,policy,stats) if overlap else {}
+        provisional={}
+        masked={}
         pre,core,head=[],[],[]
         selected={}
         n_prompt=n_decode=stalled=0
@@ -315,7 +322,7 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                 else:
                     indices=positions(r.ages,r.done,n,policy.startswith("balance") or
                                       policy in ("shortest","round","loan","edge","edge1","unit") or
-                                      policy in deadline.POLICIES)
+                                      policy in deadline.POLICIES or overlap)
                 selected[r.idx]=indices
                 if n and indices[-1]>=r.done+n:
                     stats["rebalance"]+=1
@@ -328,6 +335,23 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                     core.append((r.slot,j+1,r.prompt[j],2+age*32))
                     if age==3:
                         head.append((r.slot,j+1,r.prompt[j],130))
+                    if overlap and age==2 and j+1==len(r.prompt):
+                        if policy=="mode24":
+                            estimates[r.idx]=engine.modes[r.idx]
+                        else:
+                            provisional[r.idx]=len(head)
+                            # Only the temporary query masks the earlier private
+                            # tail. Earlier final rows of this slot still see it.
+                            masked[(r.slot,j+1)]=j
+                            head.append((r.slot,j+1,r.prompt[j],130))
+                if r.idx in claimed:
+                    pos=len(r.prompt)+1
+                    candidate=claimed[r.idx]
+                    pre.append((r.slot,pos,candidate,0))
+                    core.append((r.slot,pos,candidate,2))
+                    n_decode+=1
+                    stats["proposed"]+=1
+                    stats["early_tried"]+=1
                 if before>r.done and r.frontier>before:
                     stats["overlap_chunks"]+=1
                 stats["prompt_pauses"]+=before-r.done-(n-(r.frontier-before))
@@ -352,7 +376,9 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
         submit(engine,"pre",pre)
         submit(engine,"core",core)
         submit(engine,"core",[(i,l,t,d+16) for i,l,t,d in core])
+        engine.head_skip=masked
         predictions=submit(engine,"head",head)
+        engine.head_skip={}
         sync()
         now=1000*(clock()-start)
         cursor=0
@@ -368,11 +394,25 @@ def serve(engine, arrivals, limits, policy, *, slots=None, sync=lambda:None,
                         assert j==r.done
                         r.done+=1
                         cursor+=1
+                if r.idx in provisional:
+                    assert r.pending and provisional[r.idx]==cursor
+                    estimates[r.idx]=predictions[cursor]
+                    stats["previews"]+=1
+                    cursor+=1
                 if not r.pending:
                     token=predictions[cursor-1]
                     r.outputs.append(token)
                     r.sent.append(now)
                     r.path=[Node(token)]
+                    if overlap:
+                        stats["forecast_hits"]+=int(estimates[r.idx]==token)
+                    if r.idx in claimed:
+                        if token==claimed[r.idx]:
+                            r.path[0].depth=1
+                            stats["accepted"]+=1
+                            stats["early_kept"]+=1
+                        else:
+                            invalidate([Node(claimed[r.idx],depth=1)],stats)
             else:
                 advance_decode(r,n,predictions[cursor:cursor+n],now,stats)
                 cursor+=n

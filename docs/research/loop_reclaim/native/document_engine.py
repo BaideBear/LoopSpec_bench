@@ -224,7 +224,7 @@ class Engine:
         data, count = plan(rows, len(buf), self.n, self.tail, self.split, self.owners)
         if name == "head":
             for row, (rid, length, _, _) in zip(data,rows):
-                skip = self.head_skip.get(rid, 0)
+                skip = self.head_skip.get((rid,length),self.head_skip.get(rid,0))
                 if not 0 <= skip < length:
                     raise ValueError("unreadable coda window")
                 row[2] = skip
