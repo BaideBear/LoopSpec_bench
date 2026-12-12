@@ -35,3 +35,31 @@ splice 4 共选 68 个分支，54 个越过浅层边界。总计 534 个提交�
 RECLAIM_DETERMINISTIC=1 bash run.sh 4 185 chain_budget.py --pairs 2 --output chain01.json
 CUDA_VISIBLE_DEVICES="" python3 -B audit_chain.py chain01.json
 ```
+
+## 混合负载和更严格的扩展门槛
+
+[chain03 原始记录](../evidence/chain03.json) · [逐请求完成时间复算](chain_progress.py)
+
+HumanEval 和 GSM8K 各取起点 80 的 8 条，交替排列，三样例数学模板和上游代码模板，每条生成 192 个 token。固定 K=6。surplus 额外要求仍有至少 32 个 token 预算且 m≥14 的请求不少于 4 个，同时至少给第二块预估留下共 36 个位置。空位按 256 减去每条活跃流 min(16, m+3, 剩余长度) 的和，再减占位 lane 数计算。这是预估，未强制保留对应空位。读回 m 和主机决策都在计时内。两次随机交错，全组 3072 个 token 哈希与全深度重评分通过。
+
+| 方法 | 共享第二块轮数 | 平均完成 ms | 最晚完成 ms | 平均交付 ms | 最长轮 ms | 比 one 早 / 晚的请求 |
+|---|---:|---:|---:|---:|---:|---:|
+| one | 0 | 2849.61 | 4124.16 | 1566.22 | 132.58 | — |
+| two | 0 | 2965.92 | 4388.32 | 1677.41 | 240.92 | 5 / 11 |
+| switch | 0 | 2864.89 | 4107.02 | 1576.02 | 133.34 | 2 / 14 |
+| splice 6 | 9 | 2723.19 | 4143.99 | 1531.26 | 159.93 | 11 / 5 |
+| surplus 6 | 4 | 2780.15 | 4154.58 | 1549.40 | 160.08 | 12 / 4 |
+
+splice 6 的 54 个分支有 46 个越过边界，surplus 的 24 个有 23 个。前者平均完成提前约 126 ms，最大个体退化 94.49 ms。后者最多退化 75.56 ms，平均完成只提前约 69 ms。原版单块在 2 秒已经交付 2060 个 token，splice 6 交付 2136 个。到 3 秒分别为 2790 和 2783。该方法只改变了部分请求的交付顺序，暂时不能说明总吞吐或尾部延迟改善。较高的越界成功率也不保证调度效果更好。
+
+第一次试跑 chain02 因数据加载器访问了仅用于首包实验的 modes 参数而在加载混合输入时退出。修复后先在集群 CPU 核对了输入和 7642 个 KV 槽的预算，再跑 chain03。
+
+```bash
+RECLAIM_DETERMINISTIC=1 bash run.sh 4 180 chain_budget.py --datasets humaneval,gsm8k --offset 80 --tokens 192 --methods one,two,switch,splice-6-256,surplus-6-256 --output chain03.json
+CUDA_VISIBLE_DEVICES="" python3 -B audit_chain.py chain03.json
+CUDA_VISIBLE_DEVICES="" python3 -B chain_progress.py chain03.json
+```
+
+## 下一步的否决条件
+
+增量必须和只用单块的置信度分配比较，尤其是 192、224 和 256 行。对相同输入预先固定策略，比较同样 KV 上限下的持续流量。增加有截止时间的请求，分开记录已知高优先级与普通请求，不能在完成后才定义优先级。若扩展始终只让高接受率请求领先，且普通请求停顿更长，应把扩展限制在不推迟下一次其他请求验证的执行路径，或否决当前方法。

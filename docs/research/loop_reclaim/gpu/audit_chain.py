@@ -18,7 +18,7 @@ def audit(data):
     assert len(sigs) == 1 and data["target_disagreements"] == {next(iter(sigs)): []}
     summary = {}
     for name, v in results.items():
-        policy = name.startswith("splice-")
+        policy = name.startswith(("splice-", "surplus-"))
         if policy:
             _, k, cap = name.split("-")
             k, cap = int(k), int(cap)
@@ -38,7 +38,16 @@ def audit(data):
             use_two = name == "two" or eligible or (name != "one" and live <= cfg["switch"])
             if not use_two:
                 assert count == 0
-            if eligible and count >= k:
+            take = eligible and count >= k
+            if eligible and name.startswith("surplus"):
+                m = e["preview"]
+                rem = [target - total[i] for i in active]
+                assert len(m) == live and all(0 <= a <= 15 for a in m)
+                assert count == sum(a >= 8 and r >= 32 for a, r in zip(m, rem))
+                strong = sum(a >= 14 and r >= 32 for a, r in zip(m, rem))
+                occupied = size - live + sum(min(16, a + 3, r) for a, r in zip(m, rem))
+                take = take and strong * 3 >= k * 2 and occupied + 6 * k <= cap
+            if take:
                 kind = "splice"
             elif use_two and not eligible and count * 2 >= live:
                 kind = "two"

@@ -40,7 +40,7 @@ def panel(args):
                     q = row.get("question") or row["prompt"]
                     text = _prompt(name, dict(prompt=q, problem=q, question=q))
                     seqs.append(tok.encode(text, add_special_tokens=False).ids)
-                    if name == "humaneval" and "copy" in args.modes.split(","):
+                    if name == "humaneval" and "copy" in getattr(args, "modes", "").split(","):
                         # Strong template-specific control, use only the source code in the query.
                         code = text.split("\n```\n", 1)[1].rsplit("\n```\n", 1)[0]
                         guess = tok.encode(code, add_special_tokens=False).ids[:16]

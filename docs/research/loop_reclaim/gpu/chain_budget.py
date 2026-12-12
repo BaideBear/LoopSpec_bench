@@ -112,7 +112,10 @@ class Chains(Work):
         assert self.single.depth == 1
         self.n = n = args.batch
         self.limit = args.tokens
-        _, _, seqs, _ = panel(args)[0]
+        groups = panel(args)
+        assert len(groups) == len(args.datasets.split(",")) and n % len(groups) == 0
+        # Alternate owners while keeping the same per-dataset index order.
+        seqs = [groups[i % len(groups)][2][i // len(groups)] for i in range(n)]
         self.sig = fingerprint(seqs)
         self.lengths = list(map(len, seqs))
         sizes = [k + self.limit + 32 for k in self.lengths]
@@ -133,7 +136,7 @@ class Chains(Work):
         first.room.fill_(2)
         first.front.replay()
         for method in args.methods.split(","):
-            if method.startswith("splice"):
+            if method.startswith(("splice", "surplus")):
                 _, k, b = method.split("-")
                 self.branches[method] = spliced(self.double, first, int(k), int(b), self.pool)
 
@@ -179,7 +182,16 @@ class Chains(Work):
             gated = int(entry.gated[0]) if use_two and max(remaining) >= 32 else 0
             kind = "one"
             detail = None
-            if eligible and gated >= int(method.split("-")[1]):
+            preview = None
+            take = eligible and gated >= int(method.split("-")[1])
+            if eligible and method.startswith("surplus"):
+                preview = entry.match[0, :count].tolist()
+                _, k, b = method.split("-")
+                k, b = int(k), int(b)
+                early = sum(m >= 14 and r >= 32 for m, r in zip(preview, remaining))
+                base = pad + sum(min(16, m + 3, r) for m, r in zip(preview, remaining))
+                take = take and early * 3 >= k * 2 and base + 6 * k <= b
+            if take:
                 kind = "splice"
                 graph, out, _ = self.branches[method]
                 graph.replay()
@@ -199,6 +211,8 @@ class Chains(Work):
                 commits[i] = len(packet)
             stamps.append(1000 * (time.perf_counter() - start))
             emissions.append(dict(kind=kind, gated=gated, live=count, shape=size, commits=commits))
+            if preview is not None:
+                emissions[-1]["preview"] = preview
             alias.append(detail)
         for event, detail in zip(emissions, alias):
             if detail is not None:
