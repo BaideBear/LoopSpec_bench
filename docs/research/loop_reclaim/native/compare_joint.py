@@ -29,7 +29,12 @@ def compare(paths):
             same = {s: all(selected["both"][f] == selected[s][f] for f in work)
                     for s in ["both-split","both-small"]}
             per_rep.append(same)
-        rows.append(dict(file=path.name, same_ar=a["same_ar"], same_work=per_rep))
+        diff = {sid: next(i for i,(x,y) in enumerate(zip(large,small,strict=True)) if x!=y)
+                for sid,large,small in zip(raw["samples"],raw["ar_solo"]["tokens"],
+                                           raw["ar_small"]["tokens"],strict=True)
+                if large != small}
+        rows.append(dict(file=path.name, same_ar=a["same_ar"], first_different_offset=diff,
+                         same_work=per_rep))
     keys = ("ms","mean_completion","first_p95","gap_p95","ticks","heads","corrected",
             "misses","waste","packs")
     summary = {}
@@ -38,7 +43,7 @@ def compare(paths):
         summary[arm] = {k:round(mean(r[k] for r in records),3) for k in keys}
     deltas = {}
     for name in groups:
-        if name == "both":
+        if name == "both" or (name == "both-small" and not all(r["same_ar"] for r in rows)):
             continue
         deltas[name] = {k: round(100*(1-summary["both"][k]/summary[name][k]),2)
                         for k in keys[:4]}
