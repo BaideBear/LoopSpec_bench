@@ -28,7 +28,14 @@ def payload(count,path):
 def audit_run(d,row):
     n,m,q,c=d["n"],d["m"],d["quantum"],d["rounds"]
     mode=row["snapshot"]
-    assert row["arm"]==mode+"/"+row["policy"]+("/group" if row["barrier"] else "")
+    opening=row.get("opening","eager")
+    assert opening in ("eager","one","wave","paced","finish")
+    finish=opening=="finish"
+    if finish:
+        assert d["backed"] and c==1
+    last=1 if finish else 2*c
+    suffix="/"+opening if opening!="eager" else ""
+    assert row["arm"]==mode+"/"+row["policy"]+("/group" if row["barrier"] else suffix)
     assert row["match"] and (row["rep"] or row["checked"])
     base=list(map(len,d["base"]))
     count=[0]*(n+m)
@@ -45,13 +52,13 @@ def audit_run(d,row):
 
     # Every band of every slot must be overwritten once per change of owner.
     copies=row["transfers"]
-    assert len(copies)==m*2*c*5
+    assert len(copies)==m*last*5
     events={}
     lastout=lastin=0
     for i,t,k,tx,rx,out,into in copies:
         key=i,t,k
         assert key not in events and k in range(-1,4)
-        assert 0<=i<m and 1<=t<=2*c and out<=into
+        assert 0<=i<m and 1<=t<=last and out<=into
         assert lastout<=out and lastin<=into
         lastout,lastin=out,into
         assert into<=row["ms"]+1
@@ -69,7 +76,7 @@ def audit_run(d,row):
     dropped=0
     pre=calls=issued=partial=0
     prev=0
-    for at,owners,seen,depths,widths in row["trace"]:
+    for tick,(at,owners,seen,depths,widths) in enumerate(row["trace"]):
         assert prev<at and sum(widths)>0 and len(seen)==m
         while changes and changes[0]<=at:
             when,slots,plan=changes
@@ -79,12 +86,23 @@ def audit_run(d,row):
                 assert t==turns[i]+1 and 1<=t<=2*c and i not in group
                 x=i+(turns[i]%2)*n
                 y=i+(t%2)*n
-                assert count[x]>=q*(t//2) and (not t==1 or count[x]==0)
-                assert count[x]<=q*(t//2)+3
+                if t>1:
+                    assert q*(t//2)<=count[x]<=q*(t//2)+3
+                elif finish:
+                    assert count[x]==q*c and not left
+                elif opening=="eager":
+                    assert not tick and not count[x]
+                elif opening=="one":
+                    assert tick==1 and count[x]<=4
+                elif opening=="wave":
+                    assert 1<=count[x]<=4 and times[x][0]==prev
+                elif opening=="paced":
+                    assert 1<=tick<=1+i and count[x]<q
+                    assert tick==1+i or count[x]>=q-4
                 assert committed==base[x]+count[x] and fetched==base[y]+count[y]
                 assert new==pending.pop(y) and kept==compact(mode,left)
-                assert bool(left)==(t<2*c)
-                if t==1:
+                assert bool(left)==(t<last)
+                if t==1 and opening=="eager":
                     assert left==d["initial"][i]
                 if t>1:
                     assert events[i,t-1,-1][-1]<=when+1
@@ -111,7 +129,7 @@ def audit_run(d,row):
             assert sorted(plan)==sorted([i,b] for i in group for b in range(4))
             copies_check.extend((i,group[i],k) for i,k in plan)
             changes=next(switches,None)
-        assert owners==turns[:m] and all(owners)
+        assert owners==turns[:m]
         assert len(widths)==len(depths)==n
         a=0
         for i,(p,num) in enumerate(zip(depths,widths)):
@@ -126,19 +144,29 @@ def audit_run(d,row):
                 assert 0<=mask<=15 and masks[i]&mask==masks[i]
                 masks[i]=mask
                 for dpt in range(4):
-                    if mask>>dpt&1:
+                    if turns[i] and mask>>dpt&1:
                         assert events[i,turns[i],dpt][-1]<=at+1
                 assert all(mask>>dpt&1 for dpt in p[:num])
                 if row["policy"]=="page" and mask!=15:
                     assert not num
-                if count[logical]>=q*((turns[i]+1)//2):
+                if turns[i] and count[logical]>=q*((turns[i]+1)//2):
                     assert not num
+                if not turns[i]:
+                    assert mask==15 and num==len(p) and opening!="eager"
+                    if opening=="one":
+                        assert not tick
+                    if opening=="wave":
+                        assert count[i]==0
+                    if opening=="paced":
+                        assert tick<=i and count[i]<q-4
+                    if finish:
+                        assert count[i]<q*c
             else:
                 assert num==len(p)
             a+=p[:num].count(0)
             done=emits[at].pop(logical,0)
             assert int(3 in p[:num])<=done<=p[:num].count(3)
-            if i<m and any(events[i,turns[i],band][-1]>at+1 for band in range(4)):
+            if i<m and turns[i] and any(events[i,turns[i],band][-1]>at+1 for band in range(4)):
                 partial+=done
             count[logical]+=done
         assert not emits.pop(at)
@@ -147,7 +175,7 @@ def audit_run(d,row):
         calls+=int(a>0)
         prev=at
     assert not changes and not emits and count==list(map(len,times))
-    assert turns[:m]==[2*c]*m and len(windows)==2*m*c
+    assert turns[:m]==[last]*m and len(windows)==last*m
     assert copies_check==[tuple(x[:3]) for x in copies]
     assert row["rows"]==dict(pre=pre,core=2*issued,head=issued)
     assert row["calls"]==dict(pre=calls,core=2*len(row["trace"]),head=len(row["trace"]))
@@ -197,7 +225,7 @@ def audit(path):
         measures[row["arm"]+(":"+style if style else "")].append(audit_run(d,row))
     assert not keys
     return dict(verified=sum(sum(map(len,row["times"])) for row in d["runs"]),
-                changes=len(d["runs"])*2*d["m"]*d["rounds"],
+                changes=sum(sum(len(w[1]) for w in row["switches"]) for row in d["runs"]),
                 means={k:{field:round(mean(v[field] for v in group),4) for field in group[0]}
                        for k,group in measures.items()})
 

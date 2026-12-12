@@ -1,9 +1,10 @@
 """Cluster CPU: dirty slots, real scheduling, simulated asynchronous copies."""
 from copy import deepcopy
 from collections import Counter
+from itertools import product
 import unittest
 from frontier import Stream,Node,step
-from rotation import MODES,POLICIES,setup,rotate
+from rotation import STARTS,MODES,POLICIES,setup,rotate
 from test_stream import Clock,Machine
 
 
@@ -60,9 +61,9 @@ class Checks(unittest.TestCase):
             n,m=6,1+seed%5
             clock=Clock()
             inputs=[[i+7] for i in range(n+m)]
-            e=Machine(n,inputs,[50]*(n+m),[0,1,3,11,6,7][seed],clock)
+            e=Machine(n,inputs,[64]*(n+m),[0,1,3,11,6,7][seed],clock)
             e.reset_stats()
-            streams=[Stream(i%n,50,[Node(x[0])]) for i,x in enumerate(inputs)]
+            streams=[Stream(i%n,64,[Node(x[0])]) for i,x in enumerate(inputs)]
             store={}
             for start,count in ((n,m),(0,n)):
                 e.bind({i:start+i for i in range(count)})
@@ -72,17 +73,17 @@ class Checks(unittest.TestCase):
                 for i in range(count):
                     store[start+i]=deepcopy({k:v for k,v in e.cache.items() if k[0]==i})
             for mode in MODES:
-                for method in POLICIES:
+                for method,opening in product(POLICIES,STARTS):
                     eng,banks=deepcopy((e,store))
                     tx=Fake(eng,banks,m)
-                    q=4+seed%3
+                    q=(4 if opening=="eager" else 5)+seed%3
                     trial=setup(streams,n,m,q,3,mode)
                     row=rotate(eng,tx,trial,m,q,3,mode,method,
-                               group=bool(seed%2),timer=eng.clock.read)
+                               opening=opening,group=bool(seed%2) and opening=='eager',timer=eng.clock.read)
                     for i,r in enumerate(trial):
                         self.assertEqual(r.outputs,e.ref[i][:r.limit])
                         self.assertEqual(len(r.sent),3*q*(2 if m<=i<n else 1))
-                    self.assertEqual(sum(len(w[1]) for w in row["switches"]),6*m)
+                    self.assertEqual(sum(len(w[1]) for w in row["switches"]),(1 if opening=="finish" else 6)*m)
 
 
 if __name__=="__main__":

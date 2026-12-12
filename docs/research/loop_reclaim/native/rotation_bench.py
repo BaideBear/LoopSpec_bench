@@ -15,7 +15,7 @@ from document_prompt_sweep import clear
 from frontier import Node,Stream,step
 from frontier_bench import history
 from frontier_memory import Live,pinned
-from rotation import setup,rotate,MODES,POLICIES
+from rotation import setup,rotate,MODES,POLICIES,STARTS
 from rotation_memory import Exchange
 
 HERE=Path(__file__).parent
@@ -89,9 +89,10 @@ def arm(s):
     v=s.split("/")
     if len(v) not in (2,3) or v[0] not in MODES or v[1] not in POLICIES:
         raise ValueError(s)
-    if len(v)==3 and v[2]!="group":
+    suffix=v[2] if len(v)==3 else "eager"
+    if suffix!="group" and suffix not in STARTS:
         raise ValueError(s)
-    return v[0],v[1],len(v)==3
+    return v[0],v[1],suffix=="group",("eager" if suffix=="group" else suffix)
 
 
 @torch.inference_mode()
@@ -102,7 +103,11 @@ def bench(args):
     assert 0<m<n and q>=4 and c>=1 and w>=4 and w+2*q*c<=64
     assert len(args.arms)==len(set(args.arms)) and args.repeats>=1
     for name in args.arms:
-        arm(name)
+        opening=arm(name)[3]
+        if opening=="finish":
+            assert args.backed and c==1
+        if opening not in ("eager","finish"):
+            assert q>=5
     b,origins=history(n+m,args.length,args.seed)
     ba=select(b,list(range(n)))
     bb=select(b,list(range(n,n+m))+list(range(m,n)))
@@ -137,11 +142,11 @@ def bench(args):
     jobs=[(name,style) for name in args.arms for style in args.readouts]
     for rep in range(args.repeats):
         for name,style in jobs if rep%2==0 else jobs[::-1]:
-            mode,policy,group=arm(name)
+            mode,policy,group,opening=arm(name)
             rs=setup(original,n,m,q,c,mode)
             init(e,tx,at,bt,rs)
             read.attach(style,tx.start)
-            row=rotate(e,tx,rs,m,q,c,mode,policy,group=group)
+            row=rotate(e,tx,rs,m,q,c,mode,policy,group=group,opening=opening)
             row.update(rep=rep,arm=name,readout=style,read_events=read.report())
             data["runs"].append(row)
             row["match"]=all(r.outputs==ref[:r.limit] for r,ref in zip(rs,refs,strict=True))
@@ -151,7 +156,7 @@ def bench(args):
                 raise RuntimeError([(i,len(r.outputs),r.limit) for i,(r,ref) in enumerate(zip(rs,refs))
                                     if r.outputs!=ref[:r.limit]])
             if rep==0:
-                tx.verify()
+                tx.verify(int(opening=="finish"))
                 row["checked"]=True
             save()
             print(rep,name,style,row["ms"],len(row["trace"]),[round(t[0]) for t in row["times"][n:]])

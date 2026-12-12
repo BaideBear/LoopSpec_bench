@@ -142,15 +142,15 @@ class Exchange:
         self.load.synchronize()
 
     def results(self):
-        assert len(self.pairs)==len(self.log)
+        assert len(self.log) in (5*self.m,len(self.pairs))
         return [[i,t,band,down,up,round(self.start.elapsed_time(a),4),
                  round(self.start.elapsed_time(b),4)] for i,t,band,down,up,a,b in self.log]
 
-    def verify(self):
+    def verify(self,last_bank=0):
         # Not timed. Validate all D2H history and the final owner of each slot.
-        for target,buf,orig in zip(self.e.att.prefix,self.readback,self.initial[0]):
+        for target,buf,orig in zip(self.e.att.prefix,self.readback,self.initial[last_bank]):
             if not self.backed:
-                assert torch.equal(buf,orig)
+                assert not last_bank and torch.equal(buf,orig)
             for lo in range(0,len(orig),32):
                 hi=min(lo+32,len(orig))
                 assert torch.equal(target[lo:hi],orig[lo:hi].cuda())

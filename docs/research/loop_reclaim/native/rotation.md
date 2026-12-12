@@ -123,3 +123,20 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation03.json > rotat
 bash "$N/run.sh" "$GPU" 220 "$N/rotation_bench.py" rotation04.json --seed 92 --length 1024 --slots 6 --warm 12 --quantum 8 --rounds 2 --repeats 2 --arms restart/path ids/path root_ids/path pair_ids/path chain/path chain/layer chain/turn chain/path/group --readouts direct --backed
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation04.json > rotation04_audit.json
 ```
+
+## 更频繁的轮换与先完成当前请求的对照
+
+[每次 4 个输出的原始记录](rotation06.json) · [核账](rotation06_audit.json) · [跨批复核](rotation_summary.json)
+
+每个轮换请求仍生成 16 个 token，每个常驻请求生成 32 个。每槽位 8 次交接。正反序共 3072 个输出、384 次交接。全链排空 2700 ms，前两个位置 2678 ms，根 2767 ms，ID 2782 ms。把全链的配额从 8 改为 4，每请求平均最大停顿（含开头等待）从 661 降到 530 ms，满足 500/750 ms 的条数由 12 变为 15，代价是多用约 598 ms 才排空。只比较相同配额不能判断哪个系统更好。
+
+```bash
+bash "$N/run.sh" "$GPU" 190 "$N/rotation_bench.py" rotation06.json --seed 92 --length 1024 --slots 6 --warm 12 --quantum 4 --rounds 4 --repeats 2 --arms ids/path root_ids/path pair_ids/path chain/path --readouts direct --backed
+CUDA_VISIBLE_DEVICES="" python -B "$N/audit_rotation.py" rotation06.json > rotation06_audit.json
+```
+
+新增交接对照保留相同的初始在途进度、同一设备容量和全部实际输出。其余方法把 B 的换入发起时刻作为时间零。新对照把 A 在交接前的计算同样计入墙钟，时间零始终是第一次允许调度这 18 条请求的时刻。
+
+- `finish` 让每个 A 跑完 16 个输出就结束，直接覆盖同一物理地址，B 只需换入一次，避免保存已结束的 A。计时结束后核对 B 的所有前缀。它对少换位最有利，也可能让 B 长时间无输出。
+- `one` 先给 A 一个 R8 计算步再整体发起首次交接。`wave` 以各 A 首次实际交付为交接条件。`paced` 从第 1 个计算步结束起每步再允许一个槽位换入 B，尚未交接的 A 继续生成。若 A 累计输出已达到配额减 4，立即交接，避免单步多位置交付越过下个配额。此处先按固定槽位顺序测，未利用未来猜测是否正确。A 已经生成的输出抵扣后续配额。
+- [模拟检查](test_rotation.py)使用 6 种场景、5 种保存方式、6 种回传顺序、5 种交接策略，900 种组合在 n33 CPU 上通过。更新的核账程序复查前三组 1024 记录与先前结果逐字节一致。[汇总脚本](summarize_rotation.py)中的 `turn2` 和 `turn4` 仅统计同一次驻留期间确实交付到第 2 或第 4 项的轮次，`size2` 和 `size4` 给出分母。轮换间隔跨越换出时间。所有比较仍为预填充后固定输出批次的墙钟。

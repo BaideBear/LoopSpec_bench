@@ -9,6 +9,27 @@ MODES=("restart","ids","root_ids","pair_ids","chain")
 POLICIES=("layer","rotate","path","turn","page","back")
 
 
+STARTS=("eager","one","paced","wave","finish")
+
+
+def due(t,q,c,start,i,k):
+    """Return the cumulative quota or None if this slot should still run A."""
+    if start=="finish":
+        return c*q if not t else None
+    if t:
+        return q*((t+1)//2) if t<2*c else None
+    if start=="eager":
+        return 0
+    # Always leave at least one token for the next A turn. An R8 step
+    # can commit up to 4 positions. Never ask for a fifth live position.
+    if start=="one":
+        return 0 if k else None
+    if start=="paced":
+        return 0 if k>=1+i else q-4
+    # Release each slot after one real delivery for its current owner.
+    return 1
+
+
 def truncate(r,mode):
     """Keep all token IDs where allowed, but retain only a left prefix of states."""
     if not r.path:
@@ -47,11 +68,13 @@ def setup(original,n,m,q,rounds,mode):
     return allreq
 
 
-def rotate(engine,transfer,rs,m,q,rounds,mode,policy,*,group=False,timer=perf_counter):
+def rotate(engine,transfer,rs,m,q,rounds,mode,policy,*,group=False,opening="eager",timer=perf_counter):
     """Measure the whole sequence including every handoff and CPU decision."""
     n=engine.n
     assert 0<m<n and len(rs)==n+m and q>=4 and rounds>=1
     assert mode in MODES and policy in POLICIES
+    assert opening in STARTS and (not group or opening=="eager")
+    assert opening in ("finish","eager") or q>=5
     turns=[0]*n
     engine.reset_stats()
     stats=Counter()
@@ -63,8 +86,9 @@ def rotate(engine,transfer,rs,m,q,rounds,mode,policy,*,group=False,timer=perf_co
         return 1000*(timer()-start)
     while any(r.path for r in rs):
         masks=transfer.masks()
-        owed=[turns[i]<2*rounds and len(rs[index(i,turns[i],n)].sent)>=q*((turns[i]+1)//2)
-              for i in range(m)]
+        quotas=[due(turns[i],q,rounds,opening,i,len(log)) for i in range(m)]
+        owed=[v is not None and len(rs[index(i,turns[i],n)].sent)>=v
+              for i,v in enumerate(quotas)]
         work=[i for i in range(m) if owed[i] and masks[i]==15]
         if group and len(work)<m:
             work=[]
@@ -100,10 +124,10 @@ def rotate(engine,transfer,rs,m,q,rounds,mode,policy,*,group=False,timer=perf_co
             continue
         at=step(engine,current,counts,stats,ms)
         log.append([round(at,4),turns[:m],masks,paths,counts])
-    assert all(t==2*rounds for t in turns[:m])
+    assert all(t==(1 if opening=="finish" else 2*rounds) for t in turns[:m])
     transfer.finish()
     total=ms()
-    return dict(snapshot=mode,policy=policy,barrier=group,ms=round(total,4),
+    return dict(opening=opening,snapshot=mode,policy=policy,barrier=group,ms=round(total,4),
                 trace=log,switches=switches,transfers=transfer.results(),
                 times=[[round(t,4) for t in r.sent] for r in rs],
                 tokens=[r.outputs for r in rs],stats=dict(stats),
