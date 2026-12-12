@@ -1,0 +1,155 @@
+{
+  "workload": "private",
+  "runs": 16,
+  "matched": 6144,
+  "prefix_tokens": [
+    34,
+    71,
+    143,
+    100,
+    72,
+    52,
+    100,
+    46,
+    142,
+    88,
+    36,
+    288
+  ],
+  "by_condition": {
+    "burst/natural": {
+      "align": {
+        "ms": 1616.805,
+        "completion": 1214.546,
+        "first_p95": 128.844,
+        "gap_p95": 59.28,
+        "admission": 11.648,
+        "heads": 58,
+        "ticks": 116,
+        "packs": 3258,
+        "waste": 186
+      },
+      "align16": {
+        "ms": 1615.983,
+        "completion": 1217.292,
+        "first_p95": 128.656,
+        "gap_p95": 59.371,
+        "admission": 11.599,
+        "heads": 57,
+        "ticks": 116,
+        "packs": 3286,
+        "waste": 214
+      },
+      "no_review": {
+        "ms": 1835.081,
+        "completion": 1376.207,
+        "first_p95": 129.185,
+        "gap_p95": 117.058,
+        "admission": 11.942,
+        "heads": 65,
+        "ticks": 132,
+        "packs": 3684,
+        "waste": 612
+      },
+      "now": {
+        "ms": 1750.045,
+        "completion": 1337.337,
+        "first_p95": 138.472,
+        "gap_p95": 65.409,
+        "admission": 6.404,
+        "heads": 110,
+        "ticks": 114,
+        "packs": 3258,
+        "waste": 186
+      }
+    },
+    "poisson/natural": {
+      "align": {
+        "ms": 1592.835,
+        "completion": 1212.83,
+        "first_p95": 128.908,
+        "gap_p95": 59.329,
+        "admission": 6.492,
+        "heads": 57,
+        "ticks": 114,
+        "packs": 3258,
+        "waste": 186
+      },
+      "align16": {
+        "ms": 1592.544,
+        "completion": 1216.063,
+        "first_p95": 129.061,
+        "gap_p95": 59.498,
+        "admission": 6.419,
+        "heads": 56,
+        "ticks": 114,
+        "packs": 3286,
+        "waste": 214
+      },
+      "no_review": {
+        "ms": 1763.769,
+        "completion": 1374.128,
+        "first_p95": 130.367,
+        "gap_p95": 116.686,
+        "admission": 6.832,
+        "heads": 63,
+        "ticks": 126,
+        "packs": 3684,
+        "waste": 612
+      },
+      "now": {
+        "ms": 1710.027,
+        "completion": 1336.28,
+        "first_p95": 141.886,
+        "gap_p95": 65.539,
+        "admission": 6.68,
+        "heads": 104,
+        "ticks": 112,
+        "packs": 3258,
+        "waste": 186
+      }
+    }
+  },
+  "alignment_reductions": {
+    "burst/natural": {
+      "align16": {
+        "ms": -0.05,
+        "completion": 0.23,
+        "first_p95": -0.15,
+        "gap_p95": 0.15
+      },
+      "no_review": {
+        "ms": 11.89,
+        "completion": 11.75,
+        "first_p95": 0.26,
+        "gap_p95": 49.36
+      },
+      "now": {
+        "ms": 7.61,
+        "completion": 9.18,
+        "first_p95": 6.95,
+        "gap_p95": 9.37
+      }
+    },
+    "poisson/natural": {
+      "align16": {
+        "ms": -0.02,
+        "completion": 0.27,
+        "first_p95": 0.12,
+        "gap_p95": 0.28
+      },
+      "no_review": {
+        "ms": 9.69,
+        "completion": 11.74,
+        "first_p95": 1.12,
+        "gap_p95": 49.15
+      },
+      "now": {
+        "ms": 6.85,
+        "completion": 9.24,
+        "first_p95": 9.15,
+        "gap_p95": 9.48
+      }
+    }
+  }
+}
