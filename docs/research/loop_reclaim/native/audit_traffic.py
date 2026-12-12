@@ -1,0 +1,195 @@
+"""Recompute admissions, ownership, payloads, R32 equivalence and latency from raw events."""
+from collections import Counter, defaultdict, deque
+from itertools import product
+from math import ceil
+from pathlib import Path
+from statistics import mean
+import json
+import sys
+
+from traffic import profile
+from audit_rotation import payload
+
+
+def p95(v):
+    return sorted(v)[ceil(.95*len(v))-1]
+
+
+def paths_by_session(initial,cap,ticks):
+    own=list(range(initial))+[-1]*(cap-initial)
+    by_request=defaultdict(deque)
+    for _,changes,pending,_,_,rows,_ in ticks:
+        for i,b in changes:
+            own[i]=b
+        for i,p,_ in rows:
+            by_request[own[i]].append(p)
+        if pending:
+            own[pending[0]]=pending[1]
+    return by_request
+
+
+def audit_run(d,r):
+    cfg=d["cfg"]
+    cap,n,hot=cfg["cap"],cfg["initial"],cfg["hot"]
+    a,w,t=d["arrivals"],d["work"],r["times"]
+    base=list(map(len,d["base"]))
+    size=len(a)
+    assert r["match"] and r["checked"] and len(r["tokens"])==len(t)==size
+    for i,ts in enumerate(t):
+        assert len(ts)==w[i] and ts==sorted(ts) and a[i]<ts[0]<=ts[-1]<=r["ms"]
+        assert r["tokens"][i]==d["reference"][i][:base[i]+w[i]]
+        assert r["tokens"][i][:base[i]]==d["base"][i]
+    mode,style=r["arm"].split("/")
+    depth=paths_by_session(n,cap,r["events"])
+    for j,p in enumerate(d["initial"]):
+        assert depth[j][0]==p
+    own=list(range(n))+[-1]*(cap-n)
+    emitted=[0]*size
+    entry=[0]*cap
+    visible=[15]*cap
+    ready=[[0.]*4 for _ in range(cap)]
+    unbacked=set() if cfg["backed"] else set(range(n))
+    events=deque(r["transfers"])
+    last_seen=[None]*size
+    for i in range(n):
+        last_seen[i]=i
+    stats=Counter()
+    unit=cfg["length"]*21120
+    for pre,post in zip(r["transfers"],r["transfers"][1:]):
+        assert pre[-2]<=post[-2] and pre[-1]<=post[-1]
+    def move(i,b,now,at,early):
+        x=own[i]
+        assert b not in own and a[b]<=now and emitted[b]<w[b] and b>=hot
+        assert max(ready[i])<=now+1 and b not in unbacked
+        victim=x>=0 and emitted[x]<w[x]
+        if victim:
+            assert mode!="drain" and x>=hot
+            assert emitted[x]-entry[i]>=(8 if mode=="q8" else 4)
+            stats["preempt"]+=1
+        if last_seen[b] is not None:
+            stats["resumed"]+=1
+            stats["migrations"]+=int(last_seen[b]!=i)
+        last_seen[b]=i
+        before=payload(base[x]+emitted[x],depth[x][0]) if victim else 0
+        after=payload(base[b]+emitted[b],depth[b][0])
+        spill=victim and x in unbacked
+        stats["spill"]+=int(spill)
+        unbacked.discard(x)
+        order=[3,2,0,1]
+        if style=="path":
+            path=depth[b][0]
+            order=sorted(range(4),key=lambda k:next((z for z,y in enumerate(path) if y<=k),len(path)))
+        arrivals={}
+        for k in early+[-1]+[z for z in order if z not in early]:
+            j,u,v,h,e,down,up,out,into=events.popleft()
+            assert (i,x,b,k,k in early)==(j,u,v,h,e)
+            shared=(4 if k<0 else 32)*unit
+            assert down==shared*spill+(before if k<0 else 0)
+            assert up==shared+(after if k<0 else 0)
+            assert now-1<=out<=into<=r["ms"]+1
+            if e:
+                stats["early"]+=1
+                stats["hidden"]+=int(into<at)
+            stats["up"]+=up
+            stats["down"]+=down
+            arrivals[k]=into
+        ready[i]=[max(arrivals[k],arrivals[-1]) for k in range(4)]
+        visible[i]=0
+        own[i]=b
+        entry[i]=emitted[b]
+    prev=0.
+    h=0
+    for now,changes,pending,early,masks,rows,end in r["events"]:
+        assert prev<=now<=end<=r["ms"] and len(masks)==cap
+        assert not (changes and pending) and (not early or pending)
+        for i,b in changes:
+            move(i,b,now,0,[])
+        assert len(set(o for o in own if o>=0))==sum(o>=0 for o in own)
+        for i,mask in enumerate(masks):
+            assert 0<=mask<=15 and visible[i]&mask==visible[i]
+            for k in range(4):
+                if mask>>k&1:
+                    assert ready[i][k]<=end+1
+        visible=masks[:]
+        if rows:
+            assert [i for i,_,_ in rows]==[i for i,x in enumerate(own) if x>=0 and emitted[x]<w[x]]
+            assert now<=r["heads"][h]<=end
+            gpu,published=r["read_events"][h]
+            assert now-1<=gpu<=published<=end+1
+            h+=1
+            stats["pre_calls"]+=int(any(0 in p[:k] for _,p,k in rows))
+        for i,p,k in rows:
+            x=own[i]
+            assert x>=0 and a[x]<=now and p==depth[x].popleft()
+            assert p==sorted(p,reverse=True) and 1<=len(p)<=4 and all(0<=dpt<=3 for dpt in p)
+            assert emitted[x]+len(p)<=w[x]
+            legal=next((u for u,v in enumerate(p) if not (masks[i]>>v&1)),len(p))
+            assert k==(0 if style=="page" and masks[i]!=15 else legal)
+            num=0
+            while emitted[x]<w[x] and t[x][emitted[x]]==end:
+                emitted[x]+=1
+                num+=1
+            assert int(3 in p[:k])<=num<=p[:k].count(3)
+            if not k:
+                assert depth[x][0]==p
+            if pending and i==pending[0]:
+                assert mode in ("boundary","overlap") and p[0]==3 and k==len(p) and num
+                assert x>=hot and masks[i]==15 and emitted[x]-entry[i]-num>=4
+                expected=[v for v in [3,2,0,1] if v not in p] if mode=="overlap" and x not in unbacked else []
+                assert early==expected
+            stats["pre_rows"]+=p[:k].count(0)
+            stats["issued"]+=k
+            stats["partial_rows"]+=k*int(masks[i]!=15)
+        if pending:
+            move(*pending,now,gpu,early)
+        prev=end
+    assert not events and own==r["final"] and emitted==w and not any(depth.values())
+    assert h==len(r["heads"])==len(r["read_events"])
+    assert r["rows"]==dict(pre=stats["pre_rows"],core=2*stats["issued"],head=stats["issued"])
+    assert r["calls"]==dict(pre=stats["pre_calls"],core=2*h,head=h)
+    assert 2*(stats["issued"]+sum(map(sum,d["initial"])))==8*sum(w)+r["stats"].get("waste",0)
+    assert stats["resumed"]==stats["preempt"]
+    assert len(r["transfers"])==5*(size-n+stats["resumed"])
+    first=[v[0]-s for s,v in zip(a,t)]
+    pauses=[max(y-x for x,y in zip(v,v[1:])) for v in t]
+    finish=[v[-1]-s for s,v in zip(a,t)]
+    rate=1000/r["ms"]
+    result=dict(ms=r["ms"],ticks=h,req_s=size*rate,tok_s=sum(w)*rate,
+                first=mean(first),new_first=mean(first[n:]),first95=p95(first),
+                mean_finish=mean(finish),p95_finish=p95(finish),hot=mean(finish[:hot]),
+                mean_max_gap=mean(pauses),worst_gap=max(pauses),
+                max_pause=mean(map(max,zip(first,pauses))),
+                wire_GB=(stats["up"]+stats["down"])/1e9,
+                GB_s=(stats["up"]+stats["down"])/1e9*rate,
+                publish_max=max(y-x for x,y in r["read_events"]))
+    for k in ("preempt","migrations","spill","early","hidden","partial_rows","up","down"):
+        result[k]=stats[k]
+    for ff,gap in product((200,300,500),(500,750,1000)):
+        ok=[i for i in range(size) if first[i]<=ff and pauses[i]<=gap]
+        key=f"{ff}_{gap}"
+        result["count_"+key]=len(ok)
+        result["good_"+key]=len(ok)*rate
+        result["tokens_"+key]=sum(w[i] for i in ok)*rate
+    return result
+
+
+def audit(path):
+    d=json.loads(path.read_text())
+    c=d["cfg"]
+    n=2*c["n"]
+    assert d["status"]=="ok" and len(set(d["inputs"]))==len(set(d["ids"]))==n
+    assert profile(c["seed"],n,c["initial"],c["hot"],c["pattern"])==(d["arrivals"],d["work"])
+    expected=set(product(range(d["repeats"]),d["arms"]))
+    groups=defaultdict(list)
+    for row in d["runs"]:
+        expected.remove((row["rep"],row["arm"]))
+        groups[row["arm"]].append(audit_run(d,row))
+    assert not expected
+    return dict(outputs=len(d["runs"])*sum(d["work"]),runs=len(d["runs"]),
+                swaps=sum(len(r["transfers"])//5 for r in d["runs"]),
+                means={arm:{k:round(mean(r[k] for r in rows),5) for k in rows[0]}
+                       for arm,rows in groups.items()},per_run=groups)
+
+
+if __name__=="__main__":
+    print(json.dumps(audit(Path(sys.argv[1])),indent=2))
