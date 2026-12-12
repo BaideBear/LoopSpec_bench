@@ -166,21 +166,36 @@ class Unified(Pipeline):
         self.offset.zero_()
         n=self.n
         events=[torch.cuda.Event(enable_timing=True) for _ in range(args.rounds+1)]
-        saved=[];caps=[];ready=0
+        saved=[];caps=[];caps_ready=[];ready=0;last=None
         torch.cuda.synchronize()
         begin=time.perf_counter()
         events[0].record()
         for j in range(args.rounds):
             width=geometry(n,args.tile,args.rounds,lead,j)
+            if name in {"previous", "physical_previous"}:
+                # Choose before this round's shallow pass. Retain space for
+                # the next chunks and bound deviations from an even split.
+                future=args.rounds-j-1
+                left=self.p-ready
+                guess=width if last is None else 32*((args.cap-last)//32)
+                low=max(1,args.tile-64,left-(args.tile+64)*future)
+                high=min(args.tile+64,left-max(1,args.tile-64)*future)
+                width=max(low,min(high,guess))
             self.start.fill_(ready)
             ready+=width
+            caps_ready.append(width)
             self.ready.fill_(ready)
             self.shallow(width).replay()
             if budget is None or j+1==args.rounds:
                 # Aligned baseline uses the smallest available graph to finish
                 # its exact chunk. All methods must finish B on the last step.
                 required=int(self.count+self.ready-self.offset)
+                if name in {"previous", "physical_previous"}:
+                    last=required-width
                 cap=max(16*n+1,((required+31)//32)*32)
+                if name.startswith("physical"):
+                    # Include the filler in the actual GEMM bucket.
+                    cap=max(16*n+1,((required+32)//32)*32-1)
             else:
                 cap=budget
             caps.append(cap)
@@ -201,7 +216,7 @@ class Unified(Pipeline):
         for j,step in enumerate(saved):
             a=int(step[6])
             b=int(step[5])
-            ready+=geometry(n,args.tile,args.rounds,lead,j)
+            ready+=caps_ready[j]
             assert end<b<=ready and a+b-end<=caps[j]
             if budget is None:
                 assert b==ready
@@ -223,6 +238,12 @@ def run(cache,args):
     pipe=work.pipe
     plans={"aligned":(0,None),"cap_only":(0,args.cap),
            "ahead":(args.lead,args.cap),"wide":(args.lead,args.cap+32)}
+    if args.compare_previous:
+        plans["previous"]=(0,None)
+    if args.physical:
+        plans.update(physical=(0,None),physical_previous=(0,None),
+                     physical_cap=(0,args.cap+31))
+        del plans["wide"]
     results={}
     seen={}
     for key,(lead,cap) in plans.items():
@@ -264,6 +285,8 @@ if __name__=="__main__":
     parser.add_argument("--offset",type=int,default=0)
     parser.add_argument("--pairs",type=int,default=4)
     parser.add_argument("--output",required=True)
+    parser.add_argument("--compare-previous",action="store_true")
+    parser.add_argument("--physical",action="store_true")
     args=parser.parse_args()
     assert os.environ.get("RECLAIM_DETERMINISTIC")=="1"
     assert args.cap>16*args.active and args.rounds>=2 and 0<args.lead<args.tile

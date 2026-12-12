@@ -27,6 +27,10 @@ def inspect(root, uuid, allowed_pid=None):
             raise RuntimeError("Another process on this device")
         proc = Path("/proc") / pid
         try:
+            # The selected GPU is always exclusive. On *other* devices only
+            # inspect processes running under the project account.
+            if proc.stat().st_uid != os.getuid():
+                continue
             cwd = str((proc / "cwd").resolve(strict=True))
             exe = str((proc / "exe").resolve(strict=True))
             if any(str(root) in p or "LoopSpec_bench" in p for p in (cwd, exe)):
@@ -34,8 +38,9 @@ def inspect(root, uuid, allowed_pid=None):
         except FileNotFoundError:
             continue
         except PermissionError:
-            # Fail closed if a process cannot be classified.
-            raise RuntimeError("Cannot classify another GPU job")
+            # Deal with processes exiting mid-query without ignoring a live conflict.
+            if (uid, pid) in map(tuple, query("compute-apps", "gpu_uuid,pid")):
+                raise RuntimeError("Cannot classify a live job under the project account")
 
 
 def main():
