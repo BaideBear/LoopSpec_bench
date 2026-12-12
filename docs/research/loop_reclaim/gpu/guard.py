@@ -44,6 +44,20 @@ def inspect(root, uuid, allowed_pid=None):
                 raise RuntimeError("Cannot classify a live job under the project account")
 
 
+def monitor(root, uid, job):
+    try:
+        inspect(root, uid, job.pid)
+    except subprocess.TimeoutExpired:
+        # Large pinned allocations may still be torn down as nvidia-smi
+        # is polling. A live job must still fail closed on any timeout.
+        if job.poll() is None:
+            raise
+        print("QUERY_TIMEOUT_AFTER_EXIT", job.returncode, file=sys.stderr, flush=True)
+        # Preserve the child's actual exit status only after a fresh,
+        # successful idle check. Never reuse a stale result for admission.
+        inspect(root, uid)
+
+
 def main():
     root = Path(os.environ["LOOP_ROOT"]).resolve()
     index = int(sys.argv[1])
@@ -73,7 +87,7 @@ def main():
         while job.poll() is None:
             if time.monotonic() >= until:
                 raise TimeoutError("short experiment exceeded its budget")
-            inspect(root, uid, job.pid)
+            monitor(root, uid, job)
             try:
                 job.wait(timeout=2)
             except subprocess.TimeoutExpired:
