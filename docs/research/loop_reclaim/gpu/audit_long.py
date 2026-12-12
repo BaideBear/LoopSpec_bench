@@ -10,7 +10,7 @@ def audit(path):
     cfg=data["config"]
     n,tile,rounds=[cfg[k] for k in ("active","tile","rounds")]
     assert data["deterministic"]
-    base=data["results"]["aligned"]
+    base=data["results"]["physical" if cfg.get("knee") else "aligned"]
     ref=base["diagnostics"]
     baseline=base["samples"]
     print(Path(path).name,ref["sha"][:12],ref["committed"])
@@ -24,13 +24,18 @@ def audit(path):
         front=set()
         deep=set()
         waste=0
-        for r,b in zip(d["decisions"],ref["decisions"]):
+        for j,(r,b) in enumerate(zip(d["decisions"],ref["decisions"])):
             assert r["verify"]==b["verify"] and r["commit"]==b["commit"]
             assert n<=r["verify"]<=16*n
             assert r["prefill"]>0 and r["done"]==pos+r["prefill"]
             assert r["done"]<=r["ready"] and r["ready"]>prev
             idle=r["cap"]-r["prefill"]-r["verify"]
             assert idle>=0
+            if item["plan"][1] is None:
+                assert r["done"]==r["ready"]
+            elif j+1<rounds:
+                assert r["cap"]==item["plan"][1]
+                assert r["prefill"]==min(r["ready"]-pos,r["cap"]-r["verify"])
             waste+=idle
             front.add(r["ready"]-prev)
             deep.add(r["cap"])

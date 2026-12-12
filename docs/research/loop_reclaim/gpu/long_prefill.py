@@ -193,6 +193,8 @@ class Unified(Pipeline):
                     width-=extra
                 else:
                     width+=min(bump, max(0, extra-bump*j))
+            if name.startswith("physical_oracle"):
+                width=self.oracle[name][j]
             self.start.fill_(ready)
             ready+=width
             caps_ready.append(width)
@@ -260,6 +262,20 @@ def run(cache,args):
         plans={"physical":(0,None),"physical_previous":(0,None),
                "physical_frontload":(0,None),"physical_late":(0,args.cap),
                "physical_spread":(0,args.cap)}
+    if args.oracle:
+        plans={"physical":(0,None),"physical_previous":(0,None),
+               "physical_late":(0,args.cap)}
+        # A preliminary run supplies future A counts to the two baselines only.
+        from oracle import oracle_chunks
+        _,cal,_=pipe.serve(args,"physical",0,None)
+        v=[x["verify"] for x in cal["decisions"]]
+        pipe.oracle={}
+        for dim in ("deep","front"):
+            chunks=oracle_chunks(v,work.p,512-16*work.n,args.cap,dim)
+            if chunks is not None:
+                label="physical_oracle_"+dim
+                pipe.oracle[label]=chunks
+                plans[label]=(0,None)
     results={}
     seen={}
     for key,(lead,cap) in plans.items():
@@ -304,7 +320,10 @@ if __name__=="__main__":
     parser.add_argument("--compare-previous",action="store_true")
     parser.add_argument("--physical",action="store_true")
     parser.add_argument("--knee",action="store_true")
+    parser.add_argument("--oracle",action="store_true")
     args=parser.parse_args()
+    if args.oracle and not args.knee:
+        parser.error("--oracle requires --knee")
     assert os.environ.get("RECLAIM_DETERMINISTIC")=="1"
     assert args.cap>16*args.active and args.rounds>=2 and 0<args.lead<args.tile
     launch(lambda cache:run(cache,args))
