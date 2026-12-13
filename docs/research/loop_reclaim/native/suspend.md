@@ -41,3 +41,20 @@ bash "$N/run.sh" "$GPU" 300 "$N/suspend_bench.py" traffic64.json --population 24
 普通排队两次分别达标 15、16 条。所有允许抢占的策略均为每轮 18/24。所有方法都没有超过 750 ms 的交付间隔。这部分收益用普通抢占就可以解释。只保留末段和延迟确认每轮都暂停同样的三条流，均为 R24。3 号会话在两轮中最长暂停间隔从约 480 ms 缩短到约 410 ms，但未增加达标者。另两条在触发条件成立前已经重入。提前确认不能直接解释全组收益。
 
 path 每轮 4 次抢占，主机传输 47.56 GB。retain、immediate、bridge 每轮 3 次抢占，均为 43.50 GB。两类抢占次数已经改变，不能把全部传输差记作保留末段的效果。
+
+## 第 64 批
+
+[原始计时](traffic64.json) · [逐次复核](traffic64_audit.json)。n33 正常退出。16 次运行，共 7552 个计时内输出，全部与 32 轮参照一致。
+
+普通排队两次均为 15/24，所有允许抢占的方法均为 17/24。没人违反后续间隔限制。retain 与 path 每轮暂停同样的四条流，后两次停在 R24，保留末段使每轮主机传输从 49.74 减到 48.43 GB。bridge 没有触发。优先选 R24 后四次均可保留，但每轮排空时间从约 3115 ms 增至 3190 ms，没有增加达标数。
+
+## 加测长请求时的暂停
+
+第 63、64 批没有一次后续间隔超时。为主动制造长时间无空槽的条件，第 65、66 批将历史改为 1536，整份复制估计改为 100 ms。在种子 131 及以后，选前两条同时满足以下条件的到达序列。8 个原有会话最短配额为 24，第一条新到会话配额至少 20 且在 150 ms 内到达。[选择代码](suspend_pressure.py)不读取执行记录。得到 1535、7334。这是有意选取的压力条件，两组均保留，不能外推发生频率。
+
+继续以 bridge 对 retain 为主检验。同时做一个更强的通用对照。在固定的 retain 交付时钟上，允许把确认过的 token 暂时留在输出队列，下一项就绪时立即放行，最长可等待 375 ms。另算只在确定换出前缓存最后一项的乐观上界。前者计算每条流的全部交付代价，后者需要提前知道抢占时刻。两者都是离线诊断，不能计作实测的设备加速。若缓存也能挽回同样的失约，需比较用户等到各项真实输出所需的时间。
+
+```bash
+bash "$N/run.sh" "$GPU" 300 "$N/suspend_bench.py" traffic65.json --population 24 --horizon-ms 1800 --seed 1535 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 16
+bash "$N/run.sh" "$GPU" 300 "$N/suspend_bench.py" traffic66.json --population 24 --horizon-ms 1800 --seed 7334 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 16
+```
