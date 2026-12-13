@@ -1,0 +1,926 @@
+[
+  {
+    "batch": 91,
+    "arm": "lru20",
+    "rep": 0,
+    "counters": {
+      "entries": 40,
+      "second_changes": 0,
+      "second_order": 0,
+      "second_tightens": 0,
+      "old20": 6,
+      "plain20": 10,
+      "payments": 8,
+      "paid_steps": 8,
+      "different": 1,
+      "missing": 33,
+      "missing_root": 15,
+      "budget": 12,
+      "no_donor": 2,
+      "inflight": 19
+    },
+    "steps": [
+      {
+        "tick": 6,
+        "selected": [
+          [
+            6,
+            3,
+            3,
+            15,
+            9,
+            3
+          ]
+        ],
+        "alternative": [
+          [
+            6,
+            3,
+            3,
+            15,
+            9,
+            3
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 30,
+        "selected": [
+          [
+            30,
+            15,
+            3,
+            19,
+            19,
+            0
+          ]
+        ],
+        "alternative": [
+          [
+            30,
+            15,
+            3,
+            19,
+            19,
+            0
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 31,
+        "selected": [
+          [
+            31,
+            16,
+            1,
+            30,
+            19,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            31,
+            16,
+            1,
+            30,
+            19,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 52,
+        "selected": [
+          [
+            52,
+            12,
+            1,
+            13,
+            13,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            52,
+            12,
+            1,
+            13,
+            13,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 83,
+        "selected": [
+          [
+            83,
+            28,
+            1,
+            16,
+            29,
+            1
+          ]
+        ],
+        "alternative": [
+          [
+            83,
+            28,
+            1,
+            16,
+            29,
+            1
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 84,
+        "selected": [
+          [
+            84,
+            12,
+            0,
+            9,
+            28,
+            0
+          ],
+          [
+            84,
+            13,
+            2,
+            13,
+            29,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            84,
+            12,
+            0,
+            9,
+            28,
+            0
+          ],
+          [
+            84,
+            13,
+            2,
+            13,
+            29,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 94,
+        "selected": [
+          [
+            94,
+            31,
+            1,
+            10,
+            40,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            94,
+            31,
+            3,
+            20,
+            40,
+            2
+          ]
+        ],
+        "delta": 1
+      },
+      {
+        "tick": 103,
+        "selected": [
+          [
+            103,
+            42,
+            3,
+            33,
+            43,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            103,
+            42,
+            3,
+            33,
+            43,
+            2
+          ]
+        ],
+        "delta": 0
+      }
+    ]
+  },
+  {
+    "batch": 91,
+    "arm": "spend",
+    "rep": 0,
+    "counters": {
+      "entries": 40,
+      "second_changes": 0,
+      "second_order": 0,
+      "second_tightens": 0,
+      "old20": 6,
+      "plain20": 10,
+      "payments": 8,
+      "paid_steps": 8,
+      "different": 1,
+      "missing": 33,
+      "missing_root": 15,
+      "budget": 12,
+      "no_donor": 2,
+      "inflight": 19
+    },
+    "steps": [
+      {
+        "tick": 6,
+        "selected": [
+          [
+            6,
+            3,
+            3,
+            15,
+            9,
+            3
+          ]
+        ],
+        "alternative": [
+          [
+            6,
+            3,
+            3,
+            15,
+            9,
+            3
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 30,
+        "selected": [
+          [
+            30,
+            15,
+            3,
+            19,
+            19,
+            0
+          ]
+        ],
+        "alternative": [
+          [
+            30,
+            15,
+            3,
+            19,
+            19,
+            0
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 31,
+        "selected": [
+          [
+            31,
+            16,
+            1,
+            30,
+            19,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            31,
+            16,
+            1,
+            30,
+            19,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 52,
+        "selected": [
+          [
+            52,
+            12,
+            1,
+            13,
+            13,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            52,
+            12,
+            1,
+            13,
+            13,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 83,
+        "selected": [
+          [
+            83,
+            28,
+            1,
+            16,
+            29,
+            1
+          ]
+        ],
+        "alternative": [
+          [
+            83,
+            28,
+            1,
+            16,
+            29,
+            1
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 84,
+        "selected": [
+          [
+            84,
+            12,
+            0,
+            9,
+            28,
+            0
+          ],
+          [
+            84,
+            13,
+            2,
+            13,
+            29,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            84,
+            12,
+            0,
+            9,
+            28,
+            0
+          ],
+          [
+            84,
+            13,
+            2,
+            13,
+            29,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 94,
+        "selected": [
+          [
+            94,
+            31,
+            3,
+            20,
+            40,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            94,
+            31,
+            1,
+            10,
+            40,
+            2
+          ]
+        ],
+        "delta": 1
+      },
+      {
+        "tick": 103,
+        "selected": [
+          [
+            103,
+            42,
+            3,
+            33,
+            43,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            103,
+            42,
+            3,
+            33,
+            43,
+            2
+          ]
+        ],
+        "delta": 0
+      }
+    ]
+  },
+  {
+    "batch": 91,
+    "arm": "spend",
+    "rep": 1,
+    "counters": {
+      "entries": 40,
+      "second_changes": 0,
+      "second_order": 0,
+      "second_tightens": 0,
+      "old20": 6,
+      "plain20": 10,
+      "payments": 8,
+      "paid_steps": 8,
+      "different": 1,
+      "missing": 33,
+      "missing_root": 15,
+      "budget": 12,
+      "no_donor": 2,
+      "inflight": 19
+    },
+    "steps": [
+      {
+        "tick": 6,
+        "selected": [
+          [
+            6,
+            3,
+            3,
+            15,
+            9,
+            3
+          ]
+        ],
+        "alternative": [
+          [
+            6,
+            3,
+            3,
+            15,
+            9,
+            3
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 30,
+        "selected": [
+          [
+            30,
+            15,
+            3,
+            19,
+            19,
+            0
+          ]
+        ],
+        "alternative": [
+          [
+            30,
+            15,
+            3,
+            19,
+            19,
+            0
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 31,
+        "selected": [
+          [
+            31,
+            16,
+            1,
+            30,
+            19,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            31,
+            16,
+            1,
+            30,
+            19,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 52,
+        "selected": [
+          [
+            52,
+            12,
+            1,
+            13,
+            13,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            52,
+            12,
+            1,
+            13,
+            13,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 83,
+        "selected": [
+          [
+            83,
+            28,
+            1,
+            16,
+            29,
+            1
+          ]
+        ],
+        "alternative": [
+          [
+            83,
+            28,
+            1,
+            16,
+            29,
+            1
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 84,
+        "selected": [
+          [
+            84,
+            12,
+            0,
+            9,
+            28,
+            0
+          ],
+          [
+            84,
+            13,
+            2,
+            13,
+            29,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            84,
+            12,
+            0,
+            9,
+            28,
+            0
+          ],
+          [
+            84,
+            13,
+            2,
+            13,
+            29,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 94,
+        "selected": [
+          [
+            94,
+            31,
+            3,
+            20,
+            40,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            94,
+            31,
+            1,
+            10,
+            40,
+            2
+          ]
+        ],
+        "delta": 1
+      },
+      {
+        "tick": 103,
+        "selected": [
+          [
+            103,
+            42,
+            3,
+            33,
+            43,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            103,
+            42,
+            3,
+            33,
+            43,
+            2
+          ]
+        ],
+        "delta": 0
+      }
+    ]
+  },
+  {
+    "batch": 91,
+    "arm": "lru20",
+    "rep": 1,
+    "counters": {
+      "entries": 40,
+      "second_changes": 0,
+      "second_order": 0,
+      "second_tightens": 0,
+      "old20": 6,
+      "plain20": 10,
+      "payments": 8,
+      "paid_steps": 8,
+      "different": 1,
+      "missing": 33,
+      "missing_root": 15,
+      "budget": 12,
+      "no_donor": 2,
+      "inflight": 19
+    },
+    "steps": [
+      {
+        "tick": 6,
+        "selected": [
+          [
+            6,
+            3,
+            3,
+            15,
+            9,
+            3
+          ]
+        ],
+        "alternative": [
+          [
+            6,
+            3,
+            3,
+            15,
+            9,
+            3
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 30,
+        "selected": [
+          [
+            30,
+            15,
+            3,
+            19,
+            19,
+            0
+          ]
+        ],
+        "alternative": [
+          [
+            30,
+            15,
+            3,
+            19,
+            19,
+            0
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 31,
+        "selected": [
+          [
+            31,
+            16,
+            1,
+            30,
+            19,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            31,
+            16,
+            1,
+            30,
+            19,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 52,
+        "selected": [
+          [
+            52,
+            12,
+            1,
+            13,
+            13,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            52,
+            12,
+            1,
+            13,
+            13,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 83,
+        "selected": [
+          [
+            83,
+            28,
+            1,
+            16,
+            29,
+            1
+          ]
+        ],
+        "alternative": [
+          [
+            83,
+            28,
+            1,
+            16,
+            29,
+            1
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 84,
+        "selected": [
+          [
+            84,
+            12,
+            0,
+            9,
+            28,
+            0
+          ],
+          [
+            84,
+            13,
+            2,
+            13,
+            29,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            84,
+            12,
+            0,
+            9,
+            28,
+            0
+          ],
+          [
+            84,
+            13,
+            2,
+            13,
+            29,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 94,
+        "selected": [
+          [
+            94,
+            31,
+            1,
+            10,
+            40,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            94,
+            31,
+            3,
+            20,
+            40,
+            2
+          ]
+        ],
+        "delta": 1
+      },
+      {
+        "tick": 103,
+        "selected": [
+          [
+            103,
+            42,
+            3,
+            33,
+            43,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            103,
+            42,
+            3,
+            33,
+            43,
+            2
+          ]
+        ],
+        "delta": 0
+      }
+    ]
+  }
+]
