@@ -33,3 +33,11 @@ CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/t
 bash "$N/run.sh" "$GPU" 300 "$N/suspend_bench.py" traffic63.json --population 24 --horizon-ms 1800 --seed 129 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --stagger --committed 16
 bash "$N/run.sh" "$GPU" 300 "$N/suspend_bench.py" traffic64.json --population 24 --horizon-ms 1800 --seed 130 --length 768 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 50 --stagger --committed 16
 ```
+
+## 第 63 批
+
+[原始计时](traffic63.json) · [逐次复核](traffic63_audit.json) · [复核程序](audit_suspend.py) · [事先记录](https://github.com/BaideBear/LoopSpec_bench/commit/22c16c83)。n33 守护进程正常退出。16 次运行，共 7296 个计时内输出，全部与 32 轮参照一致。
+
+普通排队两次分别达标 15、16 条。所有允许抢占的策略均为每轮 18/24。所有方法都没有超过 750 ms 的交付间隔。这部分收益用普通抢占就可以解释。只保留末段和延迟确认每轮都暂停同样的三条流，均为 R24。3 号会话在两轮中最长暂停间隔从约 480 ms 缩短到约 410 ms，但未增加达标者。另两条在触发条件成立前已经重入。提前确认不能直接解释全组收益。
+
+path 每轮 4 次抢占，主机传输 47.56 GB。retain、immediate、bridge 每轮 3 次抢占，均为 43.50 GB。两类抢占次数已经改变，不能把全部传输差记作保留末段的效果。
