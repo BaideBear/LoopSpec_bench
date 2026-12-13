@@ -25,3 +25,22 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic62.json --population 48 --horizon-ms 4000 --seed 128 --length 1024 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --backed --stagger --committed 10 --arms sany+order@3/path sany+need@3/path prefetch ticket joint_fifo
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic62.json > traffic62_audit.json
 ```
+
+## 第 61 批
+
+[原始记录](traffic61.json) · [核验](traffic61_audit.json) · [指标对照](issue_horizon_tables.md) · [逐请求记录](issue_horizon_report.json)。10 次运行，9240 个计时内输出逐一匹配 R32 贪心参照。48 份完整历史均未与前 60 批重复，末尾题号有 35 个以前出现过。监控在进程成功退出时查询超时，随后设备空闲复查通过。
+
+两轮 joint_fifo 均达标 32/48，短借槽 need 为 30、31 条。合并后每秒达标提高 5.38%，中间组达标从 28/48 提高到 32/48，每秒达标提高 14.29%。每秒输出从 152.8 增至 153.5 个 token，仅提高 0.44%。主机传输下降 8.50%，每轮另有 4.58 GB 的设备内复制。两轮共 24 次提前确认，全部全程达标。相对 need，实际得到提前确认的人多达标 4 次，其他新到请求多达标 2 次且失去 3 次。
+
+普通排队 order 为 26、23 条。逆序有一个约 480 ms 的计算步，其间又到达 6 条会话。need 正序有一次约 97 ms 的长步。测到的时长从发出调度到主机看到完成，不能确定抖动来源。保留所有记录。单独看 order 没有长步的正序，joint_fifo 每秒达标高 19.70%。单独看 need 没有长步的逆序，joint_fifo 每秒达标高 4.21%。与 prefetch 比，两轮仅保留已确认状态的请求达标由 12/20 降为 8/20。与 ticket 比，两轮的选人序列和完整槽分配序列均不同，无法通过这一组把全部差异直接归给提前执行。
+
+## 复算
+
+在集群实验目录将 k 设为本轮最后一批批号，使用集群上已有的模型数据路径 LOOP_ROOT。
+
+```bash
+export CUDA_VISIBLE_DEVICES=""
+python -B "$N/issue_horizon_report.py" . "$k" > issue_horizon_report.json
+python -B "$N/issue_horizon_report.py" . "$k" --table > issue_horizon_tables.md
+bash "$N/verify_issue_horizon.sh" . "$k"
+```

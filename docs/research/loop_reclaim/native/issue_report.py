@@ -121,7 +121,7 @@ def pair(d,a,k,rep,traces,changes):
     return dict(order=common,rate_pct=pct,changed=delta)
 
 
-def collect(batches):
+def collect(batches,controls=CONTROLS):
     runs=defaultdict(list)
     tests=defaultdict(list)
     merged=defaultdict(Counter)
@@ -138,7 +138,7 @@ def collect(batches):
                 merged[k].update(t["counts"])
         cases[n]=dict(runs=a["runs"],outputs=a["outputs"],sha256=digest,
                       arms={k:summarize(v) for k,v in a["arms"].items()},traces=traces)
-        for k in CONTROLS:
+        for k in controls:
             c,sweep=compare(d,a,MAIN,k)
             for point,(x,y) in sweep.items():
                 grid[k][point,0]+=x
