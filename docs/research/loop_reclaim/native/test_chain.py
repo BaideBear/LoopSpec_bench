@@ -1,80 +1,74 @@
-"""Check the sequence of private KV writes required by the scheduler, CPU only."""
+"""Exercise deferred coda, depth ties, interruptions and incorrect guesses on n33 CPU."""
+from collections import Counter
+from itertools import combinations
 import unittest
-from document_chain import serve, Schedule
+from frontier import Stream,Node
+from chain_runtime import select_rows,fused_step
 
 
-class Sim:
-    n = 4
-    width = 4
-    tail = 64
-    lengths = [1, 3, 1, 5]
-    seeds = [0] * 4
+class Fake:
+    n=8
+    def __init__(self,bad):
+        self.bad=bad
+        self.heads=[]
+    def run(self,kind,rows):
+        if kind=="head":
+            self.heads.append([k for i,k,_,_ in rows if i==self.n])
+            return [1000 if i==8 and k==2+self.bad else k+10 for i,k,t,d in rows]
 
-    def __init__(self, error=0):
-        self.error = error
 
-    def reset_stats(self):
-        self.counts = dict(core=0, pre=0, head=0)
-        self.packs, self.calls, self.stamps, self.coda = {}, {}, {}, {}
-
-    def run(self, stage, rows):
-        self.counts[stage] += len(rows)
-        out = []
-        for rid, length, token, layer in rows:
-            depth = (layer - 2) // 16
-            pos = length - self.lengths[rid] - 1
-            cell = (rid, pos)
-            if stage == "pre":
-                self.stamps[cell] = (token, 0)
-                self.coda.pop(cell, None)
-            elif stage == "core":
-                assert self.stamps[cell] == (token, depth)
-                if pos > 0:
-                    assert self.stamps[(rid, pos-1)][1] > depth
-                self.stamps[cell] = token, depth + 1
-            else:
-                assert layer == 130
-                done = self.stamps[cell][1] == 8
-                if pos:
-                    assert (rid, pos-1) in self.coda
-                    assert not done or self.coda[(rid, pos-1)]
-                if done:
-                    assert token == pos
-                self.coda[cell] = done
-                miss = not done and self.error and (rid+pos) % self.error == 0
-                out.append(pos + 1 + int(miss))
-        return out
+def walk(p,mode,bad=-2):
+    e=Fake(bad)
+    r=Stream(8,15,[Node(11+i,2*d) for i,d in enumerate(p)],outputs=[11],tied=True)
+    top=1 if mode=="one" else min(3,len(p))
+    visits=[]
+    stats=Counter()
+    for tick in range(12):
+        path=r.depths()
+        d,ids=select_rows(path,mode,len(r.sent),top)
+        e.window=d
+        visits.append((d,ids))
+        # A fresh ordinary root is present in every fake graph.
+        a=Stream(0,3,[Node(11)],outputs=[11],tied=True)
+        past=len(r.sent)
+        _,_,stop=fused_step(e,[(0,a),(8,r)],[[0,[0],1],[8,path,len(ids)]],ids,stats,lambda:1.)
+        assert e.heads[-1]==([2+past+i for i in ids] if d==3 else [])
+        assert r.depths()==sorted(r.depths(),reverse=True)
+        if stop or len(r.sent)==top:
+            return visits,r,stats
+    raise AssertionError("did not finish")
 
 
 class Test(unittest.TestCase):
-    def test_errors_do_not_corrupt_history(self):
-        for p in [Schedule("fast",1,"now"), Schedule("w",3,"wait"),
-                  Schedule("balanced",0,"clock",(0, 3, 6))]:
-            for period in (0,1,2,3,5,8,11):
-                r = serve(Sim(period), p, 24, 0)
-                self.assertEqual(r["tokens"], [list(range(1,25))]*4)
-                if p.phases:
-                    self.assertLessEqual(max(r["groups"]),3)
-                    self.assertTrue(all(t%8 in p.phases for t in r["failed_at"]))
+    def test_complete(self):
+        for width in range(1,5):
+            for q in combinations(range(4),width):
+                p=q[::-1]
+                for mode in ("one","serial","first","sweep"):
+                    visits,r,_=walk(p,mode)
+                    used=p[:1 if mode=="one" else 3]
+                    self.assertEqual(r.outputs,list(range(11,12+len(used))))
+                    self.assertEqual(sum(len(ids) for _,ids in visits),sum(4-x for x in used))
+                    if mode=="sweep":
+                        self.assertEqual([d for d,ids in visits],list(range(min(used),4)))
 
-    def test_same_spacing_fixed_drift(self):
-        r = serve(Sim(5), Schedule("w",3,"wait"), 24, 0)
-        self.assertGreater(max(r["groups"]),3)
+    def test_rejection(self):
+        for bad in (0,1,2):
+            for method in ("serial","first","sweep"):
+                _,r,stats=walk([3,2,1,0],method,bad)
+                self.assertEqual(r.outputs,[*range(11,12+bad),1000])
+                self.assertEqual(r.depths(),[0])
+                self.assertEqual(stats["miss"],1)
 
-    def test_relock(self):
-        for period in (0,1,3,7):
-            r = serve(Sim(period), Schedule("locked",3,"wait",relock=True), 24, 0)
-            self.assertEqual(r["tokens"], [list(range(1,25))]*4)
-            self.assertLessEqual(max(r["groups"]),3)
-            if period == 1:
-                self.assertIn(0, r["groups"])
-
-    def test_wait16_is_a_clock(self):
-        a = serve(Sim(4), Schedule("two",0,"clock",(0,4)), 24, 0)
-        b = serve(Sim(4), Schedule("wait",4,"wait"), 24, 0)
-        for k in ("groups","tokens","failed_at","wasted","proposed"):
-            self.assertEqual(a[k],b[k])
+    def test_interrupted_ties(self):
+        # A full slot accepts a chain after the shallower position caught up.
+        r=Stream(2,6,[Node(11,6),Node(12,6),Node(13,6),Node(14,0)],outputs=[11],tied=True)
+        e=Fake(-2)
+        fused_step(e,[(2,r)],[[2,[3,3,3,0],3]],[],Counter(),lambda:2.)
+        self.assertEqual(r.outputs,[11,12,13,14])
+        self.assertEqual(r.depths(),[0])
+        self.assertEqual(r.sent,[2.]*3)
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     unittest.main()
