@@ -15,6 +15,7 @@ then
     bash "$D/verify_issue_horizon.sh" "$PWD" 62
 fi
 "$V/bin/python" -B "$D/test_suspend.py"
+"$V/bin/python" -B "$D/suspend_deficit.py" . | cmp - suspend_deficit.json
 "$V/bin/python" -B "$D/suspend_prefix.py" . "$last" | cmp - suspend_prefix.json
 "$V/bin/python" -B "$D/suspend_prefix.py" . "$last" --table | cmp - suspend_prefix.md
 for ((i=63;i<=last;i++))
