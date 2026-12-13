@@ -23,6 +23,8 @@ do
 done
 "$V/bin/python" -B "$D/gate_report.py" . "$last" | cmp - gate_report.json
 "$V/bin/python" -B "$D/gate_report.py" . "$last" --table | cmp - gate_tables.md
+"$V/bin/python" -B "$D/gate_deadlines.py" . "$last" | cmp - gate_deadlines.json
+"$V/bin/python" -B "$D/gate_deadlines.py" . "$last" --table | cmp - gate_deadlines.md
 "$V/bin/python" -B - "$last" <<'PY'
 from collections import Counter
 from pathlib import Path
