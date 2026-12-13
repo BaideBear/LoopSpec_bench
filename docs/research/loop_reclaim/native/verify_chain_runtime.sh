@@ -26,7 +26,7 @@ do
     "$V/bin/python" -B "$D/audit_chain_runtime.py" "traffic$i.json" | cmp - "traffic${i}_audit.json"
     "$V/bin/python" -B "$D/test_chain_log.py" "traffic$i.json"
 done
-for name in report handoff capacity
+for name in report handoff capacity bound
 do
     "$V/bin/python" -B "$D/chain_$name.py" . "$last" | cmp - "chain_$name.json"
     out=$name
