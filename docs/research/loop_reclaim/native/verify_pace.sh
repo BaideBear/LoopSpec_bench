@@ -20,6 +20,9 @@ done
 "$P" -B "$D/pace_report.py" . "$last" | cmp - pace_report.json
 "$P" -B "$D/pace_report.py" . "$last" --table | cmp - pace_tables.md
 if [[ "$last" -eq 96 ]]; then
+    "$P" -B "$D/pace_floor.py" --test
+    "$P" -B "$D/pace_floor.py" . | cmp - pace_floor.json
+    "$P" -B "$D/pace_floor.py" . --table | cmp - pace_floor.md
     "$P" -B "$D/pace_plot.py" . | cmp - pace_summary.png
 fi
 head -3 pace_tables.md
