@@ -1,0 +1,24 @@
+#!/bin/bash
+# No GPU for replay. Supply a directory containing the frozen raw records.
+set -euo pipefail
+: "${LOOP_ROOT:?set LOOP_ROOT on n33}"
+D=$(cd "$(dirname "$0")" && pwd)
+P="${VIRTUAL_ENV:-$LOOP_ROOT/runtime/.venvs/loopspec}/bin/python"
+export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 PYTHONPATH="$D:$D/../../../..:$LOOP_ROOT"
+unset PYTHONOPTIMIZE
+cd "${1:-$D}"
+last="${2:-99}"
+[[ $last -ge 97 && $last -le 99 ]]
+if [[ ${3:-all} != new ]]; then
+    bash "$D/verify_folded.sh" "$PWD"
+fi
+"$P" -B "$D/test_weave.py"
+"$P" -B "$D/weave_policy.py" . | cmp - weave_inputs.json
+for ((n=97;n<=last;n++)); do
+    "$P" -B "$D/audit_weave.py" . "$n" | cmp - "weave${n}_audit.json"
+    "$P" -B "$D/audit_weave.py" . "$n" --edits
+done
+"$P" -B "$D/weave_report.py" . "$last" | cmp - weave_report.json
+"$P" -B "$D/weave_report.py" . "$last" --table | cmp - weave_tables.md
+head -3 weave_tables.md
+echo "Checked nine-slot recovery through $last."
