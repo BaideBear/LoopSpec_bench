@@ -6,6 +6,10 @@
 | dev | early vs late | 64 | 64 | 64 | 4 | 64 | 38 | 94/172 |
 | dev | retry vs low | 64 | 28 | 28 | 0 | 28 | 20 | 20/172 |
 | dev | retry vs stripe | 64 | 64 | 32 | 46 | 55 | 58 | 144/172 |
+| held | retry vs shuffle | 160 | 88 | 76 | 2 | 83 | 53 | 103/396 |
+| held | early vs late | 160 | 160 | 160 | 14 | 160 | 80 | 205/396 |
+| held | retry vs low | 160 | 80 | 80 | 0 | 86 | 50 | 58/396 |
+| held | retry vs stripe | 160 | 160 | 80 | 93 | 119 | 124 | 277/396 |
 
 | 组 | 比较 | 根段平均绝对差 ms | 第二笔平均绝对差 ms | R32 段平均绝对差 ms | R32 段提前 / 延后 |
 |---|---|---:|---:|---:|---:|
@@ -13,3 +17,7 @@
 | dev | early vs late | 1.081 | 19.464 | 10.813 | 36 / 2 |
 | dev | retry vs low | 0.000 | 7.569 | 5.407 | 20 / 0 |
 | dev | retry vs stripe | 18.672 | 21.181 | 19.237 | 36 / 22 |
+| held | retry vs shuffle | 0.216 | 8.975 | 5.839 | 53 / 0 |
+| held | early vs late | 1.622 | 20.005 | 9.300 | 77 / 3 |
+| held | retry vs low | 0.000 | 9.300 | 5.407 | 50 / 0 |
+| held | retry vs stripe | 21.116 | 22.166 | 23.363 | 61 / 63 |
