@@ -24,5 +24,14 @@ then
         "$P" -B "$D/pool_confirm.py" . "$stem" --table | cmp - "$stem.md"
         "$P" -B "$D/test_pool_log.py" "$stem.json"
     done
+    for name in pool_comparison pool_stability
+    do
+        "$P" -B "$D/$name.py" . | cmp - "$name.json"
+        "$P" -B "$D/$name.py" . --table | cmp - "$name.md"
+    done
 fi
+tmp=$(mktemp -d)
+trap 'rm -f "$tmp/plot.png" && rmdir "$tmp"' EXIT
+"$P" -B "$D/pool_plot.py" . "$tmp/plot.png"
+cmp "$tmp/plot.png" pool_budget.png
 echo "Matched physical page, user, and timing diagnostics."
