@@ -61,11 +61,13 @@ def update(tokens,p,which,ys,done,work):
     return p,tokens,emitted,lost,rejected
 
 
-def run(d,r):
+def run(d,r,control=None):
     assert r["match"] and r["checked"]
     mode=r["arm"]
     fifo=mode.startswith("fifo_")
     method=mode.removeprefix("fifo_")
+    if control is not None:
+        method=control.method
     limit=0
     shapes=Counter()
     lost=0
@@ -114,6 +116,8 @@ def run(d,r):
             last=a[j]+500-(4-z)*c["tick_ms"]
             return 1+int(now+c["copy_ms"]*(132-32*z)/132>last),last,j
         order=sorted(q,key=key)
+        if control is not None:
+            order,planned=control.step(now,owners,q,depth,done,win,masks,changes)
         for i,b,act in changes:
             assert b in q and b>=8 and a[b]<=now
             p=depth[b]
@@ -123,7 +127,9 @@ def run(d,r):
                     assert masks==[15]*8 and all(done[j]<w[j] for j in owners)
                     assert b not in staged and not done[b] and len(changes)==1
                     assert method!="full"
-                    if fifo:
+                    if control is not None:
+                        assert win is None and planned["job"]==b
+                    elif fifo:
                         assert b==min(q,key=lambda j:(a[j],j)) and win is None
                     else:
                         assert b==proposal(c,a,w,done,[[p] for p in depth],owners,full,now,dict(r,arm="guarded"))
@@ -136,6 +142,8 @@ def run(d,r):
                         host+=size
                     win=b
                     limit=1 if method=="one" else min(3,len(p))
+                    if control is not None:
+                        limit=planned["count"]
                     staged[b]=dict(at=now,start=p[0],loaded=[],ran=[],early=0,
                                    groups=[],rejected=False,selected=p[:],guest_rows=0)
                 else:
@@ -285,18 +293,18 @@ def run(d,r):
     return data
 
 
-def audit(path):
+def audit(path,arms=ARMS,runner=run,required=("chain_bench.py",)):
     d=json.loads(path.read_text())
     c=d["cfg"]
     length=c["length"]
-    assert d["status"]=="ok" and tuple(d["arms"])==ARMS
+    assert d["status"]=="ok" and tuple(d["arms"])==arms
     assert c["n"]==24 and c["backed"] and c["initial"]==c["cap"]==8 and c["hot"]==2
     assert len(set(d["ids"]))==len(set(d["inputs"]))==48
     assert d["arrivals"]==arrivals(c["seed"],48,8,c["horizon_ms"])
     assert d["work"]==profile(c["seed"],48,8,2,c["pattern"])[1]
     assert checkpoints(c)==(d["stops"],d["committed_only"])
     assert d["initial"]==[([0] if j in d["committed_only"] else p) for j,p in enumerate(d["pre_drop"])]
-    assert {"chain_bench.py","chain_runtime.py","chain_memory.py","window_engine.py"}<=d["sources"].keys()
+    assert {*required,"chain_runtime.py","chain_memory.py","window_engine.py"}<=d["sources"].keys()
     for name,digest in d["sources"].items():
         assert sha256((Path(__file__).parent/name).read_bytes()).hexdigest()==digest,name
     a=d["allocation"]
@@ -304,11 +312,11 @@ def audit(path):
     assert a["final_band"]==36*length*21120 and a["prefix"]==(132*8+36)*length*21120
     assert a["private"]==10*64*132*21120 and a["extra_tail"]==133*64*21120
     assert d["peak"]>=a["live"]>=a["private"]+a["prefix"]
-    groups={name:[] for name in ARMS}
-    schedule=[(rep,k) for rep in range(d["repeats"]) for k in (ARMS if rep%2==0 else ARMS[::-1])]
+    groups={name:[] for name in arms}
+    schedule=[(rep,k) for rep in range(d["repeats"]) for k in (arms if rep%2==0 else arms[::-1])]
     assert schedule==[(r["rep"],r["arm"]) for r in d["runs"]]
     for r in d["runs"]:
-        groups[r["arm"]].append(run(d,r))
+        groups[r["arm"]].append(runner(d,r))
     return dict(runs=len(schedule),outputs=len(schedule)*sum(d["work"]),arms=groups)
 
 

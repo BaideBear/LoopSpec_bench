@@ -13,8 +13,8 @@ PAIRS=(("fifo_first","fifo_serial"),("fifo_first","fifo_one"),("fifo_first","fif
        ("first","serial"),("first","one"),("sweep","serial"),("sweep","one"))
 
 
-def study(root,numbers):
-    out=report(root,numbers,ARMS,PAIRS)
+def study(root,numbers,arms=ARMS,pairs_to_compare=PAIRS):
+    out=report(root,numbers,arms,pairs_to_compare)
     samples=[]
     for n in numbers:
         d=json.loads((root/f"traffic{n}.json").read_text())
@@ -53,7 +53,7 @@ def study(root,numbers):
         z.update({key:mean(x["metrics"][key] for x in vs) for key in vs[0]["metrics"]})
         z["visits"]={key:sum(x["visits"][key] for x in vs) for key in vs[0]["visits"]}
         assert z["new_p95"]==z["finish95"]
-    for left,right in PAIRS:
+    for left,right in pairs_to_compare:
         z=out["contrasts"][left+" vs "+right]
         pairs=[]
         for u in (r for r in samples if r["arm"]==left):
