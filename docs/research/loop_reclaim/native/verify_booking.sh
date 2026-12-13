@@ -14,6 +14,7 @@ then
     bash "$D/verify_chain_runtime.sh" "$PWD" 77
 fi
 "$V/bin/python" -B "$D/test_booking.py"
+"$V/bin/python" -B "$D/test_exit_bands.py"
 "$V/bin/python" -B "$D/booking_opportunities.py" . | cmp - booking_opportunities.txt
 for ((i=78;i<=last;i++))
 do
@@ -22,6 +23,14 @@ do
 done
 "$V/bin/python" -B "$D/booking_report.py" . "$last" | cmp - booking_report.json
 "$V/bin/python" -B "$D/booking_report.py" . "$last" --table | cmp - booking_tables.md
+if [[ $last == 80 ]]
+then
+    for script in exit_bands exit_preview
+    do
+        "$V/bin/python" -B "$D/$script.py" . "$last" | cmp - "$script.json"
+        "$V/bin/python" -B "$D/$script.py" . "$last" --table | cmp - "$script.md"
+    done
+fi
 "$V/bin/python" -B - "$last" <<'PY'
 from collections import Counter
 import json
