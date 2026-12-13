@@ -17,6 +17,8 @@ cd "${1:-$D}"
 "$P" -B "$D/wire_limit.py" --test
 "$P" -B "$D/wire_limit.py" . 101_0 | cmp - wire_limit.json
 "$P" -B "$D/wire_limit.py" . 101_0 --table | cmp - wire_limit.md
+"$P" -B "$D/wire_early.py" . 101_0 | cmp - wire_early.json
+"$P" -B "$D/wire_early.py" . 101_0 --table | cmp - wire_early.md
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp/figure.png"; rmdir "$tmp"' EXIT
 "$P" -B "$D/wire_first_plot.py" . "$tmp/figure.png"
