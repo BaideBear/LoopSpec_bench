@@ -1,4 +1,5 @@
 """Render paired results on n33, including direction reversals by queue."""
+import json
 from functools import lru_cache
 from pathlib import Path
 import sys
