@@ -81,7 +81,8 @@ def table(result):
             fields=("tps","first95","p95","resident","uploads")
             cells=" | ".join(f"{p[k]:+.2f}%" for k in fields)
             print(f'| {k} | {rates} | {p["rate"]:+.2f}% | {p["gain"]} / {p["loss"]} | {cells} |')
-        print()
+        if rate==0:
+            print()
 
 
 if __name__=="__main__":

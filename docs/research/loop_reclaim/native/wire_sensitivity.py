@@ -77,6 +77,7 @@ if __name__=="__main__":
         print("# 沿用已交付的时间，按十二种期限复算每秒全程达标\n")
         for rate,d in result.items():
             show(d,rate)
-            print()
+            if rate==0:
+                print()
     else:
         print(json.dumps(result,separators=(",",":")))
