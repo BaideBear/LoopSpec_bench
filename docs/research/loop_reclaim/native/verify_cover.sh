@@ -19,5 +19,13 @@ for ((n=89;n<=last;n++)); do
 done
 "$P" -B "$D/cover_report.py" . "$last" | cmp - cover_report.json
 "$P" -B "$D/cover_report.py" . "$last" --table | cmp - cover_tables.md
+if [[ "$last" == 90 ]]; then
+    "$P" -B "$D/cover_margin.py" . | cmp - cover_margin.json
+    "$P" -B "$D/cover_margin.py" . --table | cmp - cover_margin.md
+    tmp=$(mktemp -d)
+    trap 'rm -f "$tmp/continuity.png" && rmdir "$tmp"' EXIT
+    "$P" -B "$D/lease_plot.py" . "$tmp/continuity.png"
+    cmp "$tmp/continuity.png" lease_continuity.png
+fi
 head -5 cover_report.json
 echo "Matched compact schedules, stall intervals, physical histories, R32 outputs and tables."
