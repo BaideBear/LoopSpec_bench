@@ -1,0 +1,5222 @@
+{
+  "primary": "joint_fifo",
+  "known_histories": 456,
+  "cases": {
+    "55": {
+      "digest": "e865ac6e154e333d9dbb8f66c5a57163d514c3d4385a5c4368fb67299b1a6b27",
+      "peak": 63191006208,
+      "seed": 125,
+      "pattern": "burst",
+      "history_overlap": 0,
+      "query_overlap": 13,
+      "histories": 24,
+      "groups": {
+        "resident": 8,
+        "R24": 10,
+        "R0": 1,
+        "committed": 4,
+        "R8": 1
+      },
+      "runs": 12,
+      "outputs": 5664,
+      "arms": {
+        "sany+order@3/path": {
+          "counts": [
+            11,
+            11
+          ],
+          "passed": 22,
+          "rate": 3.221545430913446,
+          "staged": 0,
+          "advanced": 0,
+          "deferred": 0,
+          "ms": 3414.510282687843,
+          "ticks": 88,
+          "avg": 1949.1590628951476,
+          "old_finish": 1086.9067252303164,
+          "hot_finish": 1902.6161404326558,
+          "new_first": 1513.5272232157877,
+          "new_second": 1572.9340242553735,
+          "new_finish": 2278.321554827271,
+          "new_p95": 2854.4570156931877,
+          "host_bytes": 68757131520,
+          "d2d_bytes": 0,
+          "old_passed": 12,
+          "hot_passed": 4,
+          "new_passed": 6,
+          "over1250": 22,
+          "new_late_first": 26,
+          "new_late12": 0,
+          "max_step": 43.965504970401525,
+          "stats": {
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "groups": {
+            "resident": {
+              "total": 16,
+              "passed": 16
+            },
+            "R24": {
+              "total": 20,
+              "passed": 5
+            },
+            "R0": {
+              "total": 2,
+              "passed": 0
+            },
+            "committed": {
+              "total": 8,
+              "passed": 0
+            },
+            "R8": {
+              "total": 2,
+              "passed": 1
+            }
+          }
+        },
+        "sany+need@3/path": {
+          "counts": [
+            12,
+            12
+          ],
+          "passed": 24,
+          "rate": 3.4808585444612397,
+          "staged": 0,
+          "advanced": 0,
+          "deferred": 0,
+          "ms": 3447.4253540392965,
+          "ticks": 87,
+          "avg": 2031.8932321007983,
+          "old_finish": 1212.4487104980897,
+          "hot_finish": 1926.7868974711746,
+          "new_first": 1428.6041608586675,
+          "new_second": 1640.1870262791635,
+          "new_finish": 2352.3232195305172,
+          "new_p95": 2841.5265744607896,
+          "host_bytes": 79746142080,
+          "d2d_bytes": 0,
+          "old_passed": 12,
+          "hot_passed": 4,
+          "new_passed": 8,
+          "over1250": 23,
+          "new_late_first": 24,
+          "new_late12": 0,
+          "max_step": 109.17039075866342,
+          "stats": {
+            "early": 9,
+            "met": 8,
+            "late12": 0,
+            "late1": 1,
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "groups": {
+            "resident": {
+              "total": 16,
+              "passed": 16
+            },
+            "R24": {
+              "total": 20,
+              "passed": 8
+            },
+            "R0": {
+              "total": 2,
+              "passed": 0
+            },
+            "committed": {
+              "total": 8,
+              "passed": 0
+            },
+            "R8": {
+              "total": 2,
+              "passed": 0
+            }
+          }
+        },
+        "prefetch": {
+          "counts": [
+            10,
+            10
+          ],
+          "passed": 20,
+          "rate": 2.834972491518792,
+          "staged": 4,
+          "advanced": 0,
+          "deferred": 0,
+          "ms": 3527.3710873443633,
+          "ticks": 92,
+          "avg": 1937.7186907133243,
+          "old_finish": 1097.6145999350895,
+          "hot_finish": 1896.4973929105327,
+          "new_first": 1495.6967874470865,
+          "new_second": 1567.2076867206488,
+          "new_finish": 2257.9103869805112,
+          "new_p95": 2953.3224853444844,
+          "host_bytes": 68757131520,
+          "d2d_bytes": 2565488640,
+          "old_passed": 12,
+          "hot_passed": 4,
+          "new_passed": 4,
+          "over1250": 22,
+          "new_late_first": 28,
+          "new_late12": 0,
+          "max_step": 43.908001855015755,
+          "stats": {
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "groups": {
+            "resident": {
+              "total": 16,
+              "passed": 16
+            },
+            "R24": {
+              "total": 20,
+              "passed": 2
+            },
+            "R0": {
+              "total": 2,
+              "passed": 0
+            },
+            "committed": {
+              "total": 8,
+              "passed": 0
+            },
+            "R8": {
+              "total": 2,
+              "passed": 2
+            }
+          }
+        },
+        "protect": {
+          "counts": [
+            12,
+            12
+          ],
+          "passed": 24,
+          "rate": 3.517625559758476,
+          "staged": 16,
+          "advanced": 14,
+          "deferred": 0,
+          "ms": 3411.3920871168375,
+          "ticks": 87,
+          "avg": 1960.080375604642,
+          "old_finish": 1110.053729537564,
+          "hot_finish": 1914.8382177809253,
+          "new_first": 1134.0306252834853,
+          "new_second": 1573.4432692127302,
+          "new_finish": 2284.4956376077607,
+          "new_p95": 2734.246514759958,
+          "host_bytes": 76757514240,
+          "d2d_bytes": 1282744320,
+          "old_passed": 12,
+          "hot_passed": 4,
+          "new_passed": 8,
+          "over1250": 16,
+          "new_late_first": 16,
+          "new_late12": 8,
+          "max_step": 43.37036004289985,
+          "stats": {
+            "early": 14,
+            "met": 6,
+            "late12": 8,
+            "late1": 0,
+            "rotated": 14,
+            "only_committed": 0
+          },
+          "groups": {
+            "resident": {
+              "total": 16,
+              "passed": 16
+            },
+            "R24": {
+              "total": 20,
+              "passed": 8
+            },
+            "R0": {
+              "total": 2,
+              "passed": 0
+            },
+            "committed": {
+              "total": 8,
+              "passed": 0
+            },
+            "R8": {
+              "total": 2,
+              "passed": 0
+            }
+          }
+        },
+        "joint": {
+          "counts": [
+            13,
+            13
+          ],
+          "passed": 26,
+          "rate": 3.7554065340604557,
+          "staged": 16,
+          "advanced": 16,
+          "deferred": 0,
+          "ms": 3461.67582180351,
+          "ticks": 89,
+          "avg": 1953.702943419727,
+          "old_finish": 1108.8991874518495,
+          "hot_finish": 1915.087638888508,
+          "new_first": 1125.3830655635102,
+          "new_second": 1569.778110003681,
+          "new_finish": 2275.3312649740838,
+          "new_p95": 2797.687339119613,
+          "host_bytes": 76757514240,
+          "d2d_bytes": 1282744320,
+          "old_passed": 12,
+          "hot_passed": 4,
+          "new_passed": 10,
+          "over1250": 16,
+          "new_late_first": 16,
+          "new_late12": 6,
+          "max_step": 43.47879393026233,
+          "stats": {
+            "early": 16,
+            "met": 10,
+            "late12": 6,
+            "late1": 0,
+            "joint": 2,
+            "joint_met": 0,
+            "parallel_returns": 2,
+            "parallel_met": 2,
+            "rotated": 14,
+            "only_committed": 0
+          },
+          "groups": {
+            "resident": {
+              "total": 16,
+              "passed": 16
+            },
+            "R24": {
+              "total": 20,
+              "passed": 10
+            },
+            "R0": {
+              "total": 2,
+              "passed": 0
+            },
+            "committed": {
+              "total": 8,
+              "passed": 0
+            },
+            "R8": {
+              "total": 2,
+              "passed": 0
+            }
+          }
+        },
+        "joint_fifo": {
+          "counts": [
+            13,
+            13
+          ],
+          "passed": 26,
+          "rate": 3.7543506015845782,
+          "staged": 16,
+          "advanced": 16,
+          "deferred": 0,
+          "ms": 3462.6494378317147,
+          "ticks": 89,
+          "avg": 1954.4815992808435,
+          "old_finish": 1109.7757125971839,
+          "hot_finish": 1916.224991204217,
+          "new_first": 1126.5008069615578,
+          "new_second": 1571.2357418827014,
+          "new_finish": 2276.028382796794,
+          "new_p95": 2799.1493148617446,
+          "host_bytes": 76757514240,
+          "d2d_bytes": 1282744320,
+          "old_passed": 12,
+          "hot_passed": 4,
+          "new_passed": 10,
+          "over1250": 16,
+          "new_late_first": 16,
+          "new_late12": 6,
+          "max_step": 43.53347700089216,
+          "stats": {
+            "early": 16,
+            "met": 10,
+            "late12": 6,
+            "late1": 0,
+            "joint": 2,
+            "joint_met": 0,
+            "parallel_returns": 2,
+            "parallel_met": 2,
+            "rotated": 14,
+            "only_committed": 0
+          },
+          "groups": {
+            "resident": {
+              "total": 16,
+              "passed": 16
+            },
+            "R24": {
+              "total": 20,
+              "passed": 10
+            },
+            "R0": {
+              "total": 2,
+              "passed": 0
+            },
+            "committed": {
+              "total": 8,
+              "passed": 0
+            },
+            "R8": {
+              "total": 2,
+              "passed": 0
+            }
+          }
+        }
+      },
+      "pairs": {
+        "joint_fifo vs sany+need@3/path": {
+          "delta": {
+            "rate": 7.857028765461349,
+            "ms": 0.4416073512536034,
+            "avg": -3.8098277801692393,
+            "old_finish": -8.468234327102087,
+            "hot_finish": -0.5481616197836714,
+            "new_first": -21.146750245745427,
+            "new_second": -4.203867198784106,
+            "new_p95": -1.4913553855144368,
+            "host_bytes": -3.7476770186598563
+          },
+          "counts": {
+            "won": 4,
+            "lost": 2
+          },
+          "per_run": [
+            {
+              "batch": 55,
+              "rep": 0,
+              "rate_pct": 8.065485118762727,
+              "changes": [
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 15,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "lost"
+                }
+              ]
+            },
+            {
+              "batch": 55,
+              "rep": 1,
+              "rate_pct": 7.648578342750856,
+              "changes": [
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 19,
+                  "group": "R24",
+                  "role": "verify",
+                  "outcome": "lost"
+                }
+              ]
+            }
+          ],
+          "grid": {
+            "loss": 41,
+            "win": 64
+          },
+          "by_group": {
+            "R24_won": 4,
+            "R24_lost": 2
+          },
+          "by_role": {
+            "other_won": 4,
+            "other_lost": 1,
+            "verify_lost": 1
+          }
+        },
+        "joint_fifo vs sany+order@3/path": {
+          "delta": {
+            "rate": 16.538806672053006,
+            "ms": 1.4098406845615807,
+            "avg": 0.2730683445500981,
+            "old_finish": 2.1040432298384593,
+            "hot_finish": 0.715270436445814,
+            "new_first": -25.57115658824529,
+            "new_second": -0.10796907858078297,
+            "new_p95": -1.9375909508313915,
+            "host_bytes": 11.635713333493069
+          },
+          "counts": {
+            "won": 10,
+            "lost": 6
+          },
+          "per_run": [
+            {
+              "batch": 55,
+              "rep": 0,
+              "rate_pct": 16.217232911239265,
+              "changes": [
+                {
+                  "id": 8,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 9,
+                  "group": "R24",
+                  "role": "resume",
+                  "outcome": "won"
+                },
+                {
+                  "id": 10,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 15,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "lost"
+                },
+                {
+                  "id": 19,
+                  "group": "R24",
+                  "role": "verify",
+                  "outcome": "lost"
+                },
+                {
+                  "id": 20,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "lost"
+                }
+              ]
+            },
+            {
+              "batch": 55,
+              "rep": 1,
+              "rate_pct": 16.860371284081467,
+              "changes": [
+                {
+                  "id": 8,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 9,
+                  "group": "R24",
+                  "role": "resume",
+                  "outcome": "won"
+                },
+                {
+                  "id": 10,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 19,
+                  "group": "R24",
+                  "role": "verify",
+                  "outcome": "lost"
+                },
+                {
+                  "id": 20,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "lost"
+                },
+                {
+                  "id": 23,
+                  "group": "R8",
+                  "role": "other",
+                  "outcome": "lost"
+                }
+              ]
+            }
+          ],
+          "grid": {
+            "loss": 37,
+            "win": 68
+          },
+          "by_group": {
+            "R24_won": 10,
+            "R24_lost": 5,
+            "R8_lost": 1
+          },
+          "by_role": {
+            "other_won": 8,
+            "resume_won": 2,
+            "other_lost": 4,
+            "verify_lost": 2
+          }
+        },
+        "joint_fifo vs prefetch": {
+          "delta": {
+            "rate": 32.429877637833584,
+            "ms": -1.834840959740791,
+            "avg": 0.8650847332926537,
+            "old_finish": 1.1079583546732774,
+            "hot_finish": 1.040212254835149,
+            "new_first": -24.683878683438685,
+            "new_second": 0.25702114634731377,
+            "new_p95": -5.220329687929648,
+            "host_bytes": 11.635713333493069
+          },
+          "counts": {
+            "won": 10,
+            "lost": 4
+          },
+          "per_run": [
+            {
+              "batch": 55,
+              "rep": 0,
+              "rate_pct": 32.4180081787224,
+              "changes": [
+                {
+                  "id": 8,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 9,
+                  "group": "R24",
+                  "role": "resume",
+                  "outcome": "won"
+                },
+                {
+                  "id": 10,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 22,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "lost"
+                },
+                {
+                  "id": 23,
+                  "group": "R8",
+                  "role": "other",
+                  "outcome": "lost"
+                }
+              ]
+            },
+            {
+              "batch": 55,
+              "rep": 1,
+              "rate_pct": 32.44174675925824,
+              "changes": [
+                {
+                  "id": 8,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 9,
+                  "group": "R24",
+                  "role": "resume",
+                  "outcome": "won"
+                },
+                {
+                  "id": 10,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 22,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "lost"
+                },
+                {
+                  "id": 23,
+                  "group": "R8",
+                  "role": "other",
+                  "outcome": "lost"
+                }
+              ]
+            }
+          ],
+          "grid": {
+            "loss": 26,
+            "win": 79
+          },
+          "by_group": {
+            "R24_won": 10,
+            "R24_lost": 2,
+            "R8_lost": 2
+          },
+          "by_role": {
+            "other_won": 8,
+            "resume_won": 2,
+            "other_lost": 4
+          }
+        },
+        "joint_fifo vs protect": {
+          "delta": {
+            "rate": 6.7296827875664045,
+            "ms": 1.5025347250013033,
+            "avg": -0.285640139735166,
+            "old_finish": -0.025045358885111835,
+            "hot_finish": 0.07242248511725169,
+            "new_first": -0.6639872111077416,
+            "new_second": -0.14029913713593523,
+            "new_p95": 2.373699655514949,
+            "host_bytes": 0.0
+          },
+          "counts": {
+            "won": 4,
+            "lost": 2
+          },
+          "per_run": [
+            {
+              "batch": 55,
+              "rep": 0,
+              "rate_pct": 6.721242258809146,
+              "changes": [
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 19,
+                  "group": "R24",
+                  "role": "verify",
+                  "outcome": "lost"
+                }
+              ]
+            },
+            {
+              "batch": 55,
+              "rep": 1,
+              "rate_pct": 6.7381230761903055,
+              "changes": [
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 19,
+                  "group": "R24",
+                  "role": "verify",
+                  "outcome": "lost"
+                }
+              ]
+            }
+          ],
+          "grid": {
+            "loss": 80,
+            "win": 25
+          },
+          "by_group": {
+            "R24_won": 4,
+            "R24_lost": 2
+          },
+          "by_role": {
+            "other_won": 4,
+            "verify_lost": 2
+          }
+        },
+        "joint_fifo vs joint": {
+          "delta": {
+            "rate": -0.02811766093232526,
+            "ms": 0.0281255691845006,
+            "avg": 0.03985538660005172,
+            "old_finish": 0.0790446196780703,
+            "hot_finish": 0.059389047927282945,
+            "new_first": 0.09932097187619338,
+            "new_second": 0.09285591828116502,
+            "new_p95": 0.05225658070109329,
+            "host_bytes": 0.0
+          },
+          "counts": {},
+          "per_run": [
+            {
+              "batch": 55,
+              "rep": 0,
+              "rate_pct": -0.047131600935401696,
+              "changes": []
+            },
+            {
+              "batch": 55,
+              "rep": 1,
+              "rate_pct": -0.00910426187653579,
+              "changes": []
+            }
+          ],
+          "grid": {
+            "loss": 105
+          },
+          "by_group": {},
+          "by_role": {}
+        },
+        "joint vs protect": {
+          "delta": {
+            "rate": 6.759701118339212,
+            "ms": 1.4739945864496118,
+            "avg": -0.3253658505176227,
+            "old_finish": -0.10400776602008666,
+            "hot_finish": 0.013025701349955732,
+            "new_first": -0.7625508101082756,
+            "new_second": -0.23293875799431651,
+            "new_p95": 2.3202306016370633,
+            "host_bytes": 0.0
+          },
+          "counts": {
+            "won": 4,
+            "lost": 2
+          },
+          "per_run": [
+            {
+              "batch": 55,
+              "rep": 0,
+              "rate_pct": 6.771565406929225,
+              "changes": [
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 19,
+                  "group": "R24",
+                  "role": "verify",
+                  "outcome": "lost"
+                }
+              ]
+            },
+            {
+              "batch": 55,
+              "rep": 1,
+              "rate_pct": 6.747841679244337,
+              "changes": [
+                {
+                  "id": 11,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 12,
+                  "group": "R24",
+                  "role": "other",
+                  "outcome": "won"
+                },
+                {
+                  "id": 19,
+                  "group": "R24",
+                  "role": "verify",
+                  "outcome": "lost"
+                }
+              ]
+            }
+          ],
+          "grid": {
+            "loss": 80,
+            "win": 25
+          },
+          "by_group": {
+            "R24_won": 4,
+            "R24_lost": 2
+          },
+          "by_role": {
+            "other_won": 4,
+            "verify_lost": 2
+          }
+        }
+      }
+    }
+  },
+  "combined": {
+    "arms": {
+      "sany+order@3/path": {
+        "counts": [
+          11,
+          11
+        ],
+        "passed": 22,
+        "rate": 3.221545430913446,
+        "staged": 0,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3414.510282687843,
+        "ticks": 88,
+        "avg": 1949.1590628951476,
+        "old_finish": 1086.9067252303164,
+        "hot_finish": 1902.6161404326558,
+        "new_first": 1513.5272232157877,
+        "new_second": 1572.9340242553735,
+        "new_finish": 2278.321554827271,
+        "new_p95": 2854.4570156931877,
+        "host_bytes": 68757131520,
+        "d2d_bytes": 0,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 6,
+        "over1250": 22,
+        "new_late_first": 26,
+        "new_late12": 0,
+        "max_step": 43.965504970401525,
+        "stats": {
+          "rotated": 0,
+          "only_committed": 0
+        },
+        "groups": {
+          "resident": {
+            "total": 16,
+            "passed": 16
+          },
+          "R24": {
+            "total": 20,
+            "passed": 5
+          },
+          "R0": {
+            "total": 2,
+            "passed": 0
+          },
+          "committed": {
+            "total": 8,
+            "passed": 0
+          },
+          "R8": {
+            "total": 2,
+            "passed": 1
+          }
+        }
+      },
+      "sany+need@3/path": {
+        "counts": [
+          12,
+          12
+        ],
+        "passed": 24,
+        "rate": 3.4808585444612397,
+        "staged": 0,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3447.4253540392965,
+        "ticks": 87,
+        "avg": 2031.8932321007983,
+        "old_finish": 1212.4487104980897,
+        "hot_finish": 1926.7868974711746,
+        "new_first": 1428.6041608586675,
+        "new_second": 1640.1870262791635,
+        "new_finish": 2352.3232195305172,
+        "new_p95": 2841.5265744607896,
+        "host_bytes": 79746142080,
+        "d2d_bytes": 0,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 8,
+        "over1250": 23,
+        "new_late_first": 24,
+        "new_late12": 0,
+        "max_step": 109.17039075866342,
+        "stats": {
+          "early": 9,
+          "met": 8,
+          "late12": 0,
+          "late1": 1,
+          "rotated": 0,
+          "only_committed": 0
+        },
+        "groups": {
+          "resident": {
+            "total": 16,
+            "passed": 16
+          },
+          "R24": {
+            "total": 20,
+            "passed": 8
+          },
+          "R0": {
+            "total": 2,
+            "passed": 0
+          },
+          "committed": {
+            "total": 8,
+            "passed": 0
+          },
+          "R8": {
+            "total": 2,
+            "passed": 0
+          }
+        }
+      },
+      "prefetch": {
+        "counts": [
+          10,
+          10
+        ],
+        "passed": 20,
+        "rate": 2.834972491518792,
+        "staged": 4,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3527.3710873443633,
+        "ticks": 92,
+        "avg": 1937.7186907133243,
+        "old_finish": 1097.6145999350895,
+        "hot_finish": 1896.4973929105327,
+        "new_first": 1495.6967874470865,
+        "new_second": 1567.2076867206488,
+        "new_finish": 2257.9103869805112,
+        "new_p95": 2953.3224853444844,
+        "host_bytes": 68757131520,
+        "d2d_bytes": 2565488640,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 4,
+        "over1250": 22,
+        "new_late_first": 28,
+        "new_late12": 0,
+        "max_step": 43.908001855015755,
+        "stats": {
+          "rotated": 0,
+          "only_committed": 0
+        },
+        "groups": {
+          "resident": {
+            "total": 16,
+            "passed": 16
+          },
+          "R24": {
+            "total": 20,
+            "passed": 2
+          },
+          "R0": {
+            "total": 2,
+            "passed": 0
+          },
+          "committed": {
+            "total": 8,
+            "passed": 0
+          },
+          "R8": {
+            "total": 2,
+            "passed": 2
+          }
+        }
+      },
+      "protect": {
+        "counts": [
+          12,
+          12
+        ],
+        "passed": 24,
+        "rate": 3.517625559758476,
+        "staged": 16,
+        "advanced": 14,
+        "deferred": 0,
+        "ms": 3411.3920871168375,
+        "ticks": 87,
+        "avg": 1960.080375604642,
+        "old_finish": 1110.053729537564,
+        "hot_finish": 1914.8382177809253,
+        "new_first": 1134.0306252834853,
+        "new_second": 1573.4432692127302,
+        "new_finish": 2284.4956376077607,
+        "new_p95": 2734.246514759958,
+        "host_bytes": 76757514240,
+        "d2d_bytes": 1282744320,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 8,
+        "over1250": 16,
+        "new_late_first": 16,
+        "new_late12": 8,
+        "max_step": 43.37036004289985,
+        "stats": {
+          "early": 14,
+          "met": 6,
+          "late12": 8,
+          "late1": 0,
+          "rotated": 14,
+          "only_committed": 0
+        },
+        "groups": {
+          "resident": {
+            "total": 16,
+            "passed": 16
+          },
+          "R24": {
+            "total": 20,
+            "passed": 8
+          },
+          "R0": {
+            "total": 2,
+            "passed": 0
+          },
+          "committed": {
+            "total": 8,
+            "passed": 0
+          },
+          "R8": {
+            "total": 2,
+            "passed": 0
+          }
+        }
+      },
+      "joint": {
+        "counts": [
+          13,
+          13
+        ],
+        "passed": 26,
+        "rate": 3.7554065340604557,
+        "staged": 16,
+        "advanced": 16,
+        "deferred": 0,
+        "ms": 3461.67582180351,
+        "ticks": 89,
+        "avg": 1953.702943419727,
+        "old_finish": 1108.8991874518495,
+        "hot_finish": 1915.087638888508,
+        "new_first": 1125.3830655635102,
+        "new_second": 1569.778110003681,
+        "new_finish": 2275.3312649740838,
+        "new_p95": 2797.687339119613,
+        "host_bytes": 76757514240,
+        "d2d_bytes": 1282744320,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 10,
+        "over1250": 16,
+        "new_late_first": 16,
+        "new_late12": 6,
+        "max_step": 43.47879393026233,
+        "stats": {
+          "early": 16,
+          "met": 10,
+          "late12": 6,
+          "late1": 0,
+          "joint": 2,
+          "joint_met": 0,
+          "parallel_returns": 2,
+          "parallel_met": 2,
+          "rotated": 14,
+          "only_committed": 0
+        },
+        "groups": {
+          "resident": {
+            "total": 16,
+            "passed": 16
+          },
+          "R24": {
+            "total": 20,
+            "passed": 10
+          },
+          "R0": {
+            "total": 2,
+            "passed": 0
+          },
+          "committed": {
+            "total": 8,
+            "passed": 0
+          },
+          "R8": {
+            "total": 2,
+            "passed": 0
+          }
+        }
+      },
+      "joint_fifo": {
+        "counts": [
+          13,
+          13
+        ],
+        "passed": 26,
+        "rate": 3.7543506015845782,
+        "staged": 16,
+        "advanced": 16,
+        "deferred": 0,
+        "ms": 3462.6494378317147,
+        "ticks": 89,
+        "avg": 1954.4815992808435,
+        "old_finish": 1109.7757125971839,
+        "hot_finish": 1916.224991204217,
+        "new_first": 1126.5008069615578,
+        "new_second": 1571.2357418827014,
+        "new_finish": 2276.028382796794,
+        "new_p95": 2799.1493148617446,
+        "host_bytes": 76757514240,
+        "d2d_bytes": 1282744320,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 10,
+        "over1250": 16,
+        "new_late_first": 16,
+        "new_late12": 6,
+        "max_step": 43.53347700089216,
+        "stats": {
+          "early": 16,
+          "met": 10,
+          "late12": 6,
+          "late1": 0,
+          "joint": 2,
+          "joint_met": 0,
+          "parallel_returns": 2,
+          "parallel_met": 2,
+          "rotated": 14,
+          "only_committed": 0
+        },
+        "groups": {
+          "resident": {
+            "total": 16,
+            "passed": 16
+          },
+          "R24": {
+            "total": 20,
+            "passed": 10
+          },
+          "R0": {
+            "total": 2,
+            "passed": 0
+          },
+          "committed": {
+            "total": 8,
+            "passed": 0
+          },
+          "R8": {
+            "total": 2,
+            "passed": 0
+          }
+        }
+      }
+    },
+    "pairs": {
+      "joint_fifo vs sany+need@3/path": {
+        "delta": {
+          "rate": 7.857028765461349,
+          "ms": 0.4416073512536034,
+          "avg": -3.8098277801692393,
+          "old_finish": -8.468234327102087,
+          "hot_finish": -0.5481616197836714,
+          "new_first": -21.146750245745427,
+          "new_second": -4.203867198784106,
+          "new_p95": -1.4913553855144368,
+          "host_bytes": -3.7476770186598563
+        },
+        "counts": {
+          "won": 4,
+          "lost": 2
+        },
+        "per_run": [
+          {
+            "batch": 55,
+            "rep": 0,
+            "rate_pct": 8.065485118762727,
+            "changes": [
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 15,
+                "group": "R24",
+                "role": "other",
+                "outcome": "lost"
+              }
+            ]
+          },
+          {
+            "batch": 55,
+            "rep": 1,
+            "rate_pct": 7.648578342750856,
+            "changes": [
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 19,
+                "group": "R24",
+                "role": "verify",
+                "outcome": "lost"
+              }
+            ]
+          }
+        ],
+        "grid": {
+          "loss": 41,
+          "win": 64
+        },
+        "by_group": {
+          "R24_won": 4,
+          "R24_lost": 2
+        },
+        "by_role": {
+          "other_won": 4,
+          "other_lost": 1,
+          "verify_lost": 1
+        }
+      },
+      "joint_fifo vs sany+order@3/path": {
+        "delta": {
+          "rate": 16.538806672053006,
+          "ms": 1.4098406845615807,
+          "avg": 0.2730683445500981,
+          "old_finish": 2.1040432298384593,
+          "hot_finish": 0.715270436445814,
+          "new_first": -25.57115658824529,
+          "new_second": -0.10796907858078297,
+          "new_p95": -1.9375909508313915,
+          "host_bytes": 11.635713333493069
+        },
+        "counts": {
+          "won": 10,
+          "lost": 6
+        },
+        "per_run": [
+          {
+            "batch": 55,
+            "rep": 0,
+            "rate_pct": 16.217232911239265,
+            "changes": [
+              {
+                "id": 8,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "role": "resume",
+                "outcome": "won"
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 15,
+                "group": "R24",
+                "role": "other",
+                "outcome": "lost"
+              },
+              {
+                "id": 19,
+                "group": "R24",
+                "role": "verify",
+                "outcome": "lost"
+              },
+              {
+                "id": 20,
+                "group": "R24",
+                "role": "other",
+                "outcome": "lost"
+              }
+            ]
+          },
+          {
+            "batch": 55,
+            "rep": 1,
+            "rate_pct": 16.860371284081467,
+            "changes": [
+              {
+                "id": 8,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "role": "resume",
+                "outcome": "won"
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 19,
+                "group": "R24",
+                "role": "verify",
+                "outcome": "lost"
+              },
+              {
+                "id": 20,
+                "group": "R24",
+                "role": "other",
+                "outcome": "lost"
+              },
+              {
+                "id": 23,
+                "group": "R8",
+                "role": "other",
+                "outcome": "lost"
+              }
+            ]
+          }
+        ],
+        "grid": {
+          "loss": 37,
+          "win": 68
+        },
+        "by_group": {
+          "R24_won": 10,
+          "R24_lost": 5,
+          "R8_lost": 1
+        },
+        "by_role": {
+          "other_won": 8,
+          "resume_won": 2,
+          "other_lost": 4,
+          "verify_lost": 2
+        }
+      },
+      "joint_fifo vs prefetch": {
+        "delta": {
+          "rate": 32.429877637833584,
+          "ms": -1.834840959740791,
+          "avg": 0.8650847332926537,
+          "old_finish": 1.1079583546732774,
+          "hot_finish": 1.040212254835149,
+          "new_first": -24.683878683438685,
+          "new_second": 0.25702114634731377,
+          "new_p95": -5.220329687929648,
+          "host_bytes": 11.635713333493069
+        },
+        "counts": {
+          "won": 10,
+          "lost": 4
+        },
+        "per_run": [
+          {
+            "batch": 55,
+            "rep": 0,
+            "rate_pct": 32.4180081787224,
+            "changes": [
+              {
+                "id": 8,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "role": "resume",
+                "outcome": "won"
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "role": "other",
+                "outcome": "lost"
+              },
+              {
+                "id": 23,
+                "group": "R8",
+                "role": "other",
+                "outcome": "lost"
+              }
+            ]
+          },
+          {
+            "batch": 55,
+            "rep": 1,
+            "rate_pct": 32.44174675925824,
+            "changes": [
+              {
+                "id": 8,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "role": "resume",
+                "outcome": "won"
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "role": "other",
+                "outcome": "lost"
+              },
+              {
+                "id": 23,
+                "group": "R8",
+                "role": "other",
+                "outcome": "lost"
+              }
+            ]
+          }
+        ],
+        "grid": {
+          "loss": 26,
+          "win": 79
+        },
+        "by_group": {
+          "R24_won": 10,
+          "R24_lost": 2,
+          "R8_lost": 2
+        },
+        "by_role": {
+          "other_won": 8,
+          "resume_won": 2,
+          "other_lost": 4
+        }
+      },
+      "joint_fifo vs protect": {
+        "delta": {
+          "rate": 6.7296827875664045,
+          "ms": 1.5025347250013033,
+          "avg": -0.285640139735166,
+          "old_finish": -0.025045358885111835,
+          "hot_finish": 0.07242248511725169,
+          "new_first": -0.6639872111077416,
+          "new_second": -0.14029913713593523,
+          "new_p95": 2.373699655514949,
+          "host_bytes": 0.0
+        },
+        "counts": {
+          "won": 4,
+          "lost": 2
+        },
+        "per_run": [
+          {
+            "batch": 55,
+            "rep": 0,
+            "rate_pct": 6.721242258809146,
+            "changes": [
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 19,
+                "group": "R24",
+                "role": "verify",
+                "outcome": "lost"
+              }
+            ]
+          },
+          {
+            "batch": 55,
+            "rep": 1,
+            "rate_pct": 6.7381230761903055,
+            "changes": [
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 19,
+                "group": "R24",
+                "role": "verify",
+                "outcome": "lost"
+              }
+            ]
+          }
+        ],
+        "grid": {
+          "loss": 80,
+          "win": 25
+        },
+        "by_group": {
+          "R24_won": 4,
+          "R24_lost": 2
+        },
+        "by_role": {
+          "other_won": 4,
+          "verify_lost": 2
+        }
+      },
+      "joint_fifo vs joint": {
+        "delta": {
+          "rate": -0.02811766093232526,
+          "ms": 0.0281255691845006,
+          "avg": 0.03985538660005172,
+          "old_finish": 0.0790446196780703,
+          "hot_finish": 0.059389047927282945,
+          "new_first": 0.09932097187619338,
+          "new_second": 0.09285591828116502,
+          "new_p95": 0.05225658070109329,
+          "host_bytes": 0.0
+        },
+        "counts": {},
+        "per_run": [
+          {
+            "batch": 55,
+            "rep": 0,
+            "rate_pct": -0.047131600935401696,
+            "changes": []
+          },
+          {
+            "batch": 55,
+            "rep": 1,
+            "rate_pct": -0.00910426187653579,
+            "changes": []
+          }
+        ],
+        "grid": {
+          "loss": 105
+        },
+        "by_group": {},
+        "by_role": {}
+      },
+      "joint vs protect": {
+        "delta": {
+          "rate": 6.759701118339212,
+          "ms": 1.4739945864496118,
+          "avg": -0.3253658505176227,
+          "old_finish": -0.10400776602008666,
+          "hot_finish": 0.013025701349955732,
+          "new_first": -0.7625508101082756,
+          "new_second": -0.23293875799431651,
+          "new_p95": 2.3202306016370633,
+          "host_bytes": 0.0
+        },
+        "counts": {
+          "won": 4,
+          "lost": 2
+        },
+        "per_run": [
+          {
+            "batch": 55,
+            "rep": 0,
+            "rate_pct": 6.771565406929225,
+            "changes": [
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 19,
+                "group": "R24",
+                "role": "verify",
+                "outcome": "lost"
+              }
+            ]
+          },
+          {
+            "batch": 55,
+            "rep": 1,
+            "rate_pct": 6.747841679244337,
+            "changes": [
+              {
+                "id": 11,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "role": "other",
+                "outcome": "won"
+              },
+              {
+                "id": 19,
+                "group": "R24",
+                "role": "verify",
+                "outcome": "lost"
+              }
+            ]
+          }
+        ],
+        "grid": {
+          "loss": 80,
+          "win": 25
+        },
+        "by_group": {
+          "R24_won": 4,
+          "R24_lost": 2
+        },
+        "by_role": {
+          "other_won": 4,
+          "verify_lost": 2
+        }
+      }
+    }
+  },
+  "traces": {
+    "55": {
+      "sany+order@3/path": [
+        {
+          "events": [],
+          "stats": {
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 40.4911688528955,
+              "gap12": 42.416898999363184,
+              "worst": 165.77452514320612,
+              "finish": 2155.63276829198
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 40.4911688528955,
+              "gap12": 42.416898999363184,
+              "worst": 119.04214415699244,
+              "finish": 1630.5198171176016
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 40.4911688528955,
+              "gap12": 42.416898999363184,
+              "worst": 158.36011385545135,
+              "finish": 1006.1968741938472
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 82.90806785225868,
+              "gap12": 42.38534811884165,
+              "worst": 160.2862342260778,
+              "finish": 885.5135510675609
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 40.4911688528955,
+              "gap12": 42.416898999363184,
+              "worst": 159.0400030836463,
+              "finish": 966.1179129034281
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 82.90806785225868,
+              "gap12": 42.38534811884165,
+              "worst": 80.65887400880456,
+              "finish": 1172.935460228473
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 125.29341597110033,
+              "gap12": 42.402179911732674,
+              "worst": 161.33243823423982,
+              "finish": 1672.8471219539642
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 82.90806785225868,
+              "gap12": 42.38534811884165,
+              "worst": 79.00520414113998,
+              "finish": 764.4972642883658
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1149.3783559277654,
+              "gap12": 41.49712109938264,
+              "worst": 81.35097334161401,
+              "finish": 2208.9655602909625
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1597.9011571891606,
+              "gap12": 38.85034006088972,
+              "worst": 123.58108488842845,
+              "finish": 2409.231036055833
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1668.350936215371,
+              "gap12": 40.83772376179695,
+              "worst": 122.82613385468721,
+              "finish": 2639.4545881301165
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1743.5408039540052,
+              "gap12": 40.82927433773875,
+              "worst": 120.70076400414109,
+              "finish": 2593.587257951498
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1817.7580118998885,
+              "gap12": 39.164253044873476,
+              "worst": 81.26252936199307,
+              "finish": 2303.1900280974805
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1862.1207982860506,
+              "gap12": 163.18183578550816,
+              "worst": 163.18183578550816,
+              "finish": 2498.411413244903
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1936.6724092438817,
+              "gap12": 40.293151047080755,
+              "worst": 104.51332479715347,
+              "finish": 2631.3111220411956
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 497.63372999057174,
+              "gap12": 38.879821076989174,
+              "worst": 120.78930670395494,
+              "finish": 1645.922264944762
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1882.3036259561777,
+              "gap12": 40.36878328770399,
+              "worst": 114.74041314795613,
+              "finish": 2443.765902105719
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2163.231036055833,
+              "gap12": 42.70236101001501,
+              "worst": 42.70236101001501,
+              "finish": 2707.2936509624124
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2088.7141749821603,
+              "gap12": 151.05172712355852,
+              "worst": 151.05172712355852,
+              "finish": 2844.9804131500423
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 399.1179129034281,
+              "gap12": 40.0789612904191,
+              "worst": 163.47804805263877,
+              "finish": 1225.350936215371
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 473.5063971243799,
+              "gap12": 42.33530582860112,
+              "worst": 83.09375727549195,
+              "finish": 1462.070842295885
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2143.587257951498,
+              "gap12": 38.86733017861843,
+              "worst": 63.96845309063792,
+              "finish": 2798.916481208056
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 544.0555242709816,
+              "gap12": 40.8799359574914,
+              "worst": 86.44289569929242,
+              "finish": 1245.1886599771678
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2082.6283080130816,
+              "gap12": 105.68281402811408,
+              "worst": 105.68281402811408,
+              "finish": 2619.9804131500423
+            }
+          ]
+        },
+        {
+          "events": [],
+          "stats": {
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.38906626030803,
+              "gap12": 43.22410374879837,
+              "worst": 165.8728001639247,
+              "finish": 2176.63149908185
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.38906626030803,
+              "gap12": 43.22410374879837,
+              "worst": 121.5561986900866,
+              "finish": 1647.6804772391915
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.38906626030803,
+              "gap12": 43.22410374879837,
+              "worst": 161.70969372615218,
+              "finish": 1025.040714070201
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.6131700091064,
+              "gap12": 43.352758046239614,
+              "worst": 163.59094297513366,
+              "finish": 903.5165058448911
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.38906626030803,
+              "gap12": 43.22410374879837,
+              "worst": 162.47319569811225,
+              "finish": 984.860769007355
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.6131700091064,
+              "gap12": 43.352758046239614,
+              "worst": 82.37161487340927,
+              "finish": 1190.2537262067199
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.96592805534601,
+              "gap12": 43.283885810524225,
+              "worst": 164.6248772740364,
+              "finish": 1690.5838870443404
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.6131700091064,
+              "gap12": 43.352758046239614,
+              "worst": 80.70056606084108,
+              "finish": 780.5169159546494
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1165.9136999957263,
+              "gap12": 41.5411819703877,
+              "worst": 81.32553193718195,
+              "finish": 2230.0056129321456
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1616.1727631390095,
+              "gap12": 39.571261033415794,
+              "worst": 123.52416198700666,
+              "finish": 2430.2812089137733
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1688.3900168575346,
+              "gap12": 41.6995701380074,
+              "worst": 122.97205906361341,
+              "finish": 2660.472920000553
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1764.297875162214,
+              "gap12": 41.42919788137078,
+              "worst": 120.50783587619662,
+              "finish": 2614.5634181387722
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1839.3206668905914,
+              "gap12": 39.097229950129986,
+              "worst": 80.8403710834682,
+              "finish": 2324.3145242221653
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1883.0704968050122,
+              "gap12": 163.31154201179743,
+              "worst": 163.31154201179743,
+              "finish": 2520.0968328490853
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1957.6554598212242,
+              "gap12": 40.35015311092138,
+              "worst": 105.65145313739777,
+              "finish": 2654.1641211993992
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 514.8324709609151,
+              "gap12": 39.68403488397598,
+              "worst": 122.55385098978877,
+              "finish": 1667.4178968407214
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1903.2921969480813,
+              "gap12": 40.36326287314296,
+              "worst": 114.79864595457911,
+              "finish": 2464.7598319277167
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2184.2812089137733,
+              "gap12": 42.62593807652593,
+              "worst": 42.62593807652593,
+              "finish": 2730.1616900488734
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2109.674274045974,
+              "gap12": 151.08555788174272,
+              "worst": 151.08555788174272,
+              "finish": 2863.933618236333
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 417.860769007355,
+              "gap12": 40.179945062845945,
+              "worst": 164.51574210077524,
+              "finish": 1245.3900168575346
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 492.34521717205644,
+              "gap12": 42.001941706985235,
+              "worst": 81.9065673276782,
+              "finish": 1483.2349089197814
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2164.5634181387722,
+              "gap12": 38.90950186178088,
+              "worst": 64.01714636012912,
+              "finish": 2818.2873542010784
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2232.7598319277167,
+              "gap12": 69.15203109383583,
+              "worst": 70.84384234622121,
+              "finish": 2811.2873542010784
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 447.9403371550143,
+              "gap12": 84.51454481109977,
+              "worst": 84.51454481109977,
+              "finish": 1110.297875162214
+            }
+          ]
+        }
+      ],
+      "sany+need@3/path": [
+        {
+          "events": [],
+          "stats": {
+            "early": 4,
+            "met": 4,
+            "late12": 0,
+            "late1": 0,
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.303614154458046,
+              "gap12": 43.23651408776641,
+              "worst": 159.89673929288983,
+              "finish": 2223.3190881088376
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.303614154458046,
+              "gap12": 43.23651408776641,
+              "worst": 116.89933389425278,
+              "finish": 1704.3192442506552
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.303614154458046,
+              "gap12": 43.23651408776641,
+              "worst": 159.19736912474036,
+              "finish": 1081.899900920689
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.54012824222445,
+              "gap12": 43.31938689574599,
+              "worst": 160.34435667097569,
+              "finish": 959.5623081550002
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.303614154458046,
+              "gap12": 43.23651408776641,
+              "worst": 277.0261517725885,
+              "finish": 1166.8774862773716
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.54012824222445,
+              "gap12": 43.31938689574599,
+              "worst": 268.37449008598924,
+              "finish": 1499.2137891240418
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.85951513797045,
+              "gap12": 43.37428975850344,
+              "worst": 275.3952038474381,
+              "finish": 1861.8247522972524
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.54012824222445,
+              "gap12": 43.31938689574599,
+              "worst": 109.17712096124887,
+              "finish": 836.527927313
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 251.5816510282457,
+              "gap12": 597.9806571267545,
+              "worst": 597.9806571267545,
+              "finish": 1873.9924168772995
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 364.14270716905594,
+              "gap12": 600.7571937516332,
+              "worst": 600.7571937516332,
+              "finish": 1744.8247522972524
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 474.5190412029624,
+              "gap12": 611.0406559891999,
+              "worst": 611.0406559891999,
+              "finish": 2018.6278930157423
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1452.8386989198625,
+              "gap12": 40.92332720756531,
+              "worst": 119.25402376800776,
+              "finish": 2294.3785349428654
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1646.0508692897856,
+              "gap12": 38.542686961591244,
+              "worst": 80.42601402848959,
+              "finish": 2125.979123905301
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1729.3146471120417,
+              "gap12": 159.0044409967959,
+              "worst": 159.0044409967959,
+              "finish": 2371.089842133224
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1800.6278930157423,
+              "gap12": 39.99947803094983,
+              "worst": 123.61972685903311,
+              "finish": 2527.9916782788932
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 370.0892589278519,
+              "gap12": 576.2770571745932,
+              "worst": 576.2770571745932,
+              "finish": 2036.147756896913
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1748.0871860459447,
+              "gap12": 38.54070696979761,
+              "worst": 120.6843527033925,
+              "finish": 2308.6489831618965
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1981.806405249983,
+              "gap12": 40.34135164692998,
+              "worst": 41.44085897132754,
+              "finish": 2584.0123699866235
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1865.3785349428654,
+              "gap12": 159.29843299090862,
+              "worst": 159.29843299090862,
+              "finish": 2756.308684181422
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1818.147756896913,
+              "gap12": 40.23077804595232,
+              "worst": 153.15711498260498,
+              "finish": 2609.997378934175
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1890.8164003156126,
+              "gap12": 39.45285500958562,
+              "worst": 80.40771260857582,
+              "finish": 2804.065604250878
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2083.6489831618965,
+              "gap12": 41.44085897132754,
+              "worst": 78.03253270685673,
+              "finish": 2823.273653868586
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2159.383445035666,
+              "gap12": 41.414347011595964,
+              "worst": 81.19388623163104,
+              "finish": 2790.065604250878
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2124.156932029873,
+              "gap12": 75.66944416612387,
+              "worst": 75.66944416612387,
+              "finish": 2668.983729239553
+            }
+          ]
+        },
+        {
+          "events": [],
+          "stats": {
+            "early": 5,
+            "met": 4,
+            "late12": 0,
+            "late1": 1,
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.41074791550636,
+              "gap12": 43.31249697133899,
+              "worst": 159.87039683386683,
+              "finish": 2147.797229234129
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.41074791550636,
+              "gap12": 43.31249697133899,
+              "worst": 116.84061167761683,
+              "finish": 1631.7120282910764
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.41074791550636,
+              "gap12": 43.31249697133899,
+              "worst": 159.35543598607183,
+              "finish": 1013.4211182594299
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.72324488684535,
+              "gap12": 43.25679503381252,
+              "worst": 160.18471121788025,
+              "finish": 891.8373570777476
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.41074791550636,
+              "gap12": 43.31249697133899,
+              "worst": 276.87656600028276,
+              "finish": 1094.80744227767
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.72324488684535,
+              "gap12": 43.25679503381252,
+              "worst": 200.7808843627572,
+              "finish": 1427.756821271032
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.98003992065787,
+              "gap12": 43.38105022907257,
+              "worst": 275.34552197903395,
+              "finish": 1946.9168609939516
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.72324488684535,
+              "gap12": 43.25679503381252,
+              "worst": 79.44862265139818,
+              "finish": 768.7387620098889
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 183.960593175143,
+              "gap12": 597.8767639026046,
+              "worst": 597.8767639026046,
+              "finish": 1797.9965292476118
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 296.64338528364897,
+              "gap12": 599.777732975781,
+              "worst": 599.777732975781,
+              "finish": 1673.3571031056345
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 407.00838931277394,
+              "gap12": 605.0595939159393,
+              "worst": 605.0595939159393,
+              "finish": 1941.2376259677112
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1580.3370280712843,
+              "gap12": 39.55580899491906,
+              "worst": 119.69489185139537,
+              "finish": 2425.108910124749
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 513.3471272774041,
+              "gap12": 572.5496509112418,
+              "worst": 572.5496509112418,
+              "finish": 1573.3370280712843
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1572.9965292476118,
+              "gap12": 157.24109672009945,
+              "worst": 157.24109672009945,
+              "finish": 2221.108910124749
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1644.4183189347386,
+              "gap12": 39.46631634607911,
+              "worst": 117.60851414874196,
+              "finish": 2371.1583290174603
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1637.4183189347386,
+              "gap12": 39.46631634607911,
+              "worst": 115.93863368034363,
+              "finish": 2750.6603039093316
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1709.2376259677112,
+              "gap12": 41.35848535224795,
+              "worst": 114.68630190938711,
+              "finish": 2278.2662181705236
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1912.6255622953176,
+              "gap12": 40.96480878069997,
+              "worst": 42.41453995928168,
+              "finish": 2508.3362752459943
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1798.7400089018047,
+              "gap12": 159.9707519635558,
+              "worst": 159.9707519635558,
+              "finish": 2679.0526519156992
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 487.10148529335856,
+              "gap12": 498.0697249993682,
+              "worst": 498.0697249993682,
+              "finish": 1749.5903710760176
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1827.1545488610864,
+              "gap12": 40.41552543640137,
+              "worst": 77.14068656787276,
+              "finish": 2729.6637431941926
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2172.2592113129795,
+              "gap12": 40.489228907972574,
+              "worst": 70.29338926076889,
+              "finish": 2859.7794950529933
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2125.1583290174603,
+              "gap12": 80.59011120349169,
+              "worst": 80.59011120349169,
+              "finish": 2746.2278553172946
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2086.3362752459943,
+              "gap12": 76.88550464808941,
+              "worst": 76.88550464808941,
+              "finish": 2631.0736692138016
+            }
+          ]
+        }
+      ],
+      "prefetch": [
+        {
+          "events": [],
+          "stats": {
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.42274800688028,
+              "gap12": 43.22906397283077,
+              "worst": 166.49924498051405,
+              "finish": 2144.561212975532
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.42274800688028,
+              "gap12": 43.22906397283077,
+              "worst": 121.51184771209955,
+              "finish": 1648.326754104346
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.42274800688028,
+              "gap12": 43.22906397283077,
+              "worst": 161.66932275518775,
+              "finish": 1028.4725078381598
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.65181197971106,
+              "gap12": 43.21959288790822,
+              "worst": 163.6561960913241,
+              "finish": 907.3611279018223
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.42274800688028,
+              "gap12": 43.22906397283077,
+              "worst": 162.40402311086655,
+              "finish": 988.4285987354815
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.65181197971106,
+              "gap12": 43.21959288790822,
+              "worst": 83.19005975499749,
+              "finish": 1192.976779770106
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.87140486761928,
+              "gap12": 43.34155796095729,
+              "worst": 166.0359059460461,
+              "finish": 1686.1150497570634
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.65181197971106,
+              "gap12": 43.21959288790822,
+              "worst": 80.63324401155114,
+              "finish": 781.8916738033295
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 756.2643227726221,
+              "gap12": 41.09680512920022,
+              "worst": 81.91094687208533,
+              "finish": 1804.5856848917902
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1161.7508387118578,
+              "gap12": 42.192550376057625,
+              "worst": 114.54140534624457,
+              "finish": 1949.253338009119
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1600.0865216590464,
+              "gap12": 76.56993344426155,
+              "worst": 124.54822612926364,
+              "finish": 2590.3211769871414
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1669.656455103308,
+              "gap12": 76.57666271552444,
+              "worst": 76.57666271552444,
+              "finish": 2508.6244927309453
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1739.2331178188324,
+              "gap12": 75.50626713782549,
+              "worst": 76.53187122195959,
+              "finish": 2254.5268966704607
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1731.253338009119,
+              "gap12": 159.63642671704292,
+              "worst": 159.63642671704292,
+              "finish": 2379.3211769871414
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1802.5612129755318,
+              "gap12": 40.65354587510228,
+              "worst": 110.14777095988393,
+              "finish": 2519.156996805221
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1756.190010741353,
+              "gap12": 80.02474810928106,
+              "worst": 101.37655306607485,
+              "finish": 2852.3597399927676
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1829.214758850634,
+              "gap12": 82.74080092087388,
+              "worst": 111.5881223231554,
+              "finish": 2432.2383977994323
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2029.5268966704607,
+              "gap12": 43.99432521313429,
+              "worst": 43.99432521313429,
+              "finish": 2605.69253879413
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2042.7998477220535,
+              "gap12": 148.41276733204722,
+              "worst": 148.41276733204722,
+              "finish": 2827.980808969587
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 502.72203869372606,
+              "gap12": 41.35824600234628,
+              "worst": 150.85252886638045,
+              "finish": 1310.2331178188324
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2140.3211769871414,
+              "gap12": 73.9172208122909,
+              "worst": 73.9172208122909,
+              "finish": 2952.9525898620486
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2316.790574003011,
+              "gap12": 36.01449076086283,
+              "worst": 63.50154476240277,
+              "finish": 2945.9525898620486
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 400.4285987354815,
+              "gap12": 40.0439091026783,
+              "worst": 82.93595025315881,
+              "finish": 1098.1150497570634
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 450.7489550486207,
+              "gap12": 85.19443403929472,
+              "worst": 85.19443403929472,
+              "finish": 1092.2331178188324
+            }
+          ]
+        },
+        {
+          "events": [],
+          "stats": {
+            "rotated": 0,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.43183771520853,
+              "gap12": 43.22732426226139,
+              "worst": 166.27863608300686,
+              "finish": 2144.785601645708
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.43183771520853,
+              "gap12": 43.22732426226139,
+              "worst": 121.54600024223328,
+              "finish": 1648.3160029165447
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.43183771520853,
+              "gap12": 43.22732426226139,
+              "worst": 161.77232610061765,
+              "finish": 1028.6272848024964
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.65916197746992,
+              "gap12": 43.336777947843075,
+              "worst": 163.69947791099548,
+              "finish": 907.4776116758585
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.43183771520853,
+              "gap12": 43.22732426226139,
+              "worst": 162.44578501209617,
+              "finish": 988.5916956700385
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.65916197746992,
+              "gap12": 43.336777947843075,
+              "worst": 83.18708138540387,
+              "finish": 1193.2068788446486
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.995939925313,
+              "gap12": 43.318666983395815,
+              "worst": 166.06399696320295,
+              "finish": 1686.1239187419415
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.65916197746992,
+              "gap12": 43.336777947843075,
+              "worst": 80.68229537457228,
+              "finish": 782.1020716801286
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 756.4636816829443,
+              "gap12": 41.0139299929142,
+              "worst": 81.86273463070393,
+              "finish": 1804.6508369594812
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1162.0107899345458,
+              "gap12": 42.16322768479586,
+              "worst": 114.50205417349935,
+              "finish": 1949.3350205868483
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1600.061030894518,
+              "gap12": 76.5649420209229,
+              "worst": 124.53506467863917,
+              "finish": 2590.696591719985
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1669.6259729154408,
+              "gap12": 76.60390483215451,
+              "worst": 76.60390483215451,
+              "finish": 2508.9616566486657
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1739.2298777475953,
+              "gap12": 75.5612701177597,
+              "worst": 76.57849276438355,
+              "finish": 2254.850238829851
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1731.3350205868483,
+              "gap12": 159.87262735143304,
+              "worst": 159.87262735143304,
+              "finish": 2379.696591719985
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1802.785601645708,
+              "gap12": 40.71225831285119,
+              "worst": 110.18341314047575,
+              "finish": 2519.6094859316945
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1756.3388067521155,
+              "gap12": 80.15905320644379,
+              "worst": 101.74415772780776,
+              "finish": 2853.2301657125354
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1829.4978599585593,
+              "gap12": 82.77218276634812,
+              "worst": 111.65972519665956,
+              "finish": 2432.6277637444437
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2029.8502388298512,
+              "gap12": 43.97241584956646,
+              "worst": 43.97241584956646,
+              "finish": 2606.162337947637
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2043.1508529558778,
+              "gap12": 148.47052888944745,
+              "worst": 148.47052888944745,
+              "finish": 2828.7955439276993
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 502.8736757040024,
+              "gap12": 41.38677613809705,
+              "worst": 150.83149820566177,
+              "finish": 1310.2298777475953
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2140.696591719985,
+              "gap12": 73.93117202445865,
+              "worst": 73.93117202445865,
+              "finish": 2953.6923808269203
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2317.234461899847,
+              "gap12": 36.02412203326821,
+              "worst": 63.50412406027317,
+              "finish": 2946.6923808269203
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 400.59169567003846,
+              "gap12": 40.03558913245797,
+              "worst": 82.9982222057879,
+              "finish": 1098.1239187419415
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 451.0023749060929,
+              "gap12": 85.17164271324873,
+              "worst": 85.17164271324873,
+              "finish": 1092.2298777475953
+            }
+          ]
+        }
+      ],
+      "protect": [
+        {
+          "events": [],
+          "stats": {
+            "early": 7,
+            "met": 3,
+            "late12": 4,
+            "late1": 0,
+            "rotated": 7,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.40718700364232,
+              "gap12": 43.29873714596033,
+              "worst": 163.33946213126183,
+              "finish": 2172.919292934239
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.40718700364232,
+              "gap12": 43.29873714596033,
+              "worst": 124.33537608012557,
+              "finish": 1656.2374960631132
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.40718700364232,
+              "gap12": 43.29873714596033,
+              "worst": 166.17755079641938,
+              "finish": 1041.182772256434
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.70592414960265,
+              "gap12": 43.2075927965343,
+              "worst": 167.90472390130162,
+              "finish": 919.3145390599966
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.40718700364232,
+              "gap12": 43.29873714596033,
+              "worst": 166.65678191930056,
+              "finish": 1001.0748589411378
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.70592414960265,
+              "gap12": 43.2075927965343,
+              "worst": 84.4779540784657,
+              "finish": 1205.8600708842278
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.91351694613695,
+              "gap12": 43.377000372856855,
+              "worst": 168.34432166069746,
+              "finish": 1697.250657249242
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.70592414960265,
+              "gap12": 43.2075927965343,
+              "worst": 82.77024189010262,
+              "finish": 795.518625061959
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 186.59367399290204,
+              "gap12": 622.7208650670946,
+              "worst": 622.7208650670946,
+              "finish": 1827.3157490044832
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 263.02828415483236,
+              "gap12": 743.2908741757274,
+              "worst": 743.2908741757274,
+              "finish": 1778.297656301409
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 338.2071119956672,
+              "gap12": 743.6529588885605,
+              "worst": 743.6529588885605,
+              "finish": 2011.0253629498184
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 415.6850660741329,
+              "gap12": 786.4931370131671,
+              "worst": 786.4931370131671,
+              "finish": 2004.0253629498184
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 491.45530796423554,
+              "gap12": 1144.9973681010306,
+              "worst": 1144.9973681010306,
+              "finish": 2072.4192562401295
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1763.2946623116732,
+              "gap12": 148.91087776049972,
+              "worst": 148.91087776049972,
+              "finish": 2394.00153324008
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1830.919292934239,
+              "gap12": 37.49996330589056,
+              "worst": 124.21259190887213,
+              "finish": 2549.169037204236
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 365.5582688972354,
+              "gap12": 1140.1370731182396,
+              "worst": 1140.1370731182396,
+              "finish": 2579.4457908943295
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 439.518625061959,
+              "gap12": 1141.7971239425242,
+              "worst": 1141.7971239425242,
+              "finish": 2085.4838310331106
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1959.3715731874108,
+              "gap12": 39.43146485835314,
+              "worst": 42.88052907213569,
+              "finish": 2565.4457908943295
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1841.8814391456544,
+              "gap12": 162.8200807608664,
+              "worst": 162.8200807608664,
+              "finish": 2719.1065322235227
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 434.0748589411378,
+              "gap12": 40.10791331529617,
+              "worst": 159.73355202004313,
+              "finish": 1246.2187821902335
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1787.803038045764,
+              "gap12": 79.68079298734665,
+              "worst": 82.3819856159389,
+              "finish": 2733.9352620989084
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1983.7015199065208,
+              "gap12": 41.50349134579301,
+              "worst": 73.84976837784052,
+              "finish": 2726.9352620989084
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1935.1483168900013,
+              "gap12": 83.05669436231256,
+              "worst": 83.05669436231256,
+              "finish": 2628.8380599468946
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2106.169037204236,
+              "gap12": 73.88243870809674,
+              "worst": 73.88243870809674,
+              "finish": 2626.0164060257375
+            }
+          ]
+        },
+        {
+          "events": [],
+          "stats": {
+            "early": 7,
+            "met": 3,
+            "late12": 4,
+            "late1": 0,
+            "rotated": 7,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.41075722873211,
+              "gap12": 43.25060406699777,
+              "worst": 163.83538395166397,
+              "finish": 2173.472376074642
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.41075722873211,
+              "gap12": 43.25060406699777,
+              "worst": 124.33789623901248,
+              "finish": 1656.7237060517073
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.41075722873211,
+              "gap12": 43.25060406699777,
+              "worst": 165.9848429262638,
+              "finish": 1041.1576800979674
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.66136129572988,
+              "gap12": 43.33249805495143,
+              "worst": 167.9301648400724,
+              "finish": 919.2402851767838
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.41075722873211,
+              "gap12": 43.25060406699777,
+              "worst": 166.63622995838523,
+              "finish": 1000.9747152216733
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.66136129572988,
+              "gap12": 43.33249805495143,
+              "worst": 84.47687420994043,
+              "finish": 1205.838019028306
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.9938593506813,
+              "gap12": 43.34511887282133,
+              "worst": 168.25034795328975,
+              "finish": 1697.69831513986
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.66136129572988,
+              "gap12": 43.33249805495143,
+              "worst": 82.81365502625704,
+              "finish": 795.5342163331807
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 186.60518327727914,
+              "gap12": 622.6351018995047,
+              "worst": 622.6351018995047,
+              "finish": 1827.7762670628726
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 262.96352137997746,
+              "gap12": 743.3060640469193,
+              "worst": 743.3060640469193,
+              "finish": 1778.6569600850344
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 338.12287712842226,
+              "gap12": 743.7151418998837,
+              "worst": 743.7151418998837,
+              "finish": 2011.5808963999152
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 415.5997513383627,
+              "gap12": 786.4815969951451,
+              "worst": 786.4815969951451,
+              "finish": 2004.5808963999152
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 491.41340636461973,
+              "gap12": 1145.4736166633666,
+              "worst": 1145.4736166633666,
+              "finish": 2072.9486181288958
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1763.8687654025853,
+              "gap12": 148.80842389538884,
+              "worst": 148.80842389538884,
+              "finish": 2394.5785062015057
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1831.472376074642,
+              "gap12": 37.47624205425382,
+              "worst": 124.17009007185698,
+              "finish": 2549.6508960537612
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 365.5779090933502,
+              "gap12": 1140.472977887839,
+              "worst": 1140.472977887839,
+              "finish": 2579.930060006678
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 439.53421633318067,
+              "gap12": 1142.242050729692,
+              "worst": 1142.242050729692,
+              "finish": 2085.9809612445533
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1959.942916303873,
+              "gap12": 39.414904080331326,
+              "worst": 42.79891587793827,
+              "finish": 2565.930060006678
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1842.4541024118662,
+              "gap12": 162.83231182023883,
+              "worst": 162.83231182023883,
+              "finish": 2719.6844453550875
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 433.97471522167325,
+              "gap12": 40.182964876294136,
+              "worst": 159.79329403489828,
+              "finish": 1246.6764401569963
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1788.3578203842044,
+              "gap12": 79.62314086034894,
+              "worst": 82.41643803194165,
+              "finish": 2734.557767421007
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1984.286414232105,
+              "gap12": 41.50632116943598,
+              "worst": 73.95557314157486,
+              "finish": 2727.557767421007
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1935.7450613640249,
+              "gap12": 83.04767403751612,
+              "worst": 83.04767403751612,
+              "finish": 2629.4193831160665
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2106.6508960537612,
+              "gap12": 74.002955108881,
+              "worst": 74.002955108881,
+              "finish": 2626.67080309242
+            }
+          ]
+        }
+      ],
+      "joint": [
+        {
+          "events": [
+            {
+              "now": 918.1164591573179,
+              "end": 958.823717199266,
+              "root": 19,
+              "returns": [
+                9
+              ]
+            }
+          ],
+          "stats": {
+            "early": 8,
+            "met": 5,
+            "late12": 3,
+            "late1": 0,
+            "joint": 1,
+            "joint_met": 0,
+            "parallel_returns": 1,
+            "parallel_met": 1,
+            "rotated": 7,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.352164931595325,
+              "gap12": 43.48574532195926,
+              "worst": 164.58171466365457,
+              "finish": 2171.5426351875067
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.352164931595325,
+              "gap12": 43.48574532195926,
+              "worst": 124.28867490962148,
+              "finish": 1656.810861080885
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.352164931595325,
+              "gap12": 43.48574532195926,
+              "worst": 166.03838512673974,
+              "finish": 1038.866605143994
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.83791025355458,
+              "gap12": 43.22581272572279,
+              "worst": 166.05946654453874,
+              "finish": 918.1015393696725
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.352164931595325,
+              "gap12": 43.48574532195926,
+              "worst": 166.7175842449069,
+              "finish": 998.8092542625964
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.83791025355458,
+              "gap12": 43.22581272572279,
+              "worst": 84.55540705472231,
+              "finish": 1203.452970366925
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 128.06372297927737,
+              "gap12": 43.30412717536092,
+              "worst": 168.28452982008457,
+              "finish": 1696.5181259438396
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.83791025355458,
+              "gap12": 43.22581272572279,
+              "worst": 82.7212706208229,
+              "finish": 793.6850390397012
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 186.63337534293532,
+              "gap12": 621.4681640267372,
+              "worst": 621.4681640267372,
+              "finish": 1824.6987293101847
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "resume",
+              "early": true,
+              "passed": 1,
+              "first": 262.96534211561084,
+              "gap12": 658.9012630283833,
+              "worst": 658.9012630283833,
+              "finish": 1695.419859226793
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 338.12751930579543,
+              "gap12": 659.4463256187737,
+              "worst": 659.4463256187737,
+              "finish": 1928.5568542070687
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 415.68292636051774,
+              "gap12": 656.7700440064073,
+              "worst": 656.7700440064073,
+              "finish": 1882.734495267272
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 491.40419698134065,
+              "gap12": 700.7352383807302,
+              "worst": 700.7352383807302,
+              "finish": 1635.6692931503057
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1717.5568542070687,
+              "gap12": 160.51565390080214,
+              "worst": 160.51565390080214,
+              "finish": 2367.590105123818
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1789.3919513486326,
+              "gap12": 40.1506838388741,
+              "worst": 114.50509401038289,
+              "finish": 2512.6665450558066
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 363.7539631910622,
+              "gap12": 1060.9153299592435,
+              "worst": 1060.9153299592435,
+              "finish": 2505.6665450558066
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 437.6850390397012,
+              "gap12": 1060.0741342641413,
+              "worst": 1060.0741342641413,
+              "finish": 2019.3888881765306
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1850.0725081078708,
+              "gap12": 40.81992292776704,
+              "worst": 43.38234988972545,
+              "finish": 2454.095199134201
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1734.1585802473128,
+              "gap12": 163.34045305848122,
+              "worst": 163.34045305848122,
+              "finish": 2613.4395693056285
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "verify",
+              "early": true,
+              "passed": 0,
+              "first": 391.82371719926596,
+              "gap12": 975.8750121109188,
+              "worst": 975.8750121109188,
+              "finish": 2135.590105123818
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1679.8924310356379,
+              "gap12": 80.62932221218944,
+              "worst": 82.1101451292634,
+              "finish": 2632.3881321810186
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2001.8144601546228,
+              "gap12": 41.43599886447191,
+              "worst": 72.1702678129077,
+              "finish": 2717.1005092151463
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2191.564074240625,
+              "gap12": 75.10247081518173,
+              "worst": 75.10247081518173,
+              "finish": 2796.513965342194
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2138.945292364806,
+              "gap12": 108.8381358422339,
+              "worst": 108.8381358422339,
+              "finish": 2675.9307912178338
+            }
+          ]
+        },
+        {
+          "events": [
+            {
+              "now": 919.243176933378,
+              "end": 959.9652546457946,
+              "root": 19,
+              "returns": [
+                9
+              ]
+            }
+          ],
+          "stats": {
+            "early": 8,
+            "met": 5,
+            "late12": 3,
+            "late1": 0,
+            "joint": 1,
+            "joint_met": 0,
+            "parallel_returns": 1,
+            "parallel_met": 1,
+            "rotated": 7,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.357866022735834,
+              "gap12": 43.28706581145525,
+              "worst": 164.62520696222782,
+              "finish": 2173.6633046530187
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.357866022735834,
+              "gap12": 43.28706581145525,
+              "worst": 124.3117656558752,
+              "finish": 1658.333754632622
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.357866022735834,
+              "gap12": 43.28706581145525,
+              "worst": 166.07346711680293,
+              "finish": 1040.0580549612641
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.64493183419108,
+              "gap12": 43.23211405426264,
+              "worst": 167.81748132780194,
+              "finish": 919.2284955643117
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.357866022735834,
+              "gap12": 43.28706581145525,
+              "worst": 166.75093490630388,
+              "finish": 999.9664127826691
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.64493183419108,
+              "gap12": 43.23211405426264,
+              "worst": 84.57803819328547,
+              "finish": 1204.5998480170965
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.87704588845372,
+              "gap12": 43.316186871379614,
+              "worst": 168.35117293521762,
+              "finish": 1698.1008229777217
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.64493183419108,
+              "gap12": 43.23211405426264,
+              "worst": 82.73625187575817,
+              "finish": 795.4030809924006
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 186.50096967816353,
+              "gap12": 622.7275258861482,
+              "worst": 622.7275258861482,
+              "finish": 1826.62336980924
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "resume",
+              "early": true,
+              "passed": 1,
+              "first": 262.8647578805685,
+              "gap12": 660.1932970806956,
+              "worst": 660.1932970806956,
+              "finish": 1697.0509775839746
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 338.0376545935869,
+              "gap12": 660.7147003524005,
+              "worst": 660.7147003524005,
+              "finish": 1930.5873986557126
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 415.6156927868724,
+              "gap12": 657.9841552302241,
+              "worst": 657.9841552302241,
+              "finish": 1884.7478000037372
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 491.35194466263056,
+              "gap12": 702.2405113093555,
+              "worst": 702.2405113093555,
+              "finish": 1637.2698697149754
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1719.5873986557126,
+              "gap12": 160.58577736839652,
+              "worst": 160.58577736839652,
+              "finish": 2372.2982829995453
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1791.514979854226,
+              "gap12": 40.1483247987926,
+              "worst": 114.52787462621927,
+              "finish": 2517.413504600525
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 365.4285337999463,
+              "gap12": 1060.841335915029,
+              "worst": 1060.841335915029,
+              "finish": 2510.413504600525
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 439.40308099240065,
+              "gap12": 1060.1849486120045,
+              "worst": 1060.1849486120045,
+              "finish": 2023.3727247975767
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1852.1731760241091,
+              "gap12": 40.8117426559329,
+              "worst": 43.39672019705176,
+              "finish": 2458.8261576257646
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1736.90049495548,
+              "gap12": 165.2221716940403,
+              "worst": 165.2221716940403,
+              "finish": 2616.3082398101687
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "verify",
+              "early": true,
+              "passed": 0,
+              "first": 392.96525464579463,
+              "gap12": 976.6581151634455,
+              "worst": 976.6581151634455,
+              "finish": 2140.2982829995453
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1681.984918680042,
+              "gap12": 81.89008524641395,
+              "worst": 81.89008524641395,
+              "finish": 2602.3082398101687
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2006.5066667795181,
+              "gap12": 41.45055916160345,
+              "worst": 72.17133697122335,
+              "finish": 2719.4398276098073
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2196.2783518135548,
+              "gap12": 75.13515278697014,
+              "worst": 75.13515278697014,
+              "finish": 2798.8607128970325
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2143.6719909869134,
+              "gap12": 108.83486596867442,
+              "worst": 108.83486596867442,
+              "finish": 2677.3319995589554
+            }
+          ]
+        }
+      ],
+      "joint_fifo": [
+        {
+          "events": [
+            {
+              "now": 919.7945790365338,
+              "end": 960.505616851151,
+              "root": 19,
+              "returns": [
+                9
+              ]
+            }
+          ],
+          "stats": {
+            "early": 8,
+            "met": 5,
+            "late12": 3,
+            "late1": 0,
+            "joint": 1,
+            "joint_met": 0,
+            "parallel_returns": 1,
+            "parallel_met": 1,
+            "rotated": 7,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.38514585793018,
+              "gap12": 43.22347417473793,
+              "worst": 164.6480979397893,
+              "finish": 2173.920434899628
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.38514585793018,
+              "gap12": 43.22347417473793,
+              "worst": 124.28305437788367,
+              "finish": 1658.6223761551082
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.38514585793018,
+              "gap12": 43.22347417473793,
+              "worst": 166.09716787934303,
+              "finish": 1040.5320250429213
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.60862003266811,
+              "gap12": 43.33103774115443,
+              "worst": 167.87057323381305,
+              "finish": 919.7710477747023
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.38514585793018,
+              "gap12": 43.22347417473793,
+              "worst": 167.1755937859416,
+              "finish": 1000.420861877501
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.60862003266811,
+              "gap12": 43.33103774115443,
+              "worst": 85.06480883806944,
+              "finish": 1205.2437751553953
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.93965777382255,
+              "gap12": 43.34341827780008,
+              "worst": 168.3520427905023,
+              "finish": 1698.338813148439
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.60862003266811,
+              "gap12": 43.33103774115443,
+              "worst": 82.75836240500212,
+              "finish": 796.0407580249012
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 186.61934496834874,
+              "gap12": 623.1517028063536,
+              "worst": 623.1517028063536,
+              "finish": 1826.72846397385
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "resume",
+              "early": true,
+              "passed": 1,
+              "first": 263.03130396828055,
+              "gap12": 660.5007210746408,
+              "worst": 660.5007210746408,
+              "finish": 1697.185252878815
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 338.1420889161527,
+              "gap12": 661.1414970830083,
+              "worst": 661.1414970830083,
+              "finish": 1930.7562059946358
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 416.20689775422215,
+              "gap12": 658.0368774011731,
+              "worst": 658.0368774011731,
+              "finish": 1884.8803150989115
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 491.9652601592243,
+              "gap12": 701.9067676737905,
+              "worst": 701.9067676737905,
+              "finish": 1637.4740589298308
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1719.7562059946358,
+              "gap12": 160.64102901145816,
+              "worst": 160.64102901145816,
+              "finish": 2372.3930259793997
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1791.7441899813712,
+              "gap12": 40.176244918257,
+              "worst": 114.54146588221192,
+              "finish": 2517.5919418148696
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 366.1209730654955,
+              "gap12": 1060.3530858643353,
+              "worst": 1060.3530858643353,
+              "finish": 2510.5919418148696
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 440.04075802490115,
+              "gap12": 1059.6604868769646,
+              "worst": 1059.6604868769646,
+              "finish": 2023.53618215397
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1852.397235006094,
+              "gap12": 40.79481214284897,
+              "worst": 43.35714876651764,
+              "finish": 2458.9344918616116
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1737.1524950116873,
+              "gap12": 165.06018489599228,
+              "worst": 165.06018489599228,
+              "finish": 2616.5222791582346
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "verify",
+              "early": true,
+              "passed": 0,
+              "first": 393.505616851151,
+              "gap12": 976.222847122699,
+              "worst": 976.222847122699,
+              "finish": 2140.3930259793997
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1682.192047148943,
+              "gap12": 81.86273369938135,
+              "worst": 81.86273369938135,
+              "finish": 2602.5222791582346
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2006.6005408354104,
+              "gap12": 41.479439940303564,
+              "worst": 72.27898156270385,
+              "finish": 2719.6441360339522
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2196.365525934845,
+              "gap12": 75.22641588002443,
+              "worst": 75.22641588002443,
+              "finish": 2799.044209986925
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2143.861128166318,
+              "gap12": 108.90400875359774,
+              "worst": 108.90400875359774,
+              "finish": 2677.5422777608037
+            }
+          ]
+        },
+        {
+          "events": [
+            {
+              "now": 919.0780501812696,
+              "end": 959.6961941570044,
+              "root": 19,
+              "returns": [
+                9
+              ]
+            }
+          ],
+          "stats": {
+            "early": 8,
+            "met": 5,
+            "late12": 3,
+            "late1": 0,
+            "joint": 1,
+            "joint_met": 0,
+            "parallel_returns": 1,
+            "parallel_met": 1,
+            "rotated": 7,
+            "only_committed": 0
+          },
+          "rows": [
+            {
+              "id": 0,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.35865578427911,
+              "gap12": 43.21978334337473,
+              "worst": 164.62809732183814,
+              "finish": 2173.988827969879
+            },
+            {
+              "id": 1,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.35865578427911,
+              "gap12": 43.21978334337473,
+              "worst": 124.31641574949026,
+              "finish": 1658.368325792253
+            },
+            {
+              "id": 2,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.35865578427911,
+              "gap12": 43.21978334337473,
+              "worst": 166.03718604892492,
+              "finish": 1039.8092148825526
+            },
+            {
+              "id": 3,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.57843912765384,
+              "gap12": 43.272535782307386,
+              "worst": 167.7344967611134,
+              "finish": 919.0631788223982
+            },
+            {
+              "id": 4,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 41.35865578427911,
+              "gap12": 43.21978334337473,
+              "worst": 166.6577118448913,
+              "finish": 999.6811607852578
+            },
+            {
+              "id": 5,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.57843912765384,
+              "gap12": 43.272535782307386,
+              "worst": 84.46138398721814,
+              "finish": 1204.8902907408774
+            },
+            {
+              "id": 6,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 127.85097490996122,
+              "gap12": 43.288995046168566,
+              "worst": 168.425926938653,
+              "finish": 1698.1675359420478
+            },
+            {
+              "id": 7,
+              "group": "resident",
+              "role": "other",
+              "early": false,
+              "passed": 1,
+              "first": 84.57843912765384,
+              "gap12": 43.272535782307386,
+              "worst": 82.7480717562139,
+              "finish": 795.3498889692128
+            },
+            {
+              "id": 8,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 186.524150762707,
+              "gap12": 622.5390280596912,
+              "worst": 622.5390280596912,
+              "finish": 1826.8393789045513
+            },
+            {
+              "id": 9,
+              "group": "R24",
+              "role": "resume",
+              "early": true,
+              "passed": 1,
+              "first": 262.9067591316998,
+              "gap12": 659.9024557508528,
+              "worst": 659.9024557508528,
+              "finish": 1697.080508891493
+            },
+            {
+              "id": 10,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 338.10308698937297,
+              "gap12": 660.9479100443423,
+              "worst": 660.9479100443423,
+              "finish": 1930.9006117507815
+            },
+            {
+              "id": 11,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 415.5644709765911,
+              "gap12": 658.3258197642863,
+              "worst": 658.3258197642863,
+              "finish": 1884.9966298379004
+            },
+            {
+              "id": 12,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 1,
+              "first": 491.312542732805,
+              "gap12": 702.3216150701046,
+              "worst": 702.3216150701046,
+              "finish": 1637.2781608141959
+            },
+            {
+              "id": 13,
+              "group": "R0",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1719.9006117507815,
+              "gap12": 160.48630326986313,
+              "worst": 160.48630326986313,
+              "finish": 2372.536182831973
+            },
+            {
+              "id": 14,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1791.779760915786,
+              "gap12": 40.209067054092884,
+              "worst": 114.5031931810081,
+              "finish": 2517.6710050478578
+            },
+            {
+              "id": 15,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 365.3619409762323,
+              "gap12": 1060.9162198379636,
+              "worst": 1060.9162198379636,
+              "finish": 2510.6710050478578
+            },
+            {
+              "id": 16,
+              "group": "R24",
+              "role": "other",
+              "early": true,
+              "passed": 0,
+              "first": 439.34988896921277,
+              "gap12": 1060.1498768664896,
+              "worst": 1060.1498768664896,
+              "finish": 2023.550201818347
+            },
+            {
+              "id": 17,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1852.3869150206447,
+              "gap12": 40.82052316516638,
+              "worst": 43.41398226097226,
+              "finish": 2459.039376012981
+            },
+            {
+              "id": 18,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1737.120853792876,
+              "gap12": 165.14396900311112,
+              "worst": 165.14396900311112,
+              "finish": 2616.674595102668
+            },
+            {
+              "id": 19,
+              "group": "R24",
+              "role": "verify",
+              "early": true,
+              "passed": 0,
+              "first": 392.69619415700436,
+              "gap12": 977.1431847475469,
+              "worst": 977.1431847475469,
+              "finish": 2140.536182831973
+            },
+            {
+              "id": 20,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 1682.207438185811,
+              "gap12": 81.81797154247761,
+              "worst": 81.81797154247761,
+              "finish": 2602.674595102668
+            },
+            {
+              "id": 21,
+              "group": "committed",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2006.6858150586486,
+              "gap12": 41.533251758664846,
+              "worst": 72.21186999231577,
+              "finish": 2719.824134144932
+            },
+            {
+              "id": 22,
+              "group": "R24",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2196.4408988021314,
+              "gap12": 75.23010624572635,
+              "worst": 75.23010624572635,
+              "finish": 2799.254419736564
+            },
+            {
+              "id": 23,
+              "group": "R8",
+              "role": "other",
+              "early": false,
+              "passed": 0,
+              "first": 2143.982882760465,
+              "gap12": 108.91176015138626,
+              "worst": 108.91176015138626,
+              "finish": 2677.641173042357
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

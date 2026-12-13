@@ -24,3 +24,33 @@ N=docs/research/loop_reclaim/native
 bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic56.json --seed 126 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4 --arms sany+order@3/path sany+need@3/path prefetch protect joint joint_fifo
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic56.json > traffic56_audit.json
 ```
+
+## 第 55 批
+
+[原始记录](traffic55.json) · [输出和搬运审计](traffic55_audit.json) · [分组结果](holdout_tables.md) · [逐请求时间](holdout_report.json)。12 次运行、5664 个计时内输出均与 R32 参照匹配。24 个完整历史没有与前 54 批重复，13 个题号出现过。进程退出成功时监控查询超时，重查空闲通过。
+
+两轮合计 joint_fifo 达标 26/48，短借槽 need 为 24/48。每秒达标提高 7.86%，主机传输少 3.75%，六条非保护原有流平均完成时间缩短 8.47%，新到 P95 完成时间缩短 1.49%。**排空多用 0.44%**。正序和逆序每秒达标分别提高 8.07% 和 7.65%。重入者按顺序和按深度得到相同达标集合。只改入场顺序的 joint 对 protect 每秒达标提高 6.76%，主机传输相同，新到 P95 延长 2.32%。
+
+### 收益可能来自队列中的第三人
+
+第 55 批正序，joint 在约 918 ms 时让 9 重入，19 留在暂存区验证。下表是同一对照组中每个请求从第一项到第二项的间隔，单位为 ms。第二项间隔上限为 750 ms。
+
+| 请求 | 当步角色 | protect | joint | 全程结果 |
+|---|---|---:|---:|---|
+| 9 | 获得完整槽 | 743 | 659 | 都达标 |
+| 19 | 留在暂存区验证 | 40 | 976 | 失去一次达标 |
+| 11 | 等待重入 | 786 | 657 | 挽回一次 |
+| 12 | 等待重入 | 1145 | 701 | 挽回一次 |
+
+两轮均由 11、12 挽回，19 失去达标。19 的首项提前却换来了长停顿。这个反例要求进一步区分给重入者优先权和让暂存请求同一步执行两个动作。所有仅保留已确认状态的请求在六组中均失约。
+
+## 复算
+
+在集群实验目录设置 N 为脚本路径，k 为已完成的最后一批。完整复核另需 LOOP_ROOT 和项目数据。
+
+```bash
+export CUDA_VISIBLE_DEVICES=""
+python -B "$N/holdout_report.py" . "$k" > holdout_report.json
+python -B "$N/holdout_report.py" . "$k" --table > holdout_tables.md
+bash "$N/verify_holdout.sh" . "$k"
+```
