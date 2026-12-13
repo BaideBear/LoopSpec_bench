@@ -13,7 +13,7 @@ from pool_policy import ARMS,Cache,admissions,LIMIT
 from traffic import checkpoints,profile
 
 
-def run(d,r):
+def run(d,r,policy=None):
     assert r["checked"] and r["match"]
     mode=r["arm"]
     at,w=d["arrivals"],d["work"]
@@ -24,7 +24,9 @@ def run(d,r):
     active=list(range(8))
     waiting=set(range(8,48))
     lanes={i:i for i in range(8)}
-    cache=Cache(mode)
+    cache=Cache(mode) if policy is None else policy.Cache(mode)
+    admit=admissions if policy is None else policy.admissions
+    limit=LIMIT if policy is None else policy.LIMIT
     # Reconstruct physical addresses and *individual* copy completion
     # independently of the scheduler's residency table.
     frames={i:(i//4,i%4,-1,0.) for i in range(32)}
@@ -60,7 +62,7 @@ def run(d,r):
                 del lanes[j]
         queue=sorted(j for j in waiting if at[j]<=now)
         left=[limit-x for limit,x in zip(w,complete,strict=True)]
-        assert entered==admissions(mode,now,active,paths,left,queue,at,d["cfg"])
+        assert entered==admit(mode,now,active,paths,left,queue,at,d["cfg"])
         for j in entered:
             assert j in queue and not complete[j] and j not in assigned and j>=8
             lane=min(set(range(10))-set(lanes.values()))
@@ -77,10 +79,10 @@ def run(d,r):
         seen=done
         if done:
             assert spans[done-1]<=end+5
-        assert len(active)<=LIMIT[mode] and len(set(lanes.values()))==len(lanes)
+        assert len(active)<=limit[mode] and len(set(lanes.values()))==len(lanes)
         assert [x[0] for x in rows]==active
         mask=cache.ready(active,done)
-        by_user=cache.allocate(active,paths,mask)
+        by_user=cache.allocate(active,paths,mask) if policy is None else cache.allocate(active,paths,mask,left)
         assert loads==cache.plan(active,paths,left,by_user,done)
         for j,b,slot in loads:
             v,k,i,size,begin,stop=next(moves)
@@ -89,6 +91,9 @@ def run(d,r):
             prior=frames.get(i)
             if prior and prior[0] in active:
                 assert prior[2]<done and prior[3]<=begin
+                if policy is not None and cache.loan:
+                    who,depth=prior[:2]
+                    assert left[who]==len(paths[who]) and all(b>depth for b in paths[who])
             frames[slot]=(j,b,len(spans),stop)
             spans.append(stop)
             reloads+=int((j,b) in touched)
