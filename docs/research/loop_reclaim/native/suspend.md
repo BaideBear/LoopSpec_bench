@@ -58,3 +58,24 @@ path 每轮 4 次抢占，主机传输 47.56 GB。retain、immediate、bridge �
 bash "$N/run.sh" "$GPU" 300 "$N/suspend_bench.py" traffic65.json --population 24 --horizon-ms 1800 --seed 1535 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 16
 bash "$N/run.sh" "$GPU" 300 "$N/suspend_bench.py" traffic66.json --population 24 --horizon-ms 1800 --seed 7334 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 16
 ```
+
+## 交付对照和统计口径
+
+[汇总表](suspend_tables.md) · [各轮同输入对比](suspend_report.json) · [统计代码](suspend_report.py) · [集群复核](verify_suspend.sh)
+
+表中按每种方法的实际运行汇总达标数，原有与新到分列。每条到达序列重复两次，因此每个种子有 16 次原有和 32 次新到会话计入各方法。同一会话有可能同时违反首项和后续间隔。传输按每轮平均十进制 GB，设备内列只列额外暂存及重入的交接流量。最大间隔取所有相邻交付间隔的最大值。平均交付按每个计时内 token 相对本会话到达时刻的时间取均值。每秒达标按总墙钟计入尾段排空。
+
+以下方法均在 n33 的 CPU 上回放固定计时，不改变 GPU 调度和工作量。第一和最后一项始终直接交付。缓冲的代价计入真实可见时刻，不假定网络、定时器线程或实际实现没有开销。
+
+- one 在 retain 上始终缓存至多一项，下一项完成或 375 ms 到期时放行。
+- pause 在 retain 上预知哪些换出会失约，只把暂停前最后一项放在相邻两项的时间中点。它是单项缓存的乐观对照，不能在线运行。
+- on_switch 是看过第 65 批正序后加的诊断。普通项等至多 1 ms。若这 1 ms 内调度器已经决定换出，延长到本项确认后 500 ms。下一项完成则提前放行。不需要提前知道抢占或空槽时刻。它用 retain 的原始调度决策，未让发包延迟反馈到调度器。
+- immediate_hold 在 immediate 上仅延迟暂存区已确认的那个输出，到上次交付后 375 ms 或下一项完成放行，且永远不会在模型确认前放行。
+
+## 第 65 批
+
+[原始计时](traffic65.json) · [逐次复核](traffic65_audit.json) · [压力条件的事先记录](https://github.com/BaideBear/LoopSpec_bench/commit/532a654a)。进程正常退出。监控在退出时查询超时，独立复查空闲通过。16 次运行，共 7744 个计时内输出，均与参照一致。
+
+两次运行都在 2 号流已交付三项、下一项位于 R24 时将完整槽交给 8 号流。retain 的暂停间隔约 1087 ms。immediate 在刚让出槽时就用掉了唯一一次确认，之后仍停顿约 1078 ms。bridge 把确认留到暂停中段，最长约 689 ms。两轮均使 2 号达标。正序的完整入场次序一致，反序另外有 20 号达标、18 号失约。
+
+bridge 达标 24/48，retain 和 immediate 均为 22/48。普通排队为 23/48。**四种交付回放也都达到 24/48。** 其中 on_switch 的最大间隔约 588 ms，平均交付时间约 1284 ms，和 bridge 的 1285 ms 接近。若只看间隔达标，尚无证据表明暂停中的确认必不可少。on_switch 是事后诊断，未实测在线缓存。

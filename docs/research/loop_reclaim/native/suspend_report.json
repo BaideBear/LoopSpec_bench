@@ -1,0 +1,1327 @@
+{
+  "histories": 648,
+  "batches": {
+    "63": {
+      "questions_seen": 15,
+      "passed": {
+        "sany+order@3/path": [
+          15,
+          16
+        ],
+        "whole": [
+          18,
+          18
+        ],
+        "path": [
+          18,
+          18
+        ],
+        "retain": [
+          18,
+          18
+        ],
+        "one": [
+          18,
+          18
+        ],
+        "pause": [
+          18,
+          18
+        ],
+        "on_switch": [
+          18,
+          18
+        ],
+        "immediate": [
+          18,
+          18
+        ],
+        "immediate_hold": [
+          18,
+          18
+        ],
+        "bridge": [
+          18,
+          18
+        ],
+        "pick_retain": [
+          18,
+          18
+        ],
+        "pick_bridge": [
+          18,
+          18
+        ]
+      }
+    },
+    "64": {
+      "questions_seen": 17,
+      "passed": {
+        "sany+order@3/path": [
+          15,
+          15
+        ],
+        "whole": [
+          17,
+          17
+        ],
+        "path": [
+          17,
+          17
+        ],
+        "retain": [
+          17,
+          17
+        ],
+        "one": [
+          17,
+          17
+        ],
+        "pause": [
+          17,
+          17
+        ],
+        "on_switch": [
+          17,
+          17
+        ],
+        "immediate": [
+          17,
+          17
+        ],
+        "immediate_hold": [
+          17,
+          17
+        ],
+        "bridge": [
+          17,
+          17
+        ],
+        "pick_retain": [
+          17,
+          17
+        ],
+        "pick_bridge": [
+          17,
+          17
+        ]
+      }
+    },
+    "65": {
+      "questions_seen": 16,
+      "passed": {
+        "sany+order@3/path": [
+          12,
+          11
+        ],
+        "whole": [
+          11,
+          11
+        ],
+        "path": [
+          11,
+          11
+        ],
+        "retain": [
+          11,
+          11
+        ],
+        "one": [
+          12,
+          12
+        ],
+        "pause": [
+          12,
+          12
+        ],
+        "on_switch": [
+          12,
+          12
+        ],
+        "immediate": [
+          11,
+          11
+        ],
+        "immediate_hold": [
+          12,
+          12
+        ],
+        "bridge": [
+          12,
+          12
+        ],
+        "pick_retain": [
+          11,
+          11
+        ],
+        "pick_bridge": [
+          12,
+          12
+        ]
+      }
+    }
+  },
+  "summary": {
+    "short": {
+      "sany+order@3/path": {
+        "total": 61,
+        "old": 32,
+        "new": 29,
+        "late_gap": 0,
+        "late_first": 35,
+        "pauses": 0,
+        "deep": 0,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 3031.922911759466,
+        "old_finish": 1024.326732280315,
+        "new_p95": 2255.690912381746,
+        "host": 34445157120,
+        "device": 0,
+        "mean_visible": 942.796717604542,
+        "wait_per_token": 0.0,
+        "rate": 5.029811259663663,
+        "tps": 153.03819176943867,
+        "worst": 137.44883611798286
+      },
+      "whole": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 16,
+        "deep": 12,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 2997.643498587422,
+        "old_finish": 1125.5149469070602,
+        "new_p95": 2472.852176421322,
+        "host": 48651736320,
+        "device": 0,
+        "mean_visible": 974.4057999792717,
+        "wait_per_token": 0.0,
+        "rate": 5.83791902147354,
+        "tps": 154.7882529122127,
+        "worst": 512.717371340841
+      },
+      "path": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 16,
+        "deep": 12,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 2986.020960728638,
+        "old_finish": 1123.94805328222,
+        "new_p95": 2485.523940430023,
+        "host": 48646836480,
+        "device": 0,
+        "mean_visible": 972.7872977364299,
+        "wait_per_token": 0.0,
+        "rate": 5.860642048450227,
+        "tps": 155.39073774176603,
+        "worst": 478.6648219451308
+      },
+      "retain": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 10,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 3003.609593724832,
+        "old_finish": 1122.5052941590548,
+        "new_p95": 2417.340350586921,
+        "host": 45964512000,
+        "device": 3656294400,
+        "mean_visible": 969.8260487445514,
+        "wait_per_token": 0.0,
+        "rate": 5.826323113550162,
+        "tps": 154.48079569641573,
+        "worst": 479.8759431578219
+      },
+      "one": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 10,
+        "issue": 0,
+        "wait_count": 1664,
+        "tokens": 1856,
+        "ms": 3003.609593724832,
+        "old_finish": 1122.5052941590548,
+        "new_p95": 2417.340350586921,
+        "host": 45964512000,
+        "device": 3656294400,
+        "mean_visible": 1006.5785464850126,
+        "wait_per_token": 36.752497740461216,
+        "rate": 5.826323113550162,
+        "tps": 154.48079569641573,
+        "worst": 375.0
+      },
+      "pause": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 10,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 3003.609593724832,
+        "old_finish": 1122.5052941590548,
+        "new_p95": 2417.340350586921,
+        "host": 45964512000,
+        "device": 3656294400,
+        "mean_visible": 969.8260487445514,
+        "wait_per_token": 0.0,
+        "rate": 5.826323113550162,
+        "tps": 154.48079569641573,
+        "worst": 479.8759431578219
+      },
+      "on_switch": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 10,
+        "issue": 0,
+        "wait_count": 1664,
+        "tokens": 1856,
+        "ms": 3003.609593724832,
+        "old_finish": 1122.5052941590548,
+        "new_p95": 2417.340350586921,
+        "host": 45964512000,
+        "device": 3656294400,
+        "mean_visible": 972.9119222979864,
+        "wait_per_token": 3.085873553435045,
+        "rate": 5.826323113550162,
+        "tps": 154.48079569641573,
+        "worst": 513.5409870892763
+      },
+      "immediate": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 10,
+        "issue": 10,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 3004.076118580997,
+        "old_finish": 1122.770089408732,
+        "new_p95": 2417.87636037264,
+        "host": 45964512000,
+        "device": 3656294400,
+        "mean_visible": 968.8643203608066,
+        "wait_per_token": 0.0,
+        "rate": 5.825418301406519,
+        "tps": 154.45680524872142,
+        "worst": 479.09631999209523
+      },
+      "immediate_hold": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 10,
+        "issue": 10,
+        "wait_count": 10,
+        "tokens": 1856,
+        "ms": 3004.076118580997,
+        "old_finish": 1122.770089408732,
+        "new_p95": 2417.87636037264,
+        "host": 45964512000,
+        "device": 3656294400,
+        "mean_visible": 970.1766942163933,
+        "wait_per_token": 1.3123738555867899,
+        "rate": 5.825418301406519,
+        "tps": 154.45680524872142,
+        "worst": 407.68916392698884
+      },
+      "bridge": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 10,
+        "issue": 2,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 3004.7318185679615,
+        "old_finish": 1122.8881696151802,
+        "new_p95": 2418.315913661383,
+        "host": 45964512000,
+        "device": 3656294400,
+        "mean_visible": 970.2199406212192,
+        "wait_per_token": 0.0,
+        "rate": 5.824147064259599,
+        "tps": 154.4230993037974,
+        "worst": 410.5843254365027
+      },
+      "pick_retain": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 14,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 3041.8527054134756,
+        "old_finish": 1111.9474600127432,
+        "new_p95": 2401.884881330654,
+        "host": 44290794240,
+        "device": 5118812160,
+        "mean_visible": 967.2823457299102,
+        "wait_per_token": 0.0,
+        "rate": 5.753072779906759,
+        "tps": 152.5386154215278,
+        "worst": 480.0093090161681
+      },
+      "pick_bridge": {
+        "total": 70,
+        "old": 32,
+        "new": 38,
+        "late_gap": 0,
+        "late_first": 26,
+        "pauses": 14,
+        "deep": 14,
+        "issue": 2,
+        "wait_count": 0,
+        "tokens": 1856,
+        "ms": 3042.2103881137446,
+        "old_finish": 1112.020973887411,
+        "new_p95": 2402.0998878572136,
+        "host": 44290794240,
+        "device": 5118812160,
+        "mean_visible": 967.298231723329,
+        "wait_per_token": 0.0,
+        "rate": 5.752396372182034,
+        "tps": 152.52068095385505,
+        "worst": 410.5404228903353
+      }
+    },
+    "pressure": {
+      "sany+order@3/path": {
+        "total": 23,
+        "old": 16,
+        "new": 7,
+        "late_gap": 0,
+        "late_first": 25,
+        "pauses": 0,
+        "deep": 0,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 968,
+        "ms": 3825.6261157803237,
+        "old_finish": 1460.4163665499073,
+        "new_p95": 2631.780222464353,
+        "host": 68703528960,
+        "device": 0,
+        "mean_visible": 1263.514133966193,
+        "wait_per_token": 0.0,
+        "rate": 3.006043887185853,
+        "tps": 126.51523838243068,
+        "worst": 167.8199707530439
+      },
+      "whole": {
+        "total": 22,
+        "old": 14,
+        "new": 8,
+        "late_gap": 2,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 968,
+        "ms": 3862.0801453944296,
+        "old_finish": 1613.9937195694074,
+        "new_p95": 2708.4007276557386,
+        "host": 77343171840,
+        "device": 0,
+        "mean_visible": 1288.1579783763314,
+        "wait_per_token": 0.0,
+        "rate": 2.8482060407569776,
+        "tps": 125.32106579330701,
+        "worst": 1155.4189338348806
+      },
+      "path": {
+        "total": 22,
+        "old": 14,
+        "new": 8,
+        "late_gap": 2,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 968,
+        "ms": 3862.6800847705454,
+        "old_finish": 1614.5323758828454,
+        "new_p95": 2708.556998927146,
+        "host": 77343171840,
+        "device": 0,
+        "mean_visible": 1287.9673393868402,
+        "wait_per_token": 0.0,
+        "rate": 2.8477636663129022,
+        "tps": 125.30160131776769,
+        "worst": 1084.1453550383449
+      },
+      "retain": {
+        "total": 22,
+        "old": 14,
+        "new": 8,
+        "late_gap": 2,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 968,
+        "ms": 3887.6302463468164,
+        "old_finish": 1614.0745175944176,
+        "new_p95": 2681.2659578267485,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1282.3386957125147,
+        "wait_per_token": 0.0,
+        "rate": 2.829487194760005,
+        "tps": 124.49743656944021,
+        "worst": 1087.052256334573
+      },
+      "one": {
+        "total": 24,
+        "old": 16,
+        "new": 8,
+        "late_gap": 0,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 0,
+        "wait_count": 872,
+        "tokens": 968,
+        "ms": 3887.6302463468164,
+        "old_finish": 1614.0745175944176,
+        "new_p95": 2681.2659578267485,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1325.4488875533277,
+        "wait_per_token": 43.11019184081315,
+        "rate": 3.086713303374551,
+        "tps": 124.49743656944021,
+        "worst": 748.7879772670567
+      },
+      "pause": {
+        "total": 24,
+        "old": 16,
+        "new": 8,
+        "late_gap": 0,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 0,
+        "wait_count": 2,
+        "tokens": 968,
+        "ms": 3887.6302463468164,
+        "old_finish": 1614.0745175944176,
+        "new_p95": 2681.2659578267485,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1283.4152220602048,
+        "wait_per_token": 1.0765263476901619,
+        "rate": 3.086713303374551,
+        "tps": 124.49743656944021,
+        "worst": 565.7233644742519
+      },
+      "on_switch": {
+        "total": 24,
+        "old": 16,
+        "new": 8,
+        "late_gap": 0,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 0,
+        "wait_count": 872,
+        "tokens": 968,
+        "ms": 3887.6302463468164,
+        "old_finish": 1614.0745175944176,
+        "new_p95": 2681.2659578267485,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1284.2705138943327,
+        "wait_per_token": 1.9318181818181819,
+        "rate": 3.086713303374551,
+        "tps": 124.49743656944021,
+        "worst": 588.052256334573
+      },
+      "immediate": {
+        "total": 22,
+        "old": 14,
+        "new": 8,
+        "late_gap": 2,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 2,
+        "wait_count": 0,
+        "tokens": 968,
+        "ms": 3939.49496303685,
+        "old_finish": 1615.1859748642892,
+        "new_p95": 2680.6401432827115,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1284.3422718827096,
+        "wait_per_token": 0.0,
+        "rate": 2.792236086912115,
+        "tps": 122.85838782413305,
+        "worst": 1078.0436578206718
+      },
+      "immediate_hold": {
+        "total": 24,
+        "old": 16,
+        "new": 8,
+        "late_gap": 0,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 2,
+        "wait_count": 2,
+        "tokens": 968,
+        "ms": 3939.49496303685,
+        "old_finish": 1615.1859748642892,
+        "new_p95": 2680.6401432827115,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1285.0221635931487,
+        "wait_per_token": 0.6798917104390042,
+        "rate": 3.0460757311768525,
+        "tps": 122.85838782413305,
+        "worst": 748.942504171282
+      },
+      "bridge": {
+        "total": 24,
+        "old": 16,
+        "new": 8,
+        "late_gap": 0,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 2,
+        "wait_count": 0,
+        "tokens": 968,
+        "ms": 3940.4745888896286,
+        "old_finish": 1615.2347738679964,
+        "new_p95": 2680.8883831240237,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1285.1752592797106,
+        "wait_per_token": 0.0,
+        "rate": 3.0453184582980484,
+        "tps": 122.82784448468796,
+        "worst": 689.2521972768009
+      },
+      "pick_retain": {
+        "total": 22,
+        "old": 14,
+        "new": 8,
+        "late_gap": 2,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 0,
+        "wait_count": 0,
+        "tokens": 968,
+        "ms": 3940.6504463404417,
+        "old_finish": 1615.2644385001622,
+        "new_p95": 2681.2456678003073,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1286.578363163893,
+        "wait_per_token": 0.0,
+        "rate": 2.7914173433513634,
+        "tps": 122.82236310745999,
+        "worst": 1087.3865797184408
+      },
+      "pick_bridge": {
+        "total": 24,
+        "old": 16,
+        "new": 8,
+        "late_gap": 0,
+        "late_first": 24,
+        "pauses": 2,
+        "deep": 2,
+        "issue": 2,
+        "wait_count": 0,
+        "tokens": 968,
+        "ms": 3940.0851579848677,
+        "old_finish": 1615.2543786738534,
+        "new_p95": 2680.7936839163303,
+        "host": 76164802560,
+        "device": 2565488640,
+        "mean_visible": 1285.166343922569,
+        "wait_per_token": 0.0,
+        "rate": 3.045619452077357,
+        "tps": 122.83998456712007,
+        "worst": 689.6288031712174
+      }
+    }
+  },
+  "comparisons": {
+    "short": {
+      "bridge vs sany+order@3/path": {
+        "net": 9,
+        "rate_pct": 15.792556889084008,
+        "tps_pct": 0.904942431916056,
+        "host_pct": 33.44259641455223,
+        "old_pct": 9.622070207564715,
+        "new_p95_pct": 7.20954277853274,
+        "mean_visible_delta": 27.423223016677184
+      },
+      "bridge vs whole": {
+        "net": 0,
+        "rate_pct": -0.23590524574396143,
+        "tps_pct": -0.23590524574393923,
+        "host_pct": -5.523388317171573,
+        "old_pct": -0.23338448761595076,
+        "new_p95_pct": -2.2053992260412048,
+        "mean_visible_delta": -4.185859358052539
+      },
+      "bridge vs path": {
+        "net": 0,
+        "rate_pct": -0.6227130728838626,
+        "tps_pct": -0.6227130728838515,
+        "host_pct": -5.513872379147977,
+        "old_pct": -0.09430005808048758,
+        "new_p95_pct": -2.7039782508396226,
+        "mean_visible_delta": -2.5673571152107115
+      },
+      "bridge vs retain": {
+        "net": 0,
+        "rate_pct": -0.03734858586028622,
+        "tps_pct": -0.03734858586029732,
+        "host_pct": 0.0,
+        "old_pct": 0.034109011166161274,
+        "new_p95_pct": 0.04035687710359781,
+        "mean_visible_delta": 0.39389187666779435
+      },
+      "bridge vs immediate": {
+        "net": 0,
+        "rate_pct": -0.021822246594938033,
+        "tps_pct": -0.021822246594938033,
+        "host_pct": 0.0,
+        "old_pct": 0.010516864277199112,
+        "new_p95_pct": 0.018179312058586028,
+        "mean_visible_delta": 1.3556202604125929
+      },
+      "bridge vs one": {
+        "net": 0,
+        "rate_pct": -0.03734858586028622,
+        "tps_pct": -0.03734858586029732,
+        "host_pct": 0.0,
+        "old_pct": 0.034109011166161274,
+        "new_p95_pct": 0.04035687710359781,
+        "mean_visible_delta": -36.3586058637934
+      },
+      "bridge vs pause": {
+        "net": 0,
+        "rate_pct": -0.03734858586028622,
+        "tps_pct": -0.03734858586029732,
+        "host_pct": 0.0,
+        "old_pct": 0.034109011166161274,
+        "new_p95_pct": 0.04035687710359781,
+        "mean_visible_delta": 0.39389187666779435
+      },
+      "bridge vs on_switch": {
+        "net": 0,
+        "rate_pct": -0.03734858586028622,
+        "tps_pct": -0.03734858586029732,
+        "host_pct": 0.0,
+        "old_pct": 0.034109011166161274,
+        "new_p95_pct": 0.04035687710359781,
+        "mean_visible_delta": -2.6919816767672273
+      },
+      "bridge vs immediate_hold": {
+        "net": 0,
+        "rate_pct": -0.021822246594938033,
+        "tps_pct": -0.021822246594938033,
+        "host_pct": 0.0,
+        "old_pct": 0.010516864277199112,
+        "new_p95_pct": 0.018179312058586028,
+        "mean_visible_delta": 0.04324640482582254
+      },
+      "pick_bridge vs pick_retain": {
+        "net": 0,
+        "rate_pct": -0.011757329528105931,
+        "tps_pct": -0.011757329528128135,
+        "host_pct": 0.0,
+        "old_pct": 0.0066112723227762515,
+        "new_p95_pct": 0.008951574999738199,
+        "mean_visible_delta": 0.01588599341880581
+      },
+      "pick_bridge vs bridge": {
+        "net": 0,
+        "rate_pct": -1.2319519285127645,
+        "tps_pct": -1.2319519285127756,
+        "host_pct": -3.64132607347164,
+        "old_pct": -0.967789671476682,
+        "new_p95_pct": -0.6705503492146381,
+        "mean_visible_delta": -2.9217088978901984
+      },
+      "retain vs path": {
+        "net": 0,
+        "rate_pct": -0.5855831940655865,
+        "tps_pct": -0.5855831940655865,
+        "host_pct": -5.513872379147977,
+        "old_pct": -0.12836528511721568,
+        "new_p95_pct": -2.7432280467717063,
+        "mean_visible_delta": -2.961248991878506
+      }
+    },
+    "pressure": {
+      "bridge vs sany+order@3/path": {
+        "net": 1,
+        "rate_pct": 1.306520216807705,
+        "tps_pct": -2.9145847922259382,
+        "host_pct": 10.86010240368298,
+        "old_pct": 10.600977287308332,
+        "new_p95_pct": 1.8659673874168226,
+        "mean_visible_delta": 21.661125313517687
+      },
+      "bridge vs whole": {
+        "net": 2,
+        "rate_pct": 6.920581401782422,
+        "tps_pct": -1.9894670483661114,
+        "host_pct": -1.5235595489123455,
+        "old_pct": 0.0768933784277781,
+        "new_p95_pct": -1.0158151358764522,
+        "mean_visible_delta": -2.9827190966207127
+      },
+      "bridge vs path": {
+        "net": 2,
+        "rate_pct": 6.937190551381933,
+        "tps_pct": -1.9742419945665612,
+        "host_pct": -1.5235595489123455,
+        "old_pct": 0.04350473212202388,
+        "new_p95_pct": -1.0215260677210014,
+        "mean_visible_delta": -2.79208010712955
+      },
+      "bridge vs retain": {
+        "net": 2,
+        "rate_pct": 7.627928620343161,
+        "tps_pct": -1.3410654313520842,
+        "host_pct": 0.0,
+        "old_pct": 0.07188368696311453,
+        "new_p95_pct": -0.01408195638417098,
+        "mean_visible_delta": 2.836563567195981
+      },
+      "bridge vs immediate": {
+        "net": 2,
+        "rate_pct": 9.063788430075515,
+        "tps_pct": -0.024860605764098764,
+        "host_pct": 0.0,
+        "old_pct": 0.003021262224089938,
+        "new_p95_pct": 0.009260468695670987,
+        "mean_visible_delta": 0.832987397001034
+      },
+      "bridge vs one": {
+        "net": 0,
+        "rate_pct": -1.3410654313520953,
+        "tps_pct": -1.3410654313520842,
+        "host_pct": 0.0,
+        "old_pct": 0.07188368696311453,
+        "new_p95_pct": -0.01408195638417098,
+        "mean_visible_delta": -40.27362827361708
+      },
+      "bridge vs pause": {
+        "net": 0,
+        "rate_pct": -1.3410654313520953,
+        "tps_pct": -1.3410654313520842,
+        "host_pct": 0.0,
+        "old_pct": 0.07188368696311453,
+        "new_p95_pct": -0.01408195638417098,
+        "mean_visible_delta": 1.7600372195058753
+      },
+      "bridge vs on_switch": {
+        "net": 0,
+        "rate_pct": -1.3410654313520953,
+        "tps_pct": -1.3410654313520842,
+        "host_pct": 0.0,
+        "old_pct": 0.07188368696311453,
+        "new_p95_pct": -0.01408195638417098,
+        "mean_visible_delta": 0.9047453853779643
+      },
+      "bridge vs immediate_hold": {
+        "net": 0,
+        "rate_pct": -0.024860605764109867,
+        "tps_pct": -0.024860605764098764,
+        "host_pct": 0.0,
+        "old_pct": 0.003021262224089938,
+        "new_p95_pct": 0.009260468695670987,
+        "mean_visible_delta": 0.1530956865619828
+      },
+      "pick_bridge vs pick_retain": {
+        "net": 2,
+        "rate_pct": 9.106560483743365,
+        "tps_pct": 0.01434711009806744,
+        "host_pct": 0.0,
+        "old_pct": -0.000622797485605453,
+        "new_p95_pct": -0.0168572350308982,
+        "mean_visible_delta": -1.4120192413240602
+      },
+      "pick_bridge vs bridge": {
+        "net": 0,
+        "rate_pct": 0.00988381948983097,
+        "tps_pct": 0.00988381948983097,
+        "host_pct": 0.0,
+        "old_pct": 0.0012137434244330336,
+        "new_p95_pct": -0.0035323815899768185,
+        "mean_visible_delta": -0.00891535714163183
+      },
+      "retain vs path": {
+        "net": 0,
+        "rate_pct": -0.6417832971568393,
+        "tps_pct": -0.6417832971568282,
+        "host_pct": -1.5235595489123455,
+        "old_pct": -0.028358569655650978,
+        "new_p95_pct": -1.0075859991577674,
+        "mean_visible_delta": -5.628643674325531
+      }
+    }
+  },
+  "matches": [
+    {
+      "batch": 63,
+      "rep": 0,
+      "left": "bridge",
+      "right": "retain",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 0,
+      "left": "bridge",
+      "right": "immediate",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 0,
+      "left": "pick_bridge",
+      "right": "pick_retain",
+      "same_route": false,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 0,
+      "left": "bridge",
+      "right": "one",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 0,
+      "left": "bridge",
+      "right": "pause",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 0,
+      "left": "bridge",
+      "right": "on_switch",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 0,
+      "left": "bridge",
+      "right": "immediate_hold",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 1,
+      "left": "bridge",
+      "right": "retain",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 1,
+      "left": "bridge",
+      "right": "immediate",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 1,
+      "left": "pick_bridge",
+      "right": "pick_retain",
+      "same_route": false,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 1,
+      "left": "bridge",
+      "right": "one",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 1,
+      "left": "bridge",
+      "right": "pause",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 1,
+      "left": "bridge",
+      "right": "on_switch",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 63,
+      "rep": 1,
+      "left": "bridge",
+      "right": "immediate_hold",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 0,
+      "left": "bridge",
+      "right": "retain",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 0,
+      "left": "bridge",
+      "right": "immediate",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 0,
+      "left": "pick_bridge",
+      "right": "pick_retain",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 0,
+      "left": "bridge",
+      "right": "one",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 0,
+      "left": "bridge",
+      "right": "pause",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 0,
+      "left": "bridge",
+      "right": "on_switch",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 0,
+      "left": "bridge",
+      "right": "immediate_hold",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 1,
+      "left": "bridge",
+      "right": "retain",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 1,
+      "left": "bridge",
+      "right": "immediate",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 1,
+      "left": "pick_bridge",
+      "right": "pick_retain",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 1,
+      "left": "bridge",
+      "right": "one",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 1,
+      "left": "bridge",
+      "right": "pause",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 1,
+      "left": "bridge",
+      "right": "on_switch",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 64,
+      "rep": 1,
+      "left": "bridge",
+      "right": "immediate_hold",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 0,
+      "left": "bridge",
+      "right": "retain",
+      "same_route": true,
+      "gained": [
+        2
+      ],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 0,
+      "left": "bridge",
+      "right": "immediate",
+      "same_route": true,
+      "gained": [
+        2
+      ],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 0,
+      "left": "pick_bridge",
+      "right": "pick_retain",
+      "same_route": true,
+      "gained": [
+        2
+      ],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 0,
+      "left": "bridge",
+      "right": "one",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 0,
+      "left": "bridge",
+      "right": "pause",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 0,
+      "left": "bridge",
+      "right": "on_switch",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 0,
+      "left": "bridge",
+      "right": "immediate_hold",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 1,
+      "left": "bridge",
+      "right": "retain",
+      "same_route": false,
+      "gained": [
+        2,
+        20
+      ],
+      "lost": [
+        18
+      ]
+    },
+    {
+      "batch": 65,
+      "rep": 1,
+      "left": "bridge",
+      "right": "immediate",
+      "same_route": true,
+      "gained": [
+        2
+      ],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 1,
+      "left": "pick_bridge",
+      "right": "pick_retain",
+      "same_route": true,
+      "gained": [
+        2
+      ],
+      "lost": []
+    },
+    {
+      "batch": 65,
+      "rep": 1,
+      "left": "bridge",
+      "right": "one",
+      "same_route": false,
+      "gained": [
+        20
+      ],
+      "lost": [
+        18
+      ]
+    },
+    {
+      "batch": 65,
+      "rep": 1,
+      "left": "bridge",
+      "right": "pause",
+      "same_route": false,
+      "gained": [
+        20
+      ],
+      "lost": [
+        18
+      ]
+    },
+    {
+      "batch": 65,
+      "rep": 1,
+      "left": "bridge",
+      "right": "on_switch",
+      "same_route": false,
+      "gained": [
+        20
+      ],
+      "lost": [
+        18
+      ]
+    },
+    {
+      "batch": 65,
+      "rep": 1,
+      "left": "bridge",
+      "right": "immediate_hold",
+      "same_route": true,
+      "gained": [],
+      "lost": []
+    }
+  ]
+}
