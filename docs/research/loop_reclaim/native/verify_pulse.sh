@@ -25,5 +25,8 @@ for part in report ledger pairs; do
     if [[ $part == report ]]; then table=tables; fi
     "$P" -B "$D/pulse_$part.py" . "$last" --table | cmp - "pulse_$table.md"
 done
+if [[ "$last" -eq 99 ]]; then
+    "$P" -B "$D/pulse_plot.py" . | cmp - pulse_summary.png
+fi
 head -3 pulse_tables.md
 echo "Checked grouped KV projection through $last."
