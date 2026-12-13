@@ -28,6 +28,10 @@ done
 "$P" -B "$D/weave_bound.py" . "$last" | cmp - weave_bound.json
 "$P" -B "$D/weave_bound.py" . "$last" --table | cmp - weave_bound.md
 if [[ "$last" -ge 98 ]]; then
+    export OPENBLAS_NUM_THREADS=1
+    "$P" -B "$D/weave_order.py" --test
+    "$P" -B "$D/weave_order.py" . "$last" | cmp - weave_order.json
+    "$P" -B "$D/weave_order.py" . "$last" --table | cmp - weave_order.md
     "$P" -B "$D/weave_sensitivity.py" . "$last" | cmp - weave_sensitivity.json
     "$P" -B "$D/weave_sensitivity.py" . "$last" --table | cmp - weave_sensitivity.md
 fi
