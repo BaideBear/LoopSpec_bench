@@ -27,5 +27,9 @@ done
 "$P" -B "$D/weave_clock.py" . "$last" --table | cmp - weave_clock.md
 "$P" -B "$D/weave_bound.py" . "$last" | cmp - weave_bound.json
 "$P" -B "$D/weave_bound.py" . "$last" --table | cmp - weave_bound.md
+if [[ "$last" -ge 98 ]]; then
+    "$P" -B "$D/weave_sensitivity.py" . "$last" | cmp - weave_sensitivity.json
+    "$P" -B "$D/weave_sensitivity.py" . "$last" --table | cmp - weave_sensitivity.md
+fi
 head -3 weave_tables.md
 echo "Checked nine-slot recovery through $last."
