@@ -18,6 +18,8 @@ do
 done
 "$V/bin/python" -B "$D/issue_report.py" . "$last" | cmp - issue_report.json
 "$V/bin/python" -B "$D/issue_report.py" . "$last" --table | cmp - issue_tables.md
+"$V/bin/python" -B "$D/issue_capacity.py" . "$last" | cmp - issue_capacity.json
+"$V/bin/python" -B "$D/issue_capacity.py" . "$last" --table | cmp - issue_capacity_tables.md
 "$V/bin/python" -B - "$last" <<'PY'
 from collections import Counter
 from hashlib import sha256
