@@ -31,5 +31,8 @@ if [[ "$last" -ge 98 ]]; then
     "$P" -B "$D/weave_sensitivity.py" . "$last" | cmp - weave_sensitivity.json
     "$P" -B "$D/weave_sensitivity.py" . "$last" --table | cmp - weave_sensitivity.md
 fi
+if [[ "$last" -eq 99 ]]; then
+    "$P" -B "$D/weave_plot.py" . | cmp - weave_summary.png
+fi
 head -3 weave_tables.md
 echo "Checked nine-slot recovery through $last."
