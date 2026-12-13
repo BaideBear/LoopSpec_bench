@@ -9,10 +9,11 @@ ORDER=("rank9","pool","nine","guard")
 SOURCE=Path(__file__)
 
 
-def execute(target):
+def execute(target,seed):
+    assert seed in (145,146)
     import torch
     from pool_bench import bench
-    args=Namespace(output=target,seed=145,arms=list(ORDER),repeats=2,
+    args=Namespace(output=target,seed=seed,arms=list(ORDER),repeats=2,
                    population=48,horizon_ms=4000,length=1024,initial=8,hot=2,cap=8,
                    pattern="fast",warm=12,tick_ms=40.,copy_ms=200/3,backed=True,stagger=True,committed=10)
     assert not target.exists()
@@ -25,7 +26,9 @@ def execute(target):
 
 def audit(root,stem):
     from audit_pool import run
-    prev=json.loads((root/"traffic86.json").read_text())
+    assert stem in ("confirm01","confirm02")
+    source="traffic86.json" if stem=="confirm01" else "traffic87.json"
+    prev=json.loads((root/source).read_text())
     d=json.loads((root/f"{stem}.json").read_text())
     assert prev["status"]==d["status"]=="ok"
     for key in ("cfg","model","cohort","device","torch","triton","ids","inputs","origins",
@@ -62,7 +65,7 @@ def table(result):
 
 if __name__=="__main__":
     if sys.argv[1]=="run":
-        execute(Path(sys.argv[2]))
+        execute(Path(sys.argv[2]),int(sys.argv[3]) if len(sys.argv)>3 else 145)
     else:
         result=audit(Path(sys.argv[1]),sys.argv[2])
         if "--table" in sys.argv:
