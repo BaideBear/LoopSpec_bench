@@ -127,7 +127,8 @@ def details(out):
             print(f'| {k} | {x["entries_250_earlier"]} / {x["entries_250_later"]} | '
                   f'{x["finish_250_earlier"]} / {x["finish_250_later"]} | '
                   f'{x["worst_entry"]:.1f} | {x["max_finish_delay"]:.1f} | {clean} |')
-        print()
+        if tag=="dev" and "new" in out:
+            print()
 
 
 if __name__=="__main__":
