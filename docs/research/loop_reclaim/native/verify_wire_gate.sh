@@ -10,7 +10,8 @@ cd "${1:-$D}"
 "$P" -B "$D/gate_inputs.py" . | cmp - gate_inputs.json
 "$P" -B "$D/gate_test.py" . | cmp - gate_test.json
 "$P" -B "$D/gate_value.py" --test
-for k in value clock; do
+"$P" -B "$D/gate_envelope.py" --test
+for k in value clock envelope; do
     "$P" -B "$D/gate_$k.py" . wire101_0 | cmp - "gate_$k.json"
     "$P" -B "$D/gate_$k.py" . wire101_0 --table | cmp - "gate_$k.md"
 done
