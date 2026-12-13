@@ -1,0 +1,2779 @@
+{
+  "seed": 137,
+  "cases": 16,
+  "runs": 192,
+  "verified": 564,
+  "continuation": 384,
+  "summary": {
+    "all": {
+      "serial": {
+        "first": 37.878695453400724,
+        "last": 208.38051321334206,
+        "bytes": 4222376400,
+        "steps": 5.9375,
+        "rows": 5.9375,
+        "confirmed": 2.9375,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 37.99454402178526,
+        "last95": 245.57478306815028,
+        "delivered": 94,
+        "first_change_pct": 0.0,
+        "last_change_pct": 0.0,
+        "bytes_change_pct": 0.0,
+        "last_faster": 0
+      },
+      "first": {
+        "first": 37.885983678279445,
+        "last": 145.5617746541975,
+        "bytes": 2968017360,
+        "steps": 4.125,
+        "rows": 6.1875,
+        "confirmed": 2.9375,
+        "wasted": 0.25,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 38.014163728803396,
+        "last95": 176.2655647471547,
+        "delivered": 94,
+        "first_change_pct": 0.019240960628352788,
+        "last_change_pct": -30.146167504074672,
+        "bytes_change_pct": -29.707418789097062,
+        "last_faster": 30
+      },
+      "pair": {
+        "first": 73.82021279772744,
+        "last": 172.7914240618702,
+        "bytes": 3530316240,
+        "steps": 4.9375,
+        "rows": 5.9375,
+        "confirmed": 2.9375,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 105.40316207334399,
+        "last95": 209.978258702904,
+        "delivered": 94,
+        "first_change_pct": 94.88583731333311,
+        "last_change_pct": -17.07889504765514,
+        "bytes_change_pct": -16.39030002157079,
+        "last_faster": 32
+      },
+      "sweep": {
+        "first": 109.96295475342777,
+        "last": 109.96295475342777,
+        "bytes": 2275957200,
+        "steps": 3.125,
+        "rows": 6.1875,
+        "confirmed": 2.9375,
+        "wasted": 0.25,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 140.65697137266397,
+        "last95": 140.65697137266397,
+        "delivered": 94,
+        "first_change_pct": 190.30290889692023,
+        "last_change_pct": -47.229732253876065,
+        "bytes_change_pct": -46.09771881066786,
+        "last_faster": 32
+      },
+      "full": {
+        "first": 120.56684258277528,
+        "last": 120.56684258277528,
+        "bytes": 2881509840,
+        "steps": 3.125,
+        "rows": 6.1875,
+        "confirmed": 2.9375,
+        "wasted": 0.25,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 140.61239920556545,
+        "last95": 140.61239920556545,
+        "delivered": 94,
+        "first_change_pct": 218.29724107341417,
+        "last_change_pct": -42.14101850332918,
+        "bytes_change_pct": -31.75620629179341,
+        "last_faster": 32
+      },
+      "full_path": {
+        "first": 75.17211491358466,
+        "last": 123.6116048094118,
+        "bytes": 2881509840,
+        "steps": 3.0625,
+        "rows": 6.125,
+        "confirmed": 2.9375,
+        "wasted": 0.1875,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 76.33286295458674,
+        "last95": 145.09561797603965,
+        "delivered": 94,
+        "first_change_pct": 98.45486760773797,
+        "last_change_pct": -40.679863532701354,
+        "bytes_change_pct": -31.75620629179341,
+        "last_faster": 32
+      }
+    },
+    "complete": {
+      "serial": {
+        "first": 37.88443345886966,
+        "last": 212.87704526136318,
+        "bytes": 4311876096,
+        "steps": 6.066666666666666,
+        "rows": 6.066666666666666,
+        "confirmed": 3,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0,
+        "runs": 30,
+        "first95": 37.99454402178526,
+        "last95": 245.57478306815028,
+        "delivered": 90,
+        "first_change_pct": 0.0,
+        "last_change_pct": 0.0,
+        "bytes_change_pct": 0.0,
+        "last_faster": 0
+      },
+      "first": {
+        "first": 37.88976847815017,
+        "last": 143.5179524278889,
+        "bytes": 2927755776,
+        "steps": 4.066666666666666,
+        "rows": 6.066666666666666,
+        "confirmed": 3,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0,
+        "runs": 30,
+        "first95": 38.014163728803396,
+        "last95": 176.2655647471547,
+        "delivered": 90,
+        "first_change_pct": 0.014082352020117206,
+        "last_change_pct": -32.58176227893315,
+        "bytes_change_pct": -32.100187695189284,
+        "last_faster": 30
+      },
+      "pair": {
+        "first": 71.71422285027802,
+        "last": 177.28351486536363,
+        "bytes": 3619815936,
+        "steps": 5.066666666666666,
+        "rows": 6.066666666666666,
+        "confirmed": 3,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0,
+        "runs": 30,
+        "first95": 71.8327141366899,
+        "last95": 209.978258702904,
+        "delivered": 90,
+        "first_change_pct": 89.29733482259054,
+        "last_change_pct": -16.720229441506497,
+        "bytes_change_pct": -16.05009384759464,
+        "last_faster": 30
+      },
+      "sweep": {
+        "first": 107.9227799239258,
+        "last": 107.9227799239258,
+        "bytes": 2235695616,
+        "steps": 3.066666666666667,
+        "rows": 6.066666666666666,
+        "confirmed": 3,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0,
+        "runs": 30,
+        "first95": 140.65697137266397,
+        "last95": 140.65697137266397,
+        "delivered": 90,
+        "first_change_pct": 184.87368048170848,
+        "last_change_pct": -49.30276310843102,
+        "bytes_change_pct": -48.15028154278392,
+        "last_faster": 30
+      },
+      "full": {
+        "first": 119.23834911237161,
+        "last": 119.23834911237161,
+        "bytes": 2881618432,
+        "steps": 3.066666666666667,
+        "rows": 6.066666666666666,
+        "confirmed": 3,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0,
+        "runs": 30,
+        "first95": 140.61239920556545,
+        "last95": 140.61239920556545,
+        "delivered": 90,
+        "first_change_pct": 214.7423314164806,
+        "last_change_pct": -43.987220902105804,
+        "bytes_change_pct": -33.170193951695595,
+        "last_faster": 30
+      },
+      "full_path": {
+        "first": 75.09782891720533,
+        "last": 123.73049636371434,
+        "bytes": 2881618432,
+        "steps": 3.066666666666667,
+        "rows": 6.066666666666666,
+        "confirmed": 3,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0,
+        "runs": 30,
+        "first95": 76.33286295458674,
+        "last95": 145.09561797603965,
+        "delivered": 90,
+        "first_change_pct": 98.22872367548399,
+        "last_change_pct": -41.87701346013974,
+        "bytes_change_pct": -33.170193951695595,
+        "last_faster": 30
+      }
+    },
+    "width3": {
+      "serial": {
+        "first": 37.878695453400724,
+        "last": 208.38051321334206,
+        "bytes": 4222376400,
+        "steps": 5.9375,
+        "rows": 5.9375,
+        "confirmed": 2.9375,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 37.99454402178526,
+        "last95": 245.57478306815028,
+        "delivered": 94,
+        "first_change_pct": 0.0,
+        "last_change_pct": 0.0,
+        "bytes_change_pct": 0.0,
+        "last_faster": 0
+      },
+      "first": {
+        "first": 37.885983678279445,
+        "last": 145.5617746541975,
+        "bytes": 2968017360,
+        "steps": 4.125,
+        "rows": 6.1875,
+        "confirmed": 2.9375,
+        "wasted": 0.25,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 38.014163728803396,
+        "last95": 176.2655647471547,
+        "delivered": 94,
+        "first_change_pct": 0.019240960628352788,
+        "last_change_pct": -30.146167504074672,
+        "bytes_change_pct": -29.707418789097062,
+        "last_faster": 30
+      },
+      "pair": {
+        "first": 73.82021279772744,
+        "last": 172.7914240618702,
+        "bytes": 3530316240,
+        "steps": 4.9375,
+        "rows": 5.9375,
+        "confirmed": 2.9375,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 105.40316207334399,
+        "last95": 209.978258702904,
+        "delivered": 94,
+        "first_change_pct": 94.88583731333311,
+        "last_change_pct": -17.07889504765514,
+        "bytes_change_pct": -16.39030002157079,
+        "last_faster": 32
+      },
+      "sweep": {
+        "first": 109.96295475342777,
+        "last": 109.96295475342777,
+        "bytes": 2275957200,
+        "steps": 3.125,
+        "rows": 6.1875,
+        "confirmed": 2.9375,
+        "wasted": 0.25,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 140.65697137266397,
+        "last95": 140.65697137266397,
+        "delivered": 94,
+        "first_change_pct": 190.30290889692023,
+        "last_change_pct": -47.229732253876065,
+        "bytes_change_pct": -46.09771881066786,
+        "last_faster": 32
+      },
+      "full": {
+        "first": 120.56684258277528,
+        "last": 120.56684258277528,
+        "bytes": 2881509840,
+        "steps": 3.125,
+        "rows": 6.1875,
+        "confirmed": 2.9375,
+        "wasted": 0.25,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 140.61239920556545,
+        "last95": 140.61239920556545,
+        "delivered": 94,
+        "first_change_pct": 218.29724107341417,
+        "last_change_pct": -42.14101850332918,
+        "bytes_change_pct": -31.75620629179341,
+        "last_faster": 32
+      },
+      "full_path": {
+        "first": 75.17211491358466,
+        "last": 123.6116048094118,
+        "bytes": 2881509840,
+        "steps": 3.0625,
+        "rows": 6.125,
+        "confirmed": 2.9375,
+        "wasted": 0.1875,
+        "width": 3,
+        "rejected": 0.0625,
+        "runs": 32,
+        "first95": 76.33286295458674,
+        "last95": 145.09561797603965,
+        "delivered": 94,
+        "first_change_pct": 98.45486760773797,
+        "last_change_pct": -40.679863532701354,
+        "bytes_change_pct": -31.75620629179341,
+        "last_faster": 32
+      }
+    },
+    "rejected": {
+      "serial": {
+        "first": 37.79262537136674,
+        "last": 140.93253249302506,
+        "bytes": 2879880960,
+        "steps": 4,
+        "rows": 4,
+        "confirmed": 2,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 1,
+        "runs": 2,
+        "first95": 37.799004931002855,
+        "last95": 140.9590537659824,
+        "delivered": 4,
+        "first_change_pct": 0.0,
+        "last_change_pct": 0.0,
+        "bytes_change_pct": 0.0,
+        "last_faster": 0
+      },
+      "first": {
+        "first": 37.82921168021858,
+        "last": 176.21910804882646,
+        "bytes": 3571941120,
+        "steps": 5,
+        "rows": 8,
+        "confirmed": 2,
+        "wasted": 4,
+        "width": 3,
+        "rejected": 1,
+        "runs": 2,
+        "first95": 37.84882742911577,
+        "last95": 176.23160406947136,
+        "delivered": 4,
+        "first_change_pct": 0.09680806372229789,
+        "last_change_pct": 25.037920579159234,
+        "bytes_change_pct": 24.030859942210945,
+        "last_faster": 0
+      },
+      "pair": {
+        "first": 105.41006200946867,
+        "last": 105.41006200946867,
+        "bytes": 2187820800,
+        "steps": 3,
+        "rows": 4,
+        "confirmed": 2,
+        "wasted": 0,
+        "width": 3,
+        "rejected": 1,
+        "runs": 2,
+        "first95": 105.41696194559336,
+        "last95": 105.41696194559336,
+        "delivered": 4,
+        "first_change_pct": 178.91701350108295,
+        "last_change_pct": -25.20530203721021,
+        "bytes_change_pct": -24.030859942210945,
+        "last_faster": 2
+      },
+      "sweep": {
+        "first": 140.5655771959573,
+        "last": 140.5655771959573,
+        "bytes": 2879880960,
+        "steps": 4,
+        "rows": 8,
+        "confirmed": 2,
+        "wasted": 4,
+        "width": 3,
+        "rejected": 1,
+        "runs": 2,
+        "first95": 140.58935828506947,
+        "last95": 140.58935828506947,
+        "delivered": 4,
+        "first_change_pct": 271.93917018121635,
+        "last_change_pct": -0.2603765720919804,
+        "bytes_change_pct": 0.0,
+        "last_faster": 2
+      },
+      "full": {
+        "first": 140.49424463883042,
+        "last": 140.49424463883042,
+        "bytes": 2879880960,
+        "steps": 4,
+        "rows": 8,
+        "confirmed": 2,
+        "wasted": 4,
+        "width": 3,
+        "rejected": 1,
+        "runs": 2,
+        "first95": 140.52295638248324,
+        "last95": 140.52295638248324,
+        "delivered": 4,
+        "first_change_pct": 271.75042288878586,
+        "last_change_pct": -0.3109912569096318,
+        "bytes_change_pct": 0.0,
+        "last_faster": 2
+      },
+      "full_path": {
+        "first": 76.28640485927463,
+        "last": 121.82823149487376,
+        "bytes": 2879880960,
+        "steps": 3,
+        "rows": 7,
+        "confirmed": 2,
+        "wasted": 3,
+        "width": 3,
+        "rejected": 1,
+        "runs": 2,
+        "first95": 76.31467096507549,
+        "last95": 121.86703318729997,
+        "delivered": 4,
+        "first_change_pct": 101.85526702538206,
+        "last_change_pct": -13.555635920398156,
+        "bytes_change_pct": 0.0,
+        "last_faster": 2
+      }
+    }
+  },
+  "pairs": [
+    {
+      "j": 0,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.83771814778447,
+          "last": 210.15246724709868,
+          "bytes": 4265416320,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.81811706721783,
+          "last": 141.03353768587112,
+          "bytes": 2881296000,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.65841618552804,
+          "last": 174.89436687901616,
+          "bytes": 3573356160,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.49085587263107,
+          "last": 105.49085587263107,
+          "bytes": 2189235840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.57936282083392,
+          "last": 117.57936282083392,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 74.91423282772303,
+          "last": 122.07768158987164,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 0,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 74.97447496280074,
+          "last": 122.16286500915885,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.6242851652205,
+          "last": 117.6242851652205,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.58156995102763,
+          "last": 105.58156995102763,
+          "bytes": 2189235840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.62418402731419,
+          "last": 174.8450049199164,
+          "bytes": 3573356160,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.79286565259099,
+          "last": 140.99620562046766,
+          "bytes": 2881296000,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.8323569893837,
+          "last": 210.38892585784197,
+          "bytes": 4265416320,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 1,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.780486047267914,
+          "last": 210.3113941848278,
+          "bytes": 4262628480,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.807355634868145,
+          "last": 141.0520668141544,
+          "bytes": 2878508160,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.64256507530808,
+          "last": 174.8406053520739,
+          "bytes": 3570568320,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.54458806291223,
+          "last": 105.54458806291223,
+          "bytes": 2186448000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.7584808319807,
+          "last": 117.7584808319807,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 74.93905303999782,
+          "last": 122.12730338796973,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 1,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 74.86078096553683,
+          "last": 122.01063893735409,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.58824298158288,
+          "last": 117.58824298158288,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.44952377676964,
+          "last": 105.44952377676964,
+          "bytes": 2186448000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.5691321529448,
+          "last": 174.73846999928355,
+          "bytes": 3570568320,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.802345585078,
+          "last": 141.10840065404773,
+          "bytes": 2878508160,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.796746008098125,
+          "last": 210.35758638754487,
+          "bytes": 4262628480,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 2,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.802055943757296,
+          "last": 210.4014470241964,
+          "bytes": 4262628480,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.812585942447186,
+          "last": 141.02784590795636,
+          "bytes": 2878508160,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.63843465968966,
+          "last": 174.91548787802458,
+          "bytes": 3570568320,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.44657381251454,
+          "last": 105.44657381251454,
+          "bytes": 2186448000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.59516410529613,
+          "last": 117.59516410529613,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 74.8794418759644,
+          "last": 122.1149037592113,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 2,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 74.91317298263311,
+          "last": 122.0829919911921,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.5810331478715,
+          "last": 117.5810331478715,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.47505598515272,
+          "last": 105.47505598515272,
+          "bytes": 2186448000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.60377409309149,
+          "last": 174.76459220051765,
+          "bytes": 3570568320,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.7780650742352,
+          "last": 141.02365681901574,
+          "bytes": 2878508160,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.79005631804466,
+          "last": 210.42787935584784,
+          "bytes": 4262628480,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 3,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.90623089298606,
+          "last": 210.47397097572684,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.927109748125076,
+          "last": 141.29007700830698,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.73849875107408,
+          "last": 174.9772308394313,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.5327276699245,
+          "last": 105.5327276699245,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.71669890731573,
+          "last": 117.71669890731573,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 75.01252833753824,
+          "last": 122.1945071592927,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 3,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.03989804536104,
+          "last": 122.18449590727687,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.79936216771603,
+          "last": 117.79936216771603,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.57529982179403,
+          "last": 105.57529982179403,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.7600709758699,
+          "last": 174.95635990053415,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.889610044658184,
+          "last": 141.23089518398046,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.93573100119829,
+          "last": 210.5478928424418,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 4,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.961692083626986,
+          "last": 210.66412841901183,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.88952901959419,
+          "last": 141.09653886407614,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.72109885141253,
+          "last": 174.89993711933494,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.56996986269951,
+          "last": 105.56996986269951,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.71326791495085,
+          "last": 117.71326791495085,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 75.03479812294245,
+          "last": 122.23590770736337,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 4,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.1020209863782,
+          "last": 122.27749079465866,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.69270803779364,
+          "last": 117.69270803779364,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.59366131201386,
+          "last": 105.59366131201386,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.71097910031676,
+          "last": 174.96093083173037,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.91581094264984,
+          "last": 141.15913212299347,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.92558005079627,
+          "last": 210.450139362365,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 5,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.799004931002855,
+          "last": 140.90601122006774,
+          "bytes": 2879880960,
+          "steps": 4,
+          "rows": 4,
+          "confirmed": 2,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 1
+        },
+        "first": {
+          "first": 37.80959593132138,
+          "last": 176.23160406947136,
+          "bytes": 3571941120,
+          "steps": 5,
+          "rows": 8,
+          "confirmed": 2,
+          "wasted": 4,
+          "width": 3,
+          "rejected": 1
+        },
+        "pair": {
+          "first": 105.40316207334399,
+          "last": 105.40316207334399,
+          "bytes": 2187820800,
+          "steps": 3,
+          "rows": 4,
+          "confirmed": 2,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 1
+        },
+        "sweep": {
+          "first": 140.54179610684514,
+          "last": 140.54179610684514,
+          "bytes": 2879880960,
+          "steps": 4,
+          "rows": 8,
+          "confirmed": 2,
+          "wasted": 4,
+          "width": 3,
+          "rejected": 1
+        },
+        "full": {
+          "first": 140.52295638248324,
+          "last": 140.52295638248324,
+          "bytes": 2879880960,
+          "steps": 4,
+          "rows": 8,
+          "confirmed": 2,
+          "wasted": 4,
+          "width": 3,
+          "rejected": 1
+        },
+        "full_path": {
+          "first": 76.31467096507549,
+          "last": 121.86703318729997,
+          "bytes": 2879880960,
+          "steps": 3,
+          "rows": 7,
+          "confirmed": 2,
+          "wasted": 3,
+          "width": 3,
+          "rejected": 1
+        }
+      }
+    },
+    {
+      "j": 5,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 76.25813875347376,
+          "last": 121.78942980244756,
+          "bytes": 2879880960,
+          "steps": 3,
+          "rows": 7,
+          "confirmed": 2,
+          "wasted": 3,
+          "width": 3,
+          "rejected": 1
+        },
+        "full": {
+          "first": 140.4655328951776,
+          "last": 140.4655328951776,
+          "bytes": 2879880960,
+          "steps": 4,
+          "rows": 8,
+          "confirmed": 2,
+          "wasted": 4,
+          "width": 3,
+          "rejected": 1
+        },
+        "sweep": {
+          "first": 140.58935828506947,
+          "last": 140.58935828506947,
+          "bytes": 2879880960,
+          "steps": 4,
+          "rows": 8,
+          "confirmed": 2,
+          "wasted": 4,
+          "width": 3,
+          "rejected": 1
+        },
+        "pair": {
+          "first": 105.41696194559336,
+          "last": 105.41696194559336,
+          "bytes": 2187820800,
+          "steps": 3,
+          "rows": 4,
+          "confirmed": 2,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 1
+        },
+        "first": {
+          "first": 37.84882742911577,
+          "last": 176.20661202818155,
+          "bytes": 3571941120,
+          "steps": 5,
+          "rows": 8,
+          "confirmed": 2,
+          "wasted": 4,
+          "width": 3,
+          "rejected": 1
+        },
+        "serial": {
+          "first": 37.78624581173062,
+          "last": 140.9590537659824,
+          "bytes": 2879880960,
+          "steps": 4,
+          "rows": 4,
+          "confirmed": 2,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 1
+        }
+      }
+    },
+    {
+      "j": 6,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.91742119938135,
+          "last": 210.52645333111286,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.90104854851961,
+          "last": 141.2051529623568,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.7520797625184,
+          "last": 174.9751209281385,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.66825419664383,
+          "last": 105.66825419664383,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.68322717398405,
+          "last": 117.68322717398405,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 74.99290676787496,
+          "last": 122.14722484350204,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 6,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 74.99053608626127,
+          "last": 122.15071404352784,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.75392014533281,
+          "last": 117.75392014533281,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.63473124057055,
+          "last": 105.63473124057055,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.7907715588808,
+          "last": 175.02210289239883,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.99184365198016,
+          "last": 141.31970889866352,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.90835989639163,
+          "last": 210.6076660566032,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 7,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.91675064712763,
+          "last": 210.52559278905392,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.96450328081846,
+          "last": 141.2186953239143,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.77661173045635,
+          "last": 175.00250274315476,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.59053998440504,
+          "last": 105.59053998440504,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.78195202350616,
+          "last": 117.78195202350616,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 75.02668770030141,
+          "last": 122.23656894639134,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 7,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.00683702528477,
+          "last": 122.16061493381858,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.67734680324793,
+          "last": 117.67734680324793,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.60174006968737,
+          "last": 105.60174006968737,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.77565107122064,
+          "last": 174.9715800397098,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.8754292614758,
+          "last": 141.14915113896132,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.90594032034278,
+          "last": 210.52760211750865,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 8,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.90597012266517,
+          "last": 245.57478306815028,
+          "bytes": 4956737280,
+          "steps": 7,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.88770874962211,
+          "last": 176.2655647471547,
+          "bytes": 3572616960,
+          "steps": 5,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.69409701600671,
+          "last": 209.978258702904,
+          "bytes": 4264677120,
+          "steps": 6,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 140.6570919789374,
+          "last": 140.6570919789374,
+          "bytes": 2880556800,
+          "steps": 4,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 140.64462017267942,
+          "last": 140.64462017267942,
+          "bytes": 2880556800,
+          "steps": 4,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 76.46732777357101,
+          "last": 145.20178269594908,
+          "bytes": 2880556800,
+          "steps": 4,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 8,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 76.33286295458674,
+          "last": 145.09561797603965,
+          "bytes": 2880556800,
+          "steps": 4,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 140.61239920556545,
+          "last": 140.61239920556545,
+          "bytes": 2880556800,
+          "steps": 4,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 140.65697137266397,
+          "last": 140.65697137266397,
+          "bytes": 2880556800,
+          "steps": 4,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.71143870800734,
+          "last": 210.11336473748088,
+          "bytes": 4264677120,
+          "steps": 6,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 38.05063618347049,
+          "last": 176.5454770065844,
+          "bytes": 3572616960,
+          "steps": 5,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.848628126084805,
+          "last": 245.62734505161643,
+          "bytes": 4956737280,
+          "steps": 7,
+          "rows": 7,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 9,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.9592627286911,
+          "last": 210.64400812610984,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.9154309630394,
+          "last": 141.20708499103785,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.78606186062098,
+          "last": 175.11871689930558,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.61535088345408,
+          "last": 105.61535088345408,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.7864708006382,
+          "last": 117.7864708006382,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 75.06834901869297,
+          "last": 122.29448091238737,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 9,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.0715103931725,
+          "last": 122.2689701244235,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.84160370007157,
+          "last": 117.84160370007157,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.63295101746917,
+          "last": 105.63295101746917,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.74813002347946,
+          "last": 174.93257904425263,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 38.014163728803396,
+          "last": 141.35544002056122,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.966882809996605,
+          "last": 210.66938899457455,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 10,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.842818070203066,
+          "last": 210.51824232563376,
+          "bytes": 4262628480,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.87127882242203,
+          "last": 141.1254107952118,
+          "bytes": 2878508160,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.64183491840959,
+          "last": 174.81538373976946,
+          "bytes": 3570568320,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.5146069265902,
+          "last": 105.5146069265902,
+          "bytes": 2186448000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.62408493086696,
+          "last": 117.62408493086696,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 74.9575449153781,
+          "last": 122.16527573764324,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 10,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.00828709453344,
+          "last": 122.26301012560725,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.7198188379407,
+          "last": 117.7198188379407,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.56333884596825,
+          "last": 105.56333884596825,
+          "bytes": 2186448000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.66119711473584,
+          "last": 174.96981099247932,
+          "bytes": 3570568320,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.875899113714695,
+          "last": 141.2297752685845,
+          "bytes": 2878508160,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.85037761554122,
+          "last": 211.02334279567003,
+          "bytes": 4262628480,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 11,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.893439643085,
+          "last": 210.59730602428317,
+          "bytes": 4265416320,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.90896013379097,
+          "last": 141.20728382840753,
+          "bytes": 2881296000,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.71403896063566,
+          "last": 175.0114019960165,
+          "bytes": 3573356160,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.65178282558918,
+          "last": 105.65178282558918,
+          "bytes": 2189235840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.65907565131783,
+          "last": 117.65907565131783,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 75.02388674765825,
+          "last": 122.23592773079872,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 11,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.01675700768828,
+          "last": 122.29264108464122,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.72231804206967,
+          "last": 117.72231804206967,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.57526908814907,
+          "last": 105.57526908814907,
+          "bytes": 2189235840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.72282878309488,
+          "last": 174.91714796051383,
+          "bytes": 3573356160,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.86275815218687,
+          "last": 141.19832310825586,
+          "bytes": 2881296000,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.875618785619736,
+          "last": 210.5645341798663,
+          "bytes": 4265416320,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 12,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.99454402178526,
+          "last": 210.61282604932785,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.94545214623213,
+          "last": 141.24650601297617,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.8277832493186,
+          "last": 175.10775616392493,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.6480617262423,
+          "last": 105.6480617262423,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.79198190197349,
+          "last": 117.79198190197349,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 75.07869880646467,
+          "last": 122.28184007108212,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 12,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.08435007184744,
+          "last": 122.29987094178796,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.76980990543962,
+          "last": 117.76980990543962,
+          "bytes": 2884083840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.72466487064958,
+          "last": 105.72466487064958,
+          "bytes": 2192023680,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.8327141366899,
+          "last": 175.06791511550546,
+          "bytes": 3576144000,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.94282162562013,
+          "last": 141.25469606369734,
+          "bytes": 2884083840,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 38.004934787750244,
+          "last": 210.68930998444557,
+          "bytes": 4268204160,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 13,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.91228076443076,
+          "last": 210.63494682312012,
+          "bytes": 4265416320,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.893690168857574,
+          "last": 141.25763718038797,
+          "bytes": 2881296000,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.87670515850186,
+          "last": 175.12934701517224,
+          "bytes": 3573356160,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.98224634304643,
+          "last": 105.98224634304643,
+          "bytes": 2189235840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.75282025337219,
+          "last": 117.75282025337219,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 75.10595070198178,
+          "last": 122.26232886314392,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 13,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.0126768834889,
+          "last": 122.19842616468668,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.73356888443232,
+          "last": 117.73356888443232,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.57845002040267,
+          "last": 105.57845002040267,
+          "bytes": 2189235840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.69332820922136,
+          "last": 174.91116793826222,
+          "bytes": 3573356160,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.87513868883252,
+          "last": 141.14903192967176,
+          "bytes": 2881296000,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.875388748943806,
+          "last": 210.53680311888456,
+          "bytes": 4265416320,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 14,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.819207180291414,
+          "last": 210.4751798324287,
+          "bytes": 4262628480,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.84145787358284,
+          "last": 141.0998199135065,
+          "bytes": 2878508160,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.69517688453197,
+          "last": 174.86001597717404,
+          "bytes": 3570568320,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.52062699571252,
+          "last": 105.52062699571252,
+          "bytes": 2186448000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.71747888997197,
+          "last": 117.71747888997197,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 74.99159593135118,
+          "last": 122.1727249212563,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 14,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 74.97936487197876,
+          "last": 122.20303667709231,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.65569588169456,
+          "last": 117.65569588169456,
+          "bytes": 2878508160,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.46834534034133,
+          "last": 105.46834534034133,
+          "bytes": 2186448000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.63109537214041,
+          "last": 174.86911732703447,
+          "bytes": 3570568320,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.8397679887712,
+          "last": 141.07988914474845,
+          "bytes": 2878508160,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.79407497495413,
+          "last": 210.58167470619082,
+          "bytes": 4262628480,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 15,
+      "rep": 0,
+      "items": {
+        "serial": {
+          "first": 37.88770968094468,
+          "last": 210.66449768841267,
+          "bytes": 4265416320,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.87681879475713,
+          "last": 141.21115393936634,
+          "bytes": 2881296000,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.6778370551765,
+          "last": 174.91949768736959,
+          "bytes": 3573356160,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.58311967179179,
+          "last": 105.58311967179179,
+          "bytes": 2189235840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.71942907944322,
+          "last": 117.71942907944322,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full_path": {
+          "first": 74.99509584158659,
+          "last": 122.24358785897493,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "j": 15,
+      "rep": 1,
+      "items": {
+        "full_path": {
+          "first": 75.05323877558112,
+          "last": 122.27146001532674,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "full": {
+          "first": 117.85424500703812,
+          "last": 117.85424500703812,
+          "bytes": 2881296000,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "sweep": {
+          "first": 105.55542819201946,
+          "last": 105.55542819201946,
+          "bytes": 2189235840,
+          "steps": 3,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "pair": {
+          "first": 71.7501500621438,
+          "last": 175.0196721404791,
+          "bytes": 3573356160,
+          "steps": 5,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "first": {
+          "first": 37.92485175654292,
+          "last": 141.19441388174891,
+          "bytes": 2881296000,
+          "steps": 4,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        },
+        "serial": {
+          "first": 37.88474015891552,
+          "last": 210.53402312099934,
+          "bytes": 4265416320,
+          "steps": 6,
+          "rows": 6,
+          "confirmed": 3,
+          "wasted": 0,
+          "width": 3,
+          "rejected": 0
+        }
+      }
+    }
+  ]
+}
