@@ -18,4 +18,7 @@ for ((n=103;n<=last;n++)); do
 done
 "$P" -B "$D/gate_pair.py" . "$last" | cmp - gate_pair.json
 "$P" -B "$D/gate_pair.py" . "$last" --table | cmp - gate_pair.md
+"$P" -B "$D/gate_effects.py" . "$last" | cmp - gate_effects.json
+"$P" -B "$D/gate_effects.py" . "$last" --table | cmp - gate_effects.md
+"$P" -B "$D/gate_figure.py" . - | cmp - gate_pair.png
 echo "Verified online eligibility arms through queue $last."
