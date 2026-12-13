@@ -36,7 +36,7 @@
 
 ## 已完成的第 101 批正序回顾
 
-[逐行去向](gate_value.md) · [按位置的证据](gate_value.json) · [计算程序](gate_value.py) · [固定图步的期限检查](gate_clock.md) · [首次失约证据](gate_clock.json) · [计算程序](gate_clock.py) · [集群复核](verify_gate.sh)
+[逐行去向](gate_value.md) · [按位置的证据](gate_value.json) · [计算程序](gate_value.py) · [固定图步的期限检查](gate_clock.md) · [首次失约证据](gate_clock.json) · [计算程序](gate_clock.py) · [集群复核](verify_wire_gate.sh)
 
 这次分析只使用已存在的第 101 批正序 GPU 记录。尚未实测新的执行条件。按每次 R8、R16、R24、R32 读出复原每个候选位置，累计它实际运行过的八轮行。纠错后新建的位置从零计，即使后续生成了同一个 token 也不重用已丢弃行。对每位用户检查每类行的运行总数等于最终保留与纠错丢弃之和，全部保留行加上此前已做且仍保留的行等于确认输出数的四倍。
 
@@ -60,4 +60,4 @@
 
 n33 CPU 检查包含 4,388 个前缀推进与后缀丢弃组合、10,800 个单调性组合，并对全部实测图逐步核查该乐观递推覆盖了原始进度。真正改变策略会改变图步时长、后续入场、带宽争用和队列顺序。回顾仅提供了在固定机会下值得干预的位置。它没有给出新策略实测吞吐，也不应替代 103、104 批配对。
 
-从 n33 研究副本根使用 `bash docs/research/loop_reclaim/native/verify_gate.sh docs/research/loop_reclaim/native` 可复算以上结果与[实例图](gate_plot.py)。
+从 n33 研究副本根使用 `bash docs/research/loop_reclaim/native/verify_wire_gate.sh docs/research/loop_reclaim/native` 可复算以上结果与[实例图](gate_plot.py)。
