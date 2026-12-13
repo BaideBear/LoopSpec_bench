@@ -24,5 +24,8 @@ done
 "$P" -B "$D/spend_report.py" . "$last" --table | cmp - spend_tables.md
 "$P" -B "$D/spend_decisions.py" . "$last" | cmp - spend_decisions.json
 "$P" -B "$D/spend_decisions.py" . "$last" --table | cmp - spend_decisions.md
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+"$P" -B "$D/spend_bound.py" . "$last" | cmp - spend_bound.json
+"$P" -B "$D/spend_bound.py" . "$last" --table | cmp - spend_bound.md
 head -5 spend_report.json
 echo "Verified all bounded transfers, timing and output paths."

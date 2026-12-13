@@ -922,5 +922,540 @@
         "delta": 0
       }
     ]
+  },
+  {
+    "batch": 92,
+    "arm": "lru20",
+    "rep": 0,
+    "counters": {
+      "entries": 40,
+      "second_changes": 0,
+      "second_order": 0,
+      "second_tightens": 0,
+      "old20": 0,
+      "plain20": 7,
+      "missing": 17,
+      "missing_root": 8,
+      "inflight": 17,
+      "payments": 6,
+      "paid_steps": 6,
+      "different": 0
+    },
+    "steps": [
+      {
+        "tick": 31,
+        "selected": [
+          [
+            31,
+            12,
+            1,
+            29,
+            15,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            31,
+            12,
+            1,
+            29,
+            15,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 52,
+        "selected": [
+          [
+            52,
+            18,
+            0,
+            26,
+            24,
+            2
+          ],
+          [
+            52,
+            20,
+            3,
+            28,
+            25,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            52,
+            18,
+            0,
+            26,
+            24,
+            2
+          ],
+          [
+            52,
+            20,
+            3,
+            28,
+            25,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 57,
+        "selected": [
+          [
+            57,
+            26,
+            1,
+            34,
+            27,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            57,
+            26,
+            1,
+            34,
+            27,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 63,
+        "selected": [
+          [
+            63,
+            21,
+            2,
+            2,
+            29,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            63,
+            21,
+            2,
+            2,
+            29,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 67,
+        "selected": [
+          [
+            67,
+            25,
+            3,
+            17,
+            30,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            67,
+            25,
+            3,
+            17,
+            30,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 72,
+        "selected": [
+          [
+            72,
+            29,
+            3,
+            1,
+            31,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            72,
+            29,
+            3,
+            1,
+            31,
+            2
+          ]
+        ],
+        "delta": 0
+      }
+    ]
+  },
+  {
+    "batch": 92,
+    "arm": "spend",
+    "rep": 0,
+    "counters": {
+      "entries": 40,
+      "second_changes": 0,
+      "second_order": 0,
+      "second_tightens": 0,
+      "old20": 1,
+      "plain20": 10,
+      "missing": 27,
+      "missing_root": 8,
+      "no_donor": 6,
+      "inflight": 21,
+      "payments": 4,
+      "paid_steps": 4,
+      "different": 1
+    },
+    "steps": [
+      {
+        "tick": 31,
+        "selected": [
+          [
+            31,
+            12,
+            1,
+            30,
+            15,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            31,
+            12,
+            1,
+            30,
+            15,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 56,
+        "selected": [
+          [
+            56,
+            26,
+            1,
+            5,
+            27,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            56,
+            26,
+            1,
+            5,
+            27,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 60,
+        "selected": [
+          [
+            60,
+            27,
+            3,
+            6,
+            28,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            60,
+            27,
+            3,
+            6,
+            28,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 69,
+        "selected": [
+          [
+            69,
+            29,
+            1,
+            26,
+            30,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            69,
+            24,
+            2,
+            20,
+            30,
+            2
+          ]
+        ],
+        "delta": 1
+      }
+    ]
+  },
+  {
+    "batch": 92,
+    "arm": "spend",
+    "rep": 1,
+    "counters": {
+      "entries": 40,
+      "second_changes": 0,
+      "second_order": 0,
+      "second_tightens": 0,
+      "old20": 1,
+      "plain20": 10,
+      "missing": 27,
+      "missing_root": 8,
+      "no_donor": 6,
+      "inflight": 21,
+      "payments": 4,
+      "paid_steps": 4,
+      "different": 1
+    },
+    "steps": [
+      {
+        "tick": 31,
+        "selected": [
+          [
+            31,
+            12,
+            1,
+            30,
+            15,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            31,
+            12,
+            1,
+            30,
+            15,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 56,
+        "selected": [
+          [
+            56,
+            26,
+            1,
+            5,
+            27,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            56,
+            26,
+            1,
+            5,
+            27,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 60,
+        "selected": [
+          [
+            60,
+            27,
+            3,
+            6,
+            28,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            60,
+            27,
+            3,
+            6,
+            28,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 69,
+        "selected": [
+          [
+            69,
+            29,
+            1,
+            26,
+            30,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            69,
+            24,
+            2,
+            20,
+            30,
+            2
+          ]
+        ],
+        "delta": 1
+      }
+    ]
+  },
+  {
+    "batch": 92,
+    "arm": "lru20",
+    "rep": 1,
+    "counters": {
+      "entries": 40,
+      "second_changes": 0,
+      "second_order": 0,
+      "second_tightens": 0,
+      "old20": 1,
+      "plain20": 10,
+      "missing": 27,
+      "missing_root": 8,
+      "no_donor": 6,
+      "inflight": 21,
+      "payments": 4,
+      "paid_steps": 4,
+      "different": 1
+    },
+    "steps": [
+      {
+        "tick": 31,
+        "selected": [
+          [
+            31,
+            12,
+            1,
+            30,
+            15,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            31,
+            12,
+            1,
+            30,
+            15,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 56,
+        "selected": [
+          [
+            56,
+            26,
+            1,
+            5,
+            27,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            56,
+            26,
+            1,
+            5,
+            27,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 60,
+        "selected": [
+          [
+            60,
+            27,
+            3,
+            6,
+            28,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            60,
+            27,
+            3,
+            6,
+            28,
+            2
+          ]
+        ],
+        "delta": 0
+      },
+      {
+        "tick": 69,
+        "selected": [
+          [
+            69,
+            24,
+            2,
+            20,
+            30,
+            2
+          ]
+        ],
+        "alternative": [
+          [
+            69,
+            29,
+            1,
+            26,
+            30,
+            2
+          ]
+        ],
+        "delta": 1
+      }
+    ]
   }
 ]
