@@ -1,6 +1,7 @@
 """Rebuild all required band accesses and longest valid R32 prefix on n33 CPU."""
 from hashlib import sha256
 import json
+import random
 from pathlib import Path
 from statistics import mean
 import sys
@@ -26,7 +27,7 @@ def check(trial,row,length):
     assert row["verified"]==ref[c:c+count] and row["resumed"]==ref[c+count:c+count+2]
     ts=row["times"]
     assert len(ts)==count and ts==sorted(ts) and ts[0]>0
-    mode=row["mode"]
+    mode=row["mode"].removesuffix("_split")
     groups=[]
     start=0
     for width in MODES[mode]:
@@ -65,7 +66,10 @@ def check(trial,row,length):
     pre=sum(x==0 for _,x in visits)
     assert row["rows"]==dict(pre=pre,core=len(visits)*2,head=heads)
     assert row["calls"]==dict(pre=pre,core=len(plan)*2,head=head_calls)
-    assert row["packs"]==dict(pre=pre,core=packs*2,head=head_calls)
+    if row["mode"].endswith("_split"):
+        assert row["packs"]==row["rows"]
+    else:
+        assert row["packs"]==dict(pre=pre,core=packs*2,head=head_calls)
     planes=132 if mode.startswith("full") else 4+32*len(plan)
     assert row["host"]==planes*length*21120+payload(c,path)
     return dict(first=ts[0],last=ts[-1],bytes=row["host"],steps=len(plan),rows=len(visits),
@@ -79,24 +83,36 @@ def stats(rows):
 
 
 def audit(d):
-    assert d["status"]=="ok" and d["groups"]==MODES and d["capacity"]==32
+    modes=MODES.copy()
+    if "stops" in d:
+        modes.update(first_split=[1,2],sweep_split=[3])
+        rng=random.Random(1897*d["seed"]+61)
+        assert d["stops"]==[rng.randint(4,12) for _ in range(d["count"])]
+        assert "sweep_recheck.py" in d["sources"]
+    assert d["status"]=="ok" and d["groups"]==modes and d["capacity"]==32
     assert d["length"]==1024 and d["band"]==36*21120*d["length"]
     assert d["count"]==len(d["trials"])==len(set(d["inputs"]))==len(set(d["ids"]))==16
     assert {"sweep_bench.py","document_engine.py","window_engine.py","rotation_memory.py"}<=d["sources"].keys()
     for f,digest in d["sources"].items():
         assert sha256((HERE/f).read_bytes()).hexdigest()==digest,f
-    schedule=[(rep,k) for rep in (0,1) for k in list(MODES)[::1 if rep==0 else -1]]
+    schedule=[(rep,k) for rep in (0,1) for k in list(modes)[::1 if rep==0 else -1]]
     cohorts={}
     paired=[]
     for j,t in enumerate(d["trials"]):
         assert j==t["j"] and schedule==[(r["rep"],r["mode"]) for r in t["runs"]]
         for rep in (0,1):
             group={x["mode"]:check(t,x,d["length"]) for x in t["runs"] if x["rep"]==rep}
+            if "stops" in d:
+                for method in ("first","sweep"):
+                    original,split=[next(r for r in t["runs"] if r["mode"]==k and r["rep"]==rep)
+                                    for k in (method,method+"_split")]
+                    for field in ("steps","verified","resumed","rows","host","calls","stop"):
+                        assert original[field]==split[field],field
             base=group["serial"]
             assert len({x["confirmed"] for x in group.values()})==1
             tag="rejected" if base["rejected"] else "complete"
             for key in ("all",tag,"width"+str(base["width"])):
-                cohort=cohorts.setdefault(key,{k:[] for k in MODES})
+                cohort=cohorts.setdefault(key,{k:[] for k in modes})
                 for k,x in group.items():
                     cohort[k].append(x)
             paired.append(dict(j=j,rep=rep,items=group))
@@ -108,8 +124,8 @@ def audit(d):
                 v[col+"_change_pct"]=100*(v[col]/g["serial"][col]-1)
             v["last_faster"]=sum(x["last"]<y["last"] for x,y in zip(cohort[k],cohort["serial"],strict=True))
     verified=sum(x["delivered"] for x in summary["all"].values())
-    return dict(seed=d["seed"],cases=len(d["trials"]),runs=len(paired)*len(MODES),verified=verified,
-                continuation=2*len(paired)*len(MODES),summary=summary,pairs=paired)
+    return dict(seed=d["seed"],cases=len(d["trials"]),runs=len(paired)*len(modes),verified=verified,
+                continuation=2*len(paired)*len(modes),summary=summary,pairs=paired)
 
 
 def table(out):

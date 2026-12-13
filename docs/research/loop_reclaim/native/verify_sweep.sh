@@ -25,10 +25,12 @@ assert b.ids==d["ids"] and b.fingerprints()==d["inputs"] and origins==d["origins
 seen=set()
 for n in range(1,75):
     seen.update(json.loads(Path(f"traffic{n:02}.json").read_text())["inputs"])
+if "stops" in d:
+    seen.update(json.loads(Path("sweep01.json").read_text())["inputs"])
 assert seen.isdisjoint(d["inputs"])
 changes=0
 for t in d["trials"]:
-    for r in t["runs"][:6]:
+    for r in t["runs"][:len(d["groups"])]:
         for edit in (lambda x:x.update(host=x["host"]-1),
                      lambda x:x["steps"][0][3].append(9),
                      lambda x:x["resumed"].__setitem__(-1,-1),
@@ -43,6 +45,6 @@ for t in d["trials"]:
                 changes+=1
             else:
                 raise AssertionError("corrupt record passed")
-assert changes==d["count"]*36
+assert changes==d["count"]*len(d["groups"])*6
 print("New inputs",d["count"],"rejected changes",changes)
 PY
