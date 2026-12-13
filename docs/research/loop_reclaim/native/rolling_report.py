@@ -12,10 +12,10 @@ PAIRS=(("walk","first"),("walk24","joint_fifo"),("walk","joint_fifo"),
        ("walk",ARMS[0]),("guarded","walk"),("guarded","joint_fifo"))
 
 
-def report(root,numbers):
+def report(root,numbers,arms=ARMS,pairs=PAIRS):
     detail={}
     pairings=[]
-    samples={k:[] for k in ARMS}
+    samples={k:[] for k in arms}
     for n in numbers:
         d=json.loads((root/f"traffic{n}.json").read_text())
         audit=json.loads((root/f"traffic{n}_audit.json").read_text())
@@ -26,7 +26,7 @@ def report(root,numbers):
                 assert d[k]==old[k],k
         assert d["repeats"]==2
         detail[n]={}
-        for k in ARMS:
+        for k in arms:
             group=audit["arms"][k]
             detail[n][k]=[len(v["passed"]) for v in group]
             for v in group:
@@ -37,7 +37,7 @@ def report(root,numbers):
                 data["middle"]=sum(16<=j<40 for j in v["passed"])
                 samples[k].append(data)
         for rep in range(2):
-            for left,right in PAIRS:
+            for left,right in pairs:
                 a,b=[audit["arms"][k][rep] for k in (left,right)]
                 pa,pb=set(a["passed"]),set(b["passed"])
                 second={int(j) for j,v in a["detail"].items() if v["early"]>=2}
@@ -62,7 +62,7 @@ def report(root,numbers):
                           passed=passed,gaps=sum(len(x["gaps"]) for x in items),starts=starts,
                           used=used,delivered=delivered,max_tick=max(x["max_tick"] for x in items))
     contrasts={}
-    for left,right in PAIRS:
+    for left,right in pairs:
         a,b=summary[left],summary[right]
         changes={k:100*(a[k]/b[k]-1) for k in ("rate","tps","host","old_finish","new_p95")}
         wins=[x for x in pairings if (x["left"],x["right"])==(left,right)]
@@ -72,7 +72,7 @@ def report(root,numbers):
     return dict(batches=detail,summary=summary,contrasts=contrasts,pairs=pairings)
 
 
-def table(out):
+def table(out,modes=MODES):
     print("# 相同硬件预算下的计时结果")
     print()
     print("每批每种方法计 96 次会话，含正反序。中间组每批 48 次，原有组 16 次，只保留已确认状态的新到组 20 次。")
@@ -87,7 +87,7 @@ def table(out):
     print()
     print("| 轮换策略 | 起点 R0 / R8 / R16 / R24 | 各深度实际计算步 | 换段次数 | 确认 0 / 1 / 2 / 3 项的会话数 |")
     print("|---|---:|---:|---:|---:|")
-    for k in MODES:
+    for k in modes:
         x=out["summary"][k]
         def counts(key,m):
             return " / ".join(str(x[key].get(m*h,0)) for h in range(4))

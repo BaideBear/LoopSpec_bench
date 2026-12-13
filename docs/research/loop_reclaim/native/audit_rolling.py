@@ -67,7 +67,12 @@ def proposal(c,a,w,done,paths,owners,full,now,r):
 
 def replay(d,r):
     mode=r["arm"]
-    limit=1 if mode=="first" else 3
+    limit=1 if mode=="first" or r.get("strategy")=="guarded_first" else 3
+    split=None
+    if "strategy" in r:
+        from split_events import Transfers
+        split=Transfers(r)
+    tick=0
     c=d["cfg"]
     a,w,t=d["arrivals"],d["work"],r["times"]
     base=list(map(len,d["base"]))
@@ -119,16 +124,21 @@ def replay(d,r):
                         assert j==win and 1<=done[j]<=limit and begin>=due
                         assert now-2<=begin<=stop<=r["ms"]+2
                         assert size==payload(base[j]+done[j],paths[j][0])
+                        if split:
+                            split.retire("evicted",band,begin)
                         saved[j]=(size,stop)
                         host+=size
                     win=b
                     staged[b]=dict(at=now,start=p[0],loaded=[],ran=[],early=0)
                 else:
-                    assert win==b and band!=p[0] and done[b]<limit and due<=now+2
+                    assert win==b and band!=p[0] and done[b]<limit and (due<=now+2 or split and split.pending is not None)
+                previous=band
                 j,band,first,size,begin,due=turns.popleft()
                 assert j==win and first==(act=="select") and band==p[0]
                 assert now-2<=begin<=due<=r["ms"]+2
                 assert size==(36*unit+payload(base[j],p) if first else 32*unit)
+                if split and not first:
+                    split.retire("overwritten",previous,begin)
                 if first and saved:
                     assert max(stop for _,stop in saved.values())<=begin
                 host+=size
@@ -159,6 +169,8 @@ def replay(d,r):
                 if k==-1 and keep is not None:
                     assert not up and start>=due
                     ready[i][keep]=stop
+                    if split:
+                        split.retire("admitted",keep,start)
                 elif k==-1:
                     assert up==4*unit+payload(base[b]+done[b],p)
                     if act=="resume":
@@ -179,7 +191,11 @@ def replay(d,r):
         for i,p,k in rows:
             if i==8:
                 j=win
-                assert j is not None and k==1 and due<=now+2 and p[0]==band and done[j]<limit
+                assert j is not None and k==1 and p[0]==band and done[j]<limit
+                if split and split.pending is not None:
+                    split.acquire(j,band,tick,now,end)
+                else:
+                    assert due<=now+2
                 staged[j]["ran"].append(band)
                 staged[j]["early"]+=int(band==3)
                 steps+=1
@@ -197,6 +213,14 @@ def replay(d,r):
             assert emitted==p[:k].count(3)
             if not k:
                 assert paths[j][0]==p
+            if i==8 and split:
+                result=split.after(j,p,done[j],tick,now,end,unit)
+                if result is not None:
+                    band,due=result
+                    host+=32*unit
+                    staged[j]["loaded"].append(band)
+        tick+=int(bool(rows))
+    assert tick==len(r["heads"])
     assert not moves and not turns and not out and not d2d and win is None
     assert done==w and owners==r["final"] and len(full)==len(w) and not any(paths.values())
     assert len(saved)==r["stats"].get("rotations",0)
@@ -205,7 +229,7 @@ def replay(d,r):
     base_bytes=sum(132*unit+payload(base[j],d["initial"][j]) for j in range(8,len(w)))
     reloads=sum(len(x["loaded"])-1 for x in staged.values())
     assert host==base_bytes+32*unit*reloads+36*unit*len(saved)+2*sum(size for size,_ in saved.values())
-    return dict(host=host,device=device,detail=staged,reloads=reloads,steps=steps)
+    return dict(host=host,device=device,detail=staged,reloads=reloads,steps=steps,**(split.report() if split else {}))
 
 
 def run(d,r):
