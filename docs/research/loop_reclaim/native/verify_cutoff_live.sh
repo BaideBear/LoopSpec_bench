@@ -18,4 +18,8 @@ for ((n=105;n<=last;n++)); do
 done
 "$P" -B "$D/cutoff_pair.py" . "$last" | cmp - cutoff_pair.json
 "$P" -B "$D/cutoff_pair.py" . "$last" --table | cmp - cutoff_pair.md
+if [[ "$last" == 106 ]]; then
+    "$P" -B "$D/cutoff_choice.py" . | cmp - cutoff_choice.json
+    "$P" -B "$D/cutoff_choice.py" . --table | cmp - cutoff_choice.md
+fi
 echo "Verified physical issue order, decisions, outputs and paired results through $last."
