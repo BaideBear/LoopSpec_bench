@@ -11,8 +11,13 @@ cd "${1:-$D}"
 if [[ $# -gt 1 ]]; then
     "$P" -B "$D/rank_measure.py" "$2" | cmp - rank_packets.json
     "$P" -B "$D/rank_entropy.py" "$2" rank_packets.json | cmp - rank_entropy.json
+    "$P" -B "$D/rank_order.py" rank_packets.json "$2" | cmp - rank_order.json
+    "$P" -B "$D/rank_anchor.py" rank_packets.json "$2" | cmp - rank_anchor.json
     echo "Re-encoded and verified the sampled tensors."
 fi
 "$P" -B "$D/rank_report.py" rank_packets.json | cmp - rank_tables.md
 "$P" -B "$D/rank_entropy.py" rank_entropy.json --table | cmp - rank_entropy.md
+"$P" -B "$D/rank_order.py" rank_packets.json rank_order.json --table | cmp - rank_order.md
+"$P" -B "$D/rank_plot.py" . | cmp - rank_summary.png
+"$P" -B "$D/rank_anchor.py" rank_packets.json rank_anchor.json --verify
 echo "Checked packet ledger and tables."
