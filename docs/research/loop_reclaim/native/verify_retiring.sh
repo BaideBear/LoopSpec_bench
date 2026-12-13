@@ -17,6 +17,7 @@ fi
 "$V/bin/python" -B "$D/test_retiring_log.py" traffic81.json
 "$V/bin/python" -B "$D/retiring_report.py" . | cmp - retiring_report.json
 "$V/bin/python" -B "$D/retiring_report.py" . --table | cmp - retiring_tables.md
+"$V/bin/python" -B "$D/audit_retiring_fault.py" . fault02 | cmp - fault02_audit.json
 "$V/bin/python" -B - <<'PY'
 import json
 totals=[]
