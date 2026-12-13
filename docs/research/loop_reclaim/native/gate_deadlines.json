@@ -11235,5 +11235,5678 @@
         }
       }
     ]
+  },
+  "heldout": {
+    "summary": {
+      "joint_fifo": {
+        "pass": 20,
+        "pass_R24": 14,
+        "starts_select": 26,
+        "late_followup": 19,
+        "late_followup_R24": 19,
+        "late_after_start": 3,
+        "late_after_start_R24": 3,
+        "expired_at_start": 38,
+        "expired_at_start_R24": 20,
+        "starts_enter": 54,
+        "expired_at_start_R0": 16,
+        "pass_R16": 2,
+        "expired_at_start_R8": 2,
+        "pass_R0": 4,
+        "fixed1": 42,
+        "free1": 62,
+        "fixed3": 42,
+        "free3": 62
+      },
+      "guarded_first": {
+        "pass": 32,
+        "pass_R24": 28,
+        "starts_select": 20,
+        "late_followup": 6,
+        "late_followup_R24": 6,
+        "expired_at_start": 42,
+        "expired_at_start_R24": 22,
+        "starts_enter": 60,
+        "expired_at_start_R0": 18,
+        "expired_at_start_R16": 2,
+        "pass_R8": 2,
+        "pass_R0": 2,
+        "fixed1": 38,
+        "free1": 60,
+        "fixed3": 38,
+        "free3": 60
+      },
+      "lead_guarded": {
+        "pass": 32,
+        "pass_R24": 28,
+        "starts_select": 20,
+        "late_followup": 6,
+        "late_followup_R24": 6,
+        "expired_at_start": 42,
+        "expired_at_start_R24": 22,
+        "starts_enter": 60,
+        "expired_at_start_R0": 18,
+        "expired_at_start_R16": 2,
+        "pass_R8": 2,
+        "pass_R0": 2,
+        "fixed1": 38,
+        "free1": 60,
+        "fixed3": 38,
+        "free3": 60
+      },
+      "predict_guarded": {
+        "pass": 24,
+        "pass_R24": 22,
+        "starts_select": 22,
+        "late_followup": 8,
+        "late_followup_R24": 8,
+        "expired_at_start": 48,
+        "expired_at_start_R24": 26,
+        "starts_enter": 58,
+        "expired_at_start_R0": 20,
+        "expired_at_start_R16": 2,
+        "pass_R8": 2,
+        "fixed1": 32,
+        "free1": 58,
+        "fixed3": 32,
+        "free3": 58
+      },
+      "predict_first": {
+        "pass": 32,
+        "pass_R24": 28,
+        "starts_select": 20,
+        "late_followup": 6,
+        "late_followup_R24": 6,
+        "expired_at_start": 42,
+        "expired_at_start_R24": 22,
+        "starts_enter": 60,
+        "expired_at_start_R0": 18,
+        "expired_at_start_R16": 2,
+        "pass_R8": 2,
+        "pass_R0": 2,
+        "fixed1": 38,
+        "free1": 60,
+        "fixed3": 38,
+        "free3": 60
+      },
+      "predict_both": {
+        "pass": 32,
+        "pass_R24": 28,
+        "starts_select": 20,
+        "late_followup": 6,
+        "late_followup_R24": 6,
+        "expired_at_start": 42,
+        "expired_at_start_R24": 22,
+        "starts_enter": 60,
+        "expired_at_start_R0": 18,
+        "expired_at_start_R16": 2,
+        "pass_R8": 2,
+        "pass_R0": 2,
+        "fixed1": 38,
+        "free1": 60,
+        "fixed3": 38,
+        "free3": 60
+      },
+      "predict_idle_first": {
+        "pass": 32,
+        "pass_R24": 28,
+        "starts_select": 20,
+        "late_followup": 6,
+        "late_followup_R24": 6,
+        "expired_at_start": 42,
+        "expired_at_start_R24": 22,
+        "starts_enter": 60,
+        "expired_at_start_R0": 18,
+        "expired_at_start_R16": 2,
+        "pass_R8": 2,
+        "pass_R0": 2,
+        "fixed1": 38,
+        "free1": 60,
+        "fixed3": 38,
+        "free3": 60
+      },
+      "predict_idle_both": {
+        "pass": 32,
+        "pass_R24": 28,
+        "starts_select": 20,
+        "late_followup": 6,
+        "late_followup_R24": 6,
+        "expired_at_start": 42,
+        "expired_at_start_R24": 22,
+        "starts_enter": 60,
+        "expired_at_start_R0": 18,
+        "expired_at_start_R16": 2,
+        "pass_R8": 2,
+        "pass_R0": 2,
+        "fixed1": 38,
+        "free1": 60,
+        "fixed3": 38,
+        "free3": 60
+      }
+    },
+    "records": [
+      {
+        "batch": 73,
+        "rep": 0,
+        "arm": "joint_fifo",
+        "counts": {
+          "pass": 10,
+          "pass_R24": 7,
+          "starts_select": 13,
+          "late_followup": 10,
+          "late_followup_R24": 10,
+          "late_after_start": 1,
+          "late_after_start_R24": 1,
+          "expired_at_start": 19,
+          "expired_at_start_R24": 10,
+          "starts_enter": 27,
+          "expired_at_start_R0": 8,
+          "pass_R16": 1,
+          "expired_at_start_R8": 1,
+          "pass_R0": 2,
+          "fixed1": 21,
+          "free1": 31,
+          "fixed3": 21,
+          "free3": 31
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 20.553596157580614,
+            "first": 170.50697731599212,
+            "within": 149.9533811584115,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 159.5159883275628,
+            "first": 235.5518073439598,
+            "within": 76.035819016397,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 209.56306843087077,
+            "first": 286.18328211829066,
+            "within": 76.62021368741989,
+            "depth": 3
+          },
+          "11": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 280.1910330504179,
+            "first": 355.9655220210552,
+            "within": 75.77448897063732,
+            "depth": 3
+          },
+          "12": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 354.97293208912015,
+            "first": 432.1531402617693,
+            "within": 77.18020817264915,
+            "depth": 3
+          },
+          "13": {
+            "group": "late_after_start",
+            "kind": "select",
+            "delay": 431.3076870366931,
+            "first": 503.6023502089083,
+            "within": 72.29466317221522,
+            "depth": 3
+          },
+          "14": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 280.4030940681696,
+            "first": 352.16289542615414,
+            "within": 71.75980135798454,
+            "depth": 3
+          },
+          "15": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1323.1972954198718,
+            "first": 1394.4984660446644,
+            "within": 71.30117062479258,
+            "depth": 3
+          },
+          "16": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1297.5498983338475,
+            "first": 1366.885378088802,
+            "within": 69.33547975495458,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1304.5274363793433,
+            "first": 1483.1973821818829,
+            "within": 178.6699458025396,
+            "depth": 0
+          },
+          "18": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 389.0822002515197,
+            "first": 464.8802502863109,
+            "within": 75.79805003479123,
+            "depth": 3
+          },
+          "19": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 390.92577240243554,
+            "first": 466.50556326657534,
+            "within": 75.5797908641398,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 393.55166513100266,
+            "first": 468.5804534293711,
+            "within": 75.02878829836845,
+            "depth": 3
+          },
+          "21": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 306.6266451664269,
+            "first": 381.3651299737394,
+            "within": 74.73848480731249,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1276.51990602538,
+            "first": 1455.064346332103,
+            "within": 178.54444030672312,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1273.8912100493908,
+            "first": 1451.6619680970907,
+            "within": 177.77075804769993,
+            "depth": 0
+          },
+          "24": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1273.8912100493908,
+            "first": 1417.064346332103,
+            "within": 143.17313628271222,
+            "depth": 3
+          },
+          "25": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 428.28347205743194,
+            "first": 499.93341832980514,
+            "within": 71.6499462723732,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1416.7261012978852,
+            "first": 1490.4245921559632,
+            "within": 73.698490858078,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1510.2610831446946,
+            "first": 1691.965896293521,
+            "within": 181.70481314882636,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1456.3241782449186,
+            "first": 1637.100992243737,
+            "within": 180.7768139988184,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1372.4666353687644,
+            "first": 1552.5108579918742,
+            "within": 180.04422262310982,
+            "depth": 0
+          },
+          "30": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 279.52743637934327,
+            "first": 458.19738218188286,
+            "within": 178.6699458025396,
+            "depth": 2
+          },
+          "31": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1482.850051421672,
+            "first": 1627.6065049991012,
+            "within": 144.75645357742906,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 90.02062601223588,
+            "first": 162.8798019811511,
+            "within": 72.85917596891522,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1345.7252201847732,
+            "first": 1418.4876932054758,
+            "within": 72.7624730207026,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1382.5506650470197,
+            "first": 1455.3677200898528,
+            "within": 72.81705504283309,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1443.430133137852,
+            "first": 1514.6723822429776,
+            "within": 71.24224910512567,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1610.6966143324971,
+            "first": 1686.83934918046,
+            "within": 76.14273484796286,
+            "depth": 3
+          },
+          "37": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 371.6755751147866,
+            "first": 442.4972761981189,
+            "within": 70.8217010833323,
+            "depth": 3
+          },
+          "38": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 254.10660019144416,
+            "first": 434.11468237638474,
+            "within": 180.00808218494058,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 79.18122537434101,
+            "first": 150.19478403031826,
+            "within": 71.01355865597725,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 394.51368038356304,
+            "first": 466.60650499910116,
+            "within": 72.09282461553812,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 156.64525608718395,
+            "first": 227.17651537805796,
+            "within": 70.531259290874,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 196.91239400580525,
+            "first": 268.73135809600353,
+            "within": 71.81896409019828,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 70.23964833840728,
+            "first": 245.65869721025229,
+            "within": 175.419048871845,
+            "depth": 0
+          },
+          "44": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 784.7866729870439,
+            "first": 857.0122031532228,
+            "within": 72.22553016617894,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 873.849024258554,
+            "first": 947.5721872486174,
+            "within": 73.72316299006343,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 837.9267552271485,
+            "first": 1008.2579413764179,
+            "within": 170.33118614926934,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 573.9267552271485,
+            "first": 777.2153243422508,
+            "within": 203.2885691151023,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 0,
+        "arm": "guarded_first",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.389293022453785,
+            "first": 175.58928004279733,
+            "within": 153.19998702034354,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.5996899008751,
+            "first": 240.5709477737546,
+            "within": 75.9712578728795,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 214.5799876563251,
+            "first": 291.34376890957355,
+            "within": 76.76378125324845,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1445.0246020182967,
+            "first": 1518.7253536619246,
+            "within": 73.70075164362788,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1735.9227278009057,
+            "first": 1807.4394986703992,
+            "within": 71.51677086949348,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1698.9227278009057,
+            "first": 1805.922807738185,
+            "within": 107.00007993727922,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 138.6730076558888,
+            "first": 210.86409704759717,
+            "within": 72.19108939170837,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 9.634625628590584,
+            "first": 86.51046082004905,
+            "within": 76.87583519145846,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 385.4025300294161,
+            "first": 457.3951299004257,
+            "within": 71.99259987100959,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1297.8450958579779,
+            "first": 1546.0117668807507,
+            "within": 248.1666710227728,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 316.44161174446344,
+            "first": 390.40986577421427,
+            "within": 73.96825402975082,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1254.0985158719122,
+            "first": 1324.070600707084,
+            "within": 69.9720848351717,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 243.4566977955401,
+            "first": 319.2575078047812,
+            "within": 75.8008100092411,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 157.3372206352651,
+            "first": 234.35600173473358,
+            "within": 77.01878109946847,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1124.076660040766,
+            "first": 1374.1057298779488,
+            "within": 250.02906983718276,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1336.1686626039445,
+            "first": 1514.9345020353794,
+            "within": 178.76583943143487,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 196.40543400868773,
+            "first": 269.0420220196247,
+            "within": 72.63658801093698,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 249.09002378210425,
+            "first": 318.92457369342446,
+            "within": 69.83454991132021,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1443.631878696382,
+            "first": 1516.2522160597146,
+            "within": 72.62033736333251,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1533.3159888461232,
+            "first": 1711.961313739419,
+            "within": 178.64532489329576,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1477.3103277981281,
+            "first": 1657.2824986502528,
+            "within": 179.9721708521247,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1321.3103277981281,
+            "first": 1539.338824748993,
+            "within": 218.0284969508648,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1345.343190614134,
+            "first": 1453.7744609601796,
+            "within": 108.4312703460455,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 250.13036274537444,
+            "first": 392.49423698708415,
+            "within": 142.3638742417097,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 45.076660040766,
+            "first": 116.08934884145856,
+            "within": 71.01268880069256,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1335.6313156187534,
+            "first": 1442.1354639567435,
+            "within": 106.50414833799005,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1406.197966877371,
+            "first": 1476.678213905543,
+            "within": 70.48024702817202,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1464.7463266476989,
+            "first": 1538.2985230274498,
+            "within": 73.55219637975097,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1636.7504266873002,
+            "first": 1710.4718797691166,
+            "within": 73.72145308181643,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1868.9339300245047,
+            "first": 1939.698639754206,
+            "within": 70.76470972970128,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1860.3847896493971,
+            "first": 2032.116444669664,
+            "within": 171.73165502026677,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 98.33180798217654,
+            "first": 167.72535989060998,
+            "within": 69.39355190843344,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 124.98329185694456,
+            "first": 195.94628901034594,
+            "within": 70.96299715340137,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 31.080337699502707,
+            "first": 105.70314805209637,
+            "within": 74.62281035259366,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 2.5324589647352695,
+            "first": 76.59116583690047,
+            "within": 74.0587068721652,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 20.671487901359797,
+            "first": 201.0448846258223,
+            "within": 180.3733967244625,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 12.879396978765726,
+            "first": 85.72107293084264,
+            "within": 72.84167595207691,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 966.762311950326,
+            "first": 1068.6196556389332,
+            "within": 101.85734368860722,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 855.4524598047137,
+            "first": 1029.6601388007402,
+            "within": 174.20767899602652,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 591.4524598047137,
+            "first": 831.6168859601021,
+            "within": 240.16442615538836,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 0,
+        "arm": "lead_guarded",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.477856677025557,
+            "first": 175.62035082653165,
+            "within": 153.1424941495061,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.62899163737893,
+            "first": 240.54352591186762,
+            "within": 75.91453427448869,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 214.55641681328416,
+            "first": 291.2217037193477,
+            "within": 76.66528690606356,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1449.30531167984,
+            "first": 1523.0240336582065,
+            "within": 73.71872197836637,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1740.3259329237044,
+            "first": 1811.7827508337796,
+            "within": 71.45681791007519,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1703.3259329237044,
+            "first": 1810.2978906445205,
+            "within": 106.97195772081614,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 140.6136696971953,
+            "first": 212.81550887972116,
+            "within": 72.20183918252587,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 11.02046388760209,
+            "first": 87.9175695553422,
+            "within": 76.8971056677401,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 389.52883292734623,
+            "first": 461.1586379520595,
+            "within": 71.62980502471328,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1302.2125689275563,
+            "first": 1550.369109954685,
+            "within": 248.1565410271287,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 320.20637987554073,
+            "first": 394.21177458390594,
+            "within": 74.0053947083652,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1258.4584978483617,
+            "first": 1328.4493949338794,
+            "within": 69.99089708551764,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 247.25655676424503,
+            "first": 323.0845576673746,
+            "within": 75.82800090312958,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 161.1674816980958,
+            "first": 238.10891971737146,
+            "within": 76.94143801927567,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1128.435762848705,
+            "first": 1378.4603716507554,
+            "within": 250.02460880205035,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1340.5228545479476,
+            "first": 1519.266073551029,
+            "within": 178.74321900308132,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 200.1573219485581,
+            "first": 272.75924799591303,
+            "within": 72.60192604735494,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 252.80908958613873,
+            "first": 322.63667972385883,
+            "within": 69.82759013772011,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1447.9939719811082,
+            "first": 1520.6086878813803,
+            "within": 72.61471590027213,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1537.6921129710972,
+            "first": 1716.167470563203,
+            "within": 178.47535759210587,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1481.5319259501994,
+            "first": 1661.4129817895591,
+            "within": 179.88105583935976,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1325.5319259501994,
+            "first": 1543.3931345492601,
+            "within": 217.86120859906077,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1349.4732546582818,
+            "first": 1457.7849487736821,
+            "within": 108.31169411540031,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 254.5094168111682,
+            "first": 396.84940868243575,
+            "within": 142.33999187126756,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 49.43576284870505,
+            "first": 120.4605118110776,
+            "within": 71.02474896237254,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1340.6103649400175,
+            "first": 1447.693117916584,
+            "within": 107.08275297656655,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1411.7560199089348,
+            "first": 1482.2619388438761,
+            "within": 70.50591893494129,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1470.3452218994498,
+            "first": 1543.9543798305094,
+            "within": 73.6091579310596,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1642.3402806594968,
+            "first": 1715.9631299637258,
+            "within": 73.62284930422902,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1874.180240985006,
+            "first": 1944.8819169402122,
+            "within": 70.70167595520616,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1865.5835477449,
+            "first": 2037.097923811525,
+            "within": 171.51437606662512,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 102.26026257500052,
+            "first": 171.636833678931,
+            "within": 69.37657110393047,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 128.91376695409417,
+            "first": 199.81758181750774,
+            "within": 70.90381486341357,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 34.23030999675393,
+            "first": 109.59849179908633,
+            "within": 75.3681818023324,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 6.406941551715136,
+            "first": 80.42398663982749,
+            "within": 74.01704508811235,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 24.486567940562963,
+            "first": 205.23618080094457,
+            "within": 180.7496128603816,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 16.574701949954033,
+            "first": 89.39242661371827,
+            "within": 72.81772466376424,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 971.9454499036074,
+            "first": 1073.5475115552545,
+            "within": 101.60206165164709,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 860.4883207343519,
+            "first": 1034.4933816567063,
+            "within": 174.00506092235446,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 596.4883207343519,
+            "first": 836.3477238453925,
+            "within": 239.8594031110406,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 0,
+        "arm": "predict_guarded",
+        "counts": {
+          "pass": 12,
+          "pass_R24": 11,
+          "starts_select": 11,
+          "late_followup": 4,
+          "late_followup_R24": 4,
+          "expired_at_start": 24,
+          "expired_at_start_R24": 13,
+          "starts_enter": 29,
+          "expired_at_start_R0": 10,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "fixed1": 16,
+          "free1": 29,
+          "fixed3": 16,
+          "free3": 29
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.262058060616255,
+            "first": 175.7338962778449,
+            "within": 153.47183821722865,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.7442870438099,
+            "first": 241.0593980588019,
+            "within": 76.315111014992,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.06824934855103,
+            "first": 292.0934612303972,
+            "within": 77.02521188184619,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1430.901800185442,
+            "first": 1533.8535391688347,
+            "within": 102.95173898339272,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1464.2796721979976,
+            "first": 1568.2119932696223,
+            "within": 103.93232107162476,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1531.2668351307511,
+            "first": 1605.2867403104901,
+            "within": 74.019905179739,
+            "depth": 3
+          },
+          "14": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 158.1783659569919,
+            "first": 230.90483823791146,
+            "within": 72.72647228091955,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 12.31966819241643,
+            "first": 89.09663930162787,
+            "within": 76.77697110921144,
+            "depth": 3
+          },
+          "16": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 213.65962509810925,
+            "first": 285.3434920012951,
+            "within": 71.68386690318584,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1420.6530381888151,
+            "first": 1591.8930121660233,
+            "within": 171.23997397720814,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 249.71765315532684,
+            "first": 323.76783004403114,
+            "within": 74.0501768887043,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1268.7197689972818,
+            "first": 1404.8930121660233,
+            "within": 136.17324316874146,
+            "depth": 3
+          },
+          "20": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1229.2693473920226,
+            "first": 1365.7166610993445,
+            "within": 136.44731370732188,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 237.74794514104724,
+            "first": 313.8418470211327,
+            "within": 76.09390188008547,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1273.8508533388376,
+            "first": 1454.1659790724516,
+            "within": 180.31512573361397,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1342.7254170700908,
+            "first": 1527.0808320082724,
+            "within": 184.35541493818164,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 275.89207930117846,
+            "first": 352.8447080925107,
+            "within": 76.95262879133224,
+            "depth": 3
+          },
+          "25": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1432.3512171171606,
+            "first": 1507.0808320082724,
+            "within": 74.72961489111185,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1635.3552132993937,
+            "first": 1710.18230227381,
+            "within": 74.82708897441626,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1691.086159210652,
+            "first": 1872.8377042636275,
+            "within": 181.75154505297542,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1636.1105111278594,
+            "first": 1816.1025820150971,
+            "within": 179.9920708872378,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1552.4144041724503,
+            "first": 1728.4295083396137,
+            "within": 176.01510416716337,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1537.886059280485,
+            "first": 1639.847377218306,
+            "within": 101.96131793782115,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 159.65303818881512,
+            "first": 330.89301216602325,
+            "within": 171.23997397720814,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 55.60109221562743,
+            "first": 194.78644120693207,
+            "within": 139.18534899130464,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1527.2035831809044,
+            "first": 1596.698539353907,
+            "within": 69.49495617300272,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1491.2035831809044,
+            "first": 1594.9262952059507,
+            "within": 103.72271202504635,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1479.2035831809044,
+            "first": 1653.8375513367355,
+            "within": 174.6339681558311,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1605.2541663721204,
+            "first": 1678.598871998489,
+            "within": 73.34470562636852,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1551.0666849650443,
+            "first": 1625.4392549954355,
+            "within": 74.37257003039122,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1934.8022522218525,
+            "first": 2096.4636950567365,
+            "within": 161.66144283488393,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 148.88605928048491,
+            "first": 250.84737721830606,
+            "within": 101.96131793782115,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 175.48791111260653,
+            "first": 312.21412706002593,
+            "within": 136.7262159474194,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 110.97170039266348,
+            "first": 185.3463500663638,
+            "within": 74.37464967370033,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 119.4501240812242,
+            "first": 230.90535039827228,
+            "within": 111.45522631704807,
+            "depth": 3
+          },
+          "43": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1140.8022522218525,
+            "first": 1337.1413393169641,
+            "within": 196.3390870951116,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 59.972683157771826,
+            "first": 132.67307421565056,
+            "within": 72.70039105787873,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1006.8022522218525,
+            "first": 1168.4636950567365,
+            "within": 161.66144283488393,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 862.4388231299818,
+            "first": 1161.3760353401303,
+            "within": 298.9372122101486,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 629.7290762886405,
+            "first": 929.4164292514324,
+            "within": 299.6873529627919,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 0,
+        "arm": "predict_first",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.187874026596546,
+            "first": 175.65897277370095,
+            "within": 153.4710987471044,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.66835398599505,
+            "first": 241.0455879420042,
+            "within": 76.37723395600915,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.05576776340604,
+            "first": 292.10411090403795,
+            "within": 77.04834314063191,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1451.8928796947002,
+            "first": 1525.5941426344216,
+            "within": 73.70126293972135,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1742.5758369006217,
+            "first": 1813.9004698693752,
+            "within": 71.32463296875358,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1705.5758369006217,
+            "first": 1812.4364908635616,
+            "within": 106.86065396293998,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 141.9248140230775,
+            "first": 214.50123999267817,
+            "within": 72.57642596960068,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 12.420961629599333,
+            "first": 89.25785589590669,
+            "within": 76.83689426630735,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 391.3292689882219,
+            "first": 463.34246971458197,
+            "within": 72.01320072636008,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1304.4050610587,
+            "first": 1552.1604348868132,
+            "within": 247.75537382811308,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 322.3902917318046,
+            "first": 396.828164704144,
+            "within": 74.43787297233939,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1260.4443718753755,
+            "first": 1330.3431546390057,
+            "within": 69.89878276363015,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 249.87576692923903,
+            "first": 325.9516686722636,
+            "within": 76.07590174302459,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 164.00320061296225,
+            "first": 241.39203761518002,
+            "within": 77.38883700221777,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1130.220187611878,
+            "first": 1380.0290178209543,
+            "within": 249.8088302090764,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1342.093931004405,
+            "first": 1520.5716588124633,
+            "within": 178.47772780805826,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 203.4480399042368,
+            "first": 275.7052219994366,
+            "within": 72.25718209519982,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 255.75339372828603,
+            "first": 325.1082929559052,
+            "within": 69.35489922761917,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1449.420211944729,
+            "first": 1521.9182838834822,
+            "within": 72.49807193875313,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1538.8978339098394,
+            "first": 1717.4207336567342,
+            "within": 178.52289974689484,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1482.77229674533,
+            "first": 1662.6469939798117,
+            "within": 179.87469723448157,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1326.77229674533,
+            "first": 1544.508731868118,
+            "within": 217.73643512278795,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1350.7052756808698,
+            "first": 1458.9772488884628,
+            "within": 108.27197320759296,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 256.4029967710376,
+            "first": 398.51716899499297,
+            "within": 142.1141722239554,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 51.22018761187792,
+            "first": 122.22853691503406,
+            "within": 71.00834930315614,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1333.3799820616841,
+            "first": 1440.0722780488431,
+            "within": 106.69229598715901,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1404.1444108448923,
+            "first": 1474.1011358425021,
+            "within": 69.95672499760985,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1462.1689389199018,
+            "first": 1535.7334646135569,
+            "within": 73.56452569365501,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1634.1877287104726,
+            "first": 1707.8930619955063,
+            "within": 73.7053332850337,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1866.1933960020542,
+            "first": 1936.8608397990465,
+            "within": 70.6674437969923,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1857.547610886395,
+            "first": 2029.0581168420613,
+            "within": 171.5105059556663,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 103.4225619956851,
+            "first": 172.43561694398522,
+            "within": 69.01305494830012,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 130.09213588014245,
+            "first": 199.78969103470445,
+            "within": 69.697555154562,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 31.79912780597806,
+            "first": 104.6234527528286,
+            "within": 72.82432494685054,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 2.3173197247087955,
+            "first": 74.65830501914024,
+            "within": 72.34098529443145,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 17.9539337977767,
+            "first": 197.76058674231172,
+            "within": 179.80665294453502,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 8.381957843899727,
+            "first": 81.52546799182892,
+            "within": 73.14351014792919,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 963.9303430058062,
+            "first": 1065.5716277733445,
+            "within": 101.64128476753831,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 852.560339063406,
+            "first": 1026.5166969373822,
+            "within": 173.95635787397623,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 588.560339063406,
+            "first": 828.2790356315672,
+            "within": 239.71869656816125,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 0,
+        "arm": "predict_both",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.346121098846197,
+            "first": 175.89468306675553,
+            "within": 153.54856196790934,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.9072829298675,
+            "first": 241.26183685287833,
+            "within": 76.35455392301083,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.2706471644342,
+            "first": 292.3288301937282,
+            "within": 77.05818302929401,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1450.9284798018634,
+            "first": 1524.6100611016154,
+            "within": 73.681581299752,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1741.6527691036463,
+            "first": 1813.0592248141766,
+            "within": 71.40645571053028,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1704.6527691036463,
+            "first": 1811.5603738315403,
+            "within": 106.90760472789407,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 141.5252668596804,
+            "first": 214.06855078414083,
+            "within": 72.54328392446041,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 11.627789117395878,
+            "first": 88.89728085696697,
+            "within": 77.2694917395711,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 390.217192068696,
+            "first": 461.7838049940765,
+            "within": 71.56661292538047,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1303.5116130448878,
+            "first": 1551.3382600583136,
+            "within": 247.82664701342583,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 320.8299771733582,
+            "first": 394.8313210941851,
+            "within": 74.00134392082691,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1259.5633351318538,
+            "first": 1329.4877981841564,
+            "within": 69.9244630523026,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 247.89691414311528,
+            "first": 323.9896760843694,
+            "within": 76.09276194125414,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 162.03661800175905,
+            "first": 239.41088492795825,
+            "within": 77.3742669261992,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1129.3981631919742,
+            "first": 1379.1847929991782,
+            "within": 249.786629807204,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1341.2495748661458,
+            "first": 1519.8889202028513,
+            "within": 178.63934533670545,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 201.46405692771077,
+            "first": 274.4864299483597,
+            "within": 73.02237302064896,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 254.53644197061658,
+            "first": 324.33383117988706,
+            "within": 69.79738920927048,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1448.7174731828272,
+            "first": 1521.183692958206,
+            "within": 72.4662197753787,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1538.1729231514037,
+            "first": 1716.6745221540332,
+            "within": 178.50159900262952,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1482.0138350911438,
+            "first": 1662.0130869410932,
+            "within": 179.99925184994936,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1326.0138350911438,
+            "first": 1543.923067804426,
+            "within": 217.9092327132821,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1350.078959852457,
+            "first": 1458.3637531809509,
+            "within": 108.28479332849383,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 255.54839096218348,
+            "first": 397.6117511577904,
+            "within": 142.06336019560695,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 50.39816319197416,
+            "first": 121.32753913477063,
+            "within": 70.92937594279647,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1340.8081140592694,
+            "first": 1447.8839761801064,
+            "within": 107.07586212083697,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1411.9482388347387,
+            "first": 1482.3504019156098,
+            "within": 70.4021630808711,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1470.416464816779,
+            "first": 1543.9041778184474,
+            "within": 73.48771300166845,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1642.340871118009,
+            "first": 1715.9841010197997,
+            "within": 73.64322990179062,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1874.1993619687855,
+            "first": 1944.9223992042243,
+            "within": 70.72303723543882,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1865.5657068639994,
+            "first": 2037.1859668567777,
+            "within": 171.6202599927783,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 102.79748622328043,
+            "first": 172.17813605442643,
+            "within": 69.380649831146,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 129.31471296399832,
+            "first": 200.41207714751363,
+            "within": 71.09736418351531,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 34.900467835366726,
+            "first": 109.58152123913169,
+            "within": 74.68105340376496,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 6.363770093768835,
+            "first": 80.39878598228097,
+            "within": 74.03501588851213,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 24.442986235022545,
+            "first": 205.37198719009757,
+            "within": 180.92900095507503,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 16.550251007080078,
+            "first": 89.91237888485193,
+            "within": 73.36212787777185,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 971.9980919808149,
+            "first": 1073.6380258649588,
+            "within": 101.63993388414383,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 860.6643379069865,
+            "first": 1034.5796249210835,
+            "within": 173.91528701409698,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 596.6643379069865,
+            "first": 836.389415897429,
+            "within": 239.72507799044251,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 0,
+        "arm": "predict_idle_first",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.195194222033024,
+            "first": 175.5120370797813,
+            "within": 153.31684285774827,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.52581832557917,
+            "first": 240.9585842527449,
+            "within": 76.43276592716575,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 214.96752494946122,
+            "first": 292.10521126165986,
+            "within": 77.13768631219864,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1452.117469996214,
+            "first": 1525.8467629514635,
+            "within": 73.72929295524955,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1743.1969731785357,
+            "first": 1814.5786282345653,
+            "within": 71.38165505602956,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1706.1969731785357,
+            "first": 1813.040386032313,
+            "within": 106.84341285377741,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 141.84677105396986,
+            "first": 214.38431430608034,
+            "within": 72.53754325211048,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 12.382721059024334,
+            "first": 89.08766926825047,
+            "within": 76.70494820922613,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 391.46935433894396,
+            "first": 463.3885520212352,
+            "within": 71.91919768229127,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1305.071569044143,
+            "first": 1552.9076759666204,
+            "within": 247.83610692247748,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 322.44961511716247,
+            "first": 396.8006441220641,
+            "within": 74.35102900490165,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1261.1004890948534,
+            "first": 1331.061625301838,
+            "within": 69.96113620698452,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 249.84531594067812,
+            "first": 326.49841229990125,
+            "within": 76.65309635922313,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 164.54759404808283,
+            "first": 241.9862321279943,
+            "within": 77.43863807991147,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1130.9705393090844,
+            "first": 1380.7234473228455,
+            "within": 249.75290801376104,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1342.7862100824714,
+            "first": 1521.4104041978717,
+            "within": 178.62419411540031,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 204.03789398819208,
+            "first": 276.2483642026782,
+            "within": 72.21047021448612,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 256.2991971857846,
+            "first": 325.6299751587212,
+            "within": 69.33077797293663,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1450.2233849987388,
+            "first": 1522.675046339631,
+            "within": 72.45166134089231,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1539.6070029884577,
+            "first": 1718.1853960566223,
+            "within": 178.5783930681646,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1483.4493761733174,
+            "first": 1663.4554280750453,
+            "within": 180.00605190172791,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1327.4493761733174,
+            "first": 1545.3810691274703,
+            "within": 217.93169295415282,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1351.5223300978541,
+            "first": 1459.827934294939,
+            "within": 108.3056041970849,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 257.1220271587372,
+            "first": 399.21583834290504,
+            "within": 142.09381118416786,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 51.970539309084415,
+            "first": 122.91111626848578,
+            "within": 70.94057695940137,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1342.8748203665018,
+            "first": 1449.5635563731194,
+            "within": 106.68873600661755,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1413.6284090206027,
+            "first": 1483.6793279834092,
+            "within": 70.05091896280646,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1471.7441010028124,
+            "first": 1545.2783861868083,
+            "within": 73.53428518399596,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1643.7082491666079,
+            "first": 1717.381178945303,
+            "within": 73.6729297786951,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1875.983977187425,
+            "first": 1946.575978267938,
+            "within": 70.592001080513,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1867.3315712995827,
+            "first": 2038.854317162186,
+            "within": 171.5227458626032,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 104.26329715177417,
+            "first": 173.61919708549976,
+            "within": 69.3558999337256,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 130.8052062690258,
+            "first": 201.88119799643755,
+            "within": 71.07599172741175,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 36.32914832979441,
+            "first": 111.0380031093955,
+            "within": 74.7088547796011,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 7.795170050114393,
+            "first": 81.8235353641212,
+            "within": 74.0283653140068,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 25.86099610105157,
+            "first": 207.34871004149318,
+            "within": 181.4877139404416,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 17.93162916228175,
+            "first": 91.06476717069745,
+            "within": 73.1331380084157,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 973.6421710886061,
+            "first": 1075.3027859218419,
+            "within": 101.66061483323574,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 862.2310939580202,
+            "first": 1036.216774057597,
+            "within": 173.9856800995767,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 598.2310939580202,
+            "first": 838.0629359744489,
+            "within": 239.8318420164287,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 0,
+        "arm": "predict_idle_both",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.379662215709686,
+            "first": 175.80369890481234,
+            "within": 153.42403668910265,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.81274903193116,
+            "first": 241.11031998321414,
+            "within": 76.29757095128298,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.1191009581089,
+            "first": 292.33862025663257,
+            "within": 77.21951929852366,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1454.5551118403673,
+            "first": 1528.2137821391225,
+            "within": 73.65867029875517,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1745.2559699974954,
+            "first": 1816.6493150144815,
+            "within": 71.39334501698613,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1708.2559699974954,
+            "first": 1815.0707609802485,
+            "within": 106.81479098275304,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 145.17133094370365,
+            "first": 217.64488115906715,
+            "within": 72.4735502153635,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 11.64965983107686,
+            "first": 92.4362991899252,
+            "within": 80.78663935884833,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 393.82466307654977,
+            "first": 465.4115262143314,
+            "within": 71.58686313778162,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1307.1265951693058,
+            "first": 1554.9869332425296,
+            "within": 247.86033807322383,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 324.4615992382169,
+            "first": 398.36034912988544,
+            "within": 73.89874989166856,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1263.120823919773,
+            "first": 1333.1183101125062,
+            "within": 69.99748619273305,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 251.40751083940268,
+            "first": 327.566796220839,
+            "within": 76.15928538143635,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 165.61682826653123,
+            "first": 242.98497407510877,
+            "within": 77.36814580857754,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1133.0490058921278,
+            "first": 1382.8786981925368,
+            "within": 249.82969230040908,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1344.944159924984,
+            "first": 1523.5456930994987,
+            "within": 178.60153317451477,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 205.0414071008563,
+            "first": 278.0495588257909,
+            "within": 73.00815172493458,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 258.0990921482444,
+            "first": 327.940321970731,
+            "within": 69.84122982248664,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1452.3100230060518,
+            "first": 1524.8126952126622,
+            "within": 72.50267220661044,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1541.741203173995,
+            "first": 1720.3151049390435,
+            "within": 178.5739017650485,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1485.6277471259236,
+            "first": 1665.57620697096,
+            "within": 179.94845984503627,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1329.6277471259236,
+            "first": 1547.5410990789533,
+            "within": 217.91335195302963,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1353.641939252615,
+            "first": 1461.9930748790503,
+            "within": 108.35113562643528,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 259.18190314620733,
+            "first": 401.3535482175648,
+            "within": 142.1716450713575,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 54.04900589212775,
+            "first": 125.04610481858253,
+            "within": 70.99709892645478,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1344.186475057155,
+            "first": 1451.7737590000033,
+            "within": 107.58728394284844,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1415.8387108333409,
+            "first": 1485.9478029981256,
+            "within": 70.10909216478467,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1474.014166250825,
+            "first": 1547.5942631922662,
+            "within": 73.5800969414413,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1645.981424100697,
+            "first": 1719.5834518261254,
+            "within": 73.60202772542834,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1877.8023020923138,
+            "first": 1948.4794581867754,
+            "within": 70.67715609446168,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1869.229091219604,
+            "first": 2040.9618559107184,
+            "within": 171.73276469111443,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 106.4843799546361,
+            "first": 175.78550787642598,
+            "within": 69.30112792178988,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 133.04035018011928,
+            "first": 204.01468711718917,
+            "within": 70.97433693706989,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 38.54302083328366,
+            "first": 113.19013218581676,
+            "within": 74.6471113525331,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 9.99062192440033,
+            "first": 84.02824784442782,
+            "within": 74.0376259200275,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 28.06957822665572,
+            "first": 208.84545298665762,
+            "within": 180.7758747600019,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 20.198584258556366,
+            "first": 93.33616281300783,
+            "within": 73.13757855445147,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 975.5427611134946,
+            "first": 1077.4535860009491,
+            "within": 101.91082488745451,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 864.3299620933831,
+            "first": 1038.36708426103,
+            "within": 174.03712216764688,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 600.3299620933831,
+            "first": 840.2339671738446,
+            "within": 239.9040050804615,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 1,
+        "arm": "predict_idle_both",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.30966028571129,
+            "first": 175.71487634256482,
+            "within": 153.40521605685353,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.72426640242338,
+            "first": 241.10767037048936,
+            "within": 76.38340396806598,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.1176411099732,
+            "first": 292.51613825559616,
+            "within": 77.39849714562297,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1450.5843863785267,
+            "first": 1524.1910939998925,
+            "within": 73.60670762136579,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1741.1752693094313,
+            "first": 1812.632476978004,
+            "within": 71.45720766857266,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1704.1752693094313,
+            "first": 1811.0605241581798,
+            "within": 106.88525484874845,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 141.39536319300532,
+            "first": 213.86572316288948,
+            "within": 72.47035996988416,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 11.839978393167257,
+            "first": 88.63160013779998,
+            "within": 76.79162174463272,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 389.873688172549,
+            "first": 461.5308843255043,
+            "within": 71.6571961529553,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1303.0952559746802,
+            "first": 1550.9752160832286,
+            "within": 247.8799601085484,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 320.582776222378,
+            "first": 394.5618000663817,
+            "within": 73.97902384400368,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1259.147148028016,
+            "first": 1329.0423601008952,
+            "within": 69.89521207287908,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 247.60980229452252,
+            "first": 323.67294305562973,
+            "within": 76.0631407611072,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 161.72199628129601,
+            "first": 239.0222081616521,
+            "within": 77.30021188035607,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1129.0384882763028,
+            "first": 1378.907961089164,
+            "within": 249.8694728128612,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1340.9707443378866,
+            "first": 1519.624879077077,
+            "within": 178.65413473919034,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 201.08973137661815,
+            "first": 274.1466862671077,
+            "within": 73.05695489048958,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 254.1983080804348,
+            "first": 324.1011313870549,
+            "within": 69.90282330662012,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1448.387199189514,
+            "first": 1520.877640336752,
+            "within": 72.49044114723802,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1537.8614311404526,
+            "first": 1716.435822315514,
+            "within": 178.57439117506146,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1481.805996954441,
+            "first": 1661.6822630017996,
+            "within": 179.8762660473585,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1325.805996954441,
+            "first": 1543.6663473397493,
+            "within": 217.86035038530827,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1349.7846069708467,
+            "first": 1458.1211431846023,
+            "within": 108.33653621375561,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 255.14005397632718,
+            "first": 397.3608309701085,
+            "within": 142.22077699378133,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 50.038488276302814,
+            "first": 121.02189629524946,
+            "within": 70.98340801894665,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1340.3229532055557,
+            "first": 1447.398036275059,
+            "within": 107.07508306950331,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1411.4630481787026,
+            "first": 1481.5346182882786,
+            "within": 70.07157010957599,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1469.600171290338,
+            "first": 1543.1952993124723,
+            "within": 73.5951280221343,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1641.600851047784,
+            "first": 1715.2799722589552,
+            "within": 73.67912121117115,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1873.6364780552685,
+            "first": 1944.3412543833256,
+            "within": 70.70477632805705,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1865.0586562044919,
+            "first": 2036.6006231680512,
+            "within": 171.5419669635594,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 102.56410609930754,
+            "first": 171.88047418370843,
+            "within": 69.31636808440089,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 129.10530508309603,
+            "first": 200.11159430071712,
+            "within": 71.00628921762109,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 34.63639737293124,
+            "first": 109.16554414853454,
+            "within": 74.5291467756033,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 6.021685998886824,
+            "first": 80.06559229269624,
+            "within": 74.04390629380941,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 24.147973977029324,
+            "first": 204.97678138688207,
+            "within": 180.82880740985274,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 16.31564200296998,
+            "first": 89.50697230547667,
+            "within": 73.19133030250669,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 971.4075072742999,
+            "first": 1073.0350112617016,
+            "within": 101.62750398740172,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 860.0349030792713,
+            "first": 1034.05850430578,
+            "within": 174.02360122650862,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 596.0349030792713,
+            "first": 835.8773752115667,
+            "within": 239.84247213229537,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 1,
+        "arm": "predict_idle_first",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.455385725945234,
+            "first": 175.8036597892642,
+            "within": 153.34827406331897,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.81322959437966,
+            "first": 241.1856537349522,
+            "within": 76.37242414057255,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.1945846527815,
+            "first": 292.2769378311932,
+            "within": 77.08235317841172,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1452.20869397372,
+            "first": 1525.9334276393056,
+            "within": 73.72473366558552,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1743.0835189968348,
+            "first": 1814.5999597124755,
+            "within": 71.51644071564078,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1706.0835189968348,
+            "first": 1813.0167555846274,
+            "within": 106.93323658779263,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 142.15510495007038,
+            "first": 214.66547686606646,
+            "within": 72.51037191599607,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 12.607240580022335,
+            "first": 89.3468805551529,
+            "within": 76.73963997513056,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 391.6536030061543,
+            "first": 463.6901450045407,
+            "within": 72.03654199838638,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1305.0383175686002,
+            "first": 1552.8626958802342,
+            "within": 247.82437831163406,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 322.75893761217594,
+            "first": 397.1600098386407,
+            "within": 74.40107222646475,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1261.1340218298137,
+            "first": 1330.974051643163,
+            "within": 69.84002981334925,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 250.20491076260805,
+            "first": 326.3896878398955,
+            "within": 76.18477707728744,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 164.43955969810486,
+            "first": 241.8011159338057,
+            "within": 77.36155623570085,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1130.9226278848946,
+            "first": 1380.7562587484717,
+            "within": 249.83363086357713,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1342.816431965679,
+            "first": 1521.4975778535008,
+            "within": 178.6811458878219,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 203.85382786020637,
+            "first": 276.0782576687634,
+            "within": 72.22442980855703,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 256.1254398673773,
+            "first": 325.5334119088948,
+            "within": 69.4079720415175,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1450.2875186651945,
+            "first": 1522.755739852786,
+            "within": 72.46822118759155,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1539.7814220115542,
+            "first": 1718.487478915602,
+            "within": 178.70605690404773,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1483.7460089325905,
+            "first": 1663.7284797467291,
+            "within": 179.98247081413865,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1327.7460089325905,
+            "first": 1545.6343199498951,
+            "within": 217.88831101730466,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1351.790022008121,
+            "first": 1460.1111369170249,
+            "within": 108.32111490890384,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 257.03767401352525,
+            "first": 399.2656408175826,
+            "within": 142.22796680405736,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 51.92262788489461,
+            "first": 122.9161859229207,
+            "within": 70.9935580380261,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1343.53591876477,
+            "first": 1450.3374798446894,
+            "within": 106.80156107991934,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1414.406922981143,
+            "first": 1484.4360797293484,
+            "within": 70.02915674820542,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1472.4995628669858,
+            "first": 1546.027977924794,
+            "within": 73.52841505780816,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1644.5064028576016,
+            "first": 1718.196334861219,
+            "within": 73.68993200361729,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1876.54470089823,
+            "first": 1947.1598229929805,
+            "within": 70.6151220947504,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1867.8993558324873,
+            "first": 2039.4445027969778,
+            "within": 171.5451469644904,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 104.6488637663424,
+            "first": 174.01138400658965,
+            "within": 69.36252024024725,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 131.2486946284771,
+            "first": 202.22746372967958,
+            "within": 70.97876910120249,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 36.81944961845875,
+            "first": 111.43963969498873,
+            "within": 74.62019007652998,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 8.247448697686195,
+            "first": 82.28292559087276,
+            "within": 74.03547689318657,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 26.33879578113556,
+            "first": 208.010567933321,
+            "within": 181.67177215218544,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 18.456281818449497,
+            "first": 91.72902601212263,
+            "within": 73.27274419367313,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 974.2237159125507,
+            "first": 1075.9818346314132,
+            "within": 101.75811871886253,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 862.9183136262,
+            "first": 1036.80188864097,
+            "within": 173.88357501477003,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 598.9183136262,
+            "first": 838.7446659617126,
+            "within": 239.82635233551264,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 1,
+        "arm": "predict_both",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.390532612800598,
+            "first": 175.82611071690917,
+            "within": 153.43557810410857,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.83588075637817,
+            "first": 241.28112780302763,
+            "within": 76.44524704664946,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.29101891443133,
+            "first": 292.43062468245625,
+            "within": 77.13960576802492,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1451.0232740044594,
+            "first": 1524.7619379274547,
+            "within": 73.73866392299533,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1741.8164257630706,
+            "first": 1813.471221897751,
+            "within": 71.65479613468051,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1704.8164257630706,
+            "first": 1811.919909980148,
+            "within": 107.1034842170775,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 141.20604487136006,
+            "first": 213.74449755996466,
+            "within": 72.5384526886046,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 11.708312664180994,
+            "first": 88.51704466715455,
+            "within": 76.80873200297356,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 389.9605116508901,
+            "first": 461.532084800303,
+            "within": 71.57157314941287,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1303.8676688410342,
+            "first": 1551.8702128864825,
+            "within": 248.0025440454483,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 320.5946268364787,
+            "first": 394.5640408284962,
+            "within": 73.96941399201751,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1259.9810728877783,
+            "first": 1329.9420777782798,
+            "within": 69.9610048905015,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 247.6101520061493,
+            "first": 323.83145974576473,
+            "within": 76.22130773961544,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 161.87835183739662,
+            "first": 239.27387899532914,
+            "within": 77.39552715793252,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1129.9322059080005,
+            "first": 1379.8171098046005,
+            "within": 249.8849038966,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1341.8790120221674,
+            "first": 1520.523556932807,
+            "within": 178.64454491063952,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 201.326730620116,
+            "first": 274.3308646194637,
+            "within": 73.00413399934769,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 254.37752574309707,
+            "first": 324.1986059360206,
+            "within": 69.82108019292355,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1449.2760557830334,
+            "first": 1521.8103999421,
+            "within": 72.53434415906668,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1538.805469993502,
+            "first": 1717.4462649337947,
+            "within": 178.64079494029284,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1482.7235159315169,
+            "first": 1662.6734547168016,
+            "within": 179.94993878528476,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1326.7235159315169,
+            "first": 1544.6316776238382,
+            "within": 217.9081616923213,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1350.7401979491115,
+            "first": 1459.0514915958047,
+            "within": 108.31129364669323,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 256.0099409259856,
+            "first": 398.2088770084083,
+            "within": 142.19893608242273,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 50.93220590800047,
+            "first": 121.8585420139134,
+            "within": 70.92633610591292,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1341.5083037912846,
+            "first": 1448.624097764492,
+            "within": 107.11579397320747,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1412.6873899810016,
+            "first": 1482.7711096592247,
+            "within": 70.08371967822313,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1470.8365825675428,
+            "first": 1544.3452466018498,
+            "within": 73.508664034307,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1642.8068606965244,
+            "first": 1716.5097129382193,
+            "within": 73.70285224169493,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 2037.6465189829469,
+            "first": 2108.3930567465723,
+            "within": 70.74653776362538,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 2028.996484708041,
+            "first": 2200.665326677263,
+            "within": 171.66884196922183,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 103.53439660742879,
+            "first": 172.8327538445592,
+            "within": 69.2983572371304,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 130.04854486137629,
+            "first": 201.12737665697932,
+            "within": 71.07883179560304,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 35.680120803415775,
+            "first": 110.40143574774265,
+            "within": 74.72131494432688,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 7.155983809381723,
+            "first": 81.26815278828144,
+            "within": 74.11216897889972,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 25.320743791759014,
+            "first": 206.1097576506436,
+            "within": 180.78901385888457,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 17.39898668974638,
+            "first": 90.56632658839226,
+            "within": 73.16733989864588,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1135.4631299227476,
+            "first": 1237.1591168530285,
+            "within": 101.69598693028092,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1024.0991958752275,
+            "first": 1198.2015897855163,
+            "within": 174.1023939102888,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 760.0991958752275,
+            "first": 1000.0771735794842,
+            "within": 239.97797770425677,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 1,
+        "arm": "predict_first",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.41530393064022,
+            "first": 175.82391000166535,
+            "within": 153.40860607102513,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.8337810896337,
+            "first": 241.22792600095272,
+            "within": 76.39414491131902,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.26016699150205,
+            "first": 292.4178040958941,
+            "within": 77.15763710439205,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1451.8221480734646,
+            "first": 1526.1104841679335,
+            "within": 74.28833609446883,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1743.1774330995977,
+            "first": 1814.6488313302398,
+            "within": 71.47139823064208,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1706.1774330995977,
+            "first": 1813.1440413035452,
+            "within": 106.96660820394754,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 142.1822651103139,
+            "first": 214.7138381190598,
+            "within": 72.53157300874591,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 12.717475179582834,
+            "first": 89.54922807961702,
+            "within": 76.83175290003419,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 391.71364537253976,
+            "first": 463.7050061188638,
+            "within": 71.99136074632406,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1305.0958700440824,
+            "first": 1552.98202996701,
+            "within": 247.88615992292762,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 322.7602079361677,
+            "first": 397.33787708356977,
+            "within": 74.57766914740205,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1261.250146113336,
+            "first": 1331.1724601387978,
+            "within": 69.92231402546167,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 250.3851193524897,
+            "first": 326.51401195302606,
+            "within": 76.12889260053635,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 164.5964861549437,
+            "first": 241.9893730133772,
+            "within": 77.39288685843349,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1131.0455619990826,
+            "first": 1381.4862503372133,
+            "within": 250.4406883381307,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1343.5524222031236,
+            "first": 1522.1135243363678,
+            "within": 178.56110213324428,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 204.04234524443746,
+            "first": 276.3055571876466,
+            "within": 72.26321194320917,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 256.35555896535516,
+            "first": 325.71714928001165,
+            "within": 69.3615903146565,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1450.9092849828303,
+            "first": 1523.4622090272605,
+            "within": 72.55292404443026,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1540.4658300168812,
+            "first": 1718.926957000047,
+            "within": 178.46112698316574,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1484.2996420189738,
+            "first": 1664.2925231568515,
+            "within": 179.9928811378777,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1328.2996420189738,
+            "first": 1546.260165926069,
+            "within": 217.9605239070952,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1352.357135988772,
+            "first": 1460.7316231317818,
+            "within": 108.3744871430099,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 257.23156233504415,
+            "first": 399.9324491545558,
+            "within": 142.70088681951165,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 52.045561999082565,
+            "first": 123.6385662779212,
+            "within": 71.59300427883863,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1344.2728491723537,
+            "first": 1450.986977223307,
+            "within": 106.71412805095315,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1415.1125120557845,
+            "first": 1485.136539079249,
+            "within": 70.02402702346444,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1473.2019421383739,
+            "first": 1546.6953851021826,
+            "within": 73.49344296380877,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1645.1266590356827,
+            "first": 1718.8578719124198,
+            "within": 73.73121287673712,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1877.1702572330832,
+            "first": 1947.8330611810088,
+            "within": 70.66280394792557,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1868.5452122054994,
+            "first": 2040.1403120532632,
+            "within": 171.59509984776378,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 105.19987704232335,
+            "first": 174.78178614750504,
+            "within": 69.5819091051817,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 131.8735710978508,
+            "first": 202.99690521135926,
+            "within": 71.12333411350846,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 37.54076919704676,
+            "first": 112.25960402935743,
+            "within": 74.71883483231068,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 8.990150045603514,
+            "first": 83.08094936236739,
+            "within": 74.09079931676388,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 27.19926193729043,
+            "first": 208.66933523118496,
+            "within": 181.47007329389453,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 19.24639493599534,
+            "first": 92.41450410708785,
+            "within": 73.16810917109251,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 974.9017043113708,
+            "first": 1076.5788603648543,
+            "within": 101.67715605348349,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 863.4978179223835,
+            "first": 1037.5856310464442,
+            "within": 174.08781312406063,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 599.4978179223835,
+            "first": 839.4878972321749,
+            "within": 239.99007930979133,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 1,
+        "arm": "predict_guarded",
+        "counts": {
+          "pass": 12,
+          "pass_R24": 11,
+          "starts_select": 11,
+          "late_followup": 4,
+          "late_followup_R24": 4,
+          "expired_at_start": 24,
+          "expired_at_start_R24": 13,
+          "starts_enter": 29,
+          "expired_at_start_R0": 10,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "fixed1": 16,
+          "free1": 29,
+          "fixed3": 16,
+          "free3": 29
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.350780971348286,
+            "first": 175.8440209813416,
+            "within": 153.49324000999331,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.85258123278618,
+            "first": 241.18957413733006,
+            "within": 76.33699290454388,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 215.1996543072164,
+            "first": 292.24472710862756,
+            "within": 77.04507280141115,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1431.2266529500484,
+            "first": 1534.3159482777119,
+            "within": 103.08929532766342,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1464.6737492382526,
+            "first": 1568.6623519957066,
+            "within": 103.98860275745392,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1531.7156641595066,
+            "first": 1605.9459481239319,
+            "within": 74.23028396442533,
+            "depth": 3
+          },
+          "14": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 158.3761248551309,
+            "first": 231.08495509251952,
+            "within": 72.70883023738861,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 12.526337053626776,
+            "first": 89.28984822332859,
+            "within": 76.76351116970181,
+            "depth": 3
+          },
+          "16": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 213.80261105298996,
+            "first": 285.62765388563275,
+            "within": 71.8250428326428,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1421.4640823155642,
+            "first": 1592.6627451516688,
+            "within": 171.19866283610463,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 250.04904706403613,
+            "first": 323.9825893044472,
+            "within": 73.93354224041104,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1269.5235432200134,
+            "first": 1405.6627451516688,
+            "within": 136.1392019316554,
+            "depth": 3
+          },
+          "20": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1230.0920111648738,
+            "first": 1366.4973739124835,
+            "within": 136.40536274760962,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 238.0999701730907,
+            "first": 314.2841861285269,
+            "within": 76.18421595543623,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1274.6985999569297,
+            "first": 1455.2119930908084,
+            "within": 180.5133931338787,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1343.689687974751,
+            "first": 1528.2676121741533,
+            "within": 184.57792419940233,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 276.33403796330094,
+            "first": 353.25069488584995,
+            "within": 76.91665692254901,
+            "depth": 3
+          },
+          "25": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1433.3839900568128,
+            "first": 1508.2676121741533,
+            "within": 74.88362211734056,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1636.7013888582587,
+            "first": 1711.6099923066795,
+            "within": 74.90860344842076,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1692.5663311332464,
+            "first": 1874.5703270025551,
+            "within": 182.0039958693087,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1637.742169186473,
+            "first": 1817.8814872950315,
+            "within": 180.13931810855865,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1554.2474109120667,
+            "first": 1730.0781378895044,
+            "within": 175.83072697743773,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1539.682525113225,
+            "first": 1641.6660439185798,
+            "within": 101.98351880535483,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 160.46408231556416,
+            "first": 331.6627451516688,
+            "within": 171.19866283610463,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 56.43851698562503,
+            "first": 195.63725699856877,
+            "within": 139.19874001294374,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1529.5216208547354,
+            "first": 1599.072428908199,
+            "within": 69.5508080534637,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1493.5216208547354,
+            "first": 1597.318645901978,
+            "within": 103.79702504724264,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1481.5216208547354,
+            "first": 1656.1443572603166,
+            "within": 174.62273640558124,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1607.6653772816062,
+            "first": 1680.9382011033595,
+            "within": 73.27282382175326,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1553.5068478994071,
+            "first": 1628.4490520693362,
+            "within": 74.94220416992903,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1938.1275320239365,
+            "first": 2100.2906550467014,
+            "within": 162.16312302276492,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 150.68252511322498,
+            "first": 252.66604391857982,
+            "within": 101.98351880535483,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 177.15161085873842,
+            "first": 314.0102729834616,
+            "within": 136.8586621247232,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 112.83948830515146,
+            "first": 187.33283410966396,
+            "within": 74.4933458045125,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 121.40203696489334,
+            "first": 232.8847033046186,
+            "within": 111.48266633972526,
+            "depth": 3
+          },
+          "43": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1144.1275320239365,
+            "first": 1340.9515490047634,
+            "within": 196.82401698082685,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 61.94852590933442,
+            "first": 134.75077106058598,
+            "within": 72.80224515125155,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1010.1275320239365,
+            "first": 1172.2906550467014,
+            "within": 162.16312302276492,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 865.7786939628422,
+            "first": 1164.9109730832279,
+            "within": 299.13227912038565,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 633.1495898775756,
+            "first": 933.038760907948,
+            "within": 299.8891710303724,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 1,
+        "arm": "lead_guarded",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.32628020271659,
+            "first": 175.1751330010593,
+            "within": 152.8488527983427,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.18477312102914,
+            "first": 240.12111897021532,
+            "within": 75.93634584918618,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 214.12968900054693,
+            "first": 290.79185504466295,
+            "within": 76.66216604411602,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1448.2074150778353,
+            "first": 1521.9024279117584,
+            "within": 73.6950128339231,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1738.9211240895092,
+            "first": 1810.3819019831717,
+            "within": 71.46077789366245,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1701.9211240895092,
+            "first": 1808.859351169318,
+            "within": 106.93822707980871,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 140.1246988028288,
+            "first": 212.3597987741232,
+            "within": 72.2350999712944,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 10.557273864746094,
+            "first": 87.42633880674839,
+            "within": 76.8690649420023,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 388.80636316537857,
+            "first": 460.376386128366,
+            "within": 71.57002296298742,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1300.781778987497,
+            "first": 1548.6363270282745,
+            "within": 247.85454804077744,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 319.4250780008733,
+            "first": 393.42635207250714,
+            "within": 74.00127407163382,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1256.8995527997613,
+            "first": 1326.759993944317,
+            "within": 69.86044114455581,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 246.47336383908987,
+            "first": 322.2316021621227,
+            "within": 75.75823832303286,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 160.2793939113617,
+            "first": 237.09837791323662,
+            "within": 76.81898400187492,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1126.7418211959302,
+            "first": 1376.7369401343167,
+            "within": 249.99511893838644,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1338.7986528277397,
+            "first": 1517.3446731232107,
+            "within": 178.54602029547095,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 199.14400899410248,
+            "first": 271.7306850999594,
+            "within": 72.5866761058569,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 251.77670687064528,
+            "first": 321.5941861048341,
+            "within": 69.8174792341888,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1446.1115031652153,
+            "first": 1518.7188690677285,
+            "within": 72.60736590251327,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1535.7622621878982,
+            "first": 1714.4255378581583,
+            "within": 178.6632756702602,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1479.7396799400449,
+            "first": 1659.658467847854,
+            "within": 179.91878790780902,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1323.7396799400449,
+            "first": 1541.5703788772225,
+            "within": 217.83069893717766,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1347.7192510813475,
+            "first": 1456.0781469531357,
+            "within": 108.35889587178826,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 252.82219697907567,
+            "first": 395.1792087703943,
+            "within": 142.35701179131866,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 47.74182119593024,
+            "first": 118.83676394075155,
+            "within": 71.09494274482131,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1338.6431727781892,
+            "first": 1445.7000741027296,
+            "within": 107.05690132454038,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1409.7685067541897,
+            "first": 1479.7309519350529,
+            "within": 69.96244518086314,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1467.8481071926653,
+            "first": 1541.4204741567373,
+            "within": 73.57236696407199,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1639.8270862028003,
+            "first": 1713.5553691387177,
+            "within": 73.72828293591738,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1871.781140062958,
+            "first": 1942.6228720322251,
+            "within": 70.84173196926713,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1863.2600897736847,
+            "first": 2034.8159381002188,
+            "within": 171.55584832653403,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 100.58800304308534,
+            "first": 169.99677509069443,
+            "within": 69.40877204760909,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 127.24159589782357,
+            "first": 198.25854596495628,
+            "within": 71.01695006713271,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 32.77788915857673,
+            "first": 107.38510917127132,
+            "within": 74.6072200126946,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 4.221289984881878,
+            "first": 78.26278601586819,
+            "within": 74.04149603098631,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 22.403631009161472,
+            "first": 203.24478682503104,
+            "within": 180.84115581586957,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 14.552807159721851,
+            "first": 87.33308101445436,
+            "within": 72.78027385473251,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 969.6911649852991,
+            "first": 1071.3467599898577,
+            "within": 101.65559500455856,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 858.2643978632987,
+            "first": 1032.3688327670097,
+            "within": 174.10443490371108,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 594.2643978632987,
+            "first": 834.276997949928,
+            "within": 240.0126000866294,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 1,
+        "arm": "guarded_first",
+        "counts": {
+          "pass": 16,
+          "pass_R24": 14,
+          "starts_select": 10,
+          "late_followup": 3,
+          "late_followup_R24": 3,
+          "expired_at_start": 21,
+          "expired_at_start_R24": 11,
+          "starts_enter": 30,
+          "expired_at_start_R0": 9,
+          "expired_at_start_R16": 1,
+          "pass_R8": 1,
+          "pass_R0": 1,
+          "fixed1": 19,
+          "free1": 30,
+          "fixed3": 19,
+          "free3": 30
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.435063801705837,
+            "first": 175.53333689272404,
+            "within": 153.0982730910182,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 164.5421476699412,
+            "first": 240.56534773111343,
+            "within": 76.02320006117225,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 214.5756476931274,
+            "first": 291.27408595755696,
+            "within": 76.69843826442957,
+            "depth": 3
+          },
+          "11": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1444.3889250010252,
+            "first": 1518.0816267579794,
+            "within": 73.6927017569542,
+            "depth": 3
+          },
+          "12": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1735.1195738390088,
+            "first": 1806.5739018581808,
+            "within": 71.45432801917195,
+            "depth": 3
+          },
+          "13": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1698.1195738390088,
+            "first": 1805.0237997286022,
+            "within": 106.90422588959336,
+            "depth": 3
+          },
+          "14": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 138.45663907006383,
+            "first": 210.6181356869638,
+            "within": 72.16149661689997,
+            "depth": 3
+          },
+          "15": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 9.501900054514408,
+            "first": 86.33976289629936,
+            "within": 76.83786284178495,
+            "depth": 3
+          },
+          "16": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 384.97015188261867,
+            "first": 456.9461709521711,
+            "within": 71.97601906955242,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1297.0118806660175,
+            "first": 1544.9719130955637,
+            "within": 247.96003242954612,
+            "depth": 0
+          },
+          "18": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 315.99443301931024,
+            "first": 389.98411771282554,
+            "within": 73.9896846935153,
+            "depth": 3
+          },
+          "19": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1253.1445649527013,
+            "first": 1323.0880400240421,
+            "within": 69.9434750713408,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 243.0307499654591,
+            "first": 318.8398296535015,
+            "within": 75.8090796880424,
+            "depth": 3
+          },
+          "21": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 156.9222139827907,
+            "first": 233.8755417317152,
+            "within": 76.9533277489245,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1123.0388956777751,
+            "first": 1372.9416707232594,
+            "within": 249.9027750454843,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1335.0022830590606,
+            "first": 1513.7131907567382,
+            "within": 178.7109076976776,
+            "depth": 0
+          },
+          "24": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 195.9224738702178,
+            "first": 268.5075788348913,
+            "within": 72.58510496467352,
+            "depth": 3
+          },
+          "25": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 248.554870929569,
+            "first": 318.2999267950654,
+            "within": 69.7450558654964,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1442.3899567835033,
+            "first": 1515.031743902713,
+            "within": 72.64178711920977,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1532.079756848514,
+            "first": 1710.658349685371,
+            "within": 178.57859283685684,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1475.971512015909,
+            "first": 1655.9286317639053,
+            "within": 179.95711974799633,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1319.971512015909,
+            "first": 1537.950647007674,
+            "within": 217.97913499176502,
+            "depth": 0
+          },
+          "30": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1343.9907640181482,
+            "first": 1452.3761820942163,
+            "within": 108.38541807606816,
+            "depth": 2
+          },
+          "31": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 249.15285309031606,
+            "first": 391.41182082891464,
+            "within": 142.25896773859859,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 44.038895677775145,
+            "first": 115.00897274538875,
+            "within": 70.9700770676136,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1333.441634684801,
+            "first": 1439.956552837044,
+            "within": 106.5149181522429,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1404.020164962858,
+            "first": 1474.1461080126464,
+            "within": 70.12594304978848,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1462.223730955273,
+            "first": 1535.7669559046626,
+            "within": 73.5432249493897,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1634.1991099379957,
+            "first": 1707.8602598831058,
+            "within": 73.66114994511008,
+            "depth": 3
+          },
+          "37": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1866.1788748204708,
+            "first": 1948.612062688917,
+            "within": 82.43318786844611,
+            "depth": 3
+          },
+          "38": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1868.9103567786515,
+            "first": 2041.0657197982073,
+            "within": 172.1553630195558,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 96.89768809825182,
+            "first": 166.29020903259516,
+            "within": 69.39252093434334,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 123.56335182487965,
+            "first": 194.51046899706125,
+            "within": 70.9471171721816,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 29.086223796010017,
+            "first": 103.71682466194034,
+            "within": 74.63060086593032,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 0.5240650922060013,
+            "first": 74.55505999550223,
+            "within": 74.03099490329623,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 18.63917300850153,
+            "first": 198.83315183594823,
+            "within": 180.1939788274467,
+            "depth": 0
+          },
+          "44": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 10.711576048284769,
+            "first": 83.52417098730803,
+            "within": 72.81259493902326,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 975.6806657724082,
+            "first": 1077.549029801041,
+            "within": 101.86836402863264,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 864.4013549536467,
+            "first": 1038.492658674717,
+            "within": 174.0913037210703,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 600.4013549536467,
+            "first": 808.255675714463,
+            "within": 207.85432076081634,
+            "depth": 0
+          }
+        }
+      },
+      {
+        "batch": 73,
+        "rep": 1,
+        "arm": "joint_fifo",
+        "counts": {
+          "pass": 10,
+          "pass_R24": 7,
+          "starts_select": 13,
+          "late_followup": 9,
+          "late_followup_R24": 9,
+          "late_after_start": 2,
+          "late_after_start_R24": 2,
+          "expired_at_start": 19,
+          "expired_at_start_R24": 10,
+          "starts_enter": 27,
+          "expired_at_start_R0": 8,
+          "pass_R16": 1,
+          "expired_at_start_R8": 1,
+          "pass_R0": 2,
+          "fixed1": 21,
+          "free1": 31,
+          "fixed3": 21,
+          "free3": 31
+        },
+        "detail": {
+          "8": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 22.337350834161043,
+            "first": 174.96041378751397,
+            "within": 152.62306295335293,
+            "depth": 3
+          },
+          "9": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 163.96864388510585,
+            "first": 239.8340569473803,
+            "within": 75.86541306227446,
+            "depth": 3
+          },
+          "10": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 213.8639579899609,
+            "first": 290.48260286450386,
+            "within": 76.61864487454295,
+            "depth": 3
+          },
+          "11": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 284.490873940289,
+            "first": 360.84654684737325,
+            "within": 76.35567290708423,
+            "depth": 3
+          },
+          "12": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 359.8555671721697,
+            "first": 436.43472024425864,
+            "within": 76.57915307208896,
+            "depth": 3
+          },
+          "13": {
+            "group": "late_after_start",
+            "kind": "select",
+            "delay": 435.58464719355106,
+            "first": 507.7895061895251,
+            "within": 72.20485899597406,
+            "depth": 3
+          },
+          "14": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 284.5136068575084,
+            "first": 356.17206308990717,
+            "within": 71.65845623239875,
+            "depth": 3
+          },
+          "15": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1326.073796018958,
+            "first": 1396.9557299241424,
+            "within": 70.88193390518427,
+            "depth": 3
+          },
+          "16": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1300.008722178638,
+            "first": 1369.1790938079357,
+            "within": 69.17037162929773,
+            "depth": 3
+          },
+          "17": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1306.89823487401,
+            "first": 1485.3497031107545,
+            "within": 178.4514682367444,
+            "depth": 0
+          },
+          "18": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 392.8727599643171,
+            "first": 468.58140582591295,
+            "within": 75.70864586159587,
+            "depth": 3
+          },
+          "19": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 394.651809155941,
+            "first": 470.18018682301044,
+            "within": 75.52837766706944,
+            "depth": 3
+          },
+          "20": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 397.2264088280499,
+            "first": 472.19795524701476,
+            "within": 74.97154641896486,
+            "depth": 3
+          },
+          "21": {
+            "group": "late_followup",
+            "kind": "select",
+            "delay": 310.2464971765876,
+            "first": 385.0116541311145,
+            "within": 74.7651569545269,
+            "depth": 3
+          },
+          "22": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1278.9651381485164,
+            "first": 1457.3753138706088,
+            "within": 178.4101757220924,
+            "depth": 0
+          },
+          "23": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1276.2657990269363,
+            "first": 1453.979054890573,
+            "within": 177.71325586363673,
+            "depth": 0
+          },
+          "24": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1276.2657990269363,
+            "first": 1419.3753138706088,
+            "within": 143.1095148436725,
+            "depth": 3
+          },
+          "25": {
+            "group": "late_after_start",
+            "kind": "select",
+            "delay": 431.75295784696937,
+            "first": 503.03324821963906,
+            "within": 71.2802903726697,
+            "depth": 3
+          },
+          "26": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1419.0407880730927,
+            "first": 1492.7651408277452,
+            "within": 73.7243527546525,
+            "depth": 3
+          },
+          "27": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1512.5630089379847,
+            "first": 1693.8002827875316,
+            "within": 181.2372738495469,
+            "depth": 0
+          },
+          "28": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1458.3642738722265,
+            "first": 1638.9980017989874,
+            "within": 180.6337279267609,
+            "depth": 0
+          },
+          "29": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1374.3826550804079,
+            "first": 1554.819954968989,
+            "within": 180.43729988858104,
+            "depth": 0
+          },
+          "30": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 281.8982348740101,
+            "first": 460.3497031107545,
+            "within": 178.4514682367444,
+            "depth": 2
+          },
+          "31": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1484.5767840109766,
+            "first": 1629.1596101894975,
+            "within": 144.58282617852092,
+            "depth": 1
+          },
+          "32": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 92.5043701864779,
+            "first": 165.41246899589896,
+            "within": 72.90809880942106,
+            "depth": 3
+          },
+          "33": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1347.1004078388214,
+            "first": 1419.8057879917324,
+            "within": 72.70538015291095,
+            "depth": 3
+          },
+          "34": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1383.917382787913,
+            "first": 1456.706377081573,
+            "within": 72.78899429365993,
+            "depth": 3
+          },
+          "35": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1444.7692092247307,
+            "first": 1515.9574458114803,
+            "within": 71.18823658674955,
+            "depth": 3
+          },
+          "36": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 1611.9513172507286,
+            "first": 1688.0791509374976,
+            "within": 76.12783368676901,
+            "depth": 3
+          },
+          "37": {
+            "group": "pass",
+            "kind": "select",
+            "delay": 373.53185281157494,
+            "first": 444.73783016204834,
+            "within": 71.2059773504734,
+            "depth": 3
+          },
+          "38": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 256.03011099621654,
+            "first": 436.3183550350368,
+            "within": 180.28824403882027,
+            "depth": 0
+          },
+          "39": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 81.38444680720568,
+            "first": 151.97713892906904,
+            "within": 70.59269212186337,
+            "depth": 3
+          },
+          "40": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 396.1052268445492,
+            "first": 468.15961018949747,
+            "within": 72.05438334494829,
+            "depth": 3
+          },
+          "41": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 158.22645322605968,
+            "first": 228.68629916757345,
+            "within": 70.45984594151378,
+            "depth": 3
+          },
+          "42": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 198.4648998901248,
+            "first": 270.15708722919226,
+            "within": 71.69218733906746,
+            "depth": 3
+          },
+          "43": {
+            "group": "pass",
+            "kind": "enter",
+            "delay": 71.75248081237078,
+            "first": 247.03779502213,
+            "within": 175.28531420975924,
+            "depth": 0
+          },
+          "44": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 785.9805121123791,
+            "first": 858.1693109162152,
+            "within": 72.18879880383611,
+            "depth": 3
+          },
+          "45": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 875.0045529641211,
+            "first": 948.7805978469551,
+            "within": 73.77604488283396,
+            "depth": 3
+          },
+          "46": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 839.0522618182003,
+            "first": 1009.2132911421359,
+            "within": 170.1610293239355,
+            "depth": 0
+          },
+          "47": {
+            "group": "expired_at_start",
+            "kind": "enter",
+            "delay": 575.0522618182003,
+            "first": 778.1817051582038,
+            "within": 203.1294433400035,
+            "depth": 0
+          }
+        }
+      }
+    ]
   }
 }
