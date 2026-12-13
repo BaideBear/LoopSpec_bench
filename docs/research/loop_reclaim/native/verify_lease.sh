@@ -22,5 +22,7 @@ for ((n=88;n<=last;n++)); do
 done
 "$P" -B "$D/lease_report.py" . "$last" | cmp - lease_report.json
 "$P" -B "$D/lease_report.py" . "$last" --table | cmp - lease_tables.md
+"$P" -B "$D/lease_bound.py" . "$last" | cmp - lease_bound.json
+"$P" -B "$D/lease_bound.py" . "$last" --table | cmp - lease_bound.md
 head -5 lease_report.json
 echo "Verified history identities, active loans, every repair, clocks, greedy outputs and paired summaries."
