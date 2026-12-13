@@ -34,3 +34,11 @@ CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/t
 bash "$N/run.sh" "$GPU" 300 "$N/window_bench.py" traffic67.json --population 48 --horizon-ms 4000 --seed 127 --length 1024 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --backed --stagger --committed 10
 bash "$N/run.sh" "$GPU" 300 "$N/window_bench.py" traffic68.json --population 48 --horizon-ms 4000 --seed 128 --length 1024 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --backed --stagger --committed 10
 ```
+
+## 第 67 批
+
+[实机记录](traffic67.json) · [独立核验](traffic67_audit.json) · [复算程序](audit_rolling.py) · [统计程序](rolling_report.py) · [事先存档](https://github.com/BaideBear/LoopSpec_bench/commit/c966cc45)。与第 61 批相同的 48 个输入。每种方法执行正反序两轮，12 次运行的 11088 个计时内输出全部和 R32 参照匹配。监控查询在进程正常退出时超时，重新核对空闲通过。
+
+walk 和 first 的前缀达标都为 56/96，原指标均为 66/96。walk 额外换段 10 次，额外执行两步，没有在完整入场前多交付一项。每秒达标降低 0.16%，主机流量增加 2.76%。walk24 有四次在暂存区交付第二项，相对 joint_fifo 多达标两次，但增加的达标者并非这四次中的请求。不能归因于第二次提前确认。
+
+guarded 的前缀达标为 58/96，短借槽 need 为 56/96，joint_fifo 为 54/96。guarded 的相邻间隔达标仅 60/96，两个对照均为 66/96。只保留确认状态的新到请求中，guarded 有 12/20 达标，但其暂存区收下的 8 次会话中没有 R0，收益需从其他人的排队次序和开销变化解释。
