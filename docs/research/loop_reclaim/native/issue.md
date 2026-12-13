@@ -47,3 +47,24 @@ CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic59.json > traffic59_
 bash "$N/run.sh" "$GPU" 300 "$N/relay_bench.py" traffic60.json --seed 126 --length 1536 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 100 --stagger --committed 4 --arms sany+order@3/path sany+need@3/path prefetch ticket on_admit next_graph joint_fifo
 CUDA_VISIBLE_DEVICES="" python -B "$N/audit_band.py" traffic60.json > traffic60_audit.json
 ```
+
+## 第 57 批，快速到达
+
+[原始记录](traffic57.json) · [审计](traffic57_audit.json) · [配对汇总](issue_tables.md) · [逐次决策](issue_report.json)。第 53 批的全部输入、参考输出和设备配置均一致。14 次运行、7000 个计时内输出与 R32 参照匹配。进程正常退出时监控查询超时，重查显卡空闲通过。
+
+在两轮中，四种干预的 9 次预取、16 次完整槽入场的请求编号及次序都相同。只登记优先级的 ticket 每轮 8/24 达标，冲突时在完整入场后才验证的 on_admit 达标 14/24，推迟一步的 next_graph 和立即验证的 joint_fifo 均为 15/24。相比 ticket，立即验证使 7 个不同的 R24 请求两轮均由超时变成达标，平均主机传输多 0.17%，平均排空时间几乎相同。ticket 在完整入场后才输出，因此排队次序对其特别不利。这个对照只用于分解机制，不能把对它的 87.50% 速率增幅作为系统加速比。
+
+请求 22 在 on_admit 的两轮中均等了约 1092 ms 才收到首项，立即验证时约 432 ms。推迟一步的两人 17 和 22 在下一步仍与别的重入者同一步执行。统计表中的冲突决策对这种情况计两次，分别对应延后和验证。**这里能说明首次机会可以延后一步，仍无法断言完全禁止同一步执行没有代价。**
+
+与短借槽 need 相比，立即验证多达标 4 次，每秒达标提高 21.53%，主机传输少 10.31%。对普通排序则主机传输多 13.21%，新到 P95 完成时间延长 4.08%。输入是已知冲突场景。
+
+## 集群复核
+
+用 k 指定本轮最后一批的编号。第 53–56 批旧版 relay.py 通过 Git 历史 86f3352e 读取，也可置于 source_86f3352e 供无 Git 的集群目录使用。第 49–52 批同理使用历史 4ad16ce0。
+
+```bash
+export CUDA_VISIBLE_DEVICES=""
+python -B "$N/issue_report.py" . "$k" > issue_report.json
+python -B "$N/issue_report.py" . "$k" --table > issue_tables.md
+bash "$N/verify_issue.sh" . "$k"
+```

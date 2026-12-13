@@ -1,0 +1,3026 @@
+{
+  "selected": {
+    "cases": {
+      "57": {
+        "runs": 14,
+        "outputs": 7000,
+        "sha256": "8b0a99e9a8a083746c925d86e1911d3be4a229f7f851ec084f7049d22bbf5c46",
+        "arms": {
+          "sany+order@3/path": {
+            "counts": [
+              10,
+              10
+            ],
+            "passed": 20,
+            "rate": 2.8337912959349696,
+            "staged": 0,
+            "advanced": 0,
+            "deferred": 0,
+            "ms": 3528.841384453699,
+            "ticks": 91,
+            "avg": 1911.0900922036576,
+            "old_finish": 956.638639055503,
+            "hot_finish": 1832.6099757105112,
+            "new_first": 1424.5051385861589,
+            "new_second": 1487.3538083831081,
+            "new_finish": 2278.8194016958587,
+            "new_p95": 2989.7283319141716,
+            "host_bytes": 68730034560,
+            "d2d_bytes": 0,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 4,
+            "over1250": 22,
+            "new_late_first": 28,
+            "new_late12": 0,
+            "max_step": 44.506287667900324
+          },
+          "sany+need@3/path": {
+            "counts": [
+              13,
+              13
+            ],
+            "passed": 26,
+            "rate": 3.4361270237832535,
+            "staged": 0,
+            "advanced": 0,
+            "deferred": 0,
+            "ms": 3783.329286146909,
+            "ticks": 100,
+            "avg": 2030.096112511664,
+            "old_finish": 1096.1397192052877,
+            "hot_finish": 1787.006799946539,
+            "new_first": 1433.9273896531668,
+            "new_second": 1636.0510735741118,
+            "new_finish": 2410.715924072196,
+            "new_p95": 3122.563343528658,
+            "host_bytes": 86750632320,
+            "d2d_bytes": 0,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 10,
+            "over1250": 22,
+            "new_late_first": 22,
+            "new_late12": 0,
+            "max_step": 44.73938699811697
+          },
+          "prefetch": {
+            "counts": [
+              8,
+              8
+            ],
+            "passed": 16,
+            "rate": 2.209621724893042,
+            "staged": 4,
+            "advanced": 0,
+            "deferred": 0,
+            "ms": 3620.5292108934373,
+            "ticks": 94,
+            "avg": 1923.079897915246,
+            "old_finish": 972.177606347638,
+            "hot_finish": 1852.3872146615759,
+            "new_first": 1444.2017516468186,
+            "new_second": 1500.1642019689316,
+            "new_finish": 2288.5048426598078,
+            "new_p95": 3009.4822338186204,
+            "host_bytes": 68730034560,
+            "d2d_bytes": 2565488640,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 0,
+            "over1250": 22,
+            "new_late_first": 32,
+            "new_late12": 0,
+            "max_step": 46.013201121240854
+          },
+          "ticket": {
+            "counts": [
+              8,
+              8
+            ],
+            "passed": 16,
+            "rate": 2.2271808773505244,
+            "staged": 18,
+            "advanced": 0,
+            "deferred": 0,
+            "ms": 3591.9848636258394,
+            "ticks": 92.5,
+            "avg": 1940.6693299474039,
+            "old_finish": 978.1523310424138,
+            "hot_finish": 1851.8174338387325,
+            "new_first": 1460.2945422431221,
+            "new_second": 1523.4202721095644,
+            "new_finish": 2312.719691550359,
+            "new_p95": 3111.8126785140485,
+            "host_bytes": 77675558400,
+            "d2d_bytes": 1282744320,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 0,
+            "over1250": 16,
+            "new_late_first": 32,
+            "new_late12": 0,
+            "max_step": 45.946387108415365
+          },
+          "on_admit": {
+            "counts": [
+              14,
+              14
+            ],
+            "passed": 28,
+            "rate": 3.8963614982441523,
+            "staged": 18,
+            "advanced": 14,
+            "deferred": 0,
+            "ms": 3593.0957654491067,
+            "ticks": 92.5,
+            "avg": 1942.8064490434094,
+            "old_finish": 982.4923063473155,
+            "hot_finish": 1853.8077799603343,
+            "new_first": 1191.2313782724086,
+            "new_second": 1519.3144423302729,
+            "new_finish": 2314.049086189829,
+            "new_p95": 3112.8805485777557,
+            "host_bytes": 77794464000,
+            "d2d_bytes": 1282744320,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 12,
+            "over1250": 16,
+            "new_late_first": 18,
+            "new_late12": 2,
+            "max_step": 45.9857489913702
+          },
+          "next_graph": {
+            "counts": [
+              15,
+              15
+            ],
+            "passed": 30,
+            "rate": 4.175437088259189,
+            "staged": 18,
+            "advanced": 18,
+            "deferred": 0,
+            "ms": 3592.4382724333555,
+            "ticks": 92.5,
+            "avg": 1942.840974354806,
+            "old_finish": 982.9263654149448,
+            "hot_finish": 1854.4454363873228,
+            "new_first": 1099.201984840096,
+            "new_second": 1517.215632213396,
+            "new_finish": 2313.8583949531894,
+            "new_p95": 3112.3331604748964,
+            "host_bytes": 77808466560,
+            "d2d_bytes": 1282744320,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 14,
+            "over1250": 14,
+            "new_late_first": 14,
+            "new_late12": 4,
+            "max_step": 45.93242704868317
+          },
+          "joint_fifo": {
+            "counts": [
+              15,
+              15
+            ],
+            "passed": 30,
+            "rate": 4.175859354561058,
+            "staged": 18,
+            "advanced": 18,
+            "deferred": 0,
+            "ms": 3592.075002146885,
+            "ticks": 92.5,
+            "avg": 1942.5679399513951,
+            "old_finish": 982.9858044395223,
+            "hot_finish": 1854.1651049163193,
+            "new_first": 1094.1537685922813,
+            "new_second": 1516.9197457199916,
+            "new_finish": 2313.4615951477317,
+            "new_p95": 3111.8020034618676,
+            "host_bytes": 77808466560,
+            "d2d_bytes": 1282744320,
+            "old_passed": 12,
+            "hot_passed": 4,
+            "new_passed": 14,
+            "over1250": 14,
+            "new_late_first": 14,
+            "new_late12": 4,
+            "max_step": 45.960837975144386
+          }
+        },
+        "traces": {
+          "ticket": [
+            {
+              "counts": {
+                "reserve": 9,
+                "rotations": 8,
+                "clean": 8,
+                "early_met": 0
+              },
+              "decisions": {
+                "8": [
+                  {
+                    "step": 5,
+                    "when": 222.5536871701479,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 266.45968900993466,
+                    "first": 807.3367611505091,
+                    "second": 920.1587340794504,
+                    "passed": 0
+                  }
+                ],
+                "9": [
+                  {
+                    "step": 7,
+                    "when": 311.1015819013119,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 354.39536813646555,
+                    "first": 881.2648821622133,
+                    "second": 961.604543030262,
+                    "passed": 0
+                  }
+                ],
+                "10": [
+                  {
+                    "step": 9,
+                    "when": 398.95452791824937,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 442.31894705444574,
+                    "first": 961.604543030262,
+                    "second": 1044.438948854804,
+                    "passed": 0
+                  }
+                ],
+                "12": [
+                  {
+                    "step": 11,
+                    "when": 485.6786457821727,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 527.7182599529624,
+                    "first": 1210.0326158106327,
+                    "second": 1251.5032961964607,
+                    "passed": 0
+                  }
+                ],
+                "14": [
+                  {
+                    "step": 13,
+                    "when": 571.1139510385692,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 613.2254768162966,
+                    "first": 1292.945303954184,
+                    "second": 1333.875591866672,
+                    "passed": 0
+                  }
+                ],
+                "15": [
+                  {
+                    "step": 15,
+                    "when": 654.8133320175111,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 694.5320279337466,
+                    "first": 1420.7459059543908,
+                    "second": 1463.5180812329054,
+                    "passed": 0
+                  }
+                ],
+                "17": [
+                  {
+                    "step": 17,
+                    "when": 733.7743951939046,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 771.0967110469937,
+                    "first": 1663.4241081774235,
+                    "second": 1743.5939512215555,
+                    "passed": 0
+                  }
+                ],
+                "21": [
+                  {
+                    "step": 25,
+                    "when": 1044.467220082879,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 1084.6890271641314,
+                    "first": 1743.5939512215555,
+                    "second": 1787.70297113806,
+                    "passed": 0
+                  }
+                ],
+                "22": [
+                  {
+                    "step": 27,
+                    "when": 1126.2275101616979,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 1168.1300681084394,
+                    "first": 1830.4597050882876,
+                    "second": 1873.792682774365,
+                    "passed": 0
+                  }
+                ]
+              },
+              "admission": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22,
+                11,
+                13,
+                16,
+                18,
+                19,
+                20,
+                23
+              ],
+              "selections": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22
+              ]
+            },
+            {
+              "counts": {
+                "reserve": 9,
+                "rotations": 8,
+                "clean": 8,
+                "early_met": 0
+              },
+              "decisions": {
+                "8": [
+                  {
+                    "step": 5,
+                    "when": 222.7700361981988,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 266.71396009624004,
+                    "first": 807.7038964256644,
+                    "second": 920.7341982983053,
+                    "passed": 0
+                  }
+                ],
+                "9": [
+                  {
+                    "step": 7,
+                    "when": 311.3272711634636,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 354.67930044978857,
+                    "first": 881.7535634152591,
+                    "second": 962.2859610244632,
+                    "passed": 0
+                  }
+                ],
+                "10": [
+                  {
+                    "step": 9,
+                    "when": 399.30094219744205,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 442.639940418303,
+                    "first": 962.2859610244632,
+                    "second": 1045.168299227953,
+                    "passed": 0
+                  }
+                ],
+                "12": [
+                  {
+                    "step": 11,
+                    "when": 486.02488031610847,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 528.0902553349733,
+                    "first": 1211.003786418587,
+                    "second": 1252.4826764129102,
+                    "passed": 0
+                  }
+                ],
+                "14": [
+                  {
+                    "step": 13,
+                    "when": 571.5754292905331,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 613.7357484549284,
+                    "first": 1294.023199006915,
+                    "second": 1334.9448363296688,
+                    "passed": 0
+                  }
+                ],
+                "15": [
+                  {
+                    "step": 15,
+                    "when": 655.3466240875423,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 695.0404392555356,
+                    "first": 1422.0120692625642,
+                    "second": 1464.7084400057793,
+                    "passed": 0
+                  }
+                ],
+                "17": [
+                  {
+                    "step": 17,
+                    "when": 734.2320340685546,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 771.4892770163715,
+                    "first": 1666.4231130853295,
+                    "second": 1706.605569459498,
+                    "passed": 0
+                  }
+                ],
+                "21": [
+                  {
+                    "step": 25,
+                    "when": 1045.1989802531898,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 1085.4489891789854,
+                    "first": 1747.2247332334518,
+                    "second": 1791.9268682599068,
+                    "passed": 0
+                  }
+                ],
+                "22": [
+                  {
+                    "step": 27,
+                    "when": 1127.0600953139365,
+                    "decision": "reserve",
+                    "returns": [],
+                    "visible": 1169.074407313019,
+                    "first": 1835.2574561722577,
+                    "second": 1878.596244379878,
+                    "passed": 0
+                  }
+                ]
+              },
+              "admission": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22,
+                11,
+                13,
+                16,
+                18,
+                19,
+                20,
+                23
+              ],
+              "selections": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22
+              ]
+            }
+          ],
+          "on_admit": [
+            {
+              "counts": {
+                "verify": 7,
+                "conflicts": 2,
+                "conflict_met": 0,
+                "reserve": 2,
+                "rotations": 8,
+                "clean": 1,
+                "early_met": 6
+              },
+              "decisions": {
+                "8": [
+                  {
+                    "step": 5,
+                    "when": 222.48191386461258,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 267.1196670271456,
+                    "first": 267.1196670271456,
+                    "second": 886.4917317405343,
+                    "passed": 1
+                  }
+                ],
+                "9": [
+                  {
+                    "step": 7,
+                    "when": 311.9174959138036,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 355.8124080300331,
+                    "first": 355.8124080300331,
+                    "second": 924.8440810479224,
+                    "passed": 1
+                  }
+                ],
+                "10": [
+                  {
+                    "step": 9,
+                    "when": 400.6136669777334,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 444.5583806373179,
+                    "first": 444.5583806373179,
+                    "second": 1006.8231397308409,
+                    "passed": 1
+                  }
+                ],
+                "12": [
+                  {
+                    "step": 11,
+                    "when": 488.18655079230666,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 530.905372928828,
+                    "first": 530.905372928828,
+                    "second": 1255.701441783458,
+                    "passed": 1
+                  }
+                ],
+                "14": [
+                  {
+                    "step": 13,
+                    "when": 574.6214669197798,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 617.4097429029644,
+                    "first": 617.4097429029644,
+                    "second": 1337.6007280312479,
+                    "passed": 1
+                  }
+                ],
+                "15": [
+                  {
+                    "step": 15,
+                    "when": 659.13305291906,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 699.4358138181269,
+                    "first": 699.4358138181269,
+                    "second": 1466.640321072191,
+                    "passed": 0
+                  }
+                ],
+                "17": [
+                  {
+                    "step": 17,
+                    "when": 738.828316796571,
+                    "decision": "reserve",
+                    "returns": [
+                      8,
+                      9
+                    ],
+                    "visible": 776.0757389478385,
+                    "first": 1666.6834438219666,
+                    "second": 1747.4742936901748,
+                    "passed": 0
+                  }
+                ],
+                "21": [
+                  {
+                    "step": 25,
+                    "when": 1048.060019966215,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 1089.0272087417543,
+                    "first": 1089.0272087417543,
+                    "second": 1792.170898988843,
+                    "passed": 1
+                  }
+                ],
+                "22": [
+                  {
+                    "step": 27,
+                    "when": 1130.867063999176,
+                    "decision": "reserve",
+                    "returns": [
+                      12
+                    ],
+                    "visible": 1172.9180780239403,
+                    "first": 1835.490645840764,
+                    "second": 1878.9037568494678,
+                    "passed": 0
+                  }
+                ]
+              },
+              "admission": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22,
+                11,
+                13,
+                16,
+                18,
+                19,
+                20,
+                23
+              ],
+              "selections": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22
+              ]
+            },
+            {
+              "counts": {
+                "verify": 7,
+                "conflicts": 2,
+                "conflict_met": 0,
+                "reserve": 2,
+                "rotations": 8,
+                "clean": 1,
+                "early_met": 6
+              },
+              "decisions": {
+                "8": [
+                  {
+                    "step": 5,
+                    "when": 222.53893688321114,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 267.05965492874384,
+                    "first": 267.05965492874384,
+                    "second": 886.4493211731315,
+                    "passed": 1
+                  }
+                ],
+                "9": [
+                  {
+                    "step": 7,
+                    "when": 312.0073708705604,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 355.9542647562921,
+                    "first": 355.9542647562921,
+                    "second": 924.7819287702441,
+                    "passed": 1
+                  }
+                ],
+                "10": [
+                  {
+                    "step": 9,
+                    "when": 400.72046173736453,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 444.69931814819574,
+                    "first": 444.69931814819574,
+                    "second": 1006.8156607449055,
+                    "passed": 1
+                  }
+                ],
+                "12": [
+                  {
+                    "step": 11,
+                    "when": 488.2488939911127,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 530.98936798051,
+                    "first": 530.98936798051,
+                    "second": 1255.508725065738,
+                    "passed": 1
+                  }
+                ],
+                "14": [
+                  {
+                    "step": 13,
+                    "when": 574.6916318312287,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 617.4446847289801,
+                    "first": 617.4446847289801,
+                    "second": 1337.4037300236523,
+                    "passed": 1
+                  }
+                ],
+                "15": [
+                  {
+                    "step": 15,
+                    "when": 659.1796358115971,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 699.5009668171406,
+                    "first": 699.5009668171406,
+                    "second": 1466.6146808303893,
+                    "passed": 0
+                  }
+                ],
+                "17": [
+                  {
+                    "step": 17,
+                    "when": 738.8415178284049,
+                    "decision": "reserve",
+                    "returns": [
+                      8,
+                      9
+                    ],
+                    "visible": 776.1664637364447,
+                    "first": 1666.4891769178212,
+                    "second": 1746.139348950237,
+                    "passed": 0
+                  }
+                ],
+                "21": [
+                  {
+                    "step": 25,
+                    "when": 1048.0067287571728,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 1088.9066751115024,
+                    "first": 1088.9066751115024,
+                    "second": 1790.4140558093786,
+                    "passed": 1
+                  }
+                ],
+                "22": [
+                  {
+                    "step": 27,
+                    "when": 1130.812712945044,
+                    "decision": "reserve",
+                    "returns": [
+                      12
+                    ],
+                    "visible": 1172.806154936552,
+                    "first": 1833.157158922404,
+                    "second": 1876.5172478742898,
+                    "passed": 0
+                  }
+                ]
+              },
+              "admission": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22,
+                11,
+                13,
+                16,
+                18,
+                19,
+                20,
+                23
+              ],
+              "selections": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22
+              ]
+            }
+          ],
+          "next_graph": [
+            {
+              "counts": {
+                "verify": 9,
+                "conflicts": 4,
+                "conflict_met": 2,
+                "delay": 2,
+                "rotations": 8,
+                "clean": 0,
+                "early_met": 7
+              },
+              "decisions": {
+                "8": [
+                  {
+                    "step": 5,
+                    "when": 222.4437827244401,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 266.95301104336977,
+                    "first": 266.95301104336977,
+                    "second": 886.7867151275277,
+                    "passed": 1
+                  }
+                ],
+                "9": [
+                  {
+                    "step": 7,
+                    "when": 311.8193228729069,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 355.73067516088486,
+                    "first": 355.73067516088486,
+                    "second": 925.0687407329679,
+                    "passed": 1
+                  }
+                ],
+                "10": [
+                  {
+                    "step": 9,
+                    "when": 400.4555009305477,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 444.44412691518664,
+                    "first": 444.44412691518664,
+                    "second": 1006.9581470452249,
+                    "passed": 1
+                  }
+                ],
+                "12": [
+                  {
+                    "step": 11,
+                    "when": 488.0446158349514,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 530.7331569492817,
+                    "first": 530.7331569492817,
+                    "second": 1256.367551162839,
+                    "passed": 1
+                  }
+                ],
+                "14": [
+                  {
+                    "step": 13,
+                    "when": 574.3167861364782,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 617.0312678441405,
+                    "first": 617.0312678441405,
+                    "second": 1338.1754029542208,
+                    "passed": 1
+                  }
+                ],
+                "15": [
+                  {
+                    "step": 15,
+                    "when": 658.803110010922,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 699.1232219152153,
+                    "first": 699.1232219152153,
+                    "second": 1467.234336771071,
+                    "passed": 0
+                  }
+                ],
+                "17": [
+                  {
+                    "step": 17,
+                    "when": 738.5440259240568,
+                    "decision": "delay",
+                    "returns": [
+                      8,
+                      9
+                    ],
+                    "visible": 775.8351797237992,
+                    "first": 812.6978767104447,
+                    "second": 1707.617862150073,
+                    "passed": 0
+                  },
+                  {
+                    "step": 18,
+                    "when": 775.8530210703611,
+                    "decision": "verify",
+                    "returns": [
+                      10
+                    ],
+                    "visible": 812.6978767104447,
+                    "first": 812.6978767104447,
+                    "second": 1707.617862150073,
+                    "passed": 0
+                  }
+                ],
+                "21": [
+                  {
+                    "step": 25,
+                    "when": 1048.2799201272428,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 1089.1487151384354,
+                    "first": 1089.1487151384354,
+                    "second": 1792.288513854146,
+                    "passed": 1
+                  }
+                ],
+                "22": [
+                  {
+                    "step": 27,
+                    "when": 1130.9599690139294,
+                    "decision": "delay",
+                    "returns": [
+                      12
+                    ],
+                    "visible": 1172.9416009038687,
+                    "first": 1214.9346717633307,
+                    "second": 1878.3773859031498,
+                    "passed": 1
+                  },
+                  {
+                    "step": 28,
+                    "when": 1172.97519184649,
+                    "decision": "verify",
+                    "returns": [
+                      14
+                    ],
+                    "visible": 1214.9346717633307,
+                    "first": 1214.9346717633307,
+                    "second": 1878.3773859031498,
+                    "passed": 1
+                  }
+                ]
+              },
+              "admission": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22,
+                11,
+                13,
+                16,
+                18,
+                19,
+                20,
+                23
+              ],
+              "selections": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22
+              ]
+            },
+            {
+              "counts": {
+                "verify": 9,
+                "conflicts": 4,
+                "conflict_met": 2,
+                "delay": 2,
+                "rotations": 8,
+                "clean": 0,
+                "early_met": 7
+              },
+              "decisions": {
+                "8": [
+                  {
+                    "step": 5,
+                    "when": 222.61707903817296,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 267.24434085190296,
+                    "first": 267.24434085190296,
+                    "second": 887.450051959604,
+                    "passed": 1
+                  }
+                ],
+                "9": [
+                  {
+                    "step": 7,
+                    "when": 312.1364349499345,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 356.0520368628204,
+                    "first": 356.0520368628204,
+                    "second": 925.7182669825852,
+                    "passed": 1
+                  }
+                ],
+                "10": [
+                  {
+                    "step": 9,
+                    "when": 400.9229987859726,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 444.88345412537456,
+                    "first": 444.88345412537456,
+                    "second": 1007.7815600670874,
+                    "passed": 1
+                  }
+                ],
+                "12": [
+                  {
+                    "step": 11,
+                    "when": 488.4591018781066,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 531.2393368221819,
+                    "first": 531.2393368221819,
+                    "second": 1257.3769921436906,
+                    "passed": 1
+                  }
+                ],
+                "14": [
+                  {
+                    "step": 13,
+                    "when": 574.8094250448048,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 617.6367020234466,
+                    "first": 617.6367020234466,
+                    "second": 1339.3263397738338,
+                    "passed": 1
+                  }
+                ],
+                "15": [
+                  {
+                    "step": 15,
+                    "when": 659.5091088674963,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 699.828090146184,
+                    "first": 699.828090146184,
+                    "second": 1468.4589067474008,
+                    "passed": 0
+                  }
+                ],
+                "17": [
+                  {
+                    "step": 17,
+                    "when": 739.2275128513575,
+                    "decision": "delay",
+                    "returns": [
+                      8,
+                      9
+                    ],
+                    "visible": 776.4770057983696,
+                    "first": 813.3433619514108,
+                    "second": 1707.8950521536171,
+                    "passed": 0
+                  },
+                  {
+                    "step": 18,
+                    "when": 776.4938068576157,
+                    "decision": "verify",
+                    "returns": [
+                      10
+                    ],
+                    "visible": 813.3433619514108,
+                    "first": 813.3433619514108,
+                    "second": 1707.8950521536171,
+                    "passed": 0
+                  }
+                ],
+                "21": [
+                  {
+                    "step": 25,
+                    "when": 1049.1992877796292,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 1090.18396679312,
+                    "first": 1090.18396679312,
+                    "second": 1791.5538321249187,
+                    "passed": 1
+                  }
+                ],
+                "22": [
+                  {
+                    "step": 27,
+                    "when": 1131.993930786848,
+                    "decision": "delay",
+                    "returns": [
+                      12
+                    ],
+                    "visible": 1173.9721931517124,
+                    "first": 1215.988584794104,
+                    "second": 1877.0754509605467,
+                    "passed": 1
+                  },
+                  {
+                    "step": 28,
+                    "when": 1174.0068439394236,
+                    "decision": "verify",
+                    "returns": [
+                      14
+                    ],
+                    "visible": 1215.988584794104,
+                    "first": 1215.988584794104,
+                    "second": 1877.0754509605467,
+                    "passed": 1
+                  }
+                ]
+              },
+              "admission": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22,
+                11,
+                13,
+                16,
+                18,
+                19,
+                20,
+                23
+              ],
+              "selections": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22
+              ]
+            }
+          ],
+          "joint_fifo": [
+            {
+              "counts": {
+                "verify": 9,
+                "conflicts": 2,
+                "conflict_met": 1,
+                "rotations": 8,
+                "clean": 0,
+                "early_met": 7
+              },
+              "decisions": {
+                "8": [
+                  {
+                    "step": 5,
+                    "when": 222.49751491472125,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 267.09968596696854,
+                    "first": 267.09968596696854,
+                    "second": 886.921470053494,
+                    "passed": 1
+                  }
+                ],
+                "9": [
+                  {
+                    "step": 7,
+                    "when": 311.98444915935397,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 355.9241220355034,
+                    "first": 355.9241220355034,
+                    "second": 925.1694749109447,
+                    "passed": 1
+                  }
+                ],
+                "10": [
+                  {
+                    "step": 9,
+                    "when": 400.67332005128264,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 444.5917718112469,
+                    "first": 444.5917718112469,
+                    "second": 1007.1204230189323,
+                    "passed": 1
+                  }
+                ],
+                "12": [
+                  {
+                    "step": 11,
+                    "when": 488.17120119929314,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 530.9303649701178,
+                    "first": 530.9303649701178,
+                    "second": 1256.6182501614094,
+                    "passed": 1
+                  }
+                ],
+                "14": [
+                  {
+                    "step": 13,
+                    "when": 574.4926920160651,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 617.2699169255793,
+                    "first": 617.2699169255793,
+                    "second": 1338.3990111760795,
+                    "passed": 1
+                  }
+                ],
+                "15": [
+                  {
+                    "step": 15,
+                    "when": 658.9933079667389,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 699.2652472108603,
+                    "first": 699.2652472108603,
+                    "second": 1467.4247549846768,
+                    "passed": 0
+                  }
+                ],
+                "17": [
+                  {
+                    "step": 17,
+                    "when": 738.6488290503621,
+                    "decision": "verify",
+                    "returns": [
+                      8,
+                      9
+                    ],
+                    "visible": 776.6621541231871,
+                    "first": 776.6621541231871,
+                    "second": 1707.4613948352635,
+                    "passed": 0
+                  }
+                ],
+                "21": [
+                  {
+                    "step": 25,
+                    "when": 1048.4627368859947,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 1089.3858042545617,
+                    "first": 1089.3858042545617,
+                    "second": 1792.1896087937057,
+                    "passed": 1
+                  }
+                ],
+                "22": [
+                  {
+                    "step": 27,
+                    "when": 1131.1270548030734,
+                    "decision": "verify",
+                    "returns": [
+                      12
+                    ],
+                    "visible": 1173.7707247957587,
+                    "first": 1173.7707247957587,
+                    "second": 1878.2848422415555,
+                    "passed": 1
+                  }
+                ]
+              },
+              "admission": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22,
+                11,
+                13,
+                16,
+                18,
+                19,
+                20,
+                23
+              ],
+              "selections": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22
+              ]
+            },
+            {
+              "counts": {
+                "verify": 9,
+                "conflicts": 2,
+                "conflict_met": 1,
+                "rotations": 8,
+                "clean": 0,
+                "early_met": 7
+              },
+              "decisions": {
+                "8": [
+                  {
+                    "step": 5,
+                    "when": 222.5008448585868,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 267.04856380820274,
+                    "first": 267.04856380820274,
+                    "second": 886.9844530709088,
+                    "passed": 1
+                  }
+                ],
+                "9": [
+                  {
+                    "step": 7,
+                    "when": 311.8828949518502,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 355.85328890010715,
+                    "first": 355.85328890010715,
+                    "second": 925.311699975282,
+                    "passed": 1
+                  }
+                ],
+                "10": [
+                  {
+                    "step": 9,
+                    "when": 400.5923471413553,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 444.5692109875381,
+                    "first": 444.5692109875381,
+                    "second": 1007.2069559246302,
+                    "passed": 1
+                  }
+                ],
+                "12": [
+                  {
+                    "step": 11,
+                    "when": 488.1834308616817,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 530.8871427550912,
+                    "first": 530.8871427550912,
+                    "second": 1256.8473899737,
+                    "passed": 1
+                  }
+                ],
+                "14": [
+                  {
+                    "step": 13,
+                    "when": 574.5111228898168,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 617.2944377176464,
+                    "first": 617.2944377176464,
+                    "second": 1338.6618020012975,
+                    "passed": 1
+                  }
+                ],
+                "15": [
+                  {
+                    "step": 15,
+                    "when": 659.0287387371063,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 699.3897017091513,
+                    "first": 699.3897017091513,
+                    "second": 1467.812760733068,
+                    "passed": 0
+                  }
+                ],
+                "17": [
+                  {
+                    "step": 17,
+                    "when": 738.8299768790603,
+                    "decision": "verify",
+                    "returns": [
+                      8,
+                      9
+                    ],
+                    "visible": 776.7113856971264,
+                    "first": 776.7113856971264,
+                    "second": 1707.4376940727234,
+                    "passed": 0
+                  }
+                ],
+                "21": [
+                  {
+                    "step": 25,
+                    "when": 1048.625314142555,
+                    "decision": "verify",
+                    "returns": [],
+                    "visible": 1089.5438608713448,
+                    "first": 1089.5438608713448,
+                    "second": 1791.0057799890637,
+                    "passed": 1
+                  }
+                ],
+                "22": [
+                  {
+                    "step": 27,
+                    "when": 1131.4959106966853,
+                    "decision": "verify",
+                    "returns": [
+                      12
+                    ],
+                    "visible": 1174.1523309610784,
+                    "first": 1174.1523309610784,
+                    "second": 1876.5047369524837,
+                    "passed": 1
+                  }
+                ]
+              },
+              "admission": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22,
+                11,
+                13,
+                16,
+                18,
+                19,
+                20,
+                23
+              ],
+              "selections": [
+                8,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                21,
+                22
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "arms": {
+      "sany+order@3/path": {
+        "counts": [
+          10,
+          10
+        ],
+        "passed": 20,
+        "rate": 2.8337912959349696,
+        "staged": 0,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3528.841384453699,
+        "ticks": 91,
+        "avg": 1911.0900922036576,
+        "old_finish": 956.638639055503,
+        "hot_finish": 1832.6099757105112,
+        "new_first": 1424.5051385861589,
+        "new_second": 1487.3538083831081,
+        "new_finish": 2278.8194016958587,
+        "new_p95": 2989.7283319141716,
+        "host_bytes": 68730034560,
+        "d2d_bytes": 0,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 4,
+        "over1250": 22,
+        "new_late_first": 28,
+        "new_late12": 0,
+        "max_step": 44.506287667900324
+      },
+      "sany+need@3/path": {
+        "counts": [
+          13,
+          13
+        ],
+        "passed": 26,
+        "rate": 3.4361270237832535,
+        "staged": 0,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3783.329286146909,
+        "ticks": 100,
+        "avg": 2030.096112511664,
+        "old_finish": 1096.1397192052877,
+        "hot_finish": 1787.006799946539,
+        "new_first": 1433.9273896531668,
+        "new_second": 1636.0510735741118,
+        "new_finish": 2410.715924072196,
+        "new_p95": 3122.563343528658,
+        "host_bytes": 86750632320,
+        "d2d_bytes": 0,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 10,
+        "over1250": 22,
+        "new_late_first": 22,
+        "new_late12": 0,
+        "max_step": 44.73938699811697
+      },
+      "prefetch": {
+        "counts": [
+          8,
+          8
+        ],
+        "passed": 16,
+        "rate": 2.209621724893042,
+        "staged": 4,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3620.5292108934373,
+        "ticks": 94,
+        "avg": 1923.079897915246,
+        "old_finish": 972.177606347638,
+        "hot_finish": 1852.3872146615759,
+        "new_first": 1444.2017516468186,
+        "new_second": 1500.1642019689316,
+        "new_finish": 2288.5048426598078,
+        "new_p95": 3009.4822338186204,
+        "host_bytes": 68730034560,
+        "d2d_bytes": 2565488640,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 0,
+        "over1250": 22,
+        "new_late_first": 32,
+        "new_late12": 0,
+        "max_step": 46.013201121240854
+      },
+      "ticket": {
+        "counts": [
+          8,
+          8
+        ],
+        "passed": 16,
+        "rate": 2.2271808773505244,
+        "staged": 18,
+        "advanced": 0,
+        "deferred": 0,
+        "ms": 3591.9848636258394,
+        "ticks": 92.5,
+        "avg": 1940.6693299474039,
+        "old_finish": 978.1523310424138,
+        "hot_finish": 1851.8174338387325,
+        "new_first": 1460.2945422431221,
+        "new_second": 1523.4202721095644,
+        "new_finish": 2312.719691550359,
+        "new_p95": 3111.8126785140485,
+        "host_bytes": 77675558400,
+        "d2d_bytes": 1282744320,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 0,
+        "over1250": 16,
+        "new_late_first": 32,
+        "new_late12": 0,
+        "max_step": 45.946387108415365
+      },
+      "on_admit": {
+        "counts": [
+          14,
+          14
+        ],
+        "passed": 28,
+        "rate": 3.8963614982441523,
+        "staged": 18,
+        "advanced": 14,
+        "deferred": 0,
+        "ms": 3593.0957654491067,
+        "ticks": 92.5,
+        "avg": 1942.8064490434094,
+        "old_finish": 982.4923063473155,
+        "hot_finish": 1853.8077799603343,
+        "new_first": 1191.2313782724086,
+        "new_second": 1519.3144423302729,
+        "new_finish": 2314.049086189829,
+        "new_p95": 3112.8805485777557,
+        "host_bytes": 77794464000,
+        "d2d_bytes": 1282744320,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 12,
+        "over1250": 16,
+        "new_late_first": 18,
+        "new_late12": 2,
+        "max_step": 45.9857489913702
+      },
+      "next_graph": {
+        "counts": [
+          15,
+          15
+        ],
+        "passed": 30,
+        "rate": 4.175437088259189,
+        "staged": 18,
+        "advanced": 18,
+        "deferred": 0,
+        "ms": 3592.4382724333555,
+        "ticks": 92.5,
+        "avg": 1942.840974354806,
+        "old_finish": 982.9263654149448,
+        "hot_finish": 1854.4454363873228,
+        "new_first": 1099.201984840096,
+        "new_second": 1517.215632213396,
+        "new_finish": 2313.8583949531894,
+        "new_p95": 3112.3331604748964,
+        "host_bytes": 77808466560,
+        "d2d_bytes": 1282744320,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 14,
+        "over1250": 14,
+        "new_late_first": 14,
+        "new_late12": 4,
+        "max_step": 45.93242704868317
+      },
+      "joint_fifo": {
+        "counts": [
+          15,
+          15
+        ],
+        "passed": 30,
+        "rate": 4.175859354561058,
+        "staged": 18,
+        "advanced": 18,
+        "deferred": 0,
+        "ms": 3592.075002146885,
+        "ticks": 92.5,
+        "avg": 1942.5679399513951,
+        "old_finish": 982.9858044395223,
+        "hot_finish": 1854.1651049163193,
+        "new_first": 1094.1537685922813,
+        "new_second": 1516.9197457199916,
+        "new_finish": 2313.4615951477317,
+        "new_p95": 3111.8020034618676,
+        "host_bytes": 77808466560,
+        "d2d_bytes": 1282744320,
+        "old_passed": 12,
+        "hot_passed": 4,
+        "new_passed": 14,
+        "over1250": 14,
+        "new_late_first": 14,
+        "new_late12": 4,
+        "max_step": 45.960837975144386
+      }
+    },
+    "counts": {
+      "ticket": {
+        "reserve": 18,
+        "rotations": 16,
+        "clean": 16,
+        "early_met": 0
+      },
+      "on_admit": {
+        "verify": 14,
+        "conflicts": 4,
+        "conflict_met": 0,
+        "reserve": 4,
+        "rotations": 16,
+        "clean": 2,
+        "early_met": 12
+      },
+      "next_graph": {
+        "verify": 18,
+        "conflicts": 8,
+        "conflict_met": 4,
+        "delay": 4,
+        "rotations": 16,
+        "clean": 0,
+        "early_met": 14
+      },
+      "joint_fifo": {
+        "verify": 18,
+        "conflicts": 4,
+        "conflict_met": 2,
+        "rotations": 16,
+        "clean": 0,
+        "early_met": 14
+      }
+    },
+    "pairs": {
+      "ticket": {
+        "delta": {
+          "ms": 0.002509434879804928,
+          "rate": 87.49529492767107,
+          "new_first": -25.073076907376578,
+          "new_second": -0.42670604485072205,
+          "new_p95": -0.0003430493183187444,
+          "old_finish": 0.4941432171364779,
+          "hot_finish": 0.12677659442486,
+          "host_bytes": 0.1711067969612401
+        },
+        "counts": {
+          "selections_identical": 2,
+          "admission_identical": 2,
+          "won": 14,
+          "R24_won": 14,
+          "far_won": 12,
+          "early_won": 14,
+          "same_rank_won": 14,
+          "conflict_won": 2
+        },
+        "sweep": {
+          "loss": 15,
+          "win": 90
+        },
+        "details": [
+          {
+            "batch": 57,
+            "rep": 0,
+            "order": {
+              "selections_identical": 1,
+              "selections_prefix": 9,
+              "admission_identical": 1,
+              "admission_prefix": 16
+            },
+            "rate_pct": 88.81606367142778,
+            "changed": [
+              {
+                "id": 8,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 255.09968596696854,
+                  "gap12": 619.8217840865254,
+                  "worst": 619.8217840865254,
+                  "finish": 1735.4913448095322,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 795.3367611505091,
+                  "gap12": 112.82197292894125,
+                  "worst": 112.82197292894125,
+                  "finish": 1731.5939512215555,
+                  "passed": 0
+                },
+                "margin": 130.17821591347456,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 327.9241220355034,
+                  "gap12": 569.2453528754413,
+                  "worst": 569.2453528754413,
+                  "finish": 1560.421881198883,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 853.2648821622133,
+                  "gap12": 80.33966086804867,
+                  "worst": 81.97239926084876,
+                  "finish": 1556.5892699435353,
+                  "passed": 0
+                },
+                "margin": 172.0758779644966,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 406.5917718112469,
+                  "gap12": 562.5286512076855,
+                  "worst": 562.5286512076855,
+                  "finish": 2002.30229896307,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 923.604543030262,
+                  "gap12": 82.83440582454205,
+                  "worst": 86.08971163630486,
+                  "finish": 1997.8355320058763,
+                  "passed": 0
+                },
+                "margin": 93.40822818875313,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 295.9303649701178,
+                  "gap12": 725.6878851912916,
+                  "worst": 725.6878851912916,
+                  "finish": 1845.3986308164895,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 975.0326158106327,
+                  "gap12": 41.47068038582802,
+                  "worst": 120.77066721394658,
+                  "finish": 1840.9242628701031,
+                  "passed": 0
+                },
+                "margin": 24.31211480870843,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 14,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 304.2699169255793,
+                  "gap12": 721.1290942505002,
+                  "worst": 721.1290942505002,
+                  "finish": 1647.1014242507517,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 979.945303954184,
+                  "gap12": 40.930287912487984,
+                  "worst": 162.46938612312078,
+                  "finish": 1642.6195568293333,
+                  "passed": 0
+                },
+                "margin": 28.870905749499798,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 21,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 411.38580425456166,
+                  "gap12": 702.803804539144,
+                  "worst": 702.803804539144,
+                  "finish": 2104.2193750180304,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1065.5939512215555,
+                  "gap12": 44.10901991650462,
+                  "worst": 86.08971163630486,
+                  "finish": 2098.2861661612988,
+                  "passed": 0
+                },
+                "margin": 47.19619546085596,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 431.7707247957587,
+                  "gap12": 704.5141174457967,
+                  "worst": 704.5141174457967,
+                  "finish": 2209.4835570007563,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1088.4597050882876,
+                  "gap12": 43.332977686077356,
+                  "worst": 122.11747327819467,
+                  "finish": 2204.6495141386986,
+                  "passed": 0
+                },
+                "margin": 45.48588255420327,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": 1
+              }
+            ]
+          },
+          {
+            "batch": 57,
+            "rep": 1,
+            "order": {
+              "selections_identical": 1,
+              "selections_prefix": 9,
+              "admission_identical": 1,
+              "admission_prefix": 16
+            },
+            "rate_pct": 86.1840064208876,
+            "changed": [
+              {
+                "id": 8,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 255.04856380820274,
+                  "gap12": 619.935889262706,
+                  "worst": 619.935889262706,
+                  "finish": 1734.9186098314822,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 795.7038964256644,
+                  "gap12": 113.03030187264085,
+                  "worst": 113.03030187264085,
+                  "finish": 1735.2247332334518,
+                  "passed": 0
+                },
+                "margin": 130.06411073729396,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 327.85328890010715,
+                  "gap12": 569.4584110751748,
+                  "worst": 569.4584110751748,
+                  "finish": 1560.8874707743526,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 853.7535634152591,
+                  "gap12": 80.53239760920405,
+                  "worst": 82.10014505311847,
+                  "finish": 1557.7084873132408,
+                  "passed": 0
+                },
+                "margin": 172.14671109989285,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 406.5692109875381,
+                  "gap12": 562.6377449370921,
+                  "worst": 562.6377449370921,
+                  "finish": 2000.5764869861305,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 924.2859610244632,
+                  "gap12": 82.88233820348978,
+                  "worst": 86.66937611997128,
+                  "finish": 2002.8585323020816,
+                  "passed": 0
+                },
+                "margin": 93.4307890124619,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 295.8871427550912,
+                  "gap12": 725.9602472186089,
+                  "worst": 725.9602472186089,
+                  "finish": 1843.7045997567475,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 976.003786418587,
+                  "gap12": 41.478889994323254,
+                  "worst": 121.92410510033369,
+                  "finish": 1845.9679850935936,
+                  "passed": 0
+                },
+                "margin": 24.039752781391144,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 14,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 304.29443771764636,
+                  "gap12": 721.3673642836511,
+                  "worst": 721.3673642836511,
+                  "finish": 1645.394633140415,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 981.0231990069151,
+                  "gap12": 40.92163732275367,
+                  "worst": 164.33178400620818,
+                  "finish": 1647.4629091918468,
+                  "passed": 0
+                },
+                "margin": 28.632635716348886,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 21,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 411.5438608713448,
+                  "gap12": 701.4619191177189,
+                  "worst": 701.4619191177189,
+                  "finish": 2099.9865879565477,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1069.2247332334518,
+                  "gap12": 44.702135026454926,
+                  "worst": 86.66937611997128,
+                  "finish": 2104.7828391455114,
+                  "passed": 0
+                },
+                "margin": 48.538080882281065,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": 1
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 432.1523309610784,
+                  "gap12": 702.3524059914052,
+                  "worst": 702.3524059914052,
+                  "finish": 2205.4668079055846,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1093.2574561722577,
+                  "gap12": 43.33878820762038,
+                  "worst": 122.81672284007072,
+                  "finish": 2210.1569251082838,
+                  "passed": 0
+                },
+                "margin": 47.64759400859475,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": 1
+              }
+            ]
+          }
+        ]
+      },
+      "next_graph": {
+        "delta": {
+          "ms": -0.010112081514612736,
+          "rate": 0.010113104159947817,
+          "new_first": -0.4592619297852818,
+          "new_second": -0.019501940734212297,
+          "new_p95": -0.017066200359727723,
+          "old_finish": 0.006047149274746033,
+          "hot_finish": -0.015116727917841022,
+          "host_bytes": 0.0
+        },
+        "counts": {
+          "selections_identical": 2,
+          "admission_identical": 2
+        },
+        "sweep": {
+          "win": 93,
+          "loss": 12
+        },
+        "details": [
+          {
+            "batch": 57,
+            "rep": 0,
+            "order": {
+              "selections_identical": 1,
+              "selections_prefix": 9,
+              "admission_identical": 1,
+              "admission_prefix": 16
+            },
+            "rate_pct": 0.006094478096674294,
+            "changed": []
+          },
+          {
+            "batch": 57,
+            "rep": 1,
+            "order": {
+              "selections_identical": 1,
+              "selections_prefix": 9,
+              "admission_identical": 1,
+              "admission_prefix": 16
+            },
+            "rate_pct": 0.014102885258826525,
+            "changed": []
+          }
+        ]
+      },
+      "on_admit": {
+        "delta": {
+          "ms": -0.028409020211417335,
+          "rate": 7.173304028459837,
+          "new_first": -8.149349610057687,
+          "new_second": -0.15761691876030604,
+          "new_p95": -0.03464781571463904,
+          "old_finish": 0.05022920678550147,
+          "hot_finish": 0.01927518914568438,
+          "host_bytes": 0.017999429882320506
+        },
+        "counts": {
+          "selections_identical": 2,
+          "admission_identical": 2,
+          "won": 2,
+          "R24_won": 2,
+          "far_won": 2,
+          "early_won": 2,
+          "conflict_won": 2,
+          "same_rank_won": 2
+        },
+        "sweep": {
+          "win": 104,
+          "loss": 1
+        },
+        "details": [
+          {
+            "batch": 57,
+            "rep": 0,
+            "order": {
+              "selections_identical": 1,
+              "selections_prefix": 9,
+              "admission_identical": 1,
+              "admission_prefix": 16
+            },
+            "rate_pct": 7.20133837471193,
+            "changed": [
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 431.7707247957587,
+                  "gap12": 704.5141174457967,
+                  "worst": 704.5141174457967,
+                  "finish": 2209.4835570007563,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1093.490645840764,
+                  "gap12": 43.41311100870371,
+                  "worst": 122.8433339856565,
+                  "finish": 2211.6035247147083,
+                  "passed": 0
+                },
+                "margin": 45.48588255420327,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": 1
+              }
+            ]
+          },
+          {
+            "batch": 57,
+            "rep": 1,
+            "order": {
+              "selections_identical": 1,
+              "selections_prefix": 9,
+              "admission_identical": 1,
+              "admission_prefix": 16
+            },
+            "rate_pct": 7.145470907628226,
+            "changed": [
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 432.1523309610784,
+                  "gap12": 702.3524059914052,
+                  "worst": 702.3524059914052,
+                  "finish": 2205.4668079055846,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1091.157158922404,
+                  "gap12": 43.3600889518857,
+                  "worst": 122.20415659248829,
+                  "finish": 2205.4388379603624,
+                  "passed": 0
+                },
+                "margin": 47.64759400859475,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": 1
+              }
+            ]
+          }
+        ]
+      },
+      "sany+need@3/path": {
+        "delta": {
+          "ms": -5.05518472051385,
+          "rate": 21.528084545702917,
+          "new_first": -23.69531564238192,
+          "new_second": -7.2816386834346325,
+          "new_p95": -0.34463160176054775,
+          "old_finish": -10.322946316351267,
+          "hot_finish": 3.758144903074201,
+          "host_bytes": -10.307896923465332
+        },
+        "counts": {
+          "won": 4,
+          "R24_won": 4,
+          "far_won": 4,
+          "early_won": 4,
+          "conflict_won": 2
+        },
+        "sweep": {
+          "loss": 40,
+          "win": 65
+        },
+        "details": [
+          {
+            "batch": 57,
+            "rep": 0,
+            "order": {},
+            "rate_pct": 21.926720602151995,
+            "changed": [
+              {
+                "id": 10,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 406.5917718112469,
+                  "gap12": 562.5286512076855,
+                  "worst": 562.5286512076855,
+                  "finish": 2002.30229896307,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1654.1815741807222,
+                  "gap12": 72.5067718885839,
+                  "worst": 82.54417311400175,
+                  "finish": 2715.555392846465,
+                  "passed": 0
+                },
+                "margin": 93.40822818875313,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 431.7707247957587,
+                  "gap12": 704.5141174457967,
+                  "worst": 704.5141174457967,
+                  "finish": 2209.4835570007563,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 2168.6505839154124,
+                  "gap12": 69.88498196005821,
+                  "worst": 87.01397012919188,
+                  "finish": 3040.0070311427116,
+                  "passed": 0
+                },
+                "margin": 45.48588255420327,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": null
+              }
+            ]
+          },
+          {
+            "batch": 57,
+            "rep": 1,
+            "order": {},
+            "rate_pct": 21.132309826107143,
+            "changed": [
+              {
+                "id": 10,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 406.5692109875381,
+                  "gap12": 562.6377449370921,
+                  "worst": 562.6377449370921,
+                  "finish": 2000.5764869861305,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1655.0482210591435,
+                  "gap12": 72.61542603373528,
+                  "worst": 82.50981103628874,
+                  "finish": 2717.4772342555225,
+                  "passed": 0
+                },
+                "margin": 93.4307890124619,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 432.1523309610784,
+                  "gap12": 702.3524059914052,
+                  "worst": 702.3524059914052,
+                  "finish": 2205.4668079055846,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 2170.652797996998,
+                  "gap12": 69.91421291604638,
+                  "worst": 87.09680428728461,
+                  "finish": 3042.5513680949807,
+                  "passed": 0
+                },
+                "margin": 47.64759400859475,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": null
+              }
+            ]
+          }
+        ]
+      },
+      "sany+order@3/path": {
+        "delta": {
+          "ms": 1.7919087542942913,
+          "rate": 47.35945306033174,
+          "new_first": -23.190605708994205,
+          "new_second": 1.98782140269802,
+          "new_p95": 4.083102476054679,
+          "old_finish": 2.754139787833809,
+          "hot_finish": 1.1761983996322556,
+          "host_bytes": 13.208827928166844
+        },
+        "counts": {
+          "won": 10,
+          "R24_won": 10,
+          "far_won": 7,
+          "early_won": 10,
+          "conflict_won": 1
+        },
+        "sweep": {
+          "loss": 29,
+          "win": 76
+        },
+        "details": [
+          {
+            "batch": 57,
+            "rep": 0,
+            "order": {},
+            "rate_pct": 46.31298011927938,
+            "changed": [
+              {
+                "id": 8,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 255.09968596696854,
+                  "gap12": 619.8217840865254,
+                  "worst": 619.8217840865254,
+                  "finish": 1735.4913448095322,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1369.5144398249686,
+                  "gap12": 82.38617703318596,
+                  "worst": 84.67913279309869,
+                  "finish": 2288.9745157323778,
+                  "passed": 0
+                },
+                "margin": 130.17821591347456,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 327.9241220355034,
+                  "gap12": 569.2453528754413,
+                  "worst": 569.2453528754413,
+                  "finish": 1560.421881198883,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1520.5797496512532,
+                  "gap12": 42.68730012699962,
+                  "worst": 85.02681693062186,
+                  "finish": 2193.0920336656272,
+                  "passed": 0
+                },
+                "margin": 172.0758779644966,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 406.5917718112469,
+                  "gap12": 562.5286512076855,
+                  "worst": 562.5286512076855,
+                  "finish": 2002.30229896307,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1595.632937911898,
+                  "gap12": 42.660928796976805,
+                  "worst": 87.0722639374435,
+                  "finish": 2624.2998137027025,
+                  "passed": 0
+                },
+                "margin": 93.40822818875313,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 295.9303649701178,
+                  "gap12": 725.6878851912916,
+                  "worst": 725.6878851912916,
+                  "finish": 1845.3986308164895,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1863.199097905308,
+                  "gap12": 42.689000722020864,
+                  "worst": 123.8292152993381,
+                  "finish": 2721.106260884553,
+                  "passed": 0
+                },
+                "margin": 24.31211480870843,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 431.7707247957587,
+                  "gap12": 704.5141174457967,
+                  "worst": 704.5141174457967,
+                  "finish": 2209.4835570007563,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 510.4674367159605,
+                  "gap12": 41.52767127379775,
+                  "worst": 122.98372993245721,
+                  "finish": 1632.1887067444623,
+                  "passed": 0
+                },
+                "margin": 10.467436715960503,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": null
+              }
+            ]
+          },
+          {
+            "batch": 57,
+            "rep": 1,
+            "order": {},
+            "rate_pct": 48.39841460961758,
+            "changed": [
+              {
+                "id": 8,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 255.04856380820274,
+                  "gap12": 619.935889262706,
+                  "worst": 619.935889262706,
+                  "finish": 1734.9186098314822,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1394.1465742997825,
+                  "gap12": 82.50861056149006,
+                  "worst": 83.26970413327217,
+                  "finish": 2300.403393909335,
+                  "passed": 0
+                },
+                "margin": 130.06411073729396,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 327.85328890010715,
+                  "gap12": 569.4584110751748,
+                  "worst": 569.4584110751748,
+                  "finish": 1560.8874707743526,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1543.9248889945447,
+                  "gap12": 42.6799301058054,
+                  "worst": 87.11179485544562,
+                  "finish": 2208.5422821603715,
+                  "passed": 0
+                },
+                "margin": 172.14671109989285,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 406.5692109875381,
+                  "gap12": 562.6377449370921,
+                  "worst": 562.6377449370921,
+                  "finish": 2000.5764869861305,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1620.2720009610057,
+                  "gap12": 43.44461299479008,
+                  "worst": 84.40246107056737,
+                  "finish": 2649.8707469440997,
+                  "passed": 0
+                },
+                "margin": 93.4307890124619,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 295.8871427550912,
+                  "gap12": 725.9602472186089,
+                  "worst": 725.9602472186089,
+                  "finish": 1843.7045997567475,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1751.8623372167349,
+                  "gap12": 40.97997909411788,
+                  "worst": 124.84180787578225,
+                  "finish": 2619.3336209841073,
+                  "passed": 0
+                },
+                "margin": 24.039752781391144,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 21,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 411.5438608713448,
+                  "gap12": 701.4619191177189,
+                  "worst": 701.4619191177189,
+                  "finish": 2099.9865879565477,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 2093.233445033431,
+                  "gap12": 42.1322169713676,
+                  "worst": 80.69974603131413,
+                  "finish": 2888.478838212788,
+                  "passed": 0
+                },
+                "margin": 48.538080882281065,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              }
+            ]
+          }
+        ]
+      },
+      "prefetch": {
+        "delta": {
+          "ms": -0.7859129726378034,
+          "rate": 88.98525967213655,
+          "new_first": -24.23816358451156,
+          "new_second": 1.11691398375382,
+          "new_p95": 3.3999127322781098,
+          "old_finish": 1.111751394119187,
+          "hot_finish": 0.0959783268137171,
+          "host_bytes": 13.208827928166844
+        },
+        "counts": {
+          "won": 14,
+          "R24_won": 14,
+          "far_won": 10,
+          "early_won": 14,
+          "conflict_won": 2
+        },
+        "sweep": {
+          "win": 93,
+          "loss": 12
+        },
+        "details": [
+          {
+            "batch": 57,
+            "rep": 0,
+            "order": {},
+            "rate_pct": 89.65142766793636,
+            "changed": [
+              {
+                "id": 8,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 255.09968596696854,
+                  "gap12": 619.8217840865254,
+                  "worst": 619.8217840865254,
+                  "finish": 1735.4913448095322,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 789.3736009597778,
+                  "gap12": 76.00203808397055,
+                  "worst": 86.92863723263144,
+                  "finish": 1691.7143371999264,
+                  "passed": 0
+                },
+                "margin": 130.17821591347456,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 327.9241220355034,
+                  "gap12": 569.2453528754413,
+                  "worst": 569.2453528754413,
+                  "finish": 1560.421881198883,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1385.5451531037688,
+                  "gap12": 43.34349883720279,
+                  "worst": 83.58260709792376,
+                  "finish": 2052.772176850587,
+                  "passed": 0
+                },
+                "margin": 172.0758779644966,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 406.5917718112469,
+                  "gap12": 562.5286512076855,
+                  "worst": 562.5286512076855,
+                  "finish": 2002.30229896307,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1585.7968439236283,
+                  "gap12": 40.19568720832467,
+                  "worst": 87.01086137443781,
+                  "finish": 2626.264835882932,
+                  "passed": 0
+                },
+                "margin": 93.40822818875313,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 295.9303649701178,
+                  "gap12": 725.6878851912916,
+                  "worst": 725.6878851912916,
+                  "finish": 1845.3986308164895,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1552.6030672341585,
+                  "gap12": 42.65938885509968,
+                  "worst": 124.92245994508266,
+                  "finish": 2429.264835882932,
+                  "passed": 0
+                },
+                "margin": 24.31211480870843,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 14,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 304.2699169255793,
+                  "gap12": 721.1290942505002,
+                  "worst": 721.1290942505002,
+                  "finish": 1647.1014242507517,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 564.3756390437484,
+                  "gap12": 39.477366022765636,
+                  "worst": 161.60973021760583,
+                  "finish": 1227.4712590388954,
+                  "passed": 0
+                },
+                "margin": 28.870905749499798,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 21,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 411.38580425456166,
+                  "gap12": 702.803804539144,
+                  "worst": 702.803804539144,
+                  "finish": 2104.2193750180304,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 529.7619498595595,
+                  "gap12": 40.127584245055914,
+                  "worst": 83.88873003423214,
+                  "finish": 1568.6358849778771,
+                  "passed": 0
+                },
+                "margin": 29.761949859559536,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 431.7707247957587,
+                  "gap12": 704.5141174457967,
+                  "worst": 704.5141174457967,
+                  "finish": 2209.4835570007563,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 505.88953410461545,
+                  "gap12": 78.72698176652193,
+                  "worst": 129.00077179074287,
+                  "finish": 1673.3047208674252,
+                  "passed": 0
+                },
+                "margin": 5.88953410461545,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": null
+              }
+            ]
+          },
+          {
+            "batch": 57,
+            "rep": 1,
+            "order": {},
+            "rate_pct": 88.32387330862024,
+            "changed": [
+              {
+                "id": 8,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 255.04856380820274,
+                  "gap12": 619.935889262706,
+                  "worst": 619.935889262706,
+                  "finish": 1734.9186098314822,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 789.4481137506664,
+                  "gap12": 75.88916318491101,
+                  "worst": 86.97076793760061,
+                  "finish": 1692.2250288650393,
+                  "passed": 0
+                },
+                "margin": 130.06411073729396,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 9,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 327.85328890010715,
+                  "gap12": 569.4584110751748,
+                  "worst": 569.4584110751748,
+                  "finish": 1560.8874707743526,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1385.8677068985999,
+                  "gap12": 43.38744096457958,
+                  "worst": 83.62361788749695,
+                  "finish": 2053.05566771701,
+                  "passed": 0
+                },
+                "margin": 172.14671109989285,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 10,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 406.5692109875381,
+                  "gap12": 562.6377449370921,
+                  "worst": 562.6377449370921,
+                  "finish": 2000.5764869861305,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1586.2801346816123,
+                  "gap12": 40.17240507528186,
+                  "worst": 87.029661051929,
+                  "finish": 2626.6350319497287,
+                  "passed": 0
+                },
+                "margin": 93.4307890124619,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 12,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 295.8871427550912,
+                  "gap12": 725.9602472186089,
+                  "worst": 725.9602472186089,
+                  "finish": 1843.7045997567475,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 1553.0596555769444,
+                  "gap12": 42.801566421985626,
+                  "worst": 125.00751484185457,
+                  "finish": 2429.6350319497287,
+                  "passed": 0
+                },
+                "margin": 24.039752781391144,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 14,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 304.29443771764636,
+                  "gap12": 721.3673642836511,
+                  "worst": 721.3673642836511,
+                  "finish": 1645.394633140415,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 564.3372769355774,
+                  "gap12": 39.51665898784995,
+                  "worst": 161.73295490443707,
+                  "finish": 1227.8787657506764,
+                  "passed": 0
+                },
+                "margin": 28.632635716348886,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 21,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 411.5438608713448,
+                  "gap12": 701.4619191177189,
+                  "worst": 701.4619191177189,
+                  "finish": 2099.9865879565477,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 529.9667588695884,
+                  "gap12": 40.22230813279748,
+                  "worst": 83.834626711905,
+                  "finish": 1569.049052733928,
+                  "passed": 0
+                },
+                "margin": 29.966758869588375,
+                "early": 1,
+                "conflict": 0,
+                "same_rank": null
+              },
+              {
+                "id": 22,
+                "group": "R24",
+                "kind": "won",
+                "trial": {
+                  "first": 432.1523309610784,
+                  "gap12": 702.3524059914052,
+                  "worst": 702.3524059914052,
+                  "finish": 2205.4668079055846,
+                  "passed": 1
+                },
+                "control": {
+                  "first": 506.18906700238585,
+                  "gap12": 78.7078719586134,
+                  "worst": 128.97310126572847,
+                  "finish": 1673.7150988467038,
+                  "passed": 0
+                },
+                "margin": 6.189067002385855,
+                "early": 1,
+                "conflict": 1,
+                "same_rank": null
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
