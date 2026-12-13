@@ -432,6 +432,438 @@
         "pending_root": 12,
         "unused": 0
       }
+    },
+    {
+      "batch": 86,
+      "mode": "twins",
+      "rep": 0,
+      "actual": 106,
+      "floor": {
+        "32": 130,
+        "34": 59,
+        "35": 35,
+        "36": 18,
+        "37": 9,
+        "38": 3,
+        "39": 1,
+        "40": 0
+      },
+      "lru": 86,
+      "other": {
+        "blocked": 125,
+        "waiting_first_load": 62,
+        "repeated": 106,
+        "issued": 266,
+        "evicted_root": 19,
+        "pending_root": 44,
+        "unused": 0,
+        "reused": 106,
+        "next": 0,
+        "soon": 51
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "lru",
+      "rep": 0,
+      "actual": 93,
+      "floor": {
+        "32": 134,
+        "34": 58,
+        "35": 35,
+        "36": 20,
+        "37": 10,
+        "38": 5,
+        "39": 2,
+        "40": 0
+      },
+      "lru": 98,
+      "other": {
+        "blocked": 182,
+        "waiting_first_load": 65,
+        "repeated": 93,
+        "issued": 253,
+        "evicted_root": 75,
+        "pending_root": 42,
+        "unused": 0,
+        "reused": 93,
+        "next": 0,
+        "soon": 72
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "pool",
+      "rep": 0,
+      "actual": 78,
+      "floor": {
+        "32": 190,
+        "34": 83,
+        "35": 51,
+        "36": 27,
+        "37": 16,
+        "38": 8,
+        "39": 2,
+        "40": 0
+      },
+      "lru": 100,
+      "other": {
+        "blocked": 71,
+        "waiting_first_load": 47,
+        "repeated": 78,
+        "issued": 238,
+        "evicted_root": 6,
+        "pending_root": 18,
+        "unused": 2,
+        "reused": 76,
+        "next": 0,
+        "soon": 62
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "guard",
+      "rep": 0,
+      "actual": 44,
+      "floor": {
+        "32": 140,
+        "34": 59,
+        "35": 38,
+        "36": 21,
+        "37": 14,
+        "38": 7,
+        "39": 3,
+        "40": 0
+      },
+      "lru": 58,
+      "other": {
+        "blocked": 62,
+        "waiting_first_load": 43,
+        "repeated": 44,
+        "issued": 204,
+        "pending_root": 15,
+        "unused": 1,
+        "evicted_root": 4,
+        "reused": 44,
+        "next": 0,
+        "soon": 36
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "rank9",
+      "rep": 0,
+      "actual": 0,
+      "floor": {
+        "32": 102,
+        "34": 32,
+        "35": 12,
+        "36": 0,
+        "37": 0,
+        "38": 0,
+        "39": 0,
+        "40": 0
+      },
+      "lru": 0,
+      "other": {
+        "blocked": 63,
+        "waiting_first_load": 40,
+        "repeated": 0,
+        "issued": 160,
+        "pending_root": 23,
+        "unused": 0
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "eight",
+      "rep": 0,
+      "actual": 0,
+      "floor": {
+        "32": 0,
+        "34": 0,
+        "35": 0,
+        "36": 0,
+        "37": 0,
+        "38": 0,
+        "39": 0,
+        "40": 0
+      },
+      "lru": 0,
+      "other": {
+        "blocked": 56,
+        "waiting_first_load": 40,
+        "repeated": 0,
+        "issued": 160,
+        "pending_root": 16,
+        "unused": 0
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "nine",
+      "rep": 0,
+      "actual": 0,
+      "floor": {
+        "32": 98,
+        "34": 30,
+        "35": 11,
+        "36": 0,
+        "37": 0,
+        "38": 0,
+        "39": 0,
+        "40": 0
+      },
+      "lru": 0,
+      "other": {
+        "blocked": 61,
+        "waiting_first_load": 40,
+        "repeated": 0,
+        "issued": 160,
+        "pending_root": 21,
+        "unused": 0
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "roll",
+      "rep": 0,
+      "actual": 0,
+      "floor": {
+        "32": 95,
+        "34": 29,
+        "35": 11,
+        "36": 0,
+        "37": 0,
+        "38": 0,
+        "39": 0,
+        "40": 0
+      },
+      "lru": 0,
+      "other": {
+        "blocked": 59,
+        "waiting_first_load": 40,
+        "repeated": 0,
+        "issued": 160,
+        "pending_root": 19,
+        "unused": 0
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "roll",
+      "rep": 1,
+      "actual": 0,
+      "floor": {
+        "32": 96,
+        "34": 30,
+        "35": 11,
+        "36": 0,
+        "37": 0,
+        "38": 0,
+        "39": 0,
+        "40": 0
+      },
+      "lru": 0,
+      "other": {
+        "blocked": 59,
+        "waiting_first_load": 40,
+        "repeated": 0,
+        "issued": 160,
+        "pending_root": 19,
+        "unused": 0
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "nine",
+      "rep": 1,
+      "actual": 0,
+      "floor": {
+        "32": 107,
+        "34": 33,
+        "35": 13,
+        "36": 0,
+        "37": 0,
+        "38": 0,
+        "39": 0,
+        "40": 0
+      },
+      "lru": 0,
+      "other": {
+        "blocked": 57,
+        "waiting_first_load": 40,
+        "repeated": 0,
+        "issued": 160,
+        "pending_root": 17,
+        "unused": 0
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "eight",
+      "rep": 1,
+      "actual": 0,
+      "floor": {
+        "32": 0,
+        "34": 0,
+        "35": 0,
+        "36": 0,
+        "37": 0,
+        "38": 0,
+        "39": 0,
+        "40": 0
+      },
+      "lru": 0,
+      "other": {
+        "blocked": 56,
+        "waiting_first_load": 40,
+        "repeated": 0,
+        "issued": 160,
+        "pending_root": 16,
+        "unused": 0
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "rank9",
+      "rep": 1,
+      "actual": 0,
+      "floor": {
+        "32": 102,
+        "34": 32,
+        "35": 12,
+        "36": 0,
+        "37": 0,
+        "38": 0,
+        "39": 0,
+        "40": 0
+      },
+      "lru": 0,
+      "other": {
+        "blocked": 63,
+        "waiting_first_load": 40,
+        "repeated": 0,
+        "issued": 160,
+        "pending_root": 23,
+        "unused": 0
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "guard",
+      "rep": 1,
+      "actual": 42,
+      "floor": {
+        "32": 140,
+        "34": 58,
+        "35": 36,
+        "36": 18,
+        "37": 12,
+        "38": 7,
+        "39": 3,
+        "40": 0
+      },
+      "lru": 55,
+      "other": {
+        "blocked": 63,
+        "waiting_first_load": 43,
+        "repeated": 42,
+        "issued": 202,
+        "pending_root": 16,
+        "unused": 3,
+        "evicted_root": 4,
+        "reused": 40,
+        "next": 0,
+        "soon": 32
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "pool",
+      "rep": 1,
+      "actual": 79,
+      "floor": {
+        "32": 188,
+        "34": 84,
+        "35": 53,
+        "36": 30,
+        "37": 18,
+        "38": 9,
+        "39": 2,
+        "40": 0
+      },
+      "lru": 110,
+      "other": {
+        "blocked": 69,
+        "waiting_first_load": 46,
+        "repeated": 79,
+        "issued": 239,
+        "evicted_root": 5,
+        "pending_root": 18,
+        "unused": 2,
+        "reused": 77,
+        "next": 0,
+        "soon": 63
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "lru",
+      "rep": 1,
+      "actual": 93,
+      "floor": {
+        "32": 134,
+        "34": 58,
+        "35": 35,
+        "36": 20,
+        "37": 10,
+        "38": 5,
+        "39": 2,
+        "40": 0
+      },
+      "lru": 98,
+      "other": {
+        "blocked": 182,
+        "waiting_first_load": 65,
+        "repeated": 93,
+        "issued": 253,
+        "evicted_root": 75,
+        "pending_root": 42,
+        "unused": 0,
+        "reused": 93,
+        "next": 0,
+        "soon": 72
+      }
+    },
+    {
+      "batch": 86,
+      "mode": "twins",
+      "rep": 1,
+      "actual": 106,
+      "floor": {
+        "32": 130,
+        "34": 59,
+        "35": 35,
+        "36": 18,
+        "37": 9,
+        "38": 3,
+        "39": 1,
+        "40": 0
+      },
+      "lru": 86,
+      "other": {
+        "blocked": 125,
+        "waiting_first_load": 62,
+        "repeated": 106,
+        "issued": 266,
+        "evicted_root": 19,
+        "pending_root": 44,
+        "unused": 0,
+        "reused": 106,
+        "next": 0,
+        "soon": 51
+      }
     }
   ]
 }
