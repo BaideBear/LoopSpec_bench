@@ -1,0 +1,1427 @@
+{
+  "known": {
+    "initial": {
+      "24": 41,
+      "0": 17,
+      "8": 4,
+      "16": 2
+    },
+    "all_candidates": {
+      "any_deep": 146,
+      "sacrifice": 88,
+      "opportunities": 146,
+      "candidates": 742,
+      "deep_candidates": 626,
+      "current_deep": 123,
+      "unique_candidates": 84
+    },
+    "actual_victims": {
+      "24": 31,
+      "16": 9,
+      "0": 2
+    },
+    "after_visit": {
+      "8": 3,
+      "16": 39
+    },
+    "distinct_checkpoints": 22,
+    "distinct_deep": 16,
+    "cases": {
+      "57": [
+        {
+          "arm": "sany+order@3/path",
+          "rep": 0,
+          "stats": {
+            "any_deep": 18,
+            "sacrifice": 16,
+            "opportunities": 18,
+            "candidates": 93,
+            "deep_candidates": 81,
+            "current_deep": 14,
+            "unique_candidates": 9
+          },
+          "actual": [],
+          "after_visit": []
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 0,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 4,
+              "id": 2,
+              "guest": 8,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.01942971721291542
+            },
+            {
+              "step": 7,
+              "id": 6,
+              "guest": 9,
+              "depth": 24,
+              "delivered": 7,
+              "last_gap": 0.019529834389686584
+            },
+            {
+              "step": 11,
+              "id": 2,
+              "guest": 12,
+              "depth": 16,
+              "delivered": 8,
+              "last_gap": 0.020800624042749405
+            },
+            {
+              "step": 15,
+              "id": 6,
+              "guest": 14,
+              "depth": 24,
+              "delivered": 11,
+              "last_gap": 0.026181340217590332
+            },
+            {
+              "step": 24,
+              "id": 2,
+              "guest": 21,
+              "depth": 24,
+              "delivered": 14,
+              "last_gap": 42.30022523552179
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 6,
+              "id": 8,
+              "depth": 8
+            },
+            {
+              "step": 10,
+              "id": 9,
+              "depth": 16
+            },
+            {
+              "step": 14,
+              "id": 12,
+              "depth": 16
+            },
+            {
+              "step": 18,
+              "id": 14,
+              "depth": 16
+            },
+            {
+              "step": 27,
+              "id": 21,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 1,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 4,
+              "id": 2,
+              "guest": 8,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.00665104016661644
+            },
+            {
+              "step": 7,
+              "id": 6,
+              "guest": 9,
+              "depth": 24,
+              "delivered": 7,
+              "last_gap": 0.01645134761929512
+            },
+            {
+              "step": 11,
+              "id": 2,
+              "guest": 12,
+              "depth": 16,
+              "delivered": 8,
+              "last_gap": 0.02017104998230934
+            },
+            {
+              "step": 15,
+              "id": 6,
+              "guest": 14,
+              "depth": 24,
+              "delivered": 11,
+              "last_gap": 0.022761058062314987
+            },
+            {
+              "step": 24,
+              "id": 2,
+              "guest": 21,
+              "depth": 24,
+              "delivered": 14,
+              "last_gap": 42.29120397940278
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 6,
+              "id": 8,
+              "depth": 8
+            },
+            {
+              "step": 10,
+              "id": 9,
+              "depth": 16
+            },
+            {
+              "step": 14,
+              "id": 12,
+              "depth": 16
+            },
+            {
+              "step": 18,
+              "id": 14,
+              "depth": 16
+            },
+            {
+              "step": 27,
+              "id": 21,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+order@3/path",
+          "rep": 1,
+          "stats": {
+            "any_deep": 17,
+            "sacrifice": 16,
+            "opportunities": 17,
+            "candidates": 90,
+            "deep_candidates": 78,
+            "current_deep": 13,
+            "unique_candidates": 9
+          },
+          "actual": [],
+          "after_visit": []
+        }
+      ],
+      "58": [
+        {
+          "arm": "sany+order@3/path",
+          "rep": 0,
+          "stats": {
+            "any_deep": 18,
+            "sacrifice": 0,
+            "opportunities": 18,
+            "candidates": 84,
+            "deep_candidates": 79,
+            "current_deep": 17,
+            "unique_candidates": 10
+          },
+          "actual": [],
+          "after_visit": []
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 0,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 3,
+              "id": 4,
+              "guest": 10,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.005890149623155594
+            },
+            {
+              "step": 6,
+              "id": 5,
+              "guest": 9,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.01512095332145691
+            },
+            {
+              "step": 9,
+              "id": 4,
+              "guest": 12,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.020890962332487106
+            },
+            {
+              "step": 16,
+              "id": 4,
+              "guest": 13,
+              "depth": 24,
+              "delivered": 10,
+              "last_gap": 0.03431178629398346
+            },
+            {
+              "step": 20,
+              "id": 9,
+              "guest": 19,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.0395309180021286
+            },
+            {
+              "step": 25,
+              "id": 12,
+              "guest": 23,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.050211790949106216
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 5,
+              "id": 10,
+              "depth": 16
+            },
+            {
+              "step": 8,
+              "id": 9,
+              "depth": 16
+            },
+            {
+              "step": 11,
+              "id": 12,
+              "depth": 16
+            },
+            {
+              "step": 18,
+              "id": 13,
+              "depth": 16
+            },
+            {
+              "step": 22,
+              "id": 19,
+              "depth": 16
+            },
+            {
+              "step": 27,
+              "id": 23,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 1,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 3,
+              "id": 4,
+              "guest": 10,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.006440095603466034
+            },
+            {
+              "step": 6,
+              "id": 5,
+              "guest": 9,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.015479978173971176
+            },
+            {
+              "step": 9,
+              "id": 4,
+              "guest": 12,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.022110063582658768
+            },
+            {
+              "step": 16,
+              "id": 4,
+              "guest": 13,
+              "depth": 24,
+              "delivered": 10,
+              "last_gap": 0.04742154851555824
+            },
+            {
+              "step": 20,
+              "id": 9,
+              "guest": 19,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.040401238948106766
+            },
+            {
+              "step": 25,
+              "id": 12,
+              "guest": 23,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.046572182327508926
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 5,
+              "id": 10,
+              "depth": 16
+            },
+            {
+              "step": 8,
+              "id": 9,
+              "depth": 16
+            },
+            {
+              "step": 11,
+              "id": 12,
+              "depth": 16
+            },
+            {
+              "step": 18,
+              "id": 13,
+              "depth": 16
+            },
+            {
+              "step": 22,
+              "id": 19,
+              "depth": 16
+            },
+            {
+              "step": 27,
+              "id": 23,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+order@3/path",
+          "rep": 1,
+          "stats": {
+            "any_deep": 19,
+            "sacrifice": 0,
+            "opportunities": 19,
+            "candidates": 89,
+            "deep_candidates": 81,
+            "current_deep": 18,
+            "unique_candidates": 12
+          },
+          "actual": [],
+          "after_visit": []
+        }
+      ],
+      "59": [
+        {
+          "arm": "sany+order@3/path",
+          "rep": 0,
+          "stats": {
+            "any_deep": 21,
+            "sacrifice": 24,
+            "opportunities": 21,
+            "candidates": 105,
+            "deep_candidates": 80,
+            "current_deep": 15,
+            "unique_candidates": 10
+          },
+          "actual": [],
+          "after_visit": []
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 0,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 5,
+              "id": 5,
+              "guest": 8,
+              "depth": 16,
+              "delivered": 4,
+              "last_gap": 0.006769783794879913
+            },
+            {
+              "step": 8,
+              "id": 6,
+              "guest": 9,
+              "depth": 0,
+              "delivered": 3,
+              "last_gap": 0.02851104363799095
+            },
+            {
+              "step": 11,
+              "id": 4,
+              "guest": 12,
+              "depth": 16,
+              "delivered": 9,
+              "last_gap": 79.08827811479568
+            },
+            {
+              "step": 14,
+              "id": 5,
+              "guest": 15,
+              "depth": 16,
+              "delivered": 8,
+              "last_gap": 0.031360890716314316
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 7,
+              "id": 8,
+              "depth": 16
+            },
+            {
+              "step": 10,
+              "id": 9,
+              "depth": 16
+            },
+            {
+              "step": 13,
+              "id": 12,
+              "depth": 16
+            },
+            {
+              "step": 16,
+              "id": 15,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 1,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 5,
+              "id": 5,
+              "guest": 8,
+              "depth": 16,
+              "delivered": 4,
+              "last_gap": 0.006059650331735611
+            },
+            {
+              "step": 8,
+              "id": 6,
+              "guest": 9,
+              "depth": 0,
+              "delivered": 3,
+              "last_gap": 0.01423107460141182
+            },
+            {
+              "step": 11,
+              "id": 4,
+              "guest": 10,
+              "depth": 16,
+              "delivered": 9,
+              "last_gap": 79.02595493942499
+            },
+            {
+              "step": 14,
+              "id": 5,
+              "guest": 12,
+              "depth": 16,
+              "delivered": 8,
+              "last_gap": 0.025581102818250656
+            },
+            {
+              "step": 24,
+              "id": 6,
+              "guest": 19,
+              "depth": 24,
+              "delivered": 12,
+              "last_gap": 0.06240280345082283
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 7,
+              "id": 8,
+              "depth": 16
+            },
+            {
+              "step": 10,
+              "id": 9,
+              "depth": 16
+            },
+            {
+              "step": 13,
+              "id": 10,
+              "depth": 16
+            },
+            {
+              "step": 16,
+              "id": 12,
+              "depth": 16
+            },
+            {
+              "step": 26,
+              "id": 19,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+order@3/path",
+          "rep": 1,
+          "stats": {
+            "any_deep": 21,
+            "sacrifice": 24,
+            "opportunities": 21,
+            "candidates": 103,
+            "deep_candidates": 78,
+            "current_deep": 15,
+            "unique_candidates": 10
+          },
+          "actual": [],
+          "after_visit": []
+        }
+      ],
+      "60": [
+        {
+          "arm": "sany+order@3/path",
+          "rep": 0,
+          "stats": {
+            "any_deep": 16,
+            "sacrifice": 8,
+            "opportunities": 16,
+            "candidates": 90,
+            "deep_candidates": 74,
+            "current_deep": 15,
+            "unique_candidates": 12
+          },
+          "actual": [],
+          "after_visit": []
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 0,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 3,
+              "id": 5,
+              "guest": 10,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.02169143408536911
+            },
+            {
+              "step": 6,
+              "id": 3,
+              "guest": 11,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.01882016658782959
+            },
+            {
+              "step": 10,
+              "id": 5,
+              "guest": 12,
+              "depth": 24,
+              "delivered": 7,
+              "last_gap": 0.020761042833328247
+            },
+            {
+              "step": 22,
+              "id": 10,
+              "guest": 15,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.04499172791838646
+            },
+            {
+              "step": 26,
+              "id": 12,
+              "guest": 19,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.0456920824944973
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 5,
+              "id": 10,
+              "depth": 16
+            },
+            {
+              "step": 9,
+              "id": 11,
+              "depth": 16
+            },
+            {
+              "step": 13,
+              "id": 12,
+              "depth": 16
+            },
+            {
+              "step": 24,
+              "id": 15,
+              "depth": 16
+            },
+            {
+              "step": 28,
+              "id": 19,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 1,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 3,
+              "id": 5,
+              "guest": 10,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.015540048480033875
+            },
+            {
+              "step": 6,
+              "id": 3,
+              "guest": 11,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.03573065623641014
+            },
+            {
+              "step": 10,
+              "id": 5,
+              "guest": 12,
+              "depth": 24,
+              "delivered": 7,
+              "last_gap": 0.04031229764223099
+            },
+            {
+              "step": 22,
+              "id": 10,
+              "guest": 17,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.08971383795142174
+            },
+            {
+              "step": 26,
+              "id": 12,
+              "guest": 19,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.08727423846721649
+            },
+            {
+              "step": 30,
+              "id": 14,
+              "guest": 23,
+              "depth": 16,
+              "delivered": 7,
+              "last_gap": 0.08187303319573402
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 5,
+              "id": 10,
+              "depth": 16
+            },
+            {
+              "step": 9,
+              "id": 11,
+              "depth": 16
+            },
+            {
+              "step": 13,
+              "id": 12,
+              "depth": 16
+            },
+            {
+              "step": 24,
+              "id": 17,
+              "depth": 16
+            },
+            {
+              "step": 28,
+              "id": 19,
+              "depth": 16
+            },
+            {
+              "step": 32,
+              "id": 23,
+              "depth": 8
+            }
+          ]
+        },
+        {
+          "arm": "sany+order@3/path",
+          "rep": 1,
+          "stats": {
+            "any_deep": 16,
+            "sacrifice": 0,
+            "opportunities": 16,
+            "candidates": 88,
+            "deep_candidates": 75,
+            "current_deep": 16,
+            "unique_candidates": 12
+          },
+          "actual": [],
+          "after_visit": []
+        }
+      ]
+    }
+  },
+  "new": {
+    "initial": {
+      "24": 51,
+      "0": 22,
+      "16": 2,
+      "8": 5
+    },
+    "all_candidates": {
+      "any_deep": 173,
+      "sacrifice": 59,
+      "opportunities": 174,
+      "candidates": 887,
+      "deep_candidates": 746,
+      "current_deep": 155,
+      "unique_candidates": 151
+    },
+    "actual_victims": {
+      "24": 34,
+      "0": 2,
+      "16": 2
+    },
+    "after_visit": {
+      "16": 32,
+      "8": 2,
+      "0": 4
+    },
+    "distinct_checkpoints": 24,
+    "distinct_deep": 22,
+    "cases": {
+      "61": [
+        {
+          "arm": "sany+order@3/path",
+          "rep": 0,
+          "stats": {
+            "any_deep": 56,
+            "sacrifice": 32,
+            "opportunities": 56,
+            "candidates": 307,
+            "deep_candidates": 254,
+            "current_deep": 48,
+            "unique_candidates": 40
+          },
+          "actual": [],
+          "after_visit": []
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 0,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 3,
+              "id": 6,
+              "guest": 8,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.009129755198955536
+            },
+            {
+              "step": 29,
+              "id": 12,
+              "guest": 15,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.046351924538612366
+            },
+            {
+              "step": 46,
+              "id": 9,
+              "guest": 22,
+              "depth": 24,
+              "delivered": 5,
+              "last_gap": 0.047462061047554016
+            },
+            {
+              "step": 49,
+              "id": 18,
+              "guest": 23,
+              "depth": 24,
+              "delivered": 5,
+              "last_gap": 0.0593322329223156
+            },
+            {
+              "step": 52,
+              "id": 21,
+              "guest": 24,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.056681688874959946
+            },
+            {
+              "step": 55,
+              "id": 20,
+              "guest": 27,
+              "depth": 0,
+              "delivered": 6,
+              "last_gap": 0.05567306652665138
+            },
+            {
+              "step": 58,
+              "id": 21,
+              "guest": 28,
+              "depth": 16,
+              "delivered": 6,
+              "last_gap": 0.06102304905653
+            },
+            {
+              "step": 61,
+              "id": 9,
+              "guest": 29,
+              "depth": 24,
+              "delivered": 16,
+              "last_gap": 0.061403028666973114
+            },
+            {
+              "step": 87,
+              "id": 29,
+              "guest": 34,
+              "depth": 24,
+              "delivered": 10,
+              "last_gap": 0.05753291770815849
+            },
+            {
+              "step": 99,
+              "id": 36,
+              "guest": 38,
+              "depth": 24,
+              "delivered": 5,
+              "last_gap": 0.059052836149930954
+            },
+            {
+              "step": 103,
+              "id": 37,
+              "guest": 41,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.05616201087832451
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 5,
+              "id": 8,
+              "depth": 16
+            },
+            {
+              "step": 31,
+              "id": 15,
+              "depth": 16
+            },
+            {
+              "step": 48,
+              "id": 22,
+              "depth": 16
+            },
+            {
+              "step": 51,
+              "id": 23,
+              "depth": 16
+            },
+            {
+              "step": 54,
+              "id": 24,
+              "depth": 16
+            },
+            {
+              "step": 57,
+              "id": 27,
+              "depth": 16
+            },
+            {
+              "step": 60,
+              "id": 28,
+              "depth": 16
+            },
+            {
+              "step": 63,
+              "id": 29,
+              "depth": 8
+            },
+            {
+              "step": 89,
+              "id": 34,
+              "depth": 16
+            },
+            {
+              "step": 101,
+              "id": 38,
+              "depth": 16
+            },
+            {
+              "step": 105,
+              "id": 41,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 1,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 3,
+              "id": 6,
+              "guest": 8,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.014389865100383759
+            },
+            {
+              "step": 46,
+              "id": 9,
+              "guest": 22,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.16260705888271332
+            },
+            {
+              "step": 49,
+              "id": 18,
+              "guest": 23,
+              "depth": 24,
+              "delivered": 5,
+              "last_gap": 0.1815776340663433
+            },
+            {
+              "step": 52,
+              "id": 21,
+              "guest": 24,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.14490587636828423
+            },
+            {
+              "step": 55,
+              "id": 20,
+              "guest": 27,
+              "depth": 0,
+              "delivered": 6,
+              "last_gap": 0.12625614181160927
+            },
+            {
+              "step": 58,
+              "id": 21,
+              "guest": 28,
+              "depth": 16,
+              "delivered": 6,
+              "last_gap": 0.17054704949259758
+            },
+            {
+              "step": 61,
+              "id": 9,
+              "guest": 29,
+              "depth": 24,
+              "delivered": 17,
+              "last_gap": 0.19927788525819778
+            },
+            {
+              "step": 99,
+              "id": 36,
+              "guest": 38,
+              "depth": 24,
+              "delivered": 7,
+              "last_gap": 0.11981464922428131
+            },
+            {
+              "step": 103,
+              "id": 30,
+              "guest": 41,
+              "depth": 24,
+              "delivered": 5,
+              "last_gap": 0.1278948038816452
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 5,
+              "id": 8,
+              "depth": 16
+            },
+            {
+              "step": 48,
+              "id": 22,
+              "depth": 16
+            },
+            {
+              "step": 51,
+              "id": 23,
+              "depth": 16
+            },
+            {
+              "step": 54,
+              "id": 24,
+              "depth": 16
+            },
+            {
+              "step": 57,
+              "id": 27,
+              "depth": 16
+            },
+            {
+              "step": 60,
+              "id": 28,
+              "depth": 16
+            },
+            {
+              "step": 63,
+              "id": 29,
+              "depth": 8
+            },
+            {
+              "step": 101,
+              "id": 38,
+              "depth": 16
+            },
+            {
+              "step": 105,
+              "id": 41,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+order@3/path",
+          "rep": 1,
+          "stats": {
+            "any_deep": 38,
+            "sacrifice": 20,
+            "opportunities": 39,
+            "candidates": 208,
+            "deep_candidates": 166,
+            "current_deep": 33,
+            "unique_candidates": 30
+          },
+          "actual": [],
+          "after_visit": []
+        }
+      ],
+      "62": [
+        {
+          "arm": "sany+order@3/path",
+          "rep": 0,
+          "stats": {
+            "any_deep": 37,
+            "sacrifice": 4,
+            "opportunities": 37,
+            "candidates": 171,
+            "deep_candidates": 150,
+            "current_deep": 34,
+            "unique_candidates": 39
+          },
+          "actual": [],
+          "after_visit": []
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 0,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 23,
+              "id": 10,
+              "guest": 15,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.04034116864204407
+            },
+            {
+              "step": 27,
+              "id": 12,
+              "guest": 14,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.06872322410345078
+            },
+            {
+              "step": 30,
+              "id": 10,
+              "guest": 17,
+              "depth": 24,
+              "delivered": 10,
+              "last_gap": 0.04657171666622162
+            },
+            {
+              "step": 35,
+              "id": 15,
+              "guest": 19,
+              "depth": 24,
+              "delivered": 8,
+              "last_gap": 0.04339125007390976
+            },
+            {
+              "step": 50,
+              "id": 8,
+              "guest": 27,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.04823179915547371
+            },
+            {
+              "step": 56,
+              "id": 8,
+              "guest": 29,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.057213008403778076
+            },
+            {
+              "step": 75,
+              "id": 18,
+              "guest": 35,
+              "depth": 24,
+              "delivered": 5,
+              "last_gap": 0.057931989431381226
+            },
+            {
+              "step": 84,
+              "id": 35,
+              "guest": 37,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.05872221663594246
+            },
+            {
+              "step": 117,
+              "id": 46,
+              "guest": 47,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.06483308970928192
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 25,
+              "id": 15,
+              "depth": 16
+            },
+            {
+              "step": 29,
+              "id": 14,
+              "depth": 0
+            },
+            {
+              "step": 32,
+              "id": 17,
+              "depth": 16
+            },
+            {
+              "step": 37,
+              "id": 19,
+              "depth": 16
+            },
+            {
+              "step": 52,
+              "id": 27,
+              "depth": 0
+            },
+            {
+              "step": 58,
+              "id": 29,
+              "depth": 16
+            },
+            {
+              "step": 77,
+              "id": 35,
+              "depth": 16
+            },
+            {
+              "step": 86,
+              "id": 37,
+              "depth": 16
+            },
+            {
+              "step": 119,
+              "id": 47,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+need@3/path",
+          "rep": 1,
+          "stats": {
+            "unique_candidates": 0
+          },
+          "actual": [
+            {
+              "step": 23,
+              "id": 10,
+              "guest": 15,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.04152115434408188
+            },
+            {
+              "step": 27,
+              "id": 12,
+              "guest": 14,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.04354165866971016
+            },
+            {
+              "step": 30,
+              "id": 10,
+              "guest": 17,
+              "depth": 24,
+              "delivered": 10,
+              "last_gap": 0.06292201578617096
+            },
+            {
+              "step": 35,
+              "id": 15,
+              "guest": 19,
+              "depth": 24,
+              "delivered": 8,
+              "last_gap": 0.04268204793334007
+            },
+            {
+              "step": 50,
+              "id": 8,
+              "guest": 27,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.05154218524694443
+            },
+            {
+              "step": 56,
+              "id": 8,
+              "guest": 29,
+              "depth": 24,
+              "delivered": 6,
+              "last_gap": 0.05582161247730255
+            },
+            {
+              "step": 75,
+              "id": 18,
+              "guest": 35,
+              "depth": 24,
+              "delivered": 5,
+              "last_gap": 0.060303136706352234
+            },
+            {
+              "step": 84,
+              "id": 35,
+              "guest": 37,
+              "depth": 24,
+              "delivered": 4,
+              "last_gap": 0.06358185783028603
+            },
+            {
+              "step": 117,
+              "id": 46,
+              "guest": 47,
+              "depth": 24,
+              "delivered": 3,
+              "last_gap": 0.061252620071172714
+            }
+          ],
+          "after_visit": [
+            {
+              "step": 25,
+              "id": 15,
+              "depth": 16
+            },
+            {
+              "step": 29,
+              "id": 14,
+              "depth": 0
+            },
+            {
+              "step": 32,
+              "id": 17,
+              "depth": 16
+            },
+            {
+              "step": 37,
+              "id": 19,
+              "depth": 16
+            },
+            {
+              "step": 52,
+              "id": 27,
+              "depth": 0
+            },
+            {
+              "step": 58,
+              "id": 29,
+              "depth": 16
+            },
+            {
+              "step": 77,
+              "id": 35,
+              "depth": 16
+            },
+            {
+              "step": 86,
+              "id": 37,
+              "depth": 16
+            },
+            {
+              "step": 119,
+              "id": 47,
+              "depth": 16
+            }
+          ]
+        },
+        {
+          "arm": "sany+order@3/path",
+          "rep": 1,
+          "stats": {
+            "any_deep": 42,
+            "sacrifice": 3,
+            "opportunities": 42,
+            "candidates": 201,
+            "deep_candidates": 176,
+            "current_deep": 40,
+            "unique_candidates": 42
+          },
+          "actual": [],
+          "after_visit": []
+        }
+      ]
+    }
+  }
+}
