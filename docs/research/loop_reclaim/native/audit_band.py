@@ -8,7 +8,7 @@ import sys
 from audit_rotation import payload
 from audit_traffic import audit_run,p95
 from band import BASE,MODES
-from relay import MODES as RELAY,JOINT
+from relay import MODES as RELAY,JOINT,ISSUE,FIFO
 from continuation_report import metric
 from traffic import profile,checkpoints
 
@@ -34,10 +34,12 @@ def chain_cost(d,dt,copy):
     return max(copy*(4+32*i)/132+(5-d-i)*dt for i in range(1,5-d))
 
 
-def arrival_order(c,at,paths,done,full,now,r,candidate):
+def arrival_order(c,at,paths,done,full,now,r,candidate,reservations):
     def key(j):
+        if j in reservations:
+            return -2,reservations[j]+750,j
         if j==candidate and done[j]==0:
-            return (-1.5 if r['arm'] in JOINT else -3),0,j
+            return (-1.5 if r['arm'] in JOINT+ISSUE else -3),0,j
         d=paths[j][0][0]
         dt,copy=c["tick_ms"],c["copy_ms"]
         deadline=at[j]+500
@@ -45,7 +47,7 @@ def arrival_order(c,at,paths,done,full,now,r,candidate):
             assert done[j]==1
             deadline=r["times"][j][0]+750
             if r["arm"] not in ("rotate","one_normal"):
-                if r["arm"]=="joint_fifo":
+                if r["arm"] in FIFO:
                     return -2,deadline,j
                 return -2,deadline-chain_cost(d,dt,copy),j
         if now-at[j]>=1250:
@@ -55,12 +57,13 @@ def arrival_order(c,at,paths,done,full,now,r,candidate):
     return sorted((j for j,a in enumerate(at) if j not in full and a<=now),key=key)
 
 
-def expected_selection(c,at,w,done,paths,owners,full,now,mode,r):
+def expected_selection(c,at,w,done,paths,owners,full,now,mode,r,reservations):
     # Replay the unmodified queue with a sorted vacancy list. Ignore future
     # arrivals. Only called when every resident is present and still active.
     dt,copy=c["tick_ms"],c["copy_ms"]
     wait={j for j,a in enumerate(at) if j not in full and a<=now}
     owed={j:r["times"][j][0]+750 for j in wait if done[j]}
+    owed.update({j:t+750 for j,t in reservations.items()})
     assert not owed or mode in RELAY and mode!="one_normal"
     if mode.startswith("relay") or mode=="joint_checked":
         slots=sorted(now+(w[j]-done[j]+3-paths[j][0][0])*dt for j in owners)
@@ -70,7 +73,7 @@ def expected_selection(c,at,w,done,paths,owners,full,now,mode,r):
         for k,due in enumerate(sorted(by)):
             start=max([now+copy*34/132+k*copy]+[slots[u]+(k-u)*copy for u in range(k+1)])
             assert start<=due+1e-6
-    eligible={j for j in wait if not done[j] and paths[j][0][0]==3 and now+copy*34/132+dt<=at[j]+500}
+    eligible={j for j in wait if j not in reservations and not done[j] and paths[j][0][0]==3 and now+copy*34/132+dt<=at[j]+500}
     if not mode.endswith("_all"):
         frees=[now+(w[j]-done[j]+3-paths[j][0][0])*dt for j in owners]
         tx=now
@@ -124,18 +127,28 @@ def check_staged(d,r):
     last=0.
     total=0
     inside=0
-    for now,changes,pending,offered,masks,rows,end in r["events"]:
+    reservations={}
+    skipped=set()
+    held={}
+    opts={i:(j,op) for i,j,op in r.get("decisions",[])}
+    assert len(opts)==len(r.get("decisions",[]))
+    if mode in ISSUE:
+        assert "decisions" in r
+    for idx,(now,changes,pending,offered,masks,rows,end) in enumerate(r["events"]):
         assert pending is None and not offered and last<=now<=end<=r["ms"]
         last=end
         assert len(masks)==8 and all(0<=z<=15 for z in masks)
         if multi and changes and changes[0][2]!='select':
-            planned=arrival_order(c,at,paths,done,full,now,r,candidate)
+            planned=arrival_order(c,at,paths,done,full,now,r,candidate,reservations)
             assert [b for _,b,_ in changes]==planned[:len(changes)]
         for i,b,action in changes:
             assert 8<=b<len(w) and b not in full and at[b]<=now
             p=paths[b][0]
             if action=="select":
-                if candidate is not None:
+                if candidate in reservations:
+                    assert done[candidate]==0 and due<=now+2 and candidate not in held
+                    held[candidate]=34*unit+payload(len(d["base"][candidate]),d["initial"][candidate])
+                elif candidate is not None:
                     assert multi and candidate in early and done[candidate]==1
                     assert candidate not in parked
                     j,x,start,stop=displaced.popleft()
@@ -151,7 +164,7 @@ def check_staged(d,r):
                 assert now+c["copy_ms"]*34/132+c["tick_ms"]<=at[b]+500
                 delay=min((w[j]-done[j]+3-paths[j][0][0])*c["tick_ms"] for j in owners)
                 assert delay+c["copy_ms"]+4*c["tick_ms"]<=750
-                assert b==expected_selection(c,at,w,done,paths,owners,full,now,mode,r)
+                assert b==expected_selection(c,at,w,done,paths,owners,full,now,mode,r,reservations)
                 selected.add(b)
                 candidate=b
                 if mode!="reserve":
@@ -198,6 +211,7 @@ def check_staged(d,r):
                     assert up==32*unit
                     ready[i][k]=loaded
                 total+=up
+            reservations.pop(b,None)
             full.add(b)
             owners[i]=b
             if candidate==b:
@@ -208,8 +222,28 @@ def check_staged(d,r):
         has_early=any(i==8 for i,_,_ in rows)
         if rows:
             assert width and {i for i,_,_ in rows if i<8}=={i for i,j in enumerate(owners) if done[j]<w[j]}
-        if has_early and any(op=="resume" for _,_,op in changes):
+        simultaneous=any(op=="resume" for _,_,op in changes)
+        if has_early and simultaneous:
             joint+=1
+        if "decisions" in r:
+            assert mode in FIFO
+            action=opts.pop(idx,None)
+            if action is not None:
+                j,kind=action
+                assert j==candidate and j not in reservations and not done[j]
+                assert due<=now+2 and width and width-int(has_early)<32
+                expected="verify"
+                if mode=="ticket" or (mode=="on_admit" and simultaneous):
+                    expected="reserve"
+                    reservations[j]=end
+                elif mode=="next_graph" and simultaneous and j not in skipped:
+                    expected="delay"
+                    skipped.add(j)
+                assert kind==expected
+            assert has_early==(action is not None and action[1]=="verify")
+            if (candidate is not None and not done[candidate] and candidate not in reservations
+                    and width and width<32 and due<now-2):
+                assert action is not None
         cut=0
         for i,p,k in rows:
             if i==8:
@@ -238,7 +272,9 @@ def check_staged(d,r):
                 assert p==paths[b][0]
         assert cut<=1
         postponed+=cut
-    if mode in JOINT:
+    assert not opts and not reservations
+    assert r["stats"].get("clean_reuse",0)==len(held)
+    if mode in JOINT+ISSUE:
         assert joint==r["stats"].get("joint",0)
     assert not displaced and not events and not pre and not handoff and candidate is None
     assert not any(paths.values()) and done==w and owners==r["final"]
@@ -247,9 +283,9 @@ def check_staged(d,r):
     # A displaced visitor requires an extra 34-plane upload and a
     # round trip for its live, updated tail. Count both from the log.
     expected=sum(132*unit+payload(len(d["base"][b]),d["initial"][b]) for b in range(8,len(w)))
-    extra=len(parked)*34*unit+2*down_bytes
-    assert total==expected+extra and len(parked)==r["stats"].get("rotations",0)
-    return dict(**(dict(rotated=sorted(parked),tail_down_bytes=down_bytes,extra_bytes=extra) if multi else {}),
+    extra=len(parked)*34*unit+2*down_bytes+sum(held.values())
+    assert total==expected+extra and len(parked)+len(held)==r["stats"].get("rotations",0)
+    return dict(**(dict(rotated=sorted([*parked,*held]),tail_down_bytes=down_bytes,extra_bytes=extra) if multi else {}),
                 staged=sorted(selected),advanced=sorted(early),deferred=postponed,
                 d2d_bytes=inside,host_bytes=total)
 

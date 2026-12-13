@@ -67,6 +67,15 @@ class Checks(unittest.TestCase):
                     d=dict(cfg=cfg,work=work,arrivals=plan,base=[r.outputs for r in rs],
                            initial=[r.depths() for r in rs])
                     check_staged(d,out)
+                    if out.get("decisions"):
+                        decision=out["decisions"][0]
+                        saved=decision[2]
+                        decision[2]="wrong"
+                        with self.assertRaises(AssertionError):
+                            check_staged(d,out)
+                        decision[2]=saved
+                        for _,j,action in out["decisions"]:
+                            stats[mode+"_"+action]+=1
                     if tx.displaced:
                         tx.displaced[0][1]+=1
                         with self.assertRaises(AssertionError):
@@ -91,11 +100,16 @@ class Checks(unittest.TestCase):
                                 self.assertEqual((path[0],k),(3,1))
                     traces.append([x for x in out["events"] if x[0]<arrivals[16]])
                     stats[mode]+=out["stats"].get("early",0)
-                    stats[mode+"_rotate"]+=len(tx.displaced)
+                    stats[mode+"_rotate"]+=len(tx.displaced)+out["stats"].get("clean_reuse",0)
                     stats[mode+"_joint"]+=out["stats"].get("joint",0)
                 self.assertEqual(*traces)
+        for key in ("next_graph_delay","ticket_reserve","on_admit_reserve"):
+            self.assertGreater(stats[key],0,(key,stats))
         for mode in MODES:
-            self.assertGreater(stats[mode],0,(mode,stats))
+            if mode=="ticket":
+                self.assertEqual(stats[mode],0)
+            else:
+                self.assertGreater(stats[mode],0,(mode,stats))
             if mode in JOINT:
                 self.assertGreater(stats[mode+"_joint"],0,(mode,stats))
             if mode=="one_normal":

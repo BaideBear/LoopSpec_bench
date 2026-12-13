@@ -25,6 +25,7 @@ import json
 import os
 import sys
 import relay
+from frozen_relay import source_at_56
 from frontier_bench import history
 
 assert not os.environ["CUDA_VISIBLE_DEVICES"]
@@ -42,7 +43,7 @@ for n in range(1,last+1):
     if n<55:
         continue
     for name,digest in d["sources"].items():
-        assert sha256((base/name).read_bytes()).hexdigest()==digest,name
+        assert sha256(source_at_56(base,name)).hexdigest()==digest,name
     c=d["cfg"]
     batch,origins=history(2*c["n"],c["length"],c["seed"])
     assert batch.fingerprints()==d["inputs"] and batch.ids==d["ids"] and origins==d["origins"]

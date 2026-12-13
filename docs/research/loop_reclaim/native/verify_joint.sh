@@ -23,6 +23,7 @@ from hashlib import sha256
 from pathlib import Path
 import json
 import relay
+from frozen_relay import source_at_56
 
 base=Path(relay.__file__).parent
 total=Counter()
@@ -36,7 +37,7 @@ for n in range(1,55):
     seen.update(d["inputs"])
     if n>=53:
         for name,digest in d["sources"].items():
-            assert sha256((base/name).read_bytes()).hexdigest()==digest,name
+            assert sha256(source_at_56(base,name)).hexdigest()==digest,name
         for r in d["runs"]:
             if r["arm"]=="joint":
                 total.update(joint_steps=r["stats"].get("joint",0))
