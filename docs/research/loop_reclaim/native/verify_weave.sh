@@ -15,10 +15,15 @@ fi
 "$P" -B "$D/test_weave.py"
 "$P" -B "$D/weave_policy.py" . | cmp - weave_inputs.json
 for ((n=97;n<=last;n++)); do
+    if [[ "$n" -gt 97 ]]; then
+        "$P" -B "$D/weave_join.py" . "$n" | cmp - "weave${n}.json"
+    fi
     "$P" -B "$D/audit_weave.py" . "$n" | cmp - "weave${n}_audit.json"
     "$P" -B "$D/audit_weave.py" . "$n" --edits
 done
 "$P" -B "$D/weave_report.py" . "$last" | cmp - weave_report.json
 "$P" -B "$D/weave_report.py" . "$last" --table | cmp - weave_tables.md
+"$P" -B "$D/weave_clock.py" . "$last" | cmp - weave_clock.json
+"$P" -B "$D/weave_clock.py" . "$last" --table | cmp - weave_clock.md
 head -3 weave_tables.md
 echo "Checked nine-slot recovery through $last."
