@@ -25,3 +25,11 @@ CUDA_VISIBLE_DEVICES="" "$LOOP_ROOT/runtime/.venvs/loopspec/bin/python" -B "$N/t
 bash "$N/run.sh" "$GPU" 300 "$N/split_bench.py" traffic69.json --population 48 --horizon-ms 4000 --seed 133 --length 1024 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --backed --stagger --committed 10
 bash "$N/run.sh" "$GPU" 300 "$N/split_bench.py" traffic70.json --population 48 --horizon-ms 4000 --seed 134 --length 1024 --initial 8 --hot 2 --cap 8 --pattern fast --warm 12 --repeats 2 --tick-ms 40 --copy-ms 66.66666666666667 --backed --stagger --committed 10
 ```
+
+## 第 69 批
+
+[预先指定的协议](https://github.com/BaideBear/LoopSpec_bench/commit/dd2984bd) · [实机计时](traffic69.json) · [核验](traffic69_audit.json) · [GPU 次序和流量审计](split_events.py)。16 次运行共 14912 个计时内输出，全部匹配 32 轮贪心参照。48 条输入历史此前未用，其中末尾题号 40 个曾出现。进程正常退出，监控在退出时查询超时，随后重新核对空闲通过。
+
+guarded_first、lead_guarded、predict_guarded 均为 48/96，joint_fifo 为 46/96。guarded 两轮为 24、21。反序第 68 个计算步从决策到可见约 205 ms，当轮中位数约 36 ms。lead_guarded 相比 guarded 的每秒前缀达标提高 8.65%，但两轮和 guarded_first 达标数完全一致。此处保留异常轮次，另外检查超过两倍中位数时移除整个配对的敏感性。不能将差距直接归因于预先上传。
+
+在只从 R24 开始的方案里，lead24 提前发起 10 次传输，其中 6 次直接用于暂存计算，4 次用于正式入场。predict24 共发起 30 次，其中 8 次在被其他用户取代时丢弃，前半段传输在两个核心结束事件之间的时间占比约 80%。暂存计算的每次平均设备等待约 4.51 ms。两轮合计比 lead24 少两次达标。提前上传的机会并不保证每次都能及时使用。
