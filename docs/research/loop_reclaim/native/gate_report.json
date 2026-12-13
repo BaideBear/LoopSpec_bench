@@ -1,0 +1,1764 @@
+{
+  "histories": 768,
+  "previous_questions": {
+    "71": 48
+  },
+  "reused": {
+    "batches": {
+      "71": {
+        "joint_fifo": [
+          23,
+          24
+        ],
+        "guarded_first": [
+          24,
+          24
+        ],
+        "lead_guarded": [
+          24,
+          24
+        ],
+        "predict_guarded": [
+          24,
+          24
+        ],
+        "predict_first": [
+          24,
+          24
+        ],
+        "predict_both": [
+          24,
+          21
+        ],
+        "predict_idle_first": [
+          24,
+          24
+        ],
+        "predict_idle_both": [
+          24,
+          24
+        ]
+      }
+    },
+    "summary": {
+      "joint_fifo": {
+        "old": 16,
+        "middle": 18,
+        "committed": 4,
+        "early": 14,
+        "steps": 14,
+        "reloads": 0,
+        "tokens": 1864,
+        "ms": 5750.435343943536,
+        "host": 116316921600,
+        "device": 6405611520,
+        "old_finish": 989.3617520865519,
+        "new_p95": 2620.1927314084023,
+        "rate": 4.086647113552999,
+        "rates": {
+          "40": 2.8693479733457226,
+          "50": 3.825797297794297,
+          "75": 3.999697174966765,
+          "100": 4.086647113552999,
+          "125": 4.086647113552999,
+          "150": 4.086647113552999,
+          "175": 4.173597052139233,
+          "200": 4.173597052139233,
+          "225": 4.260546990725467,
+          "250": 4.260546990725467,
+          "300": 4.347496929311701,
+          "375": 4.347496929311701,
+          "500": 4.347496929311701,
+          "750": 4.347496929311701
+        },
+        "tps": 162.07468552474023,
+        "passed": 47,
+        "gaps": 50,
+        "starts": {},
+        "used": {},
+        "delivered": {},
+        "max_tick": 38.6576522141695,
+        "first_p95": 1799.8816474471241,
+        "gate": {
+          "miss_first": 46,
+          "miss_later": 3,
+          "max_wait_ms": 0.0
+        }
+      },
+      "guarded_first": {
+        "old": 16,
+        "middle": 20,
+        "committed": 4,
+        "early": 8,
+        "steps": 10,
+        "reloads": 2,
+        "tokens": 1864,
+        "ms": 5834.082638844848,
+        "host": 117110843520,
+        "device": 4791705600,
+        "old_finish": 997.872969834134,
+        "new_p95": 2734.4891023356467,
+        "rate": 4.113757292397904,
+        "rates": {
+          "40": 3.085317969298428,
+          "50": 3.9423507385479915,
+          "75": 4.113757292397904,
+          "100": 4.113757292397904,
+          "125": 4.113757292397904,
+          "150": 4.113757292397904,
+          "175": 4.113757292397904,
+          "200": 4.113757292397904,
+          "225": 4.113757292397904,
+          "250": 4.113757292397904,
+          "300": 4.113757292397904,
+          "375": 4.113757292397904,
+          "500": 4.113757292397904,
+          "750": 4.113757292397904
+        },
+        "tps": 159.75090818811861,
+        "passed": 48,
+        "gaps": 48,
+        "starts": {
+          "24": 12,
+          "16": 2
+        },
+        "used": {
+          "24": 8,
+          "16": 2
+        },
+        "delivered": {
+          "0": 6,
+          "1": 8
+        },
+        "max_tick": 38.728134240955114,
+        "first_p95": 1874.5109347738326,
+        "gate": {
+          "miss_first": 48,
+          "miss_later": 0,
+          "wait_ms": 0.0,
+          "checks": 0,
+          "waves": 0,
+          "avoided": 0,
+          "delays": 0,
+          "busy": 0,
+          "delayed_lanes": 0,
+          "max_wait_ms": 0.0
+        }
+      },
+      "lead_guarded": {
+        "old": 16,
+        "middle": 20,
+        "committed": 4,
+        "early": 10,
+        "steps": 12,
+        "reloads": 2,
+        "tokens": 1864,
+        "ms": 5834.405422443524,
+        "host": 117110843520,
+        "device": 4791705600,
+        "old_finish": 998.2758623373229,
+        "new_p95": 2735.5093350168318,
+        "rate": 4.113529702217453,
+        "rates": {
+          "40": 3.0851472766630894,
+          "50": 3.9421326312917255,
+          "75": 4.113529702217453,
+          "100": 4.113529702217453,
+          "125": 4.113529702217453,
+          "150": 4.113529702217453,
+          "175": 4.113529702217453,
+          "200": 4.113529702217453,
+          "225": 4.113529702217453,
+          "250": 4.113529702217453,
+          "300": 4.113529702217453,
+          "375": 4.113529702217453,
+          "500": 4.113529702217453,
+          "750": 4.113529702217453
+        },
+        "tps": 159.74207010277775,
+        "passed": 48,
+        "gaps": 48,
+        "starts": {
+          "24": 12,
+          "16": 2
+        },
+        "used": {
+          "24": 10,
+          "16": 2
+        },
+        "delivered": {
+          "0": 4,
+          "1": 10
+        },
+        "max_tick": 38.71180396527052,
+        "first_p95": 1875.0855193585157,
+        "gate": {
+          "miss_first": 48,
+          "miss_later": 0,
+          "wait_ms": 0.019287109375,
+          "checks": 0,
+          "waves": 2,
+          "avoided": 0,
+          "checked": 2,
+          "delays": 0,
+          "busy": 0,
+          "delayed_lanes": 0,
+          "long": 0,
+          "long_behind": 0,
+          "max_wait_ms": 0.009765625
+        }
+      },
+      "predict_guarded": {
+        "old": 16,
+        "middle": 20,
+        "committed": 4,
+        "early": 10,
+        "steps": 12,
+        "reloads": 12,
+        "tokens": 1864,
+        "ms": 5835.51857387647,
+        "host": 120571144320,
+        "device": 4791705600,
+        "old_finish": 998.6549243330956,
+        "new_p95": 2737.256458448246,
+        "rate": 4.1127450279122435,
+        "rates": {
+          "40": 2.8275122066896676,
+          "50": 3.9413806517492334,
+          "75": 4.1127450279122435,
+          "100": 4.1127450279122435,
+          "125": 4.1127450279122435,
+          "150": 4.1127450279122435,
+          "175": 4.1127450279122435,
+          "200": 4.1127450279122435,
+          "225": 4.1127450279122435,
+          "250": 4.1127450279122435,
+          "300": 4.1127450279122435,
+          "375": 4.1127450279122435,
+          "500": 4.1127450279122435,
+          "750": 4.1127450279122435
+        },
+        "tps": 159.71159858392545,
+        "passed": 48,
+        "gaps": 48,
+        "starts": {
+          "24": 12,
+          "16": 2
+        },
+        "used": {
+          "24": 10,
+          "16": 2
+        },
+        "delivered": {
+          "0": 4,
+          "1": 10
+        },
+        "max_tick": 39.225745014846325,
+        "first_p95": 1877.4443480297923,
+        "gate": {
+          "miss_first": 48,
+          "miss_later": 0,
+          "wait_ms": 0.01904296875,
+          "checks": 0,
+          "waves": 12,
+          "avoided": 0,
+          "evicted": 4,
+          "admitted": 6,
+          "checked": 2,
+          "delays": 0,
+          "busy": 0,
+          "delayed_lanes": 0,
+          "long": 0,
+          "long_behind": 0,
+          "max_wait_ms": 0.009521484375
+        }
+      },
+      "predict_first": {
+        "old": 16,
+        "middle": 20,
+        "committed": 4,
+        "early": 10,
+        "steps": 12,
+        "reloads": 12,
+        "tokens": 1864,
+        "ms": 5837.7550025470555,
+        "host": 120571144320,
+        "device": 4791705600,
+        "old_finish": 998.9730103407055,
+        "new_p95": 2738.6484015267342,
+        "rate": 4.111169446050515,
+        "rates": {
+          "40": 2.826428994159729,
+          "50": 3.9398707191317435,
+          "75": 4.111169446050515,
+          "100": 4.111169446050515,
+          "125": 4.111169446050515,
+          "150": 4.111169446050515,
+          "175": 4.111169446050515,
+          "200": 4.111169446050515,
+          "225": 4.111169446050515,
+          "250": 4.111169446050515,
+          "300": 4.111169446050515,
+          "375": 4.111169446050515,
+          "500": 4.111169446050515,
+          "750": 4.111169446050515
+        },
+        "tps": 159.650413488295,
+        "passed": 48,
+        "gaps": 48,
+        "starts": {
+          "24": 12,
+          "16": 2
+        },
+        "used": {
+          "24": 10,
+          "16": 2
+        },
+        "delivered": {
+          "0": 4,
+          "1": 10
+        },
+        "max_tick": 39.16961420327425,
+        "first_p95": 1878.844221552834,
+        "gate": {
+          "miss_first": 48,
+          "miss_later": 0,
+          "wait_ms": 0.019287109375,
+          "checks": 2,
+          "waves": 12,
+          "avoided": 0,
+          "evicted": 4,
+          "admitted": 6,
+          "checked": 2,
+          "delays": 0,
+          "busy": 0,
+          "delayed_lanes": 0,
+          "long": 0,
+          "long_behind": 0,
+          "max_wait_ms": 0.0096435546875
+        }
+      },
+      "predict_both": {
+        "old": 16,
+        "middle": 18,
+        "committed": 4,
+        "early": 8,
+        "steps": 10,
+        "reloads": 10,
+        "tokens": 1864,
+        "ms": 5946.197047363967,
+        "host": 119879084160,
+        "device": 4791705600,
+        "old_finish": 999.2238015984185,
+        "new_p95": 2823.4240535646677,
+        "rate": 3.7839311110577083,
+        "rates": {
+          "40": 2.6067080987286437,
+          "50": 3.615756395010699,
+          "75": 3.7839311110577083,
+          "100": 3.7839311110577083,
+          "125": 3.7839311110577083,
+          "150": 3.7839311110577083,
+          "175": 3.7839311110577083,
+          "200": 3.7839311110577083,
+          "225": 3.7839311110577083,
+          "250": 3.868018469081213,
+          "300": 3.868018469081213,
+          "375": 3.868018469081213,
+          "500": 3.868018469081213,
+          "750": 3.868018469081213
+        },
+        "tps": 156.73883535581263,
+        "passed": 45,
+        "gaps": 46,
+        "starts": {
+          "24": 12,
+          "16": 2
+        },
+        "used": {
+          "24": 8,
+          "16": 2
+        },
+        "delivered": {
+          "0": 6,
+          "1": 8
+        },
+        "max_tick": 205.4118881933391,
+        "first_p95": 1962.063228443265,
+        "gate": {
+          "miss_first": 50,
+          "miss_later": 1,
+          "wait_ms": 0.0,
+          "checks": 2,
+          "waves": 10,
+          "avoided": 0,
+          "evicted": 4,
+          "admitted": 6,
+          "delays": 2,
+          "busy": 0,
+          "delayed_lanes": 44,
+          "later_admitted": 2,
+          "long": 0,
+          "long_behind": 0,
+          "max_wait_ms": 0.0
+        }
+      },
+      "predict_idle_first": {
+        "old": 16,
+        "middle": 20,
+        "committed": 4,
+        "early": 9,
+        "steps": 11,
+        "reloads": 11,
+        "tokens": 1864,
+        "ms": 5838.603438343853,
+        "host": 120225114240,
+        "device": 4791705600,
+        "old_finish": 999.4356296665501,
+        "new_p95": 2739.4790914375335,
+        "rate": 4.110572032069318,
+        "rates": {
+          "40": 2.740381354712879,
+          "50": 3.9392981973997636,
+          "75": 4.110572032069318,
+          "100": 4.110572032069318,
+          "125": 4.110572032069318,
+          "150": 4.110572032069318,
+          "175": 4.110572032069318,
+          "200": 4.110572032069318,
+          "225": 4.110572032069318,
+          "250": 4.110572032069318,
+          "300": 4.110572032069318,
+          "375": 4.110572032069318,
+          "500": 4.110572032069318,
+          "750": 4.110572032069318
+        },
+        "tps": 159.62721391202518,
+        "passed": 48,
+        "gaps": 48,
+        "starts": {
+          "24": 12,
+          "16": 2
+        },
+        "used": {
+          "24": 9,
+          "16": 2
+        },
+        "delivered": {
+          "0": 5,
+          "1": 9
+        },
+        "max_tick": 39.199684746563435,
+        "first_p95": 1878.8310363534838,
+        "gate": {
+          "miss_first": 48,
+          "miss_later": 0,
+          "wait_ms": 0.009765625,
+          "checks": 1,
+          "waves": 11,
+          "avoided": 0,
+          "evicted": 4,
+          "admitted": 6,
+          "delays": 0,
+          "busy": 0,
+          "delayed_lanes": 0,
+          "checked": 1,
+          "long": 0,
+          "long_behind": 0,
+          "max_wait_ms": 0.009765625
+        }
+      },
+      "predict_idle_both": {
+        "old": 16,
+        "middle": 20,
+        "committed": 4,
+        "early": 8,
+        "steps": 10,
+        "reloads": 10,
+        "tokens": 1864,
+        "ms": 5838.491794187576,
+        "host": 119879084160,
+        "device": 4791705600,
+        "old_finish": 999.1886303469073,
+        "new_p95": 2738.9777106698602,
+        "rate": 4.110650634791137,
+        "rates": {
+          "40": 2.7404337565274246,
+          "50": 3.9393735250081727,
+          "75": 4.110650634791137,
+          "100": 4.110650634791137,
+          "125": 4.110650634791137,
+          "150": 4.110650634791137,
+          "175": 4.110650634791137,
+          "200": 4.110650634791137,
+          "225": 4.110650634791137,
+          "250": 4.110650634791137,
+          "300": 4.110650634791137,
+          "375": 4.110650634791137,
+          "500": 4.110650634791137,
+          "750": 4.110650634791137
+        },
+        "tps": 159.6302663177225,
+        "passed": 48,
+        "gaps": 48,
+        "starts": {
+          "24": 12,
+          "16": 2
+        },
+        "used": {
+          "24": 8,
+          "16": 2
+        },
+        "delivered": {
+          "0": 6,
+          "1": 8
+        },
+        "max_tick": 39.22770591452718,
+        "first_p95": 1878.5951761174947,
+        "gate": {
+          "miss_first": 48,
+          "miss_later": 0,
+          "wait_ms": 0.0,
+          "checks": 2,
+          "waves": 10,
+          "avoided": 0,
+          "evicted": 4,
+          "admitted": 6,
+          "delays": 2,
+          "busy": 0,
+          "delayed_lanes": 44,
+          "later_admitted": 2,
+          "long": 0,
+          "long_behind": 0,
+          "max_wait_ms": 0.0
+        }
+      }
+    },
+    "contrasts": {
+      "predict_both vs predict_guarded": {
+        "rate": -7.994998829807143,
+        "tps": -1.8613320851276094,
+        "host": -0.5739848982134976,
+        "old_finish": 0.056964347890531286,
+        "new_p95": 3.1479547650887563,
+        "gained": 0,
+        "lost": 3,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 4.507131223477945,
+        "wait_difference_ms": -0.01904296875,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": -0.017783375448976457,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -15.6847057396009,
+            "gain_early": [],
+            "loss_early": [
+              32
+            ],
+            "slots_different": 14
+          }
+        ]
+      },
+      "predict_first vs predict_guarded": {
+        "rate": -0.038309738411579364,
+        "tps": -0.038309738411590466,
+        "host": 0.0,
+        "old_finish": 0.03185144336241841,
+        "new_p95": 0.0508517597681335,
+        "gained": 0,
+        "lost": 0,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 0.07456271737218412,
+        "wait_difference_ms": 0.000244140625,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": -0.05590890009274929,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -0.020688858745621097,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          }
+        ]
+      },
+      "predict_idle_first vs predict_first": {
+        "rate": -0.01453148523884451,
+        "tps": -0.01453148523884451,
+        "host": -0.2869924491067488,
+        "old_finish": 0.046309491953810955,
+        "new_p95": 0.03033211237835065,
+        "gained": 0,
+        "lost": 0,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": -0.0007017718232749104,
+        "wait_difference_ms": -0.009521484375,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": 0.037101233451442006,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -0.0661745504230371,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          }
+        ]
+      },
+      "predict_idle_both vs predict_both": {
+        "rate": 8.634394077066098,
+        "tps": 1.8447444472494912,
+        "host": 0.0,
+        "old_finish": -0.003519857258693637,
+        "new_p95": -2.990919581781959,
+        "gained": 3,
+        "lost": 0,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 14,
+        "first_p95": -4.25409594939482,
+        "wait_difference_ms": 0.0,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": 0.008047049623272073,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": 18.493195545378004,
+            "gain_early": [
+              32
+            ],
+            "loss_early": [],
+            "slots_different": 14
+          }
+        ]
+      },
+      "predict_both vs predict_first": {
+        "rate": -7.959738446372611,
+        "tps": -1.8237210094641076,
+        "host": -0.5739848982134976,
+        "old_finish": 0.025104908252471247,
+        "new_p95": 3.0955288744138443,
+        "gained": 0,
+        "lost": 3,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 4.429265925072379,
+        "wait_difference_ms": -0.019287109375,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": 0.0381468521292172,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -15.667258257785544,
+            "gain_early": [],
+            "loss_early": [
+              32
+            ],
+            "slots_different": 14
+          }
+        ]
+      },
+      "guarded_first vs joint_fifo": {
+        "rate": 0.6633843855760491,
+        "tps": -1.4337694557901237,
+        "host": 0.6825506633765688,
+        "old_finish": 0.8602735783581839,
+        "new_p95": 4.3621360198876635,
+        "gained": 7,
+        "lost": 6,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 6,
+        "first_p95": 4.146344146158687,
+        "wait_difference_ms": 0.0,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": 2.6735822167973433,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 25
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -1.2628497829813456,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 24
+          }
+        ]
+      },
+      "lead_guarded vs guarded_first": {
+        "rate": -0.005532416335585211,
+        "tps": -0.005532416335596313,
+        "host": 0.0,
+        "old_finish": 0.04037512943715349,
+        "new_p95": 0.03730980973057907,
+        "gained": 0,
+        "lost": 0,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 0.03065250642309003,
+        "wait_difference_ms": 0.019287109375,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": -0.008422129017815472,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -0.002639059145759237,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          }
+        ]
+      },
+      "predict_guarded vs lead_guarded": {
+        "rate": -0.01907545008819067,
+        "tps": -0.01907545008819067,
+        "host": 2.9547228044763063,
+        "old_finish": 0.037971667960112754,
+        "new_p95": 0.06386830448903424,
+        "gained": 0,
+        "lost": 0,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 0.12579845809290724,
+        "wait_difference_ms": -0.000244140625,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": -0.00011407650341022091,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -0.03805353484678253,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          }
+        ]
+      },
+      "predict_first vs guarded_first": {
+        "rate": -0.06290712269707566,
+        "tps": -0.06290712269709786,
+        "host": 2.9547228044763063,
+        "old_finish": 0.11023853133875772,
+        "new_p95": 0.15210516609975855,
+        "gained": 0,
+        "lost": 0,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 0.231168925110814,
+        "wait_difference_ms": 0.019287109375,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": -0.06444032351307083,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -0.061372029857353905,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          }
+        ]
+      },
+      "predict_first vs joint_fifo": {
+        "rate": 0.6000599468495738,
+        "tps": -1.4957746353764678,
+        "host": 3.65744094795577,
+        "old_finish": 0.9714604626551937,
+        "new_p95": 4.520876220225967,
+        "gained": 7,
+        "lost": 6,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 5,
+        "first_p95": 4.387098130463585,
+        "wait_difference_ms": 0.019287109375,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": 2.6074190282543874,
+            "gain_early": [
+              20
+            ],
+            "loss_early": [],
+            "slots_different": 25
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -1.323446776292836,
+            "gain_early": [
+              20
+            ],
+            "loss_early": [],
+            "slots_different": 24
+          }
+        ]
+      },
+      "predict_both vs guarded_first": {
+        "rate": -8.017638326638865,
+        "tps": -1.885480881748136,
+        "host": 2.3637782435810495,
+        "old_finish": 0.13537111487338382,
+        "new_p95": 3.252342499849714,
+        "gained": 0,
+        "lost": 3,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 4.6706739366124905,
+        "wait_difference_ms": 0.0,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": -0.026318053338769687,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -15.719014973227097,
+            "gain_early": [],
+            "loss_early": [
+              32
+            ],
+            "slots_different": 14
+          }
+        ]
+      },
+      "predict_both vs joint_fifo": {
+        "rate": -7.407441701813699,
+        "tps": -3.2922168885609837,
+        "host": 3.06246289103993,
+        "old_finish": 0.9968092551655428,
+        "new_p95": 7.756350123413425,
+        "gained": 7,
+        "lost": 9,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 9.01068029812806,
+        "wait_difference_ms": 0.0,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": 2.6465605286646987,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 25
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -16.78335720973224,
+            "gain_early": [],
+            "loss_early": [
+              32
+            ],
+            "slots_different": 30
+          }
+        ]
+      },
+      "predict_idle_first vs guarded_first": {
+        "rate": -0.07742946659667904,
+        "tps": -0.07742946659669014,
+        "host": 2.659250524028667,
+        "old_finish": 0.15659907419636188,
+        "new_p95": 0.18248341518802835,
+        "gained": 0,
+        "lost": 0,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 0.23046553100916078,
+        "wait_difference_ms": 0.009765625,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": -0.027362998216495793,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -0.12750596761553767,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          }
+        ]
+      },
+      "predict_idle_first vs joint_fifo": {
+        "rate": 0.5854412639881179,
+        "tps": -1.5100887623449633,
+        "host": 3.35995191949785,
+        "old_finish": 1.0182198330138226,
+        "new_p95": 4.55257960985993,
+        "gained": 7,
+        "lost": 6,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 5,
+        "first_p95": 4.386365571221762,
+        "wait_difference_ms": 0.009765625,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": 2.6454876463265498,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 25
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -1.3887455417615713,
+            "gain_early": [
+              20
+            ],
+            "loss_early": [],
+            "slots_different": 24
+          }
+        ]
+      },
+      "predict_idle_both vs guarded_first": {
+        "rate": -0.07551873836865175,
+        "tps": -0.07551873836865175,
+        "host": 2.3637782435810495,
+        "old_finish": 0.13184649274466942,
+        "new_p95": 0.1641479693731407,
+        "gained": 0,
+        "lost": 0,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 0,
+        "first_p95": 0.21788303647078955,
+        "wait_difference_ms": 0.0,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": -0.01827312154230043,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -0.1327676046552262,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 0
+          }
+        ]
+      },
+      "predict_idle_both vs joint_fifo": {
+        "rate": 0.5873646676888722,
+        "tps": -1.5082054295546432,
+        "host": 3.06246289103993,
+        "old_finish": 0.9932543116439208,
+        "new_p95": 4.533444346958726,
+        "gained": 7,
+        "lost": 6,
+        "direct": 0,
+        "direct_loss": 0,
+        "budgets_won": 5,
+        "first_p95": 4.3732613631576545,
+        "wait_difference_ms": 0.0,
+        "per_run": [
+          {
+            "batch": 71,
+            "rep": 0,
+            "rate": 2.6548205483270193,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 25
+          },
+          {
+            "batch": 71,
+            "rep": 1,
+            "rate": -1.3939407322293262,
+            "gain_early": [],
+            "loss_early": [],
+            "slots_different": 24
+          }
+        ]
+      }
+    },
+    "pairs": [
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_both",
+        "right": "predict_guarded",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_first",
+        "right": "predict_guarded",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_idle_first",
+        "right": "predict_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_idle_both",
+        "right": "predict_both",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_both",
+        "right": "predict_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "guarded_first",
+        "right": "joint_fifo",
+        "gained": [
+          20,
+          29,
+          31
+        ],
+        "lost": [
+          8,
+          22
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "lead_guarded",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_guarded",
+        "right": "lead_guarded",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_first",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_first",
+        "right": "joint_fifo",
+        "gained": [
+          20,
+          29,
+          31
+        ],
+        "lost": [
+          8,
+          22
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_both",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_both",
+        "right": "joint_fifo",
+        "gained": [
+          20,
+          29,
+          31
+        ],
+        "lost": [
+          8,
+          22
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_idle_first",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_idle_first",
+        "right": "joint_fifo",
+        "gained": [
+          20,
+          29,
+          31
+        ],
+        "lost": [
+          8,
+          22
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_idle_both",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "left": "predict_idle_both",
+        "right": "joint_fifo",
+        "gained": [
+          20,
+          29,
+          31
+        ],
+        "lost": [
+          8,
+          22
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_both",
+        "right": "predict_guarded",
+        "gained": [],
+        "lost": [
+          31,
+          32,
+          42
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_first",
+        "right": "predict_guarded",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_idle_first",
+        "right": "predict_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_idle_both",
+        "right": "predict_both",
+        "gained": [
+          31,
+          32,
+          42
+        ],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_both",
+        "right": "predict_first",
+        "gained": [],
+        "lost": [
+          31,
+          32,
+          42
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "guarded_first",
+        "right": "joint_fifo",
+        "gained": [
+          13,
+          20,
+          29,
+          30
+        ],
+        "lost": [
+          8,
+          17,
+          22,
+          33
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "lead_guarded",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_guarded",
+        "right": "lead_guarded",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_first",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_first",
+        "right": "joint_fifo",
+        "gained": [
+          13,
+          20,
+          29,
+          30
+        ],
+        "lost": [
+          8,
+          17,
+          22,
+          33
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_both",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [
+          31,
+          32,
+          42
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_both",
+        "right": "joint_fifo",
+        "gained": [
+          13,
+          20,
+          29,
+          30
+        ],
+        "lost": [
+          8,
+          17,
+          22,
+          31,
+          32,
+          33,
+          42
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_idle_first",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_idle_first",
+        "right": "joint_fifo",
+        "gained": [
+          13,
+          20,
+          29,
+          30
+        ],
+        "lost": [
+          8,
+          17,
+          22,
+          33
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_idle_both",
+        "right": "guarded_first",
+        "gained": [],
+        "lost": [],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "left": "predict_idle_both",
+        "right": "joint_fifo",
+        "gained": [
+          13,
+          20,
+          29,
+          30
+        ],
+        "lost": [
+          8,
+          17,
+          22,
+          33
+        ],
+        "second": [],
+        "deeper": [
+          20
+        ],
+        "direct": [],
+        "direct_loss": []
+      }
+    ],
+    "waits": [
+      {
+        "batch": 71,
+        "rep": 0,
+        "arm": "lead_guarded",
+        "who": 20,
+        "step": 37,
+        "old": 2,
+        "band": 3,
+        "duration": 34.70054641366005,
+        "decision": 1352.47010178864,
+        "wait_ms": 0.009765625,
+        "ordinary_ahead": [],
+        "source_end": 1333.9891357421875,
+        "dma_start": 1333.9921875,
+        "dma_end": 1340.094482421875,
+        "core_wait_start": 1354.1923828125,
+        "core_wait_end": 1354.19970703125,
+        "other_rows": 22,
+        "operations": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "arm": "predict_idle_first",
+        "who": 20,
+        "step": 37,
+        "old": 2,
+        "band": 3,
+        "duration": 35.08441103622317,
+        "decision": 1353.6411407403648,
+        "wait_ms": 0.009765625,
+        "ordinary_ahead": [],
+        "source_end": 1335.1729736328125,
+        "dma_start": 1335.1810302734375,
+        "dma_end": 1341.2855224609375,
+        "core_wait_start": 1355.407470703125,
+        "core_wait_end": 1355.414794921875,
+        "other_rows": 22,
+        "operations": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "arm": "predict_first",
+        "who": 20,
+        "step": 37,
+        "old": 2,
+        "band": 3,
+        "duration": 35.119354259222746,
+        "decision": 1354.4881157577038,
+        "wait_ms": 0.0096435546875,
+        "ordinary_ahead": [],
+        "source_end": 1336.0218505859375,
+        "dma_start": 1336.0301513671875,
+        "dma_end": 1342.1331787109375,
+        "core_wait_start": 1356.272216796875,
+        "core_wait_end": 1356.2794189453125,
+        "other_rows": 22,
+        "operations": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "arm": "predict_first",
+        "who": 20,
+        "step": 37,
+        "old": 2,
+        "band": 3,
+        "duration": 35.142234060913324,
+        "decision": 1352.3571072146297,
+        "wait_ms": 0.0096435546875,
+        "ordinary_ahead": [],
+        "source_end": 1333.83349609375,
+        "dma_start": 1333.8436279296875,
+        "dma_end": 1339.9501953125,
+        "core_wait_start": 1354.1988525390625,
+        "core_wait_end": 1354.2060546875,
+        "other_rows": 22,
+        "operations": []
+      },
+      {
+        "batch": 71,
+        "rep": 0,
+        "arm": "predict_guarded",
+        "who": 20,
+        "step": 37,
+        "old": 2,
+        "band": 3,
+        "duration": 35.04530992358923,
+        "decision": 1352.4253899231553,
+        "wait_ms": 0.009521484375,
+        "ordinary_ahead": [],
+        "source_end": 1333.936279296875,
+        "dma_start": 1333.9462890625,
+        "dma_end": 1340.0478515625,
+        "core_wait_start": 1354.1502685546875,
+        "core_wait_end": 1354.1575927734375,
+        "other_rows": 22,
+        "operations": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "arm": "predict_guarded",
+        "who": 20,
+        "step": 37,
+        "old": 2,
+        "band": 3,
+        "duration": 35.05307016894221,
+        "decision": 1352.9931139200926,
+        "wait_ms": 0.009521484375,
+        "ordinary_ahead": [],
+        "source_end": 1334.468505859375,
+        "dma_start": 1334.47216796875,
+        "dma_end": 1340.570068359375,
+        "core_wait_start": 1354.7674560546875,
+        "core_wait_end": 1354.774658203125,
+        "other_rows": 22,
+        "operations": []
+      },
+      {
+        "batch": 71,
+        "rep": 1,
+        "arm": "lead_guarded",
+        "who": 20,
+        "step": 37,
+        "old": 2,
+        "band": 3,
+        "duration": 34.6721550449729,
+        "decision": 1351.4630286954343,
+        "wait_ms": 0.009521484375,
+        "ordinary_ahead": [],
+        "source_end": 1333.0263671875,
+        "dma_start": 1333.02880859375,
+        "dma_end": 1339.133544921875,
+        "core_wait_start": 1353.2216796875,
+        "core_wait_end": 1353.2288818359375,
+        "other_rows": 22,
+        "operations": []
+      }
+    ]
+  }
+}

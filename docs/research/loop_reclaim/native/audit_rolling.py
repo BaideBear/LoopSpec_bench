@@ -65,13 +65,13 @@ def proposal(c,a,w,done,paths,owners,full,now,r):
     return min(options)[1] if options else None
 
 
-def replay(d,r):
+def replay(d,r,transfer_cls=None):
     mode=r["arm"]
     limit=1 if mode=="first" or r.get("strategy")=="guarded_first" else 3
     split=None
     if "strategy" in r:
         from split_events import Transfers
-        split=Transfers(r)
+        split=(transfer_cls or Transfers)(r)
     tick=0
     c=d["cfg"]
     a,w,t=d["arrivals"],d["work"],r["times"]
@@ -188,6 +188,8 @@ def replay(d,r):
             assert width>0 and {i for i,p,k in rows if i<8}=={i for i,j in enumerate(owners) if done[j]<w[j]}
         if win is not None and done[win]<limit:
             assert paths[win][0][0]==band
+        if transfer_cls is not None:
+            split.observe(masks,rows,tick,now,end,win)
         for i,p,k in rows:
             if i==8:
                 j=win
@@ -232,10 +234,10 @@ def replay(d,r):
     return dict(host=host,device=device,detail=staged,reloads=reloads,steps=steps,**(split.report() if split else {}))
 
 
-def run(d,r):
+def run(d,r,transfer_cls=None):
     assert r["match"] and r["checked"]
     if r["arm"] in MODES:
-        data=replay(d,r)
+        data=replay(d,r,transfer_cls)
     else:
         x=legacy(d,r)
         count=len(x["advanced"])

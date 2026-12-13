@@ -5,10 +5,10 @@ import json
 import sys
 
 
-def diagnose(root):
+def diagnose(root,numbers=(69,70)):
     records=[]
     counts={}
-    for n in (69,70):
+    for n in numbers:
         d=json.loads((root/f"traffic{n}.json").read_text())
         for r in d["runs"]:
             name=r["arm"]
