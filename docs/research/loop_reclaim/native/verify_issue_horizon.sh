@@ -17,6 +17,7 @@ do
 done
 "$V/bin/python" -B "$D/issue_horizon_report.py" . "$last" | cmp - issue_horizon_report.json
 "$V/bin/python" -B "$D/issue_horizon_report.py" . "$last" --table | cmp - issue_horizon_tables.md
+"$V/bin/python" -B "$D/issue_jitter.py" . "$last" | cmp - issue_jitter.json
 "$V/bin/python" -B - "$last" <<'PY'
 from collections import Counter
 from hashlib import sha256
