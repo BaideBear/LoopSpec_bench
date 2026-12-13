@@ -1,0 +1,1489 @@
+[
+  {
+    "tag": "wire101_0",
+    "sha256": "187261e352df8720b112eebb338b71131356448f98c29235a4ce63fd52e65749",
+    "values": [
+      {
+        "mode": "kv",
+        "gate": "prefix",
+        "rate": 0,
+        "tests": {
+          "full": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "root": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "prefix": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          }
+        }
+      },
+      {
+        "mode": "exp",
+        "gate": "prefix",
+        "rate": 0,
+        "tests": {
+          "full": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "root": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "prefix": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          }
+        }
+      },
+      {
+        "mode": "delta",
+        "gate": "prefix",
+        "rate": 0,
+        "tests": {
+          "full": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "root": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "prefix": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "impossible": [],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          }
+        }
+      },
+      {
+        "mode": "kv",
+        "gate": "prefix",
+        "rate": 20,
+        "tests": {
+          "full": {
+            "observed_hits": [
+              8,
+              10,
+              11,
+              13
+            ],
+            "impossible": [
+              9,
+              10,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "lost_from_hits": [
+              {
+                "user": 10,
+                "position": 0,
+                "actual": 421.77058512717485,
+                "deadline": 500,
+                "earliest": 590.169510230422,
+                "observed_until": 3260.054052233696,
+                "initial": [
+                  2,
+                  1,
+                  0
+                ],
+                "first_two": [
+                  {
+                    "graph": 11,
+                    "start": 175.49579207226634,
+                    "end": 211.2259821817279,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 12,
+                    "start": 211.23197198286653,
+                    "end": 247.109847035259,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 13,
+                    "start": 247.11365707591176,
+                    "end": 282.4182881824672,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 14,
+                    "start": 282.4226779714227,
+                    "end": 317.9546989351511,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 15,
+                    "start": 317.9594090990722,
+                    "end": 352.69546684250236,
+                    "mask": 4,
+                    "real": [
+                      2
+                    ],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 16,
+                    "start": 352.70710790902376,
+                    "end": 387.4282342232764,
+                    "mask": 4,
+                    "real": [],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 17,
+                    "start": 387.43234414979815,
+                    "end": 421.77058512717485,
+                    "mask": 12,
+                    "real": [
+                      3
+                    ],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 18,
+                    "start": 421.77488504350185,
+                    "end": 455.29144106805325,
+                    "mask": 12,
+                    "real": [],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 19,
+                    "start": 455.29572189226747,
+                    "end": 488.3500178195536,
+                    "mask": 12,
+                    "real": [],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 20,
+                    "start": 488.35364811494946,
+                    "end": 521.8274731971323,
+                    "mask": 14,
+                    "real": [
+                      1
+                    ],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 21,
+                    "start": 521.8361531235278,
+                    "end": 555.8685808293521,
+                    "mask": 15,
+                    "real": [
+                      2,
+                      0
+                    ],
+                    "after": [
+                      3,
+                      2
+                    ]
+                  },
+                  {
+                    "graph": 22,
+                    "start": 555.8724709637463,
+                    "end": 590.169510230422,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      3
+                    ]
+                  },
+                  {
+                    "graph": 23,
+                    "start": 590.1735698655248,
+                    "end": 623.2221870534122,
+                    "mask": 15,
+                    "real": [
+                      2,
+                      1
+                    ],
+                    "after": [
+                      4,
+                      4
+                    ]
+                  }
+                ]
+              },
+              {
+                "user": 13,
+                "position": 0,
+                "actual": 470.5356938280165,
+                "deadline": 500,
+                "earliest": 568.1364290863276,
+                "observed_until": 2946.054052233696,
+                "initial": [
+                  0
+                ],
+                "first_two": [
+                  {
+                    "graph": 16,
+                    "start": 38.70710790902376,
+                    "end": 73.42823422327638,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 17,
+                    "start": 73.43234414979815,
+                    "end": 107.77058512717485,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 18,
+                    "start": 107.77488504350185,
+                    "end": 141.29144106805325,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 19,
+                    "start": 141.29572189226747,
+                    "end": 174.3500178195536,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 20,
+                    "start": 174.35364811494946,
+                    "end": 207.82747319713235,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 21,
+                    "start": 207.83615312352777,
+                    "end": 241.86858082935214,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 22,
+                    "start": 241.8724709637463,
+                    "end": 276.169510230422,
+                    "mask": 1,
+                    "real": [
+                      0
+                    ],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 23,
+                    "start": 276.17356986552477,
+                    "end": 309.2221870534122,
+                    "mask": 1,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 24,
+                    "start": 309.2265568189323,
+                    "end": 343.15620981901884,
+                    "mask": 3,
+                    "real": [
+                      1,
+                      0
+                    ],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 25,
+                    "start": 343.1683910526335,
+                    "end": 375.5399288125336,
+                    "mask": 3,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 26,
+                    "start": 375.5482688061893,
+                    "end": 407.80435283482075,
+                    "mask": 7,
+                    "real": [
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 27,
+                    "start": 407.8082732371986,
+                    "end": 438.61648500710726,
+                    "mask": 7,
+                    "real": [],
+                    "after": [
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 28,
+                    "start": 438.6264659911394,
+                    "end": 470.5356938280165,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      2,
+                      0
+                    ],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 29,
+                    "start": 470.5407839715481,
+                    "end": 502.68299286067486,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 30,
+                    "start": 502.6869030185044,
+                    "end": 535.4468679502606,
+                    "mask": 15,
+                    "real": [
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      3,
+                      2
+                    ]
+                  },
+                  {
+                    "graph": 31,
+                    "start": 535.4518179297447,
+                    "end": 568.1364290863276,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      2,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      3
+                    ]
+                  },
+                  {
+                    "graph": 32,
+                    "start": 568.1403089761734,
+                    "end": 599.9704852215946,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      4
+                    ]
+                  }
+                ]
+              }
+            ],
+            "cannot_retire_by_original_end": [
+              8,
+              11,
+              15
+            ],
+            "required_slots": 10,
+            "excess": {
+              "at": 873.5482688061893,
+              "at_least": [
+                1,
+                5,
+                8,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16
+              ],
+              "new": [
+                15
+              ]
+            }
+          },
+          "root": {
+            "observed_hits": [
+              8,
+              10,
+              11,
+              13
+            ],
+            "impossible": [
+              9,
+              12,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "prefix": {
+            "observed_hits": [
+              8,
+              10,
+              11,
+              13
+            ],
+            "impossible": [
+              9,
+              12,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          }
+        }
+      },
+      {
+        "mode": "exp",
+        "gate": "prefix",
+        "rate": 20,
+        "tests": {
+          "full": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              16
+            ],
+            "impossible": [
+              14,
+              15,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "lost_from_hits": [
+              {
+                "user": 14,
+                "position": 0,
+                "actual": 396.7634589634836,
+                "deadline": 500,
+                "earliest": 544.3404909446836,
+                "observed_until": 2351.9297168813646,
+                "initial": [
+                  1,
+                  0
+                ],
+                "first_two": [
+                  {
+                    "graph": 21,
+                    "start": 214.38403671979904,
+                    "end": 250.3089947849512,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 22,
+                    "start": 250.31342462077737,
+                    "end": 288.1484726667404,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 23,
+                    "start": 288.1569928713143,
+                    "end": 324.3242996968329,
+                    "mask": 2,
+                    "real": [
+                      1
+                    ],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 24,
+                    "start": 324.3285698108375,
+                    "end": 361.35232366994023,
+                    "mask": 6,
+                    "real": [
+                      2
+                    ],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 25,
+                    "start": 361.3659838438034,
+                    "end": 396.7634589634836,
+                    "mask": 14,
+                    "real": [
+                      3
+                    ],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 26,
+                    "start": 396.7724397070706,
+                    "end": 433.45980869978666,
+                    "mask": 14,
+                    "real": [],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 27,
+                    "start": 433.46468883007765,
+                    "end": 469.27215077355504,
+                    "mask": 15,
+                    "real": [
+                      0
+                    ],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 28,
+                    "start": 469.2774015702307,
+                    "end": 506.2206509746611,
+                    "mask": 15,
+                    "real": [
+                      1,
+                      0
+                    ],
+                    "after": [
+                      3,
+                      2
+                    ]
+                  },
+                  {
+                    "graph": 29,
+                    "start": 506.2251907065511,
+                    "end": 544.3404909446836,
+                    "mask": 15,
+                    "real": [
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      3
+                    ]
+                  },
+                  {
+                    "graph": 30,
+                    "start": 544.3447307907045,
+                    "end": 581.3421729244292,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      4
+                    ]
+                  }
+                ]
+              }
+            ],
+            "cannot_retire_by_original_end": [
+              8
+            ],
+            "required_slots": 9,
+            "excess": null
+          },
+          "root": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              16
+            ],
+            "impossible": [
+              15,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "prefix": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              16
+            ],
+            "impossible": [
+              15,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          }
+        }
+      },
+      {
+        "mode": "delta",
+        "gate": "prefix",
+        "rate": 20,
+        "tests": {
+          "full": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              23
+            ],
+            "impossible": [
+              17,
+              21,
+              22,
+              23
+            ],
+            "lost_from_hits": [
+              {
+                "user": 17,
+                "position": 0,
+                "actual": 457.1833054088056,
+                "deadline": 500,
+                "earliest": 535.1814969927073,
+                "observed_until": 2041.9238412305713,
+                "initial": [
+                  2,
+                  0
+                ],
+                "first_two": [
+                  {
+                    "graph": 24,
+                    "start": 227.52296901494265,
+                    "end": 264.7179502546787,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 25,
+                    "start": 264.72682017087936,
+                    "end": 302.3762500397861,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 26,
+                    "start": 302.3806603178382,
+                    "end": 341.77588322386146,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 27,
+                    "start": 341.7824630178511,
+                    "end": 379.88756201416254,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 28,
+                    "start": 379.8917823024094,
+                    "end": 417.7340490296483,
+                    "mask": 4,
+                    "real": [
+                      2
+                    ],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 29,
+                    "start": 417.73816035315394,
+                    "end": 457.1833054088056,
+                    "mask": 13,
+                    "real": [
+                      3,
+                      0
+                    ],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 30,
+                    "start": 457.18864514678717,
+                    "end": 496.4601432457566,
+                    "mask": 15,
+                    "real": [
+                      1,
+                      0
+                    ],
+                    "after": [
+                      3,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 31,
+                    "start": 496.4776842407882,
+                    "end": 535.1814969927073,
+                    "mask": 15,
+                    "real": [
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      2
+                    ]
+                  },
+                  {
+                    "graph": 32,
+                    "start": 535.1859873645008,
+                    "end": 575.2474281489849,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      3
+                    ]
+                  },
+                  {
+                    "graph": 33,
+                    "start": 575.2516582161188,
+                    "end": 613.9771433100104,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      2,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      4
+                    ]
+                  }
+                ]
+              },
+              {
+                "user": 23,
+                "position": 0,
+                "actual": 445.27782294899225,
+                "deadline": 500,
+                "earliest": 517.8293472155929,
+                "observed_until": 1643.9238412305713,
+                "initial": [
+                  1,
+                  0
+                ],
+                "first_two": [
+                  {
+                    "graph": 36,
+                    "start": 293.42407202348113,
+                    "end": 329.362849984318,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 37,
+                    "start": 329.3725701980293,
+                    "end": 369.0445654094219,
+                    "mask": 2,
+                    "real": [
+                      1
+                    ],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 38,
+                    "start": 369.05134497210383,
+                    "end": 406.66342321783304,
+                    "mask": 14,
+                    "real": [
+                      2
+                    ],
+                    "after": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 39,
+                    "start": 406.66805328801274,
+                    "end": 445.27782294899225,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      0
+                    ],
+                    "after": [
+                      2,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 40,
+                    "start": 445.2820329926908,
+                    "end": 483.87732338160276,
+                    "mask": 15,
+                    "real": [
+                      1,
+                      0
+                    ],
+                    "after": [
+                      3,
+                      2
+                    ]
+                  },
+                  {
+                    "graph": 41,
+                    "start": 483.88912323862314,
+                    "end": 517.8293472155929,
+                    "mask": 15,
+                    "real": [
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      3
+                    ]
+                  },
+                  {
+                    "graph": 42,
+                    "start": 517.8374171257019,
+                    "end": 554.2385343462229,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      4
+                    ]
+                  }
+                ]
+              }
+            ],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "root": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              23
+            ],
+            "impossible": [
+              17,
+              21,
+              22
+            ],
+            "lost_from_hits": [
+              {
+                "user": 17,
+                "position": 1,
+                "actual": 575.2474281489849,
+                "deadline": 600,
+                "earliest": 613.9771433100104,
+                "observed_until": 2041.9238412305713,
+                "initial": [
+                  2,
+                  0
+                ],
+                "first_two": [
+                  {
+                    "graph": 24,
+                    "start": 227.52296901494265,
+                    "end": 264.7179502546787,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 25,
+                    "start": 264.72682017087936,
+                    "end": 302.3762500397861,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 26,
+                    "start": 302.3806603178382,
+                    "end": 341.77588322386146,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 27,
+                    "start": 341.7824630178511,
+                    "end": 379.88756201416254,
+                    "mask": 0,
+                    "real": [],
+                    "after": [
+                      2,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 28,
+                    "start": 379.8917823024094,
+                    "end": 417.7340490296483,
+                    "mask": 4,
+                    "real": [
+                      2
+                    ],
+                    "after": [
+                      3,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 29,
+                    "start": 417.73816035315394,
+                    "end": 457.1833054088056,
+                    "mask": 13,
+                    "real": [
+                      3,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      0
+                    ]
+                  },
+                  {
+                    "graph": 30,
+                    "start": 457.18864514678717,
+                    "end": 496.4601432457566,
+                    "mask": 15,
+                    "real": [
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      1
+                    ]
+                  },
+                  {
+                    "graph": 31,
+                    "start": 496.4776842407882,
+                    "end": 535.1814969927073,
+                    "mask": 15,
+                    "real": [
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      2
+                    ]
+                  },
+                  {
+                    "graph": 32,
+                    "start": 535.1859873645008,
+                    "end": 575.2474281489849,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      2,
+                      1,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      3
+                    ]
+                  },
+                  {
+                    "graph": 33,
+                    "start": 575.2516582161188,
+                    "end": 613.9771433100104,
+                    "mask": 15,
+                    "real": [
+                      3,
+                      2,
+                      0
+                    ],
+                    "after": [
+                      4,
+                      4
+                    ]
+                  }
+                ]
+              }
+            ],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          },
+          "prefix": {
+            "observed_hits": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              23
+            ],
+            "impossible": [
+              21,
+              22
+            ],
+            "lost_from_hits": [],
+            "cannot_retire_by_original_end": [],
+            "required_slots": 9,
+            "excess": null
+          }
+        }
+      }
+    ]
+  }
+]
