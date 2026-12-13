@@ -26,6 +26,12 @@ do
     "$V/bin/python" -B "$D/audit_$method.py" "traffic$i.json" | cmp - "traffic${i}_audit.json"
 done
 "$V/bin/python" -B "$D/test_split_audit.py" traffic69.json
+"$V/bin/python" -B "$D/split_timeline.py" . split_timeline.png --check
+"$V/bin/python" -B "$D/split_impact.py" . "$last" | cmp - split_impact.json
+if [[ $last == 70 ]]
+then
+    "$V/bin/python" -B "$D/split_queue.py" . | cmp - split_queue.json
+fi
 for method in rolling split
 do
     n=68
