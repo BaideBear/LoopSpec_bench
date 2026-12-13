@@ -21,5 +21,14 @@ for ((n=94;n<=last;n++)); do
 done
 "$P" -B "$D/eot_report.py" . "$last" | cmp - eot_report.json
 "$P" -B "$D/eot_report.py" . "$last" --table | cmp - eot_tables.md
+if [[ "$last" -ge 95 ]]; then
+    for v in origin slo; do
+        "$P" -B "$D/eot_$v.py" . "$last" | cmp - "eot_$v.json"
+        "$P" -B "$D/eot_$v.py" . "$last" --table | cmp - "eot_$v.md"
+    done
+fi
+if [[ "$last" == 96 ]]; then
+    "$P" -B "$D/eot_plot.py" . | cmp - eot_summary.png
+fi
 tail -4 eot_report.json
 echo "Verified the natural-stop pilot and validation through $last."
