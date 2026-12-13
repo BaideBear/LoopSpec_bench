@@ -19,5 +19,8 @@ for ((n=92;n<=last;n++)); do
 done
 "$P" -B "$D/cap_report.py" . "$last" | cmp - cap_report.json
 "$P" -B "$D/cap_report.py" . "$last" --table | cmp - cap_tables.md
+if [[ $last == 93 ]]; then
+    "$P" -B "$D/cap_plot.py" . | cmp - cap_summary.png
+fi
 head -7 cap_report.json
 echo "Verified every recovery threshold and matched timing."

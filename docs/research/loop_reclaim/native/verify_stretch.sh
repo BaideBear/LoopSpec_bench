@@ -22,5 +22,9 @@ done
 "$P" -B "$D/stretch_floor.py" --test
 "$P" -B "$D/stretch_floor.py" . "$last" | cmp - stretch_floor.json
 "$P" -B "$D/stretch_floor.py" . "$last" --table | cmp - stretch_floor.md
+if [[ "$last" == 93 ]]; then
+    "$P" -B "$D/stretch_bandwidth.py" . | cmp - stretch_bandwidth.json
+    "$P" -B "$D/stretch_bandwidth.py" . --table | cmp - stretch_bandwidth.md
+fi
 head -7 stretch_report.json
 echo "Verified paired arrival clocks, emissions and frame ownership."
